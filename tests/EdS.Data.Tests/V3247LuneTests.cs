@@ -85,7 +85,7 @@ public sealed class V3247LuneTests : IDisposable
     public void Catalogue_livre_valide_et_ses_valeurs()
     {
         MoonBook b = Book.Value;
-        Assert.Equal((2, "0.2.0-provisoire", "zone.vallons"), (b.SchemaVersion, b.ContentVersion, b.ZoneId));
+        Assert.Equal((2, "0.3.0-provisoire", "zone.vallons"), (b.SchemaVersion, b.ContentVersion, b.ZoneId));
         Assert.Equal(new[] { "garde_reflet_lune1", "garde_reflet_lune2", "garde_reflet_lune3", "garde_reflet_lune4" }, b.Creatures);
         Assert.True(b.MistEchoes);
         Assert.Equal(new[] { "lune_faille_bourg", "lune_faille_moulin", "lune_faille_lac" }, b.Rifts.Select(e => e.Id));
@@ -633,7 +633,7 @@ public sealed class V3247LuneTests : IDisposable
         // Hors sauvegarde (inchangée : v47 de la V3.24.8) : la partie reprise juge sa nuit avec la date fournie à la reprise, comme à l'ouverture.
         string path = Path.Combine(_folder, "reprise.json");
         SaveStore.Write(path, w.Save());
-        Assert.Equal(47, SaveValidator.CurrentSchemaVersion);
+        Assert.Equal(48, SaveValidator.CurrentSchemaVersion);
         AdventureSession back = AdventureSession.LoadAt(DataDirectory, Scenarios, path, Ordinary);
         back.Advance(0.05);
         WorldClock clock = back.World.Zone.Clock;

@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/stalls.schema.json",
-  "schemaVersion": 2,
+  "schemaVersion": 4,
   "kind": "stalls",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.4.0-provisoire",
   "data": {
     "provost": "npc.v3246b.prevot",
     "quality": {
@@ -686,7 +686,1174 @@
             "activity": "joute"
           }
         ]
+      },
+      {
+        "id": "menuiserie",
+        "profession": "bucheronnage",
+        "name": "text.v3246c.stall.menuiserie.name",
+        "zone": "zone.vallons",
+        "at": [
+          -1099.0,
+          -14.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "rent": 200,
+        "clerk": "npc.v3246c.commis_menuiserie",
+        "clerkDaily": 3,
+        "dailyCap": 450,
+        "open": "07:00",
+        "close": "18:00",
+        "reputation": {
+          "sale": 2,
+          "villagers": 1
+        },
+        "tiers": [
+          {
+            "id": "rabot",
+            "floor": 0,
+            "slots": 6,
+            "name": "text.v3246c.stall.menuiserie.tier.rabot"
+          },
+          {
+            "id": "menuisier",
+            "floor": 300,
+            "slots": 9,
+            "name": "text.v3246c.stall.menuiserie.tier.menuisier"
+          },
+          {
+            "id": "maitre",
+            "floor": 700,
+            "slots": 12,
+            "name": "text.v3246c.stall.menuiserie.tier.maitre"
+          }
+        ],
+        "demand": {
+          "base": 8,
+          "marketDay": 7,
+          "festival": 3,
+          "max": 20,
+          "rainyPercent": 65,
+          "stormyPercent": 45,
+          "twoPercent": 30,
+          "fallbackPercent": 50,
+          "seasons": {
+            "autumn": 115,
+            "winter": 90
+          }
+        },
+        "goods": [
+          {
+            "item": "item.planche",
+            "price": 48,
+            "weight": 22
+          },
+          {
+            "item": "item.ecuelle_de_bois",
+            "price": 32,
+            "weight": 20
+          },
+          {
+            "item": "item.caisse_de_marche",
+            "price": 105,
+            "weight": 16
+          },
+          {
+            "item": "item.cheval_de_bois",
+            "price": 62,
+            "weight": 12
+          },
+          {
+            "item": "item.meuble_banc",
+            "price": 120,
+            "weight": 8
+          },
+          {
+            "item": "item.meuble_chaise",
+            "price": 120,
+            "weight": 10
+          },
+          {
+            "item": "item.meuble_etagere",
+            "price": 175,
+            "weight": 6
+          },
+          {
+            "item": "item.meuble_table",
+            "price": 230,
+            "weight": 5
+          },
+          {
+            "item": "item.meuble_coffre",
+            "price": 230,
+            "weight": 5
+          },
+          {
+            "item": "item.roue_de_charrette",
+            "price": 260,
+            "weight": 4
+          },
+          {
+            "item": "item.meuble_etabli",
+            "price": 290,
+            "weight": 1
+          },
+          {
+            "item": "item.meuble_lit",
+            "price": 340,
+            "weight": 3
+          },
+          {
+            "item": "item.meuble_armoire",
+            "price": 340,
+            "weight": 2
+          }
+        ],
+        "orderPercent": 50,
+        "orders": [
+          {
+            "id": "caisses_de_l_epicerie",
+            "from": "text.v3246c.order.caisses_de_l_epicerie.from",
+            "item": "item.caisse_de_marche",
+            "count": 3,
+            "days": 3,
+            "reward": 390,
+            "reputation": 35,
+            "weight": 20
+          },
+          {
+            "id": "ecuelles_de_la_chapelle",
+            "from": "text.v3246c.order.ecuelles_de_la_chapelle.from",
+            "item": "item.ecuelle_de_bois",
+            "count": 6,
+            "days": 3,
+            "reward": 250,
+            "reputation": 30,
+            "weight": 18
+          },
+          {
+            "id": "bancs_de_l_auberge",
+            "from": "text.v3246c.order.bancs_de_l_auberge.from",
+            "item": "item.meuble_banc",
+            "count": 2,
+            "days": 3,
+            "reward": 310,
+            "reputation": 35,
+            "weight": 16
+          },
+          {
+            "id": "chevaux_de_la_mercerie",
+            "from": "text.v3246c.order.chevaux_de_la_mercerie.from",
+            "item": "item.cheval_de_bois",
+            "count": 3,
+            "days": 3,
+            "reward": 240,
+            "reputation": 30,
+            "weight": 12
+          },
+          {
+            "id": "roue_du_convoyeur",
+            "from": "text.v3246c.order.roue_du_convoyeur.from",
+            "item": "item.roue_de_charrette",
+            "count": 1,
+            "days": 3,
+            "reward": 330,
+            "reputation": 35,
+            "weight": 12
+          },
+          {
+            "id": "meubles_du_mariage",
+            "from": "text.v3246c.order.meubles_du_mariage.from",
+            "item": "item.meuble_lit",
+            "count": 1,
+            "days": 4,
+            "reward": 480,
+            "reputation": 80,
+            "weight": 8
+          },
+          {
+            "id": "tables_du_hameau",
+            "from": "text.v3246c.order.tables_du_hameau.from",
+            "item": "item.meuble_table",
+            "count": 2,
+            "days": 4,
+            "reward": 600,
+            "reputation": 60,
+            "weight": 14,
+            "facts": [
+              "fact.rebuild.hameau.done"
+            ]
+          },
+          {
+            "id": "lits_du_dortoir",
+            "from": "text.v3246c.order.lits_du_dortoir.from",
+            "item": "item.meuble_lit",
+            "count": 2,
+            "days": 5,
+            "reward": 880,
+            "reputation": 75,
+            "weight": 12,
+            "facts": [
+              "fact.rebuild.dortoir_de_l_abbaye.done"
+            ]
+          },
+          {
+            "id": "etageres_du_foulon",
+            "from": "text.v3246c.order.etageres_du_foulon.from",
+            "item": "item.meuble_etagere",
+            "count": 2,
+            "days": 4,
+            "reward": 450,
+            "reputation": 50,
+            "weight": 12,
+            "facts": [
+              "fact.rebuild.moulin_a_foulon.done"
+            ]
+          },
+          {
+            "id": "coffre_du_relais",
+            "from": "text.v3246c.order.coffre_du_relais.from",
+            "item": "item.meuble_coffre",
+            "count": 1,
+            "days": 3,
+            "reward": 300,
+            "reputation": 40,
+            "weight": 10,
+            "facts": [
+              "fact.rebuild.pont_effondre.done"
+            ]
+          },
+          {
+            "id": "chaises_de_la_tour",
+            "from": "text.v3246c.order.chaises_de_la_tour.from",
+            "item": "item.meuble_chaise",
+            "count": 2,
+            "days": 3,
+            "reward": 310,
+            "reputation": 40,
+            "weight": 10,
+            "facts": [
+              "fact.rebuild.tour_de_signal.done"
+            ]
+          },
+          {
+            "id": "armoire_des_artisans",
+            "from": "text.v3246c.order.armoire_des_artisans.from",
+            "item": "item.meuble_armoire",
+            "count": 1,
+            "days": 3,
+            "reward": 440,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.artisans",
+            "activity": "chef_oeuvre"
+          },
+          {
+            "id": "chevaux_du_givre",
+            "from": "text.v3246c.order.chevaux_du_givre.from",
+            "item": "item.cheval_de_bois",
+            "count": 4,
+            "days": 3,
+            "reward": 330,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.givre",
+            "activity": "presents"
+          }
+        ]
+      },
+      {
+        "id": "lapidaire",
+        "profession": "taille_de_pierre",
+        "name": "text.v3246c.stall.lapidaire.name",
+        "zone": "zone.vallons",
+        "at": [
+          -1077.0,
+          -13.5
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "rent": 200,
+        "clerk": "npc.v3246c.commis_lapidaire",
+        "clerkDaily": 3,
+        "dailyCap": 450,
+        "open": "07:00",
+        "close": "18:00",
+        "reputation": {
+          "sale": 2,
+          "villagers": 1
+        },
+        "tiers": [
+          {
+            "id": "tailleur",
+            "floor": 0,
+            "slots": 6,
+            "name": "text.v3246c.stall.lapidaire.tier.tailleur"
+          },
+          {
+            "id": "lapidaire",
+            "floor": 300,
+            "slots": 9,
+            "name": "text.v3246c.stall.lapidaire.tier.lapidaire"
+          },
+          {
+            "id": "maitre",
+            "floor": 700,
+            "slots": 12,
+            "name": "text.v3246c.stall.lapidaire.tier.maitre"
+          }
+        ],
+        "demand": {
+          "base": 7,
+          "marketDay": 6,
+          "festival": 5,
+          "max": 20,
+          "rainyPercent": 75,
+          "stormyPercent": 50,
+          "twoPercent": 20,
+          "fallbackPercent": 50,
+          "seasons": {
+            "spring": 110,
+            "winter": 90
+          }
+        },
+        "goods": [
+          {
+            "item": "item.pierre_taillee",
+            "price": 75,
+            "weight": 16
+          },
+          {
+            "item": "item.mortier_de_pierre",
+            "price": 95,
+            "weight": 20
+          },
+          {
+            "item": "item.dalle_gravee",
+            "price": 160,
+            "weight": 14
+          },
+          {
+            "item": "item.pendentif_de_cristal",
+            "price": 140,
+            "weight": 16
+          },
+          {
+            "item": "item.rune_porte_bonheur",
+            "price": 150,
+            "weight": 14
+          },
+          {
+            "item": "item.alliance_au_cristal",
+            "price": 165,
+            "weight": 10
+          },
+          {
+            "item": "item.meuble_banc_de_pierre",
+            "price": 240,
+            "weight": 6
+          },
+          {
+            "item": "item.meuble_foyer",
+            "price": 370,
+            "weight": 2
+          }
+        ],
+        "orderPercent": 50,
+        "orders": [
+          {
+            "id": "dalles_du_pressoir",
+            "from": "text.v3246c.order.dalles_du_pressoir.from",
+            "item": "item.dalle_gravee",
+            "count": 3,
+            "days": 4,
+            "reward": 610,
+            "reputation": 55,
+            "weight": 20,
+            "seasons": [
+              "summer",
+              "autumn"
+            ]
+          },
+          {
+            "id": "dalles_du_chai",
+            "from": "text.v3246c.order.dalles_du_chai.from",
+            "item": "item.dalle_gravee",
+            "count": 2,
+            "days": 4,
+            "reward": 410,
+            "reputation": 45,
+            "weight": 16,
+            "seasons": [
+              "winter",
+              "spring"
+            ]
+          },
+          {
+            "id": "bijoux_du_chateau",
+            "from": "text.v3246c.order.bijoux_du_chateau.from",
+            "item": "item.pendentif_de_cristal",
+            "count": 2,
+            "days": 4,
+            "reward": 370,
+            "reputation": 45,
+            "weight": 14
+          },
+          {
+            "id": "pierres_du_maitre_d_oeuvre",
+            "from": "text.v3246c.order.pierres_du_maitre_d_oeuvre.from",
+            "item": "item.pierre_taillee",
+            "count": 4,
+            "days": 3,
+            "reward": 390,
+            "reputation": 35,
+            "weight": 18
+          },
+          {
+            "id": "mortiers_de_l_herboriste",
+            "from": "text.v3246c.order.mortiers_de_l_herboriste.from",
+            "item": "item.mortier_de_pierre",
+            "count": 2,
+            "days": 3,
+            "reward": 250,
+            "reputation": 30,
+            "weight": 16
+          },
+          {
+            "id": "mortiers_de_l_infirmerie",
+            "from": "text.v3246c.order.mortiers_de_l_infirmerie.from",
+            "item": "item.mortier_de_pierre",
+            "count": 3,
+            "days": 3,
+            "reward": 370,
+            "reputation": 40,
+            "weight": 12
+          },
+          {
+            "id": "runes_des_portes",
+            "from": "text.v3246c.order.runes_des_portes.from",
+            "item": "item.rune_porte_bonheur",
+            "count": 2,
+            "days": 3,
+            "reward": 390,
+            "reputation": 40,
+            "weight": 14
+          },
+          {
+            "id": "collection_de_la_voyageuse",
+            "from": "text.v3246c.order.collection_de_la_voyageuse.from",
+            "item": "item.pendentif_de_cristal",
+            "count": 1,
+            "days": 2,
+            "reward": 190,
+            "reputation": 30,
+            "weight": 10
+          },
+          {
+            "id": "alliances_du_mariage",
+            "from": "text.v3246c.order.alliances_du_mariage.from",
+            "item": "item.alliance_au_cristal",
+            "count": 2,
+            "days": 4,
+            "reward": 470,
+            "reputation": 80,
+            "weight": 8
+          },
+          {
+            "id": "foyer_du_hameau",
+            "from": "text.v3246c.order.foyer_du_hameau.from",
+            "item": "item.meuble_foyer",
+            "count": 1,
+            "days": 5,
+            "reward": 500,
+            "reputation": 65,
+            "weight": 10,
+            "facts": [
+              "fact.rebuild.hameau.done"
+            ]
+          },
+          {
+            "id": "banc_du_relais",
+            "from": "text.v3246c.order.banc_du_relais.from",
+            "item": "item.meuble_banc_de_pierre",
+            "count": 1,
+            "days": 4,
+            "reward": 320,
+            "reputation": 45,
+            "weight": 10,
+            "facts": [
+              "fact.rebuild.pont_effondre.done"
+            ]
+          },
+          {
+            "id": "runes_des_voeux",
+            "from": "text.v3246c.order.runes_des_voeux.from",
+            "item": "item.rune_porte_bonheur",
+            "count": 3,
+            "days": 3,
+            "reward": 560,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.lanternes",
+            "activity": "voeu"
+          },
+          {
+            "id": "pendentifs_des_liens",
+            "from": "text.v3246c.order.pendentifs_des_liens.from",
+            "item": "item.pendentif_de_cristal",
+            "count": 2,
+            "days": 3,
+            "reward": 370,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.liens",
+            "activity": "amities"
+          }
+        ]
+      },
+      {
+        "id": "poissonnerie",
+        "profession": "peche",
+        "name": "text.v3246d.stall.poissonnerie.name",
+        "zone": "zone.vallons",
+        "at": [
+          -1064.5,
+          -40.5
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "rent": 200,
+        "clerk": "npc.v3246d.commis_poissonnerie",
+        "clerkDaily": 3,
+        "dailyCap": 300,
+        "open": "06:30",
+        "close": "16:00",
+        "reputation": {
+          "sale": 2,
+          "villagers": 1
+        },
+        "tiers": [
+          {
+            "id": "pecheur",
+            "floor": 0,
+            "slots": 6,
+            "name": "text.v3246d.stall.poissonnerie.tier.pecheur"
+          },
+          {
+            "id": "poissonnier",
+            "floor": 300,
+            "slots": 9,
+            "name": "text.v3246d.stall.poissonnerie.tier.poissonnier"
+          },
+          {
+            "id": "maitre",
+            "floor": 700,
+            "slots": 12,
+            "name": "text.v3246d.stall.poissonnerie.tier.maitre"
+          }
+        ],
+        "demand": {
+          "base": 9,
+          "marketDay": 7,
+          "festival": 3,
+          "max": 22,
+          "rainyPercent": 90,
+          "stormyPercent": 60,
+          "twoPercent": 35,
+          "fallbackPercent": 60,
+          "seasons": {
+            "winter": 115,
+            "summer": 90
+          }
+        },
+        "goods": [
+          {
+            "item": "item.gardon",
+            "price": 14,
+            "weight": 22,
+            "freshPercent": 150
+          },
+          {
+            "item": "item.perche",
+            "price": 20,
+            "weight": 18,
+            "freshPercent": 150
+          },
+          {
+            "item": "item.truite",
+            "price": 30,
+            "weight": 16,
+            "freshPercent": 150
+          },
+          {
+            "item": "item.poisson_fume",
+            "price": 34,
+            "weight": 14
+          },
+          {
+            "item": "item.brochet",
+            "price": 75,
+            "weight": 6,
+            "freshPercent": 150
+          },
+          {
+            "item": "item.lotte",
+            "price": 45,
+            "weight": 6,
+            "freshPercent": 150
+          },
+          {
+            "item": "item.omble_chevalier",
+            "price": 62,
+            "weight": 5,
+            "freshPercent": 150
+          },
+          {
+            "item": "item.panier_de_la_criee",
+            "price": 110,
+            "weight": 6
+          },
+          {
+            "item": "item.carpe_doree",
+            "price": 160,
+            "weight": 2,
+            "freshPercent": 150
+          }
+        ],
+        "orderPercent": 50,
+        "orders": [
+          {
+            "id": "table_de_l_auberge",
+            "from": "text.v3246d.order.table_de_l_auberge.from",
+            "item": "item.truite",
+            "count": 4,
+            "days": 3,
+            "reward": 165,
+            "reputation": 35,
+            "weight": 20
+          },
+          {
+            "id": "friture_de_la_criee",
+            "from": "text.v3246d.order.friture_de_la_criee.from",
+            "item": "item.gardon",
+            "count": 8,
+            "days": 2,
+            "reward": 150,
+            "reputation": 30,
+            "weight": 20
+          },
+          {
+            "id": "perches_de_l_abbaye",
+            "from": "text.v3246d.order.perches_de_l_abbaye.from",
+            "item": "item.perche",
+            "count": 5,
+            "days": 3,
+            "reward": 135,
+            "reputation": 30,
+            "weight": 16
+          },
+          {
+            "id": "fumes_du_convoyeur",
+            "from": "text.v3246d.order.fumes_du_convoyeur.from",
+            "item": "item.poisson_fume",
+            "count": 5,
+            "days": 3,
+            "reward": 225,
+            "reputation": 35,
+            "weight": 14
+          },
+          {
+            "id": "brochet_des_notables",
+            "from": "text.v3246d.order.brochet_des_notables.from",
+            "item": "item.brochet",
+            "count": 1,
+            "days": 4,
+            "reward": 110,
+            "reputation": 35,
+            "weight": 10
+          },
+          {
+            "id": "paniers_de_la_garde",
+            "from": "text.v3246d.order.paniers_de_la_garde.from",
+            "item": "item.panier_de_la_criee",
+            "count": 2,
+            "days": 4,
+            "reward": 290,
+            "reputation": 40,
+            "weight": 10
+          },
+          {
+            "id": "carpe_du_chateau",
+            "from": "text.v3246d.order.carpe_du_chateau.from",
+            "item": "item.carpe_doree",
+            "count": 1,
+            "days": 5,
+            "reward": 260,
+            "reputation": 60,
+            "weight": 4
+          },
+          {
+            "id": "lottes_de_gaspard",
+            "from": "text.v3246d.order.lottes_de_gaspard.from",
+            "item": "item.lotte",
+            "count": 2,
+            "days": 4,
+            "reward": 125,
+            "reputation": 35,
+            "weight": 12,
+            "seasons": [
+              "winter"
+            ]
+          },
+          {
+            "id": "fumes_de_la_veillee",
+            "from": "text.v3246d.order.fumes_de_la_veillee.from",
+            "item": "item.poisson_fume",
+            "count": 4,
+            "days": 3,
+            "reward": 190,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.veillee",
+            "activity": "veillee"
+          },
+          {
+            "id": "grillades_des_feux",
+            "from": "text.v3246d.order.grillades_des_feux.from",
+            "item": "item.perche",
+            "count": 6,
+            "days": 3,
+            "reward": 170,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.feux_du_seuil",
+            "activity": "feu"
+          }
+        ]
+      },
+      {
+        "id": "comptoir",
+        "profession": "minage",
+        "name": "text.v3246d.stall.comptoir.name",
+        "zone": "zone.vallons",
+        "at": [
+          -1055.5,
+          -40.5
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "rent": 200,
+        "clerk": "npc.v3246d.commis_comptoir",
+        "clerkDaily": 3,
+        "dailyCap": 400,
+        "open": "07:00",
+        "close": "18:00",
+        "reputation": {
+          "sale": 2,
+          "villagers": 1
+        },
+        "tiers": [
+          {
+            "id": "piqueur",
+            "floor": 0,
+            "slots": 6,
+            "name": "text.v3246d.stall.comptoir.tier.piqueur"
+          },
+          {
+            "id": "fondeur",
+            "floor": 300,
+            "slots": 9,
+            "name": "text.v3246d.stall.comptoir.tier.fondeur"
+          },
+          {
+            "id": "maitre",
+            "floor": 700,
+            "slots": 12,
+            "name": "text.v3246d.stall.comptoir.tier.maitre"
+          }
+        ],
+        "demand": {
+          "base": 8,
+          "marketDay": 5,
+          "festival": 2,
+          "max": 18,
+          "rainyPercent": 85,
+          "stormyPercent": 65,
+          "twoPercent": 40,
+          "fallbackPercent": 55,
+          "seasons": {
+            "winter": 110,
+            "summer": 95
+          }
+        },
+        "goods": [
+          {
+            "item": "item.minerai_de_fer",
+            "price": 26,
+            "weight": 24
+          },
+          {
+            "item": "item.minerai_de_cuivre",
+            "price": 32,
+            "weight": 18
+          },
+          {
+            "item": "item.lingot_de_fer",
+            "price": 100,
+            "weight": 12
+          },
+          {
+            "item": "item.cristal_de_roche",
+            "price": 52,
+            "weight": 10
+          },
+          {
+            "item": "item.lingot_de_cuivre",
+            "price": 118,
+            "weight": 8
+          },
+          {
+            "item": "item.minerai_d_argent",
+            "price": 75,
+            "weight": 8
+          },
+          {
+            "item": "item.lamelle_d_eclat",
+            "price": 40,
+            "weight": 6
+          },
+          {
+            "item": "item.eclat_brut_du_seuil",
+            "price": 75,
+            "weight": 4
+          },
+          {
+            "item": "item.lingot_d_argent",
+            "price": 270,
+            "weight": 3
+          }
+        ],
+        "orderPercent": 50,
+        "orders": [
+          {
+            "id": "fer_de_maelle",
+            "from": "text.v3246d.order.fer_de_maelle.from",
+            "item": "item.minerai_de_fer",
+            "count": 8,
+            "days": 3,
+            "reward": 270,
+            "reputation": 35,
+            "weight": 20
+          },
+          {
+            "id": "lingots_de_garin",
+            "from": "text.v3246d.order.lingots_de_garin.from",
+            "item": "item.lingot_de_fer",
+            "count": 3,
+            "days": 4,
+            "reward": 390,
+            "reputation": 40,
+            "weight": 16
+          },
+          {
+            "id": "cuivre_de_raoul",
+            "from": "text.v3246d.order.cuivre_de_raoul.from",
+            "item": "item.minerai_de_cuivre",
+            "count": 5,
+            "days": 4,
+            "reward": 210,
+            "reputation": 35,
+            "weight": 16
+          },
+          {
+            "id": "minerai_de_la_guilde",
+            "from": "text.v3246d.order.minerai_de_la_guilde.from",
+            "item": "item.minerai_de_fer",
+            "count": 10,
+            "days": 4,
+            "reward": 340,
+            "reputation": 40,
+            "weight": 14
+          },
+          {
+            "id": "lampes_des_mineurs",
+            "from": "text.v3246d.order.lampes_des_mineurs.from",
+            "item": "item.cristal_de_roche",
+            "count": 3,
+            "days": 4,
+            "reward": 205,
+            "reputation": 35,
+            "weight": 14
+          },
+          {
+            "id": "outils_des_mineurs",
+            "from": "text.v3246d.order.outils_des_mineurs.from",
+            "item": "item.lingot_de_fer",
+            "count": 2,
+            "days": 3,
+            "reward": 265,
+            "reputation": 35,
+            "weight": 14
+          },
+          {
+            "id": "argent_des_notables",
+            "from": "text.v3246d.order.argent_des_notables.from",
+            "item": "item.lingot_d_argent",
+            "count": 1,
+            "days": 5,
+            "reward": 360,
+            "reputation": 55,
+            "weight": 6
+          },
+          {
+            "id": "lamelles_de_l_archiviste",
+            "from": "text.v3246d.order.lamelles_de_l_archiviste.from",
+            "item": "item.lamelle_d_eclat",
+            "count": 3,
+            "days": 4,
+            "reward": 160,
+            "reputation": 35,
+            "weight": 8
+          },
+          {
+            "id": "lingots_des_artisans",
+            "from": "text.v3246d.order.lingots_des_artisans.from",
+            "item": "item.lingot_de_fer",
+            "count": 3,
+            "days": 3,
+            "reward": 390,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.artisans",
+            "activity": "demonstration"
+          },
+          {
+            "id": "cuivre_du_tournoi",
+            "from": "text.v3246d.order.cuivre_du_tournoi.from",
+            "item": "item.lingot_de_cuivre",
+            "count": 2,
+            "days": 3,
+            "reward": 310,
+            "reputation": 50,
+            "weight": 1,
+            "festival": "festival.grand_tournoi",
+            "activity": "joute"
+          }
+        ]
       }
-    ]
+    ],
+    "cross": {
+      "percent": 25,
+      "orders": [
+        {
+          "id": "noces_du_bourg",
+          "from": "text.v3246d.cross.noces_du_bourg.from",
+          "parts": [
+            {
+              "stall": "boulangerie",
+              "item": "item.piece_montee",
+              "count": 1
+            },
+            {
+              "stall": "menuiserie",
+              "item": "item.meuble_lit",
+              "count": 1
+            },
+            {
+              "stall": "lapidaire",
+              "item": "item.alliance_au_cristal",
+              "count": 2
+            }
+          ],
+          "days": 6,
+          "reward": 1500,
+          "reputation": 90,
+          "weight": 10
+        },
+        {
+          "id": "garnison_de_la_tour",
+          "from": "text.v3246d.cross.garnison_de_la_tour.from",
+          "parts": [
+            {
+              "stall": "forge_armurerie",
+              "item": "item.pointes_de_fleche",
+              "count": 4
+            },
+            {
+              "stall": "comptoir",
+              "item": "item.lingot_de_fer",
+              "count": 2
+            }
+          ],
+          "days": 5,
+          "reward": 700,
+          "reputation": 60,
+          "weight": 14
+        },
+        {
+          "id": "banquet_du_marche",
+          "from": "text.v3246d.cross.banquet_du_marche.from",
+          "parts": [
+            {
+              "stall": "boulangerie",
+              "item": "item.pain_de_campagne",
+              "count": 8
+            },
+            {
+              "stall": "poissonnerie",
+              "item": "item.poisson_fume",
+              "count": 6
+            },
+            {
+              "stall": "officine",
+              "item": "item.tisane_de_sauge",
+              "count": 6
+            }
+          ],
+          "days": 5,
+          "reward": 880,
+          "reputation": 60,
+          "weight": 14,
+          "seasons": [
+            "spring",
+            "summer"
+          ]
+        },
+        {
+          "id": "vendanges_du_chateau",
+          "from": "text.v3246d.cross.vendanges_du_chateau.from",
+          "parts": [
+            {
+              "stall": "menuiserie",
+              "item": "item.caisse_de_marche",
+              "count": 3
+            },
+            {
+              "stall": "lapidaire",
+              "item": "item.dalle_gravee",
+              "count": 2
+            }
+          ],
+          "days": 5,
+          "reward": 1080,
+          "reputation": 60,
+          "weight": 12,
+          "seasons": [
+            "summer",
+            "autumn"
+          ]
+        },
+        {
+          "id": "hospice_reconstruit",
+          "from": "text.v3246d.cross.hospice_reconstruit.from",
+          "parts": [
+            {
+              "stall": "officine",
+              "item": "item.onguent_des_simples",
+              "count": 4
+            },
+            {
+              "stall": "menuiserie",
+              "item": "item.meuble_banc",
+              "count": 2
+            },
+            {
+              "stall": "lapidaire",
+              "item": "item.mortier_de_pierre",
+              "count": 1
+            }
+          ],
+          "days": 5,
+          "reward": 890,
+          "reputation": 60,
+          "weight": 12,
+          "seasons": [
+            "spring",
+            "summer"
+          ],
+          "facts": [
+            "fact.rebuild.dortoir_de_l_abbaye.done"
+          ]
+        },
+        {
+          "id": "convoi_des_mineurs",
+          "from": "text.v3246d.cross.convoi_des_mineurs.from",
+          "parts": [
+            {
+              "stall": "forge_armurerie",
+              "item": "item.ferrure",
+              "count": 2
+            },
+            {
+              "stall": "menuiserie",
+              "item": "item.roue_de_charrette",
+              "count": 1
+            },
+            {
+              "stall": "poissonnerie",
+              "item": "item.panier_de_la_criee",
+              "count": 1
+            }
+          ],
+          "days": 5,
+          "reward": 910,
+          "reputation": 60,
+          "weight": 12
+        },
+        {
+          "id": "vitrine_des_sept_metiers",
+          "from": "text.v3246d.cross.vitrine_des_sept_metiers.from",
+          "parts": [
+            {
+              "stall": "boulangerie",
+              "item": "item.brioche_doree",
+              "count": 2
+            },
+            {
+              "stall": "forge_armurerie",
+              "item": "item.serpe",
+              "count": 1
+            },
+            {
+              "stall": "officine",
+              "item": "item.elixir_de_vigueur",
+              "count": 1
+            },
+            {
+              "stall": "menuiserie",
+              "item": "item.cheval_de_bois",
+              "count": 2
+            },
+            {
+              "stall": "lapidaire",
+              "item": "item.pendentif_de_cristal",
+              "count": 1
+            },
+            {
+              "stall": "poissonnerie",
+              "item": "item.truite",
+              "count": 2
+            },
+            {
+              "stall": "comptoir",
+              "item": "item.lingot_de_cuivre",
+              "count": 1
+            }
+          ],
+          "days": 8,
+          "reward": 1500,
+          "reputation": 100,
+          "weight": 5
+        }
+      ]
+    }
   }
 }

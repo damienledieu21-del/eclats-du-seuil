@@ -384,8 +384,9 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// V3.24.4 : « Noir complet » (règle d'une course héroïque) : le dessous s'assombrit (exposition retirée, brume plus proche, lanterne
-        /// plus courte ; <see cref="HeroicLooks.DarkExposure"/>, <see cref="HeroicLooks.DarkFog"/>). Affichage seulement : l'attention aux
+        /// V3.24.4 : « Noir complet » (règle d'une course héroïque) : le dessous s'assombrit ; essai du 21 décembre 2026 : lumières ambiante et
+        /// de remplissage presque éteintes (<see cref="HeroicLooks.DarkFill"/>), brume noire et proche (<see cref="HeroicLooks.DarkFog"/>), la
+        /// lanterne du héros seule (<see cref="HeroicLooks.DarkLampRange"/>). Affichage seulement : l'attention aux
         /// pièges, elle, est réduite par le cœur.
         /// </summary>
         public static bool HeroicDark { get; private set; }
@@ -395,7 +396,7 @@ namespace EdS.Game
         {
             if (HeroicDark == dark) return;
             HeroicDark = dark;
-            if (_caveLamp != null) _caveLamp.range = (float)(CaveLooks.LampRange * (dark ? HeroicLooks.DarkFog : 1.0));
+            LampLight();
             Refresh();
         }
 
@@ -417,12 +418,19 @@ namespace EdS.Game
                 _caveLamp = go.AddComponent<Light>();
                 _caveLamp.type = LightType.Point;
                 _caveLamp.color = new Color((float)CaveLooks.LampColor.R, (float)CaveLooks.LampColor.G, (float)CaveLooks.LampColor.B);
-                _caveLamp.intensity = (float)CaveLooks.LampIntensity;
-                _caveLamp.range = (float)(CaveLooks.LampRange * (HeroicDark ? HeroicLooks.DarkFog : 1.0));   // V3.24.4 : « Noir complet »
+                LampLight();
                 _caveLamp.shadows = LightShadows.None;   // une lumière qui bouge sans ombre : peu coûteuse, même sur un PC modeste
             }
             _caveLamp.enabled = true;
             _caveLamp.transform.position = hero.position + Vector3.up * (float)CaveLooks.LampHeight;
+        }
+
+        /// <summary>Portée et force de la lanterne du héros : plus courte et un peu plus vive dans le « Noir complet ».</summary>
+        private static void LampLight()
+        {
+            if (_caveLamp == null) return;
+            _caveLamp.intensity = (float)(CaveLooks.LampIntensity * (HeroicDark ? HeroicLooks.DarkLampIntensity : 1.0));
+            _caveLamp.range = (float)(CaveLooks.LampRange * (HeroicDark ? HeroicLooks.DarkLampRange : 1.0));
         }
 
         /// <summary>Entre dans une pièce ou en sort (voir <see cref="Indoors"/>).</summary>
@@ -661,6 +669,13 @@ namespace EdS.Game
         {
             Color ambient = new Color((float)CaveLooks.Ambient.R, (float)CaveLooks.Ambient.G, (float)CaveLooks.Ambient.B);
             Color fog = new Color((float)CaveLooks.Fog.R, (float)CaveLooks.Fog.G, (float)CaveLooks.Fog.B);
+            float fill = HeroicDark ? (float)HeroicLooks.DarkFill : 1f;   // essai du 21 décembre 2026 : « Noir complet » presque sans lumière sans source
+            if (HeroicDark)
+            {
+                float black = (float)HeroicLooks.DarkFogColor;
+                ambient = new Color(ambient.r * fill, ambient.g * fill, ambient.b * fill);
+                fog = new Color(fog.r * black, fog.g * black, fog.b * black);
+            }
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = ambient;
             RenderSettings.ambientEquatorColor = ambient * new Color(0.8f, 0.8f, 0.8f);
@@ -688,7 +703,7 @@ namespace EdS.Game
                 // V2.94 (essai joué du 2 décembre 2026, défaut 24 : dessous presque noirs, image moyenne à 24 sur 255, même avec la lanterne) :
                 // une lumière de remplissage froide et faible, presque à la verticale, par la lumière principale (toujours rendue, quelles que
                 // soient les lumières d'appoint de la machine) : le sol et les murs proches se lisent ; la brume garde le fond dans l'ombre.
-                _sun.intensity = (float)CaveLooks.FillIntensity;
+                _sun.intensity = (float)CaveLooks.FillIntensity * fill;
                 _sun.color = new Color((float)CaveLooks.FillColor.R, (float)CaveLooks.FillColor.G, (float)CaveLooks.FillColor.B);
                 _sun.transform.rotation = Quaternion.Euler((float)CaveLooks.FillPitch, 35f, 0f);
             }
@@ -706,7 +721,7 @@ namespace EdS.Game
                     - (HeroicDark ? (float)HeroicLooks.DarkExposure : 0f);   // V3.24.4 : « Noir complet »
                 _colors.contrast.value = catalog.Contrast;
                 _colors.saturation.value = catalog.Saturation * 0.85f;
-                _vignette.intensity.value = Mathf.Min(0.45f, catalog.Vignette + (float)CaveLooks.Vignette);
+                _vignette.intensity.value = Mathf.Min(0.45f, catalog.Vignette + (float)CaveLooks.Vignette) + (HeroicDark ? (float)HeroicLooks.DarkVignette : 0f);
                 _bloom.active = DeviceQuality.Scene.Bloom && catalog.Bloom > 0f;
                 _bloom.intensity.value = catalog.Bloom * 1.6f;
             }
@@ -1232,6 +1247,42 @@ namespace EdS.Game
             _water.SetFloat("_Smoothness", 0.9f);
             return _water;
         }
+
+        /// <summary>
+        /// Rendu de la météo (21 décembre 2026) : l'eau d'une crue : l'eau « EdS/Eau » du jeu, brune, presque opaque, aux vagues fortes et rapides ;
+        /// sans elle, l'eau simple d'un bief, brune. Une copie, que son propriétaire détruit.
+        /// </summary>
+        public static Material FloodWater()
+        {
+            var brown = new Color(0.34f, 0.26f, 0.16f);
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            Material flood;
+            if (catalog != null && catalog.Water != null && catalog.Water.shader != null && catalog.Water.shader.isSupported)
+            {
+                flood = new Material(catalog.Water);
+                if (flood.HasProperty("_Ripples")) flood.SetTexture("_Ripples", _floodRipples != null ? _floodRipples : _floodRipples = Ripples(256));
+                Texture sky = catalog.Sky != null && catalog.Sky.HasProperty("_MainTex") ? catalog.Sky.GetTexture("_MainTex") : null;
+                if (sky != null && flood.HasProperty("_SkyTex")) flood.SetTexture("_SkyTex", sky);
+                if (flood.HasProperty("_Color")) flood.SetColor("_Color", brown);
+                if (flood.HasProperty("_DeepColor")) flood.SetColor("_DeepColor", new Color(0.2f, 0.15f, 0.09f));
+                if (flood.HasProperty("_WaveSize")) flood.SetFloat("_WaveSize", 2.2f);
+                if (flood.HasProperty("_WaveSpeed")) flood.SetFloat("_WaveSpeed", 0.45f);
+                if (flood.HasProperty("_WaveStrength")) flood.SetFloat("_WaveStrength", 1.1f);
+                if (flood.HasProperty("_Opacity")) flood.SetFloat("_Opacity", 0.94f);
+                if (flood.HasProperty("_Reflection")) flood.SetFloat("_Reflection", 0.06f);
+                if (flood.HasProperty("_Sparkle")) flood.SetFloat("_Sparkle", 1f);
+            }
+            else
+            {
+                flood = Stream();
+                flood.SetColor("_BaseColor", brown);
+                flood.SetFloat("_Smoothness", 0.7f);
+            }
+            flood.name = "Eau de la crue";
+            return flood;
+        }
+
+        private static Texture2D _floodRipples;
 
         /// <summary>
         /// V2.25 : eau d'un bief (le moulin de l'atelier) : l'eau simple d'URP Lit (couleur de l'eau du catalogue, petites vagues en relief),

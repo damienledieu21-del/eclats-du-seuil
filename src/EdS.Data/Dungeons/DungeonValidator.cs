@@ -58,6 +58,23 @@ namespace EdS.Data.Dungeons
         /// <summary>V3.24.4 : la pierre de l'Héroïque est à cette distance au moins du sceau (deux touches d'action à des places distinctes).</summary>
         public static readonly Fixed StoneSealGap = Fixed.FromInt(5);
 
+        /// <summary>
+        /// Essai joué du 21 décembre 2026 (la pierre de la chapelle, au milieu des cierges, ne prenait jamais la touche d'action) : la pierre de
+        /// l'Héroïque est à cette distance au moins de tout ce que l'exploration et les secrets donnent à toucher dans sa zone (trésor, pierre
+        /// gravée, élément d'énigme, trace, cloche) : portée de 2 m, rayon du personnage (0,5 m), et 0,5 m de marge. Debout sur la pierre, rien
+        /// de cela n'est donc à portée.
+        /// </summary>
+        public static readonly Fixed StoneTouchGap = Fixed.FromInt(3);
+
+        /// <summary>
+        /// La pierre est à cette distance au moins de la place où se désarme un piège (levier, mécanisme) : ils ne se touchent pas, et la
+        /// touche d'action va au plus proche des deux.
+        /// </summary>
+        public static readonly Fixed StoneTrapGap = Fixed.FromInt(1);
+
+        /// <summary>Comme <see cref="StoneTouchGap"/>, pour un Écho-souvenir, qui se regarde de plus loin (3 m).</summary>
+        public static readonly Fixed StoneEchoGap = Fixed.FromInt(4);
+
         /// <summary>Équipe des pièges : en trêve avec toutes les équipes de leur zone (le monde l'ajoute), ennemie des personnages.</summary>
         public const string TrapTeam = "pieges";
 
@@ -443,12 +460,22 @@ namespace EdS.Data.Dungeons
                 return good ? new DungeonHeroic(rule!, stone!.Value, seconds) : null;
             }
 
-            /// <summary>La pierre de l'Héroïque hors du danger de chaque piège de sa zone (à <see cref="DoorGap"/> m de plus que sa portée).</summary>
+            /// <summary>
+            /// La pierre de l'Héroïque hors du danger de chaque piège de sa zone (à <see cref="DoorGap"/> m de plus que sa portée), et à
+            /// distance de tout ce qui prend la même touche d'action (<see cref="Touchables"/>).
+            /// </summary>
             public void CheckStones(List<Dungeon> dungeons, List<DungeonTrap> traps)
             {
                 for (int i = 0; i < dungeons.Count; i++)
                 {
                     if (!(dungeons[i].Heroic is DungeonHeroic h)) continue;
+                    foreach ((string what, GroundVector at, Fixed gap) in Touchables(dungeons[i].SealZone, traps))
+                        if (Closer(h.Stone, at, gap))
+                        {
+                            Error(_dungeonPaths.TryGetValue(dungeons[i].Id, out string sp) ? sp + ".heroic.stone" : "$.data.dungeons", ValidationCode.InvalidValue,
+                                $"pierre de l'Héroïque à moins de {gap} m : {what} (même touche d'action).");
+                            break;
+                        }
                     foreach (DungeonTrap t in traps.Where(t => t.Zone == dungeons[i].SealZone))
                         if (Closer(h.Stone, t.Position, checked(t.Reach + DoorGap)))
                         {
@@ -457,6 +484,25 @@ namespace EdS.Data.Dungeons
                             break;
                         }
                 }
+            }
+
+            /// <summary>
+            /// Ce qui prend la touche d'action dans <paramref name="zone"/>, avec la distance à garder : pièges, exploration (si elle est donnée),
+            /// secrets. Le sceau et les portes ont leur propre distance (<see cref="StoneSealGap"/>, <see cref="SealDoorGap"/>).
+            /// </summary>
+            private IEnumerable<(string What, GroundVector At, Fixed Gap)> Touchables(string zone, List<DungeonTrap> traps)
+            {
+                foreach (DungeonTrap t in traps.Where(t => t.Zone == zone)) yield return ($"la place où se désarme le piège « {t.Id} »", t.Disarm.Position, StoneTrapGap);
+                foreach (ZoneSecret s in _zones.Where(z => z.Id == zone).SelectMany(z => z.Secrets)) yield return ($"le secret « {s.Id} »", s.Position, StoneTouchGap);
+                if (_exploration is null) yield break;
+                foreach (Treasure t in _exploration.Treasures.Where(t => t.Zone == zone)) yield return ($"le trésor « {t.Id} »", t.Position, StoneTouchGap);
+                foreach (EngravedStone s in _exploration.Stones.Where(s => s.Zone == zone)) yield return ($"la pierre gravée « {s.Id} »", s.Position, StoneTouchGap);
+                foreach (Puzzle z in _exploration.Puzzles.Where(z => z.Zone == zone))
+                    foreach (PuzzleElement e in z.Elements) yield return ($"l'élément « {e.Id} » de l'énigme « {z.Id} »", e.Position, StoneTouchGap);
+                foreach (Hunt h in _exploration.Hunts.Where(h => h.Zone == zone))
+                    foreach (HuntStep step in h.Steps.Append(h.Den)) yield return ($"la piste « {h.Id} »", step.Position, StoneTouchGap);
+                foreach (Bell b in _exploration.Bells.Where(b => b.Zone == zone)) yield return ($"la cloche « {b.Id} »", b.Position, StoneTouchGap);
+                foreach (EchoMemory e in _exploration.Echoes.Where(e => e.Zone == zone)) yield return ($"l'Écho « {e.Id} »", e.Position, StoneEchoGap);
             }
 
             private readonly Dictionary<string, string> _dungeonPaths = new Dictionary<string, string>(StringComparer.Ordinal);

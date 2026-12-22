@@ -70,6 +70,17 @@ namespace EdS.Game
         private UiText _banner, _noticeText, _hint;
         private RectTransform _notice;
         private Image _noticeSlab, _hintPlate;
+        private string _hintShown;   // l'indication demandée (le texte affiché peut être coupé)
+
+        // Essai du 21 décembre 2026 : ce qui est affiché au-dessus du jeu, et la course héroïque.
+        private UiBox _promptBox, _toastBox;
+        private RectTransform _heroic;
+        private UiText _heroicTitle, _heroicGoal, _heroicRules;
+        private bool _heroicShown;
+        private static readonly Color ToastBack = new Color(0.02f, 0.03f, 0.04f, HudPlates.BackAlpha);
+        private readonly Image[] _toastBacks = new Image[MaxToasts];
+        private readonly string[] _toastBackText = new string[MaxToasts];
+        private float _toastSize = 24f;
 
         // Vie, endurance, Résonance, Charges, garde et altérations.
         private RectTransform _vitals, _signal;
@@ -324,9 +335,21 @@ namespace EdS.Game
             _questProgress = Text(_quest, "Avancée", UiFace.Bold, UiKit.Dawn, TextAnchor.MiddleRight);
             _questBar = Filled(_quest, "Barre", UiV21Art.Gold, Image.FillMethod.Horizontal);
 
+            // Essai du 21 décembre 2026 : la course héroïque, sous la quête : chrono, palier visé, règles.
+            _heroic = UiKit.Node(_screen, "Course héroïque");
+            UiKit.Fill(Panel(_heroic, "Cuir").rectTransform);
+            _heroicTitle = Text(_heroic, "Chrono", UiFace.Bold, UiV21Art.BrightGold, TextAnchor.MiddleLeft);
+            _heroicGoal = Text(_heroic, "Palier visé", UiFace.Bold, UiV21Art.Parchment, TextAnchor.MiddleLeft);
+            _heroicRules = Text(_heroic, "Règles", UiFace.Body, UiV21Art.Parchment, TextAnchor.MiddleLeft);
+            _heroicRules.ShrinksToFit = true;
+            UiKit.Show(_heroic, false);
+
             _messages = UiKit.Node(_screen, "Annonces");
             for (int i = 0; i < MaxToasts; i++)
             {
+                // Essai du 21 décembre 2026 (blanc illisible sur la neige) : un fond sombre à la largeur du texte, derrière chaque annonce.
+                _toastBacks[i] = UiKit.Image(_messages, "Fond de l'annonce", UiV21Art.Plain, ToastBack, Image.Type.Simple);
+                UiKit.Show(_toastBacks[i], false);
                 _toasts[i] = Text(_messages, "Annonce", UiFace.Body, new Color(1f, 0.95f, 0.8f), TextAnchor.MiddleCenter);
                 _toasts[i].ShrinksToFit = true;   // V2.95 (défaut 10) : une annonce longue rétrécit dans sa ligne au lieu de traverser l'écran
                 _toasts[i].Show(false);
@@ -559,6 +582,7 @@ namespace EdS.Game
             _layout = layout;
             // V3.23.20 : ce qui est affiché en haut (état de l'image précédente : la cible et l'état du monde sont posés après les étiquettes).
             layout.Shown(_targetShown, _announceShown, _clockShown && _compassShown);
+            layout.ShownNotes(_promptBox, _toastBox, _heroicShown);   // essai du 21 décembre 2026 : l'indication, les annonces, la course héroïque
             if (_placedVersion == layout.Version) return;
             _placedVersion = layout.Version;
             Place();
@@ -635,9 +659,7 @@ namespace EdS.Game
             float side = Mathf.Min(m.W, m.H), k = side / (MapSize + 60f);
             At(_map, m.CenterX, m.CenterY, MapSize, MapSize, 0.5f, 0.5f);
             _map.localScale = new Vector3(k, k, 1f);
-            float plateH = meta * 1.5f;
-            At(_placePlate, m.X, m.Bottom - plateH, m.W, plateH);
-            _place.Size = meta;
+            FitPlace();
             // Revue Codex de la PR #279 : une seule ligne (le panneau de quête suit juste en dessous) ; le texte long rétrécit, puis se coupe avec « … ».
             At(_placeSub.Rect, m.X - m.W * 0.25f, m.Bottom + 4f * u, m.W * 1.5f, meta * 1.3f);
             _placeSubSize = meta;
@@ -662,10 +684,26 @@ namespace EdS.Game
             _messagesHome = _messages.localPosition;
             _messagesPushed = false;   // la mise en page a remis les annonces à leur place
             float lineH = a.H / MaxToasts;
+            _toastSize = Mathf.Min(l.Phone ? meta : body * 0.8f, lineH * 0.8f);
             for (int i = 0; i < MaxToasts; i++)
             {
-                At(_toasts[i].Rect, 0f, i * lineH, a.W, lineH);
-                _toasts[i].Size = Mathf.Min(l.Phone ? meta : body * 0.8f, lineH * 0.8f);
+                At(_toasts[i].Rect, HudLayoutV21.PlatePadding * 0.5f * u, i * lineH, a.W - HudLayoutV21.PlatePadding * u, lineH);
+                _toasts[i].Size = _toastSize;
+                _toastBackText[i] = null;   // le fond se replace à la prochaine annonce
+            }
+
+            // Course héroïque (PC) : le chrono en or, le palier visé, puis les règles.
+            UiBox r = l[HudPart.Heroic];
+            if (!r.IsEmpty)
+            {
+                At(_heroic, r);
+                float rp = 12f * u, titleH = essential * 1.4f, rowH2 = (r.H - titleH - rp) / 2f;
+                At(_heroicTitle.Rect, rp, rp * 0.5f, r.W - 2f * rp, titleH);
+                _heroicTitle.Size = essential;
+                At(_heroicGoal.Rect, rp, rp * 0.5f + titleH, r.W - 2f * rp, rowH2);
+                _heroicGoal.Size = meta;
+                At(_heroicRules.Rect, rp, rp * 0.5f + titleH + rowH2, r.W - 2f * rp, rowH2);
+                _heroicRules.Size = meta;
             }
 
             // Aide : sous la vie, à la place du groupe ; agrandie sur téléphone (fenêtre à la demande, au-dessus du jeu).
@@ -690,8 +728,7 @@ namespace EdS.Game
                 s.ShownCost = -1;
                 s.ShownTenths = -1;
             }
-            _hint.Size = essential;
-            _hint.Value = "";   // l'indication se replace à son prochain affichage
+            _hintShown = null;   // l'indication se replace à son prochain affichage
         }
 
         // --- Mise à jour ------------------------------------------------------------------------------------------------------------
@@ -1125,6 +1162,12 @@ namespace EdS.Game
             if (py != under && CoversPanels(px, py)) py = under;
             if (CoversPanels(px, py)) return;
             if (TopLines(px, py, role)) return;
+            // Essai du 21 décembre 2026 : rien derrière la barre de compétences ni l'indication ; un compagnon s'efface sous une annonce.
+            if (_layout != null)
+            {
+                float left = px - 90f * _worldScale, top = py - 60f * _worldScale, wide = 180f * _worldScale, high = 60f * _worldScale;
+                if (_layout.CoversBottom(left, top, wide, high) || !other.IsEnemy && _layout.CoversToasts(left, top, wide, high)) return;
+            }
             _plateStack.Keep(px, py);
             if (_plateCount == _platePool.Count) _platePool.Add(BuildPlate());
             Plate plate = _platePool[_plateCount++];
@@ -1223,6 +1266,9 @@ namespace EdS.Game
             lx = (float)kept;
             if (_layout != null && _layout.CoversPanels(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight)) return;
             if (_layout != null && _layout.CoversTopLines(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight, speech ? WorldLabelRole.Speech : WorldLabelRole.Name)) return;
+            // Essai du 21 décembre 2026 : ni nom ni bulle derrière la barre de compétences ou l'indication ; un nom s'efface sous une annonce.
+            if (_layout != null && (_layout.CoversBottom(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight)
+                || !speech && _layout.CoversToasts(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight))) return;
             if (_labelCount == _labelPool.Count)
             {
                 UiText t = UiText.Create(_plates, "Nom", UiFace.Bold, LabelFont, Color.white, TextAnchor.MiddleCenter, 8f, true);
@@ -1249,7 +1295,38 @@ namespace EdS.Game
             FitClock();
         }
 
-        private string _placeSubText = "";
+        private string _placeSubText = "", _placeText = "";
+
+        /// <summary>
+        /// Essai du 21 décembre 2026 (« Forêt des Loups profonde · niveau 15+ » sortait de son cadre des deux côtés) : la plaque du lieu suit son
+        /// texte (<see cref="HudLayoutV21.PlaceFor"/>) ; refaite quand le texte ou la disposition change.
+        /// </summary>
+        private void FitPlace()
+        {
+            UiBox box = _layout.PlaceFor(_placeText, out PlateFit fit);
+            At(_placePlate, box);
+            _place.Size = fit.Size;
+            _place.Wraps = fit.Lines > 1;
+            _place.Value = fit.Text;
+        }
+
+        /// <summary>
+        /// Essai du 21 décembre 2026 : le panneau de la course héroïque (chrono, palier visé, règles), sous la quête suivie ; null : caché. Rend
+        /// faux si la disposition n'a pas de place pour lui (téléphone) : sa ligne courte passe alors par <see cref="Clock"/>.
+        /// </summary>
+        public bool Heroic(HeroicRunView run)
+        {
+            bool room = _layout != null && !_layout[HudPart.Heroic].IsEmpty;
+            _heroicShown = room && run != null;
+            UiKit.Show(_heroic, _heroicShown);
+            if (_heroicShown)
+            {
+                _heroicTitle.Value = run.Title;
+                _heroicGoal.Value = run.Goal;
+                _heroicRules.Value = run.Rules;
+            }
+            return room;
+        }
 
         /// <summary>
         /// Revue Codex de la PR #279 : la ligne sous la carte (« Égouts du Bourg : grand collecteur · Grand marché… ») tient dans sa place :
@@ -1360,7 +1437,12 @@ namespace EdS.Game
             for (int i = _markerCount; i < _markerPool.Count; i++) UiKit.Show(_markerPool[i], false);
             _you.rectTransform.SetAsLastSibling();
             CompassPins(view, cx, cz);
-            _place.Value = a.PlaceLabel;   // sous-lot V1.8 : niveau des créatures du lieu (zones en mélange)
+            string label = a.PlaceLabel;   // sous-lot V1.8 : niveau des créatures du lieu (zones en mélange)
+            if (label != _placeText)
+            {
+                _placeText = label;
+                FitPlace();
+            }
             // Zone, heure, fête (V2.10) et grand jour de marché (V2.14) : texte refait seulement quand l'un d'eux change.
             string zone = a.ZoneName, time = a.TimeOfDay, festival = a.FestivalText, market = a.MarketLine;
             // Sous-lot F6 : le réconfort d'un plat de fête, à la suite de la fête.
@@ -1552,11 +1634,20 @@ namespace EdS.Game
             UiKit.Show(_notice, !string.IsNullOrEmpty(notice));
             _noticeText.Value = notice;
             UiKit.Show(_hintPlate, !string.IsNullOrEmpty(hint));
-            if (string.IsNullOrEmpty(hint) || hint == _hint.Value) return;
-            _hint.Value = hint;
-            UiBox p = _layout[HudPart.Prompt];
-            float w = Mathf.Clamp(_layout.Font(HudFont.Essential) * 0.5f * hint.Length + 24f * _layout.Unit, p.W * 0.6f, p.W);
-            At(_hintPlate, p.CenterX - w / 2f, p.Y, w, p.H);
+            if (string.IsNullOrEmpty(hint))
+            {
+                _promptBox = default;
+                _hintShown = null;
+                return;
+            }
+            if (hint == _hintShown) return;
+            // Essai du 21 décembre 2026 : le cadre suit le texte, sur deux lignes au-delà de sa largeur maximale (HudLayoutV21.PromptFor).
+            _hintShown = hint;
+            _promptBox = _layout.PromptFor(hint, out PlateFit fit);
+            At(_hintPlate, _promptBox);
+            _hint.Size = fit.Size;
+            _hint.Wraps = fit.Lines > 1;
+            _hint.Value = fit.Text;
         }
 
         /// <summary>Fin d'une image : ce qui n'a pas servi se cache, les annonces s'écrivent, les effets avancent.</summary>
@@ -1571,8 +1662,20 @@ namespace EdS.Game
                 int source = i - (MaxToasts - _toastCount);
                 bool used = source >= 0;
                 _toasts[i].Show(used);
-                if (used) _toasts[i].Value = _toastValues[source];
+                UiKit.Show(_toastBacks[i], used);
+                if (!used) continue;
+                string text = _toastValues[source];
+                _toasts[i].Value = text;
+                if (text == _toastBackText[i]) continue;
+                _toastBackText[i] = text;
+                UiBox back = _layout.ToastFor(text, _toastSize, i);
+                At(_toastBacks[i], back.X - _layout[HudPart.Toasts].X, back.Y - _layout[HudPart.Toasts].Y, back.W, back.H);
             }
+            // Les noms qui passeraient sous les annonces affichées s'effacent (HudLayoutV21.CoversToasts) ; pas pendant la bannière d'un niveau,
+            // qui les fait descendre.
+            UiBox notes = _layout[HudPart.Toasts];
+            float line = notes.H / MaxToasts;
+            _toastBox = _toastCount == 0 || _messagesPushed ? default : new UiBox(notes.X, notes.Bottom - _toastCount * line, notes.W, _toastCount * line);
             Animate(deltaTime);
         }
 

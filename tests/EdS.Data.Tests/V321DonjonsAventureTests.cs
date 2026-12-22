@@ -103,10 +103,10 @@ public sealed class V321DonjonsAventureTests : IDisposable
     public void Touche_d_action_desarme_eveille_puis_apaise_et_rouvre_la_session()
     {
         // Au sceau de la crypte de la chapelle, le levier des fléchettes à portée, le sacristain déjà vaincu.
-        AdventureSession a = Start("zone.crypte_chapelle", 4.5, 3.5, true, V321DonjonsMondeTests.HeroAt(7), "zone.crypte_chapelle/boss/sacristain");
+        AdventureSession a = Start("zone.crypte_chapelle", 5, 4, true, V321DonjonsMondeTests.HeroAt(7), "zone.crypte_chapelle/boss/sacristain");
         Dungeon chapelle = a.Dungeons!.DungeonOf("chapelle")!;
         Assert.Equal(SealState.Ready, a.Seal!.State);
-        Assert.Equal("flechettes_du_caveau", a.TrapInReach?.Trap.Id);   // le piège à portée passe avant le sceau
+        Assert.Equal("flechettes_du_caveau", a.TrapInReach?.Trap.Id);   // les deux à portée : le levier, plus proche, passe avant le sceau
         Assert.True(a.DungeonInReach);
         Assert.Equal(string.Format(Texts.Get("text.ui.v321.trap.lever_hint"), Texts.Get("text.v321.trap.flechettes_du_caveau.disarm")), a.DungeonHint);
 
@@ -134,7 +134,7 @@ public sealed class V321DonjonsAventureTests : IDisposable
         Assert.Equal(string.Format(Texts.Get("text.ui.v321.erance.status"), 1, 140), a.DungeonStatus);
         Step(a);
         Assert.Equal(1, a.EranceRank);
-        // Le levier de nouveau à portée passe avant le sceau : désarmé sans rouvrir la session ; il le reste jusqu'au prochain réveil.
+        // Le levier de nouveau à portée, plus proche, passe avant le sceau : désarmé sans rouvrir la session ; il le reste jusqu'au prochain réveil.
         WorldSession same = a.World;
         Assert.Equal("flechettes_du_caveau", a.TrapInReach?.Trap.Id);
         Assert.True(a.InteractDungeon());

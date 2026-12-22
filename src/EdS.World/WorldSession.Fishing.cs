@@ -206,7 +206,11 @@ namespace EdS.World
             SavedFishing next = Caught(cast, kind.Item, cm);
             // Revue Codex de la PR #181 : carnet plein, l'espèce n'y entre pas : pas de record.
             bool record = next.Of(kind.Item) != null && (!(cast.Of(kind.Item) is SavedCatch old) || cm > old.BestCm);
-            Inventory.Add(kind.Item, 1);
+            // V3.24.6d : un poisson pêché est de ta main (poissonnerie), frais aujourd'hui ; les pièces d'avant bornées au sac d'avant la prise.
+            SavedStalls made = ClampedStalls();
+            if (Inventory.Add(kind.Item, 1) != InventoryRefusal.None) return FishingRefusal.Full;   // déjà vérifié : rien n'a changé
+            KeepMade(made);
+            StallMade(kind.Item, ItemQuality.Normal, 1);
             _character = _character.WithFishing(next);
             NoteContestCatch(s, cm);   // V3.23 : une prise au concours de pêche
             _castSpot = null;

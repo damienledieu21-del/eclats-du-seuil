@@ -155,43 +155,104 @@ namespace EdS.Runtime
 
         // --- Le prévôt du marché (V3.24.6b) -----------------------------------------------------------------------------------------
 
-        /// <summary>
-        /// V3.24.6b (décision de Damien du 20 décembre 2026) : réponses ajoutées au dialogue du prévôt du marché, après celles de la maison :
-        /// « Louer l'étal … » pour chaque échoppe du catalogue pas encore louée, puis « Le registre : … » pour chaque échoppe louée (son
-        /// palier, et le suivant). Vide pour un autre PNJ, ou sans prévôt.
-        /// </summary>
-        public IReadOnlyList<string> StallAnswers => StallChoices.Select(c => c.Label).ToList();
+        /// <summary>V3.24.6d : menu ouvert dans le dialogue du prévôt : le principal, les étals à louer ou le registre.</summary>
+        private enum ProvostPage { Main, Rent, Ledger }
 
-        private IReadOnlyList<(string Label, string Stall, bool Rent)> StallChoices
+        private ProvostPage _provostPage;
+        private int _provostFirst;
+
+        /// <summary>V3.24.6d (essai en jeu du 21 décembre 2026) : réponses affichées au plus par le prévôt, quel que soit le nombre d'échoppes.</summary>
+        public const int MaxProvostAnswers = 6;
+
+        /// <summary>
+        /// V3.24.6d (essai en jeu du 21 décembre 2026 : avec une ligne par échoppe, la fenêtre touchait le bas de l'écran) : tout ce que propose le
+        /// prévôt du marché, dans l'ordre, et ce que fait chaque réponse. Au principal : ses questions, la commande croisée, « Louer un étal… »,
+        /// « Mon registre… », puis « Au revoir ». Dans un menu : les échoppes (« [Étal] Louer l'étal … » ou « [Registre] … »), par pages de
+        /// trois au-delà de quatre, « La suite… », « Revenir », puis « Au revoir ». Jamais plus de <see cref="MaxProvostAnswers"/> réponses. Null pour
+        /// un autre PNJ, ou sans prévôt.
+        /// </summary>
+        private IReadOnlyList<(string Label, Func<DialogueRefusal> Do)>? ProvostMenu
         {
             get
             {
-                if (!(Dialogue is DialogueView d) || !(_stallsBook is StallsBook book) || book.Provost is null || d.Npc != book.Provost)
-                    return Array.Empty<(string, string, bool)>();
-                var list = new List<(string, string, bool)>();
-                foreach (ArtisanStall s in book.Stalls)
-                    if (World.StallsState.Of(s.Id) is null)
-                        list.Add((string.Format(CultureInfo.InvariantCulture, Text("text.v3246b.provost.rent_answer"), Text(s.Name), s.Rent), s.Id, true));
-                foreach (ArtisanStall s in book.Stalls)
-                    if (World.StallsState.Of(s.Id) != null)
-                        list.Add((string.Format(CultureInfo.InvariantCulture, Text("text.v3246b.provost.ledger_answer"), Text(s.Name)), s.Id, false));
+                if (!(Dialogue is DialogueView d) || !(_stallsBook is StallsBook book) || book.Provost is null || d.Npc != book.Provost || d.Options.Count == 0) return null;
+                var list = new List<(string Label, Func<DialogueRefusal> Do)>();
+                List<ArtisanStall> free = book.Stalls.Where(s => World.StallsState.Of(s.Id) is null).ToList(), mine = book.Stalls.Where(s => World.StallsState.Of(s.Id) != null).ToList();
+                List<ArtisanStall> shown = _provostPage == ProvostPage.Rent ? free : _provostPage == ProvostPage.Ledger ? mine : new List<ArtisanStall>();
+                DialogueOption bye = d.Options[d.Options.Count - 1];   // « Au revoir » : toujours la dernière réponse d'un nœud du prévôt
+                if (shown.Count > 0)
+                {
+                    bool rent = _provostPage == ProvostPage.Rent;
+                    int room = MaxProvostAnswers - 2, per = shown.Count <= room ? room : room - 1, first = _provostFirst < shown.Count ? _provostFirst : 0;
+                    foreach (ArtisanStall s in shown.Skip(first).Take(per))
+                        list.Add(rent
+                            ? (string.Format(CultureInfo.InvariantCulture, Text("text.v3246b.provost.rent_answer"), Text(s.Name), s.Rent), () => Did(() => RentAtProvost(s)))
+                            : (string.Format(CultureInfo.InvariantCulture, Text("text.v3246b.provost.ledger_answer"), Text(s.Name)),
+                                () => Did(() => Say("text.v3246b.provost.ledger", Text(s.Name), StallStanding(s)))));
+                    if (shown.Count > per) list.Add((Text("text.v3246d.provost.more"), () => Turn(_provostPage, first + per < shown.Count ? first + per : 0)));
+                    list.Add((Text("text.v3246d.provost.back"), () => Turn(ProvostPage.Main, 0)));
+                }
+                else
+                {
+                    foreach (DialogueOption o in d.Options.Take(d.Options.Count - 1)) list.Add((Text(o.Text), () => ChooseOption(o)));
+                    // Décision 10 de Damien : la commande croisée, celle en cours (livrer) ou celle du jour (prendre).
+                    if (World.CrossOrder is StallCrossOrder running)
+                        list.Add((string.Format(CultureInfo.InvariantCulture, Text("text.v3246d.cross.deliver_answer"), Text(running.From),
+                            string.Join(", ", running.Parts.Select(p => string.Format(CultureInfo.InvariantCulture, Text("text.v3246d.cross.part_ready"), ItemName(p.Item),
+                                Math.Min(p.Count, World.CrossPiecesAt(p)), p.Count))), World.StallsState.Cross.Order!.Due), () => Did(() => DeliverCrossOrder())));
+                    else if (World.CrossOffer() is StallCrossOrder offer)
+                        list.Add((string.Format(CultureInfo.InvariantCulture, Text("text.v3246d.cross.offer_answer"), Text(offer.From), CrossParts(offer), offer.Days, offer.Reward),
+                            () => Did(() => TakeCrossOrder())));
+                    if (free.Count > 0) list.Add((Text("text.v3246d.provost.rent_menu"), () => Turn(ProvostPage.Rent, 0)));
+                    if (mine.Count > 0) list.Add((Text("text.v3246d.provost.ledger_menu"), () => Turn(ProvostPage.Ledger, 0)));
+                }
+                list.Add((Text(bye.Text), () => { _provostPage = ProvostPage.Main; return ChooseOption(bye); }));
                 return list;
             }
         }
 
-        /// <summary>Réponse du prévôt de rang <paramref name="index"/> (après celles de l'histoire, des cartes, des fêtes et de la maison).</summary>
-        private DialogueRefusal ChooseStallAnswer(int index)
+        private static DialogueRefusal Did(Action action)
         {
-            IReadOnlyList<(string Label, string Stall, bool Rent)> choices = StallChoices;
-            if (index < 0 || index >= choices.Count || !(_stallsBook?.Stall(choices[index].Stall) is ArtisanStall s)) return DialogueRefusal.NoSuchChoice;
-            if (choices[index].Rent) RentAtProvost(s);
-            else Say("text.v3246b.provost.ledger", Text(s.Name), StallStanding(s));
+            action();
+            return DialogueRefusal.None;
+        }
+
+        private DialogueRefusal Turn(ProvostPage page, int first)
+        {
+            _provostPage = page;
+            _provostFirst = first;
+            _dirty = true;
             return DialogueRefusal.None;
         }
 
         /// <summary>Loue l'échoppe <paramref name="stall"/> auprès du prévôt (à portée) ; le motif s'affiche si c'est refusé.</summary>
         public bool RentAtProvost(ArtisanStall stall) =>
             stall != null && StallDone(World.RentStall(stall.Id), "text.v3246b.provost.rented", Text(stall.Name), stall.Rent, ClerkName(stall));
+
+        /// <summary>« Pièce montée ×1, Lit ×1, Alliance au cristal ×2 ».</summary>
+        private string CrossParts(StallCrossOrder order) => string.Join(", ", order.Parts.Select(p =>
+            string.Format(CultureInfo.InvariantCulture, Text("text.v3246d.cross.part"), ItemName(p.Item), p.Count)));
+
+        /// <summary>V3.24.6d : prend la commande croisée du jour auprès du prévôt ; le motif s'affiche si c'est refusé.</summary>
+        public bool TakeCrossOrder()
+        {
+            StallRefusal refusal = World.TakeCrossOrder();
+            return World.CrossOrder is StallCrossOrder o && refusal == StallRefusal.None
+                ? StallDone(refusal, "text.v3246d.cross.taken", CrossParts(o), World.StallsState.Cross.Order!.Due, ShortName(_stallsBook!.Provost!))
+                : StallDone(refusal);
+        }
+
+        /// <summary>V3.24.6d : livre d'un coup la commande croisée en cours (cuivre, réputation dans chaque métier concerné).</summary>
+        public bool DeliverCrossOrder()
+        {
+            StallCrossOrder? order = World.CrossOrder;
+            StallRefusal refusal = World.DeliverCrossOrder(out long reward);
+            bool ok = order is null ? StallDone(refusal)
+                : StallDone(refusal, "text.v3246d.cross.delivered", reward, order.Reputation,
+                    string.Join(", ", order.Parts.Select(p => _stallsBook?.Stall(p.Stall) is ArtisanStall s ? Text(s.Name) : p.Stall)));
+            StallMessages(World);
+            return ok;
+        }
 
         /// <summary>Le palier d'une échoppe louée et le suivant, tels que le prévôt les lit dans son registre.</summary>
         private string StallStanding(ArtisanStall s)
@@ -235,7 +296,7 @@ namespace EdS.Runtime
         /// <summary>Cases de l'étal de l'échoppe ouverte (cases prises, sur celles du palier).</summary>
         public string StallSlotsTitle =>
             OpenStallDef is ArtisanStall s && World.StallsState.Of(s.Id) is SavedStall st
-                ? string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.slots"), st.Slots.Count, s.TierOf(st.Reputation).Slots)
+                ? string.Format(CultureInfo.InvariantCulture, Text(st.Slots.Count <= 1 ? "text.v3246d.stall.slots_one" : "text.v3246.stall.slots"), st.Slots.Count, s.TierOf(st.Reputation).Slots)
                 : string.Empty;
 
         /// <summary>Les cases de l'étal ouvert, dans l'ordre, avec leur prix d'aujourd'hui.</summary>
@@ -246,8 +307,9 @@ namespace EdS.Runtime
             for (int i = 0; i < st.Slots.Count; i++)
             {
                 SavedStallSlot slot = st.Slots[i];
-                string name = PieceName(slot.Item, slot.Quality, slot.Signed);
-                string price = s.Good(slot.Item) != null ? World.StallPrice(s, slot.Item, slot.Quality).ToString(CultureInfo.InvariantCulture) : "—";
+                bool fresh = World.IsFresh(slot) && s.Good(slot.Item)?.Freshens == true;   // V3.24.6d : un poisson du jour
+                string name = PieceName(slot.Item, slot.Quality, slot.Signed) + (fresh ? Text("text.v3246d.stall.fresh") : string.Empty);
+                string price = s.Good(slot.Item) != null ? World.StallPrice(s, slot.Item, slot.Quality, fresh).ToString(CultureInfo.InvariantCulture) : "—";
                 lines.Add(new StallSlotLine(i, slot.Item, IconOf(slot.Item), slot.Count, slot.Quality, slot.Signed,
                     string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.slot"), name, slot.Count, price)));
             }
@@ -276,6 +338,8 @@ namespace EdS.Runtime
                 string text = x.SignedBy != null
                     ? string.Format(CultureInfo.InvariantCulture, Text(x.SignedBy == World.Character.Id ? "text.v3246.stall.bag_signed" : "text.v3246.stall.bag_other"), name, x.Count)
                     : string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.bag_line"), name, x.Count, World.MadeOf(x.Item, x.Quality));
+                if (x.SignedBy is null && World.FreshOf(x.Item, x.Quality) is int today && today > 0)   // V3.24.6d
+                    text += string.Format(CultureInfo.InvariantCulture, Text("text.v3246d.stall.bag_fresh"), today);
                 lines.Add(new StallBagLine(i, x.Item, IconOf(x.Item), placeable, text));
             }
             return lines;
@@ -409,6 +473,9 @@ namespace EdS.Runtime
                         break;
                     case StallNoticeKind.OrderExpired:
                         Say("text.v3246.stall.order_expired", s?.Order(n.Order)?.From is string from ? Text(from) : n.Order ?? "", n.Item is string item ? ItemName(item) : "");
+                        break;
+                    case StallNoticeKind.CrossExpired:   // V3.24.6d
+                        Say("text.v3246d.cross.expired", _stallsBook?.CrossOrder(n.Order)?.From is string couple ? Text(couple) : n.Order ?? "");
                         break;
                     case StallNoticeKind.TierUp:
                         if (s != null && n.Reputation < s.Tiers.Count)

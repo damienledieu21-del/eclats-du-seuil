@@ -467,6 +467,7 @@ namespace EdS.World
                 case CollectionMetric.Exploration: return DiscoveriesDone;
                 // V3.24.9 : l'album du mode photo (les cartes du catalogue seulement : une carte d'un ancien catalogue ne compte pas).
                 case CollectionMetric.Postcards: return _character.Exploration.Postcards.Count(id => Postcards.Of(id) != null);
+                case CollectionMetric.MasterStalls: return MasterStalls;   // V3.24.6d : titre « Maître artisan des Vallons »
                 default: return 0;
             }
         }

@@ -147,16 +147,21 @@ namespace EdS.Runtime
         /// passe en premier ; l'événement du monde en cours (« En cours : … »), sinon la cicatrice ou la corruption, suit dans la même ligne
         /// (relecture indépendante de la PR #386 : ils ne disparaissent pas pendant la venue).
         /// </summary>
-        public string? WorldStateLine
+        public string? WorldStateLine => StateLineWith(HeroicLine);   // V3.24.4 : la course héroïque d'abord
+
+        /// <summary>
+        /// Essai du 21 décembre 2026 : <see cref="WorldStateLine"/> sans la course héroïque, quand celle-ci a son propre panneau
+        /// (<see cref="HeroicRunNow"/>, <see cref="HudPart.Heroic"/>) : elle ne se mêle plus à l'état du monde.
+        /// </summary>
+        public string? WorldStateLineOnly => StateLineWith(null);
+
+        private string? StateLineWith(string? run)
         {
-            get
-            {
-                string? boss = WorldBossStatus, other = HeroicLine ?? EventBanner ?? ScarLabel ?? CorruptionLabel;   // V3.24.4 : la course héroïque d'abord
-                if (boss is null || other is null) return boss ?? other;
-                if (boss != _stateLine.Boss || other != _stateLine.Other)   // refaite seulement quand l'une change (lue à chaque image)
-                    _stateLine = (boss, other, StateLine(boss, other));
-                return _stateLine.Text;
-            }
+            string? boss = WorldBossStatus, other = run ?? EventBanner ?? ScarLabel ?? CorruptionLabel;
+            if (boss is null || other is null) return boss ?? other;
+            if (boss != _stateLine.Boss || other != _stateLine.Other)   // refaite seulement quand l'une change (lue à chaque image)
+                _stateLine = (boss, other, StateLine(boss, other));
+            return _stateLine.Text;
         }
 
         private (string? Boss, string? Other, string? Text) _stateLine;

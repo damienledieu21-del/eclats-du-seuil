@@ -2,7 +2,7 @@
   "$schema": "../../schemas/moon.schema.json",
   "schemaVersion": 2,
   "kind": "moon",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "zone": "zone.vallons",
     "creatures": [
@@ -395,6 +395,62 @@
         "position": [
           478.4,
           860.5
+        ]
+      },
+      {
+        "npc": "npc.v3246c.commis_menuiserie",
+        "position": [
+          -1109,
+          9.6
+        ]
+      },
+      {
+        "npc": "npc.v3246c.commis_lapidaire",
+        "position": [
+          -1068.1,
+          -46.5
+        ]
+      },
+      {
+        "npc": "npc.v3246c.intendant_chateau",
+        "position": [
+          -1326,
+          -721.1
+        ]
+      },
+      {
+        "npc": "npc.v3246d.commis_poissonnerie",
+        "position": [
+          -1068.1,
+          -52.5
+        ]
+      },
+      {
+        "npc": "npc.v3246d.commis_comptoir",
+        "position": [
+          -1056.1,
+          -26.5
+        ]
+      },
+      {
+        "npc": "npc.v3246d.crieur_du_ponton",
+        "position": [
+          38,
+          -852.6
+        ]
+      },
+      {
+        "npc": "npc.v3246d.chef_des_mineurs",
+        "position": [
+          1021.1,
+          126.5
+        ]
+      },
+      {
+        "npc": "npc.fauconnier",
+        "position": [
+          -1334,
+          -721.1
         ]
       }
     ]

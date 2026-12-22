@@ -534,30 +534,41 @@ namespace EdS.World
         /// personnage, à sa laisse ; un ennemi vivant à moins de <paramref name="engagedRange"/> s'il est engagé, de
         /// <paramref name="calmRange"/> sinon (écart entre les centres). Une bête qui fuit ne compte jamais.
         /// </summary>
-        private bool Threatened(Fixed calmRange, Fixed engagedRange) => Threat(calmRange, engagedRange) != null;
+        private bool Threatened(Fixed calmRange, Fixed engagedRange) => FindThreat(calmRange, engagedRange, true, out _, out _, out _);
 
         /// <summary>
         /// V3.14 : règle de <see cref="Threatened"/>, avec ce qui tient le combat : « absent ou tombé », ou l'identifiant du premier ennemi
         /// qui compte (ordre stable du moteur), engagé ou calme, et l'écart entre les centres ; null hors combat.
         /// </summary>
-        private string? Threat(Fixed calmRange, Fixed engagedRange, bool calmCounts = true)
+        private string? Threat(Fixed calmRange, Fixed engagedRange, bool calmCounts = true) =>
+            !FindThreat(calmRange, engagedRange, calmCounts, out string? id, out string state, out long d2) ? null : id is null ? state : Holder(id, state, d2);
+
+        /// <summary>
+        /// La règle elle-même, sans construire de texte (relecture indépendante de la PR #422 : elle est lue à chaque image) : vrai en plein
+        /// combat ; <paramref name="id"/> : l'ennemi qui compte (null : le personnage est absent ou tombé), <paramref name="state"/> : ce
+        /// qu'il fait, <paramref name="d2"/> : le carré de l'écart (-1 : sans place).
+        /// </summary>
+        private bool FindThreat(Fixed calmRange, Fixed engagedRange, bool calmCounts, out string? id, out string state, out long d2)
         {
+            id = null;
+            state = "absent ou tombé";
+            d2 = -1;
             CombatantView me = Zone.Engine.View(CombatantId);
-            if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector p)) return "absent ou tombé";
+            if (!me.IsPresent || me.IsDead || !(me.Position is GroundVector p)) return true;
             long calm = checked(calmRange.Raw * calmRange.Raw), engaged = checked(engagedRange.Raw * engagedRange.Raw);
-            foreach (string id in Zone.Engine.CombatantIds)
+            foreach (string other in Zone.Engine.CombatantIds)
             {
-                if (id == CombatantId) continue;
-                CombatantView v = Zone.Engine.View(id);
+                if (other == CombatantId) continue;
+                CombatantView v = Zone.Engine.View(other);
                 if (v.Team == me.Team || !v.IsPresent || v.IsDead) continue;
                 if (v.Flees) continue;   // revue Codex de la PR #104 (tour 3) : un cerf ou un lièvre n'est pas un combat
                 if (EdS.Data.Dungeons.DungeonValidator.IsTrapTeam(v.Team)) continue;   // V3.21 : un piège n'est pas un combat (on le désarme, on l'évite)
-                long d2 = v.Position is GroundVector q ? checked((q.X.Raw - p.X.Raw) * (q.X.Raw - p.X.Raw) + (q.Z.Raw - p.Z.Raw) * (q.Z.Raw - p.Z.Raw)) : -1;
-                if (v.Engaged && v.CurrentTarget == CombatantId && WithinLeash(v, me)) return Holder(id, "engagé, le vise", d2);
+                d2 = v.Position is GroundVector q ? checked((q.X.Raw - p.X.Raw) * (q.X.Raw - p.X.Raw) + (q.Z.Raw - p.Z.Raw) * (q.Z.Raw - p.Z.Raw)) : -1;
+                if (v.Engaged && v.CurrentTarget == CombatantId && WithinLeash(v, me)) { id = other; state = "engagé, le vise"; return true; }
                 // V3.16 : pour le repos (calmCounts faux), un ennemi calme ne compte jamais, à toute distance.
-                if (d2 >= 0 && (v.Engaged || calmCounts) && d2 <= (v.Engaged ? engaged : calm)) return Holder(id, v.Engaged ? "engagé" : "calme", d2);
+                if (d2 >= 0 && (v.Engaged || calmCounts) && d2 <= (v.Engaged ? engaged : calm)) { id = other; state = v.Engaged ? "engagé" : "calme"; return true; }
             }
-            return null;
+            return false;
         }
 
         /// <summary>V3.14 : « loup2 (engagé, le vise, à 14 m) » ; écart tronqué au mètre (journal du jeu seulement).</summary>

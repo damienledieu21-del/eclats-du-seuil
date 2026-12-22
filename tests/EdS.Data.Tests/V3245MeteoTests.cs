@@ -429,11 +429,11 @@ public class V3245MeteoTests
     // --- Dans la partie : l'incendie ---------------------------------------------------------------------------------------------------
 
     /// <summary>Les Vallons avec le premier puits du champ à la case où le feu de <paramref name="o"/> prend, et le point sûr dessus.</summary>
-    private static ZoneDefinition AtTheSpark(EventOccurrence o)
+    private static ZoneDefinition AtTheSpark(EventOccurrence o, GroundVector? well = null)
     {
         WorldEventFire f = FireEvent.Fire!;
         GroundVector c = f.CenterOf(f.CellAt(o.Group.Position!.Value));
-        double x = c.X.ToDouble(), z = c.Z.ToDouble();
+        double x = (well ?? c).X.ToDouble(), z = (well ?? c).Z.ToDouble();
         JsonObject root = JsonNode.Parse(File.ReadAllText(ZoneJsonReader.PathIn(DataDirectory, Vallons)))!.AsObject();
         root["data"]!["safePoints"]![0]!["position"] = new JsonArray(x, z);
         root["data"]!["events"]![FireIndex]!["fire"]!["wells"]![0] = new JsonArray(x, z);
@@ -459,10 +459,12 @@ public class V3245MeteoTests
         Assert.Equal(FireAction.Fill, w.FireActionHere);
         Assert.Equal(FireRefusal.None, w.ActOnFire());
         Assert.True(w.FieldFireNow!.Bucket);
+        Assert.True(w.CarriesBucket);   // essai du 21 décembre 2026 : le seau à la main, F ne parle pas au compagnon qui suit
         Assert.Equal(FireAction.Douse, w.FireActionHere);
         int flour = w.Inventory.Count("item.farine_de_ble");
         long money = w.Money;
         Assert.Equal(FireRefusal.None, w.ActOnFire());
+        Assert.False(w.CarriesBucket);
         notices.Clear();
         for (int i = 0; i < 3; i++) notices.AddRange(w.Step().Events);
         Assert.Null(w.FieldFireNow);
@@ -596,6 +598,156 @@ public class V3245MeteoTests
             later.Step();
             Assert.Equal(black, later.Aftermath(Fire));
         }
+    }
+
+    // --- Relecture indépendante de la PR #420 : ce que montre le champ, image par image ---------------------------------------------
+
+    /// <summary>Suit le champ sans jamais lui faire poser ses questions (après la première image), jusqu'à la fin du feu, comprise.</summary>
+    private static (FieldWatch Watch, FieldSight Last) WatchToTheEnd(WorldSession w, Action<WorldSession>? act = null)
+    {
+        var watch = new FieldWatch();
+        Assert.NotNull(w.FieldFireNow);
+        Assert.Equal(FieldSight.Burning, watch.See(w, true, true));
+        act?.Invoke(w);
+        for (int i = 0; i < 40_000 && w.FieldFireNow != null; i++)
+        {
+            Assert.Equal(FieldSight.Burning, watch.See(w, true, false));
+            w.Step();
+        }
+        Assert.Null(w.FieldFireNow);
+        return (watch, watch.See(w, true, false));   // l'image même où le feu finit, entre deux questions
+    }
+
+    private static WorldSession OpenBurning(EventOccurrence o, long minute, bool atSpark = false)
+    {
+        var before = new SavedEvent("zone.vallons/incendie_champ", 0, 0, o.Day - 1, EventOutcome.None);
+        ZoneDefinition zone = AtTheSpark(o);
+        WorldSession w = Open(zone, Hero10(before), TickOf(minute / 1440, (int)(minute % 1440)), Summer, market: new Market(ShippedMerchants),
+            exact: atSpark ? zone.Events.Single(e => e.Id == Fire).Fire!.Wells[0] : null);
+        for (int i = 0; i < 400 && w.FieldFireNow is null; i++) w.Step();
+        return w;
+    }
+
+    [Fact]
+    public void Champ_perdu_noir_a_l_image_meme_ou_le_feu_finit()
+    {
+        // Perdu avant la fin prévue (huit cases), puis « expiré » : encore en feu à la fin de l'événement.
+        var lost = FireOccurrences().Take(400).Select(x => (O: x, At: LostMinute(x))).Where(t => t.At != null).ToList();
+        EventOccurrence early = lost.First(t => t.At < t.O.EndAt).O;
+        foreach ((EventOccurrence o, long at) in lost.Where(t => ReferenceEquals(t.O, early)).Concat(lost.Where(t => t.At == t.O.EndAt).Take(1)).Select(t => (t.O, t.At!.Value)))
+        {
+            WorldSession w = OpenBurning(o, at - 2);
+            (FieldWatch watch, FieldSight last) = WatchToTheEnd(w);
+            Assert.Equal(EventOutcome.Lost, watch.Run!.Outcome);
+            Assert.Equal(FieldSight.Black, last);
+            Assert.NotNull(watch.Field);
+            Assert.Equal(FieldSight.Black, watch.See(w, true, true));
+            Assert.Equal(FieldSight.None, watch.See(w, false, false));   // dans une maison : rien
+            Assert.Null(watch.Field);
+        }
+    }
+
+    [Fact]
+    public void Champ_sauve_garde_ses_traces_jusqu_a_la_fin_du_jour()
+    {
+        EventOccurrence o = FireOccurrences().First(x => x.Group.Id == "ble_est");
+        WorldSession w = OpenBurning(o, o.StartAt - 1, atSpark: true);
+        (FieldWatch watch, FieldSight last) = WatchToTheEnd(w, s =>
+        {
+            Assert.Equal(FireRefusal.None, s.ActOnFire());   // puise
+            Assert.Equal(FireRefusal.None, s.ActOnFire());   // jette : la seule case en feu
+        });
+        Assert.Equal((FieldSight.Saved, EventOutcome.Won), (last, watch.Run!.Outcome!.Value));
+        Assert.Equal(1, watch.Run.Count(FireCellState.Doused));
+        for (int i = 0; i < 400; i++) w.Step();
+        Assert.Equal(FieldSight.Saved, watch.See(w, true, true));
+        WorldSession tomorrow = Open(Zone(), w.Save().Character!, TickOf(o.StartAt / 1440 + 1, 60), Summer);
+        tomorrow.Step();
+        Assert.Equal(FieldSight.Sown, watch.See(tomorrow, true, true));   // le lendemain, le blé debout
+        Assert.Null(watch.Run);
+    }
+
+    [Fact]
+    public void La_gerbe_vise_la_case_touchee_par_le_seau_pas_la_plus_proche_deja_eteinte()
+    {
+        // Revue Codex de la PR #420 (P2) : le héros est entre la première case (à 2,9 m) et celle que le feu gagne (à 3,1 m), un puits à ses
+        // pieds. Il éteint la première, puis la seconde : la première, déjà éteinte, reste la plus proche de lui.
+        EventOccurrence o = FireOccurrences().First(x => x.Group.Id == "ble_est");
+        WorldEventFire f = FireEvent.Fire!;
+        var run = new FieldFire(Vallons, FireEvent, o);
+        int first = Enumerable.Range(0, 16).Single(i => run.CellState(i) == FireCellState.Burning);
+        run.AdvanceTo(o.StartAt + f.SpreadMinutes);
+        int second = Enumerable.Range(0, 16).Single(i => i != first && run.CellState(i) == FireCellState.Burning);
+        GroundVector a = f.CenterOf(first), b = f.CenterOf(second);
+        Fixed part = Fixed.FromRatio(29, 60);
+        var between = new GroundVector(a.X + (b.X - a.X) * part, a.Z + (b.Z - a.Z) * part);
+        var before = new SavedEvent("zone.vallons/incendie_champ", 0, 0, o.Day - 1, EventOutcome.None);
+        WorldSession w = Open(AtTheSpark(o, between), Hero10(before), TickOf(o.StartAt / 1440, (int)(o.StartAt % 1440) - 1), Summer, market: new Market(ShippedMerchants), exact: between);
+        for (int i = 0; i < 2_000 && w.FieldFireNow?.CellState(second) != FireCellState.Burning; i++) w.Step();
+        var watch = new FieldWatch();
+        foreach ((int cell, bool last) in new[] { (first, false), (second, true) })
+        {
+            Assert.Equal(FireRefusal.None, w.ActOnFire());   // puise
+            watch.See(w, true, false);
+            Assert.Equal(-1, watch.Thrown);
+            Assert.Equal(FireRefusal.None, w.ActOnFire());   // jette
+            if (last) w.Step();   // le feu éteint : réglé au tick même, le feu n'est plus dans la partie
+            Assert.Equal(last, w.FieldFireNow is null);
+            watch.See(w, true, false);
+            Assert.Equal(cell, watch.Thrown);
+            Assert.Equal(FireCellState.Doused, watch.Run!.CellState(cell));
+            watch.See(w, true, false);
+            Assert.Equal(-1, watch.Thrown);   // une seule gerbe
+        }
+    }
+
+    [Fact]
+    public void La_case_d_un_fermier_n_est_jamais_celle_du_seau()
+    {
+        WorldEventFire f = FireEvent.Fire!;
+        EventOccurrence o = FireOccurrences().First();
+        var fire = new FieldFire(Vallons, FireEvent, o);
+        fire.AdvanceTo(o.StartAt + f.FarmerMinutes - 1);
+        Assert.True(fire.Fill());
+        Assert.Equal(-1, fire.LastThrown);
+        int hero = Enumerable.Range(0, 16).Last(i => fire.CellState(i) == FireCellState.Burning);
+        Assert.False(fire.Douse(Enumerable.Range(0, 16).First(i => fire.CellState(i) == FireCellState.Green)));   // l'eau ne touche rien
+        Assert.Equal((-1, true), (fire.LastThrown, fire.Bucket));
+        Assert.True(fire.Douse(hero));
+        fire.AdvanceTo(o.StartAt + f.FarmerMinutes);   // les fermiers en éteignent une autre à la même image
+        int farmers = Enumerable.Range(0, 16).Single(i => i != hero && fire.CellState(i) == FireCellState.Doused);
+        Assert.Equal((hero, false), (fire.LastThrown, farmers == hero));
+    }
+
+    [Fact]
+    public void Un_seau_perdu_avec_son_feu_ne_fait_pas_de_gerbe()
+    {
+        EventOccurrence o = FireOccurrences().First(x => x.Group.Id == "ble_est");
+        WorldSession w = OpenBurning(o, o.StartAt - 1, atSpark: true), other = OpenBurning(o, o.StartAt - 1, atSpark: true);
+        var watch = new FieldWatch();
+        Assert.Equal(FireRefusal.None, w.ActOnFire());
+        watch.See(w, true, true);
+        watch.See(other, true, true);   // le feu rejoué à l'arrivée : ni seau ni jet
+        Assert.Equal(-1, watch.Thrown);
+        watch.See(w, true, true);
+        Assert.Equal(FireRefusal.None, w.ActOnFire());
+        watch.See(w, false, false);     // dans une maison
+        Assert.Equal(-1, watch.Thrown);
+    }
+
+    [Fact]
+    public void Une_case_brule_depuis_qu_elle_a_pris_feu_meme_rejouee_a_l_arrivee()
+    {
+        EventOccurrence o = FireOccurrences().First();
+        var watched = new FieldFire(Vallons, FireEvent, o);
+        int start = Enumerable.Range(0, 16).Single(i => watched.CellState(i) == FireCellState.Burning);
+        Assert.Equal(o.StartAt, watched.IgnitedAt(start));
+        for (long m = o.StartAt + 1; m <= o.StartAt + 5; m++) watched.AdvanceTo(m);
+        var back = new FieldFire(Vallons, FireEvent, o);   // revenu de la maison : le feu est rejoué d'un coup
+        back.AdvanceTo(o.StartAt + 5);
+        for (int i = 0; i < 16; i++) Assert.Equal((watched.CellState(i), watched.IgnitedAt(i)), (back.CellState(i), back.IgnitedAt(i)));
+        Assert.Contains(Enumerable.Range(0, 16), i => i != start && back.IgnitedAt(i) > o.StartAt);
+        Assert.Equal(2, MeteoLooks.BurnStage(back.Minute - back.IgnitedAt(start), back.Field.BurnMinutes));   // pas redressée au palier 0
     }
 
     [Fact]

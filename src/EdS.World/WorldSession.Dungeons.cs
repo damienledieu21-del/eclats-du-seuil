@@ -197,7 +197,7 @@ namespace EdS.World
         /// En plein combat pour un piège ou le sceau : un ennemi engagé à portée de combat, ou qui vise le personnage (la règle du repos) ; un
         /// ennemi calme (le chef qui attend dans sa salle) ne compte pas, ni un piège.
         /// </summary>
-        private bool Fighting => Threat(CombatRange, CombatRange, calmCounts: false) != null;
+        private bool Fighting => FindThreat(CombatRange, CombatRange, false, out _, out _, out _);
 
         /// <summary>Portée du désarmement et du sceau (m, de bord à centre : rayon du personnage en plus).</summary>
         public static readonly Fixed DungeonReach = Fixed.FromInt(2);

@@ -1857,13 +1857,14 @@ namespace EdS.Game
                 _shownMapChanges = a.MapChanges;
                 if (!ReferenceEquals(HumanBodies.HeroDressed, HumanBodies.HeroWorn)) HumanBodies.HeroDressed = HumanBodies.HeroWorn;   // corps sans vêtements : pas de boucle
             }
-            // V2.56.1 : la pâtisserie tenue dans la main gauche : celle qu'on mange un moment, sinon la sienne hors combat (HeldPastries).
+            // V2.56.1 : la pâtisserie tenue dans la main gauche : celle qu'on mange un moment, sinon la sienne hors combat (HeldPastries) ;
+            // rien tant que cette main montre le seau plein de l'incendie (MeteoView), jamais dans une maison ni ailleurs.
             if (a.Meals != _mealsSeen)
             {
                 _mealsSeen = a.Meals;
                 _eatUntil = Time.time + HeldPastries.EatSeconds;
             }
-            _arena.ShowHeld(HeldPastries.For(a.World.Inventory, a.World.SignerId, Time.time < _eatUntil ? a.Eaten : null, _mood.Fighting,
+            _arena.ShowHeld(_meteo != null && _meteo.CarriesBucket ? null : HeldPastries.For(a.World.Inventory, a.World.SignerId, Time.time < _eatUntil ? a.Eaten : null, _mood.Fighting,
                 a.Combat != null && a.Combat.Mounted, a.InScene));
             // Sous-lot V1.9.8 : réveil, souvenir, Croc-Gris, silhouette, collier ; la fin du souvenir (retour au pré).
             _stage?.AfterSync(a, _combat, _arena, _effects, _camera, Time.deltaTime,
@@ -1932,7 +1933,7 @@ namespace EdS.Game
             if (_corruption == null) _corruption = new CorruptionDecorView();   // sous-lot V2.42.2 : décor des terres corrompues et autels
             _corruption.Sync(a, _camera.Camera.transform.position);
             if (_meteo == null) _meteo = new MeteoView();   // V3.24.5 : champ qui brûle, gués en crue, épaves, foudre sur les pierres levées
-            _meteo.Sync(a, _arena.Player, GameDelta);
+            _meteo.Sync(a, _arena.Player, _camera.Camera.transform.position, GameDelta);
             FrameProbe.Lap("événements, cicatrices, caravanes, corruption");
             _arena.Gates(a, Time.deltaTime);   // V2.25.2 : la barrière du moulin s'ouvre avec le passage
             _arena.Rebuilds(a, Time.deltaTime);   // V2.43.3 : décor des chantiers selon l'état des lieux
@@ -2039,7 +2040,7 @@ namespace EdS.Game
         {
             AdventureSession a = _adventure;
             if (a.MustContinue) return Hint(a.Text("text.ui.continue_hint"), a.LastSafePoint);
-            if (a.Dialogue != null || _screens.Open != AdventureScreens.Panel.None) return null;
+            if (a.Dialogue != null || a.EchoScene != null || _screens.Open != AdventureScreens.Panel.None) return null;   // essai du 21 décembre 2026 : ni sous la scène d'un Écho
             if (a.ArenaHud is string arena) return arena;   // V3.22 : la manche en cours à l'arène du camp (vague, combattants debout, sablier)
             if (a.RiftInReach != null) return a.Text("text.ui.event.rift.close");   // sous-lot V2.5 : refermer la faille
             if (a.ScarInReach != null) return a.Text("text.ui.scar.purify");   // sous-lot V2.6 : purifier une cicatrice
@@ -2049,8 +2050,9 @@ namespace EdS.Game
             if (a.WreckHint is string wreck) return wreck;   // V3.24.5 : fouiller une épave de la crue (comme Interact)
             if (a.ChestInReach != null) return a.Text("text.ui.caravan.chest.take");   // sous-lot V2.41.3 : reprendre un coffre au fort (comme Interact)
             if (a.SecretHint is string secret) return secret;   // V2.52b : fouiller un coffre ou lire une stèle de l'Envers (comme Interact)
-            if (a.ExplorationHint is string explore) return explore;   // V3.19 : ouvrir, lire, actionner, examiner (comme Interact)
-            if (a.DungeonHint is string dungeon) return dungeon;   // V3.21 : désarmer, tirer un levier, éveiller ou apaiser l'Érance (comme Interact)
+            // V3.19 : ouvrir, lire, actionner, examiner ; V3.21 : désarmer, tirer un levier, éveiller ou apaiser l'Érance, lancer l'Héroïque. Essai
+            // du 21 décembre 2026 : une seule des deux lignes parle, celle du plus proche (NearestAction), comme Interact.
+            if ((a.ExplorationHint ?? a.DungeonHint) is string near) return near;
             if (a.WorldBossRepairHint is string repair) return repair;   // V3.23 : réparer ce que le Grand Solitaire a brisé (comme Interact)
             // Revue Codex de la PR #209 : dans un intérieur, la porte plus proche que le PNJ passe avant lui (comme Interact).
             if (a.DoorFirst && a.DoorInReach != null) return a.DoorHint;   // V2.43.4 : « fermée » devant la porte d'un lieu pas encore reconstruit
@@ -2080,6 +2082,7 @@ namespace EdS.Game
             // « faire halte » passait devant) : elle est dans la ligne de l'état du monde, en haut (AdventureSession.WorldStateLine).
             // V3.23.10 : rien d'autre à portée : F parle au PNJ qui suit la troupe (Gaspard compagnon), comme Interact.
             if (a.TroopNpcInReach is EdS.Data.Story.Npc buddy) return Hint(a.Text("text.ui.talk_hint"), FrenchText.To(a.Text(buddy.Name)));
+            if (a.TroopSilenceText is string silent) return silent;   // relecture de la PR #422 : il a une quête, mais se tait : pourquoi (comme Interact)
             return null;
         }
 
@@ -3371,7 +3374,8 @@ namespace EdS.Game
                     : a.Text(a.World.IsDefeated ? "text.ui.defeated" : a.Stranded ? "text.ui.stranded" : "text.ui.session_over");
                 _hud.Center(_paused && open && !(_creator != null && _creator.Open) ? "Pause" : null, notice, AdventureHint());   // V2.96 (défaut 3) : pas sur le créateur
                 _hud.Settings(_paused && open && notice == null && !(_creator != null && _creator.Open), _camera.ClickLook, _camera.InvertY, _camera.Sensitivity, true);
-                _hud.Clock(a.WorldStateLine);   // V2.5 : « En cours : … » ; V2.6 : « Cicatrice du Seuil · palier 2 sur 4 » ; V3.23.14 : le Grand Solitaire d'abord
+                bool heroicPanel = _hud.Heroic(open ? a.HeroicRunNow : null);   // essai du 21 décembre 2026 : la course héroïque a son panneau (PC)
+                _hud.Clock(heroicPanel ? a.WorldStateLineOnly : a.WorldStateLine);   // V2.5 : « En cours : … » ; V2.6 : « Cicatrice du Seuil · palier 2 sur 4 » ; V3.23.14 : le Grand Solitaire d'abord
                 if (_adventureHelp == null) _adventureHelp = HelpKeys.Adventure(a.Text("text.ui.help"));
                 // V2.59 : le texte de l'aide n'est construit que si elle est affichée (Help ne le lit pas sinon).
                 // V2.86 : ni sous le créateur de personnage ni sous la bulle d'étape du réveil (trois panneaux se superposaient).
@@ -3381,6 +3385,7 @@ namespace EdS.Game
             else
             {
                 _hud.Adventure(null, null, 0, false);
+                _hud.Heroic(null);
                 float elapsed = _combat.Tick * (float)_combat.TickSeconds;
                 _hud.Center(_paused ? "Pause" : null, null, null);
                 _hud.Settings(_paused && !_combat.IsFinished, _camera.ClickLook, _camera.InvertY, _camera.Sensitivity);   // pas sur l'écran de fin

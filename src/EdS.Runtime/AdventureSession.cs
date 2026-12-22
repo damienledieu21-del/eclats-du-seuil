@@ -576,6 +576,8 @@ namespace EdS.Runtime
                 StallsLoadResult stalls = StallsJsonReader.ReadFile(stallsPath, zones.Zones, new StallsReferences
                 {
                     Texts = catalogTexts, Story = storyBook, Items = catalog, Crafting = craftingBook, Feasts = feasts?.Book,
+                    WorldFacts = File.Exists(rebuildsPath) ? storyBook.WorldFacts : null,   // V3.24.6c : les maisons reconstruites (sans chantiers, données d'essai réduites : non vérifiées)
+                    Fishing = fishing?.Book,   // V3.24.6d : un poisson pêché est de ta main
                 });
                 session.UseStallsBook(Need(stalls.Book, "échoppes", () => stalls.Report));
             }
@@ -768,6 +770,7 @@ namespace EdS.Runtime
             // cadence de la sauvegarde automatique (pas à chaque tick), pour qu'une reprise après un arrêt brutal ne rende pas un temps ancien.
             bool boons = !MustContinue && (World.BoonAt(BoonKind.Meal) != null || World.BoonAt(BoonKind.Elixir) != null || World.BoonAt(BoonKind.Weapon) != null);
             AnnounceStranded();   // sous-lot V2.28b (2b) : un refus survenu hors d'un tick est dit aussi
+            if (Dialogue is null) _provostPage = ProvostPage.Main;   // V3.24.6d : dialogue refermé (en s'éloignant) : le prévôt reprend au début
             // Sous-lot F7 : réconfort d'un plat de fête, hors combat (monde) ; revue Codex de la PR #223 : relu avant chaque tick du lot.
             Combat.ComfortSource = () => World.ComfortWanted;
             Combat.SnowSource = () => World.SnowWanted;   // sous-lot V2.44.2 : la neige ralentit hors des chemins, hors combat
@@ -1161,36 +1164,81 @@ namespace EdS.Runtime
         /// suit la troupe en dernier quand un autre est à portée (sauf attendu par l'étape de la quête montrée), puis celui que le héros regarde, puis celui que la quête attend, puis le plus
         /// proche.
         /// </summary>
-        public Npc? NpcInReach
+        public Npc? NpcInReach => TalkNow().Npc;
+
+        private Npc? FindNpcInReach(TroopSilence silence)
         {
-            get
-            {
-                if (!(Me is GroundVector p)) return null;
-                List<Npc>? near = null;
-                foreach (Npc n in HereNpcs)
-                    if (Within(p, World.NpcPosition(n), Narrative.TalkRange) && !Quiet(n)) (near ??= new List<Npc>()).Add(n);
-                if (near is null) return null;
-                if (near.Count == 1) return near[0];
-                string? followed = FollowedTalkTarget();
-                var candidates = new List<InterlocutorCandidate>(near.Count);
-                foreach (Npc n in near)
-                    candidates.Add(new InterlocutorCandidate(n.Id, World.NpcPosition(n), World.NpcWithTroop(n),
-                        n.Id == followed ? 0 : World.Narrative?.StepAwaits(n.Id) == true ? 1 : 2));
-                string? chosen = Interlocutors.Choose(candidates, p, World.Zone.Engine.View(World.CombatantId).Facing);
-                return near.First(n => n.Id == chosen);
-            }
+            if (!(Me is GroundVector p)) return null;
+            List<Npc>? near = null;
+            foreach (Npc n in HereNpcs)
+                if (Within(p, World.NpcPosition(n), Narrative.TalkRange) && !Quiet(n, silence)) (near ??= new List<Npc>()).Add(n);
+            if (near is null) return null;
+            if (near.Count == 1) return near[0];
+            string? followed = FollowedTalkTarget();
+            var candidates = new List<InterlocutorCandidate>(near.Count);
+            foreach (Npc n in near)
+                candidates.Add(new InterlocutorCandidate(n.Id, World.NpcPosition(n), World.NpcWithTroop(n),
+                    n.Id == followed ? 0 : World.Narrative?.StepAwaits(n.Id) == true ? 1 : 2));
+            string? chosen = Interlocutors.Choose(candidates, p, World.Zone.Engine.View(World.CombatantId).Facing);
+            return near.First(n => n.Id == chosen);
         }
 
         /// <summary>
         /// V3.23.10 (essai en jeu du 15 décembre 2026 : deux Gaspard au feu de camp) : un PNJ qui suit la troupe (Gaspard compagnon actif,
         /// <see cref="WorldSession.CompanionNpcs"/>) est toujours à deux pas : il ne prend la touche F avant le reste (récolte, pêche, portes,
-        /// fouille) que si l'étape en cours d'une quête l'attend (lui parler, lui livrer) ; sinon on lui parle par F quand rien d'autre n'est à
-        /// portée (<see cref="TroopNpcInReach"/>).
+        /// fouille) que s'il a une quête à finir ou une quête principale à donner (<see cref="Narrative.HasQuestBusiness"/>) ; sinon on lui parle
+        /// par F quand rien d'autre n'est à portée (<see cref="TroopNpcInReach"/>). Essai du 21 décembre 2026 : jamais quand la troupe se tait
+        /// (<see cref="Silence"/>), quête ou non.
         /// </summary>
-        private bool Quiet(Npc npc) => World.NpcWithTroop(npc) && World.Narrative?.StepAwaits(npc.Id) != true;
+        private bool Quiet(Npc npc, TroopSilence silence) => World.NpcWithTroop(npc) && (silence != TroopSilence.None || World.Narrative?.HasQuestBusiness(npc.Id) != true);
 
-        /// <summary>V3.23.10 : PNJ qui suit la troupe, à portée de parole, à qui F parle quand rien d'autre n'est à portée ; null sinon.</summary>
-        public Npc? TroopNpcInReach => Me is GroundVector p
+        /// <summary>
+        /// Essai du 21 décembre 2026 (seau plein, un sanglier qui charge : F ouvrait le dialogue de Gaspard) : la touche d'action ne parle
+        /// jamais à un PNJ qui suit la troupe en plein combat (un ennemi engagé, ou calme mais tout près : la règle du voyage rapide), le seau
+        /// à la main, ou pendant une course héroïque, dans son donjon. Relecture indépendante de la PR #422 : hors du donjon, on lui parle (la
+        /// course peut rester lancée des heures ; ce silence sert la touche d'action, ce n'est pas une règle de la course). Un PNJ à son poste
+        /// n'est pas concerné.
+        /// </summary>
+        public TroopSilence Silence => TalkNow().Silence;
+
+        /// <summary>
+        /// Relecture indépendante de la PR #422 : pourquoi le PNJ de la troupe, à deux pas et qui a une quête pour le héros, ne répond pas
+        /// (« Pas en plein combat : … ») ; null s'il répond, ou s'il n'a rien à dire. La même ligne à l'indication et à la touche.
+        /// </summary>
+        public string? TroopSilenceText => TalkNow().Why;
+
+        /// <summary>
+        /// À qui parle la touche d'action, gardé pour un tick (lu plusieurs fois par image) ; refait si l'histoire ou la troupe change entre
+        /// deux ticks, et autour de chaque appui (<see cref="ForgetNearest"/>).
+        /// </summary>
+        private (TroopSilence Silence, Npc? Npc, Npc? Troop, string? Why) TalkNow()
+        {
+            long tick = World.Zone.Engine.CurrentTick, revision = World.Narrative?.Revision ?? 0;
+            if (ReferenceEquals(_talk.World, World) && _talk.Tick == tick && _talk.Revision == revision && ReferenceEquals(_talk.Troop, World.Companions)) return _talk.Now;
+            TroopSilence silence = World.InCombatForTravel ? TroopSilence.Combat : World.CarriesBucket ? TroopSilence.Bucket
+                : World.HeroicHere ? TroopSilence.Heroic : TroopSilence.None;
+            Npc? troop = FindTroopNpc();
+            string? why = silence != TroopSilence.None && troop != null && World.Narrative?.HasQuestBusiness(troop.Id) == true
+                ? string.Format(System.Globalization.CultureInfo.InvariantCulture, Text(silence switch
+                {
+                    TroopSilence.Combat => "text.ui.talk.troop.combat",
+                    TroopSilence.Bucket => "text.ui.talk.troop.bucket",
+                    _ => "text.ui.talk.troop.heroic",
+                }), FrenchText.To(Text(troop.Name))) : null;
+            var now = (silence, FindNpcInReach(silence), silence == TroopSilence.None ? troop : null, why);
+            _talk = (World, tick, revision, World.Companions, now);
+            return now;
+        }
+
+        private (WorldSession? World, long Tick, long Revision, object? Troop, (TroopSilence Silence, Npc? Npc, Npc? Troop, string? Why) Now) _talk;
+
+        /// <summary>
+        /// V3.23.10 : PNJ qui suit la troupe, à portée de parole, à qui F parle quand rien d'autre n'est à portée ; null sinon, ou quand la
+        /// troupe se tait (<see cref="Silence"/>).
+        /// </summary>
+        public Npc? TroopNpcInReach => TalkNow().Troop;
+
+        private Npc? FindTroopNpc() => Me is GroundVector p
             ? HereNpcs.Where(n => World.NpcWithTroop(n) && Within(p, World.NpcPosition(n), Narrative.TalkRange))
                 .OrderBy(n => Distance2(p, World.NpcPosition(n))).FirstOrDefault() : null;
 
@@ -1213,6 +1261,7 @@ namespace EdS.Runtime
                 foreach (Npc n in HereNpcs)
                 {
                     if (n.Id == _closerSaidFor || n.Id != awaited) continue;
+                    if (World.NpcWithTroop(n) && Silence != TroopSilence.None) continue;   // essai du 21 décembre 2026
                     GroundVector at = World.NpcPosition(n);
                     if (!Within(p, at, QuestTalkNear) || Within(p, at, Narrative.TalkRange)) continue;
                     long d = Distance2(p, at);
@@ -1275,6 +1324,14 @@ namespace EdS.Runtime
         /// </summary>
         public bool Interact()
         {
+            ForgetNearest();   // ce que lit l'appui est neuf, et ce qu'il a changé se voit aussitôt
+            bool done = Act();
+            ForgetNearest();
+            return done;
+        }
+
+        private bool Act()
+        {
             if (World.IsDefeated) return false;
             if (RiftInReach != null) return CloseRift();   // sous-lot V2.5 : la faille du Seuil passe avant tout
             if (ScarInReach != null) return PurifyScar();   // sous-lot V2.6 : puis le cœur d'une cicatrice
@@ -1287,10 +1344,10 @@ namespace EdS.Runtime
             if (ChestInReach != null) return TakeChest();
             // V2.52a : puis un secret de la zone (coffre ou stèle de l'Envers), même touche.
             if (SecretInReach != null) return OpenSecret();
-            // V3.19 : puis l'exploration récompensée (trésor, pierre gravée, élément d'une énigme, trace d'une piste), même touche.
-            if (DiscoveryInReach) return InteractDiscovery();
-            // V3.21 : puis un piège à désarmer (mécanisme, levier) ou le sceau de l'Érance, même touche.
-            if (DungeonInReach) return InteractDungeon();
+            // V3.19 : puis l'exploration récompensée (trésor, pierre gravée, élément d'une énigme, trace d'une piste) ; V3.21 : un piège à
+            // désarmer (mécanisme, levier), le sceau de l'Érance, la pierre de l'Héroïque ; même touche. Essai du 21 décembre 2026 : entre
+            // eux, le plus proche (NearestAction), comme l'indication.
+            if (NearestAction is ActionTarget near) return near.IsDiscovery ? InteractDiscovery() : InteractDungeon();
             // V3.23 : puis un objectif brisé par le Grand Solitaire, à réparer (palissade, porte, auvent), même touche.
             if (WorldBossDamageInReach != null) return RepairWorldBossDamage();
             // Revue Codex de la PR #209 (P1) : dans un intérieur, la porte à portée passe avant un PNJ plus loin qu'elle (Odile dans la petite
@@ -1399,9 +1456,9 @@ namespace EdS.Runtime
                 return false;
             }
             // Essai du 1er décembre 2026 : « personne à qui parler » à 5 m d'Odile ; la quête suivie l'attend : on dit de s'approcher.
-            if (QuestNpcNearby is Npc near)
+            if (QuestNpcNearby is Npc waiting)
             {
-                Say("text.ui.talk.closer", FrenchText.Inside(FrenchText.Of(Text(near.Name))));
+                Say("text.ui.talk.closer", FrenchText.Inside(FrenchText.Of(Text(waiting.Name))));
                 return false;
             }
             // V3.19 : rien à portée : on fouille les environs (un trésor caché tout près se montre) ; une carte au trésor de cette zone dans le
@@ -1410,6 +1467,12 @@ namespace EdS.Runtime
             if (tried) return found;
             // V3.23.10 : rien d'autre à portée : F parle au PNJ qui suit la troupe (Gaspard compagnon), s'il est à deux pas.
             if (TroopNpcInReach is Npc buddy) return TalkTo(buddy);
+            // Relecture indépendante de la PR #422 : il est là, une quête l'attend, mais il se tait : dire pourquoi.
+            if (TroopSilenceText is string why)
+            {
+                SayText(why);
+                return false;
+            }
             Say("text.ui.nothing_here");
             return false;
         }
@@ -1962,9 +2025,11 @@ namespace EdS.Runtime
         /// Réponses proposées (traduites), dans l'ordre de <see cref="Choose"/>. Réponses du 31 octobre 2026 : une réponse de livraison dit ce
         /// qui est livré (« Voici : Peau de loup ×3. »).
         /// </summary>
-        public IReadOnlyList<string> DialogueAnswers => Dialogue is DialogueView d
+        public IReadOnlyList<string> DialogueAnswers => ProvostMenu is IReadOnlyList<(string Label, Func<DialogueRefusal> Do)> menu
+            ? menu.Select(m => m.Label).ToList()   // V3.24.6d : le prévôt du marché, six réponses au plus, « Au revoir » en dernier
+            : Dialogue is DialogueView d
             ? d.Options.Select(o => o.Item is string item ? string.Format(CultureInfo.InvariantCulture, Text(o.Text), o.Count, ItemName(item)) : Text(o.Text))
-                .Concat(CardAnswers).Concat(FeastAnswers).Concat(HomeAnswers).Concat(StallAnswers).ToList()   // V2.32 : les mises des Trois Feux ; F4 : l'étal et les activités de fête ; V3.24.6b : le prévôt du marché
+                .Concat(CardAnswers).Concat(FeastAnswers).Concat(HomeAnswers).ToList()   // V2.32 : les mises des Trois Feux ; F4 : l'étal et les activités de fête
             : (IReadOnlyList<string>)Array.Empty<string>();
 
         /// <summary>
@@ -1974,16 +2039,23 @@ namespace EdS.Runtime
         public DialogueRefusal Choose(int index)
         {
             if (!(Dialogue is DialogueView open) || index < 0) return DialogueRefusal.NoSuchChoice;
+            if (ProvostMenu is IReadOnlyList<(string Label, Func<DialogueRefusal> Do)> menu)   // V3.24.6d : ses menus (louer, registre, commande croisée)
+                return index < menu.Count ? menu[index].Do() : DialogueRefusal.NoSuchChoice;
             if (index >= open.Options.Count)
             {
                 // Sous-lot V2.32 : une réponse de cartes ; sous-lot F4 : puis une réponse de fête (étal du forain, activité d'un invité).
                 int cards = CardAnswers.Count, feasts = FeastAnswers.Count, home = HomeAnswers.Count, extra = index - open.Options.Count;
-                // V2.53.2 : puis une réponse de la maison (maître d'œuvre : acheter, agrandir) ; V3.24.6b : puis une réponse du prévôt du marché
-                // (louer un étal, lire le registre).
+                // V2.53.2 : puis une réponse de la maison (maître d'œuvre : acheter, agrandir).
                 return extra < cards ? ChooseCards(extra) : extra < cards + feasts ? ChooseFeast(extra - cards)
-                    : extra < cards + feasts + home ? ChooseHome(extra - cards - feasts) : ChooseStallAnswer(extra - cards - feasts - home);
+                    : extra < cards + feasts + home ? ChooseHome(extra - cards - feasts) : DialogueRefusal.NoSuchChoice;
             }
-            DialogueRefusal refusal = World.Choose(open.Options[index].Index, out _, out IReadOnlyList<StoryEvent> events);
+            return ChooseOption(open.Options[index]);
+        }
+
+        /// <summary>Choisit une réponse de l'histoire (nœud ouvert) ; le motif s'affiche si c'est refusé.</summary>
+        private DialogueRefusal ChooseOption(DialogueOption option)
+        {
+            DialogueRefusal refusal = World.Choose(option.Index, out _, out IReadOnlyList<StoryEvent> events);
             foreach (StoryEvent e in events) Story(e);
             if (events.Count > 0) _dirty = true;
             if (refusal == DialogueRefusal.NoRoom) Say("text.ui.no_room");
@@ -1995,7 +2067,11 @@ namespace EdS.Runtime
             return refusal;
         }
 
-        public void CloseDialogue() => World.Narrative?.Close();
+        public void CloseDialogue()
+        {
+            _provostPage = ProvostPage.Main;
+            World.Narrative?.Close();
+        }
 
         /// <summary>V2.56.1 : dernier objet de soin bu ou mangé, confirmé par le moteur (charge retirée), null avant le premier ; affichage seulement.</summary>
         public string? Eaten { get; private set; }

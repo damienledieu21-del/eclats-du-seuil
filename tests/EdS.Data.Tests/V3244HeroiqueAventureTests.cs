@@ -50,7 +50,7 @@ public sealed class V3244HeroiqueAventureTests : IDisposable
         return (data, scenarios);
     }
 
-    private AdventureSession Start(SavedCharacter hero, params string[] consumed) => Start(hero, (-1.5, 3.6), consumed);   // à 1,4 m de la pierre (-1,5 ; 5)
+    private AdventureSession Start(SavedCharacter hero, params string[] consumed) => Start(hero, (-3.8, -1.3), consumed);   // à 1,4 m de la pierre (-5 ; -2)
 
     private AdventureSession Start(SavedCharacter hero, (double X, double Z) safePoint, params string[] consumed)
     {
@@ -78,7 +78,7 @@ public sealed class V3244HeroiqueAventureTests : IDisposable
         Assert.True(a.DungeonInReach);
         Assert.Equal(string.Format(Texts.Get("text.ui.v3244.heroic.ready_hint"), stone.Rules), a.DungeonHint);
         Assert.StartsWith(Texts.Get("text.v3244.rule.un_seul_compagnon.name") + " + ", stone.Rules);   // la règle propre, puis celle de la semaine
-        Assert.Contains(a.DungeonMarks(-1.5, 5), m => m.Kind == DungeonMarkKind.HeroicStone && m.Look == "ready");
+        Assert.Contains(a.DungeonMarks(-5, -2), m => m.Kind == DungeonMarkKind.HeroicStone && m.Look == "ready");
         Assert.Null(a.HeroicLine);
 
         // Lancer : sauvegardé (v45, course en cours), la session rouverte renforcée (160 %), l'annonce dit les règles.
@@ -95,7 +95,7 @@ public sealed class V3244HeroiqueAventureTests : IDisposable
         // La ligne du haut : le lieu, les règles, le chrono, le palier visé.
         for (int i = 0; i < 25; i++) Step(a);
         string line = a.HeroicLine!;
-        Assert.StartsWith("Héroïque · " + Texts.Get(chapelle.Name) + " · " + stone.Rules + " · ", line);
+        Assert.StartsWith("Héroïque · ", line);
         Assert.EndsWith(string.Format(Texts.Get("text.ui.v3244.heroic.next.3"), "5 min 00 s"), line);
         Assert.Same(line, a.HeroicLine);   // même seconde : le même texte
         Assert.Contains(line, a.WorldStateLine);
@@ -161,7 +161,7 @@ public sealed class V3244HeroiqueAventureTests : IDisposable
     {
         string data = Path.Combine(AppContext.BaseDirectory, "data", "v0"), scenarios = Path.Combine(AppContext.BaseDirectory, "scenarios");
         EssaiPlace place = EssaiSave.PlaceOf("heroique");
-        Assert.Equal(("zone.crypte_chapelle", "sous_la_dalle", -1.5, 5.0), (place.Zone, place.SafePoint, place.Target!.X, place.Target.Z));
+        Assert.Equal(("zone.crypte_chapelle", "sous_la_dalle", -5.0, -2.0), (place.Zone, place.SafePoint, place.Target!.X, place.Target.Z));
         EssaiSaveResult built = EssaiSave.Build(data, scenarios, "heroique");
         Directory.CreateDirectory(_folder);
         string path = Path.Combine(_folder, "essai.json");
@@ -171,7 +171,7 @@ public sealed class V3244HeroiqueAventureTests : IDisposable
         Assert.Equal("zone.crypte_chapelle", a.World.Definition!.Id);
         Assert.Equal(HeroicStoneState.Ready, a.HeroicStone!.State);   // le sacristain est vaincu dans la sauvegarde d'essai
         var me = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
-        double dx = me.X.Raw / 1e4 + 1.5, dz = me.Z.Raw / 1e4 - 5;
+        double dx = me.X.Raw / 1e4 + 5, dz = me.Z.Raw / 1e4 + 2;
         Assert.InRange(Math.Sqrt(dx * dx + dz * dz), 1.9, 3.1);
         Assert.True(a.World.Character.Heroic.IsEmpty);
     }

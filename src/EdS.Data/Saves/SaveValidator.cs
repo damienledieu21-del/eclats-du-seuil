@@ -1022,7 +1022,16 @@ namespace EdS.Data.Saves
         /// 19 décembre 2026 : la quête des Échos ajoute sans changer la fin ; chaînée après la 46 des échoppes) : un Écho-souvenir regardé est
         /// une découverte faite de clé « echo.… » dans <c>exploration.done</c>. Une sauvegarde de version 46 ou antérieure est lue telle quelle
         /// et mise à jour ; avant la version 47, une clé « echo.… » est inconnue.</remarks>
-        public const int CurrentSchemaVersion = 47;
+        /// <remarks>Version 48 (V3.24.6d, <see cref="CrossOrdersSince"/>, poissonnerie, comptoir de minerai et commandes croisées, décisions de Damien
+        /// du 19 décembre 2026, 20 h 30 ; chaînée après la 47 des Échos) : dans <c>stalls</c>, la fraîcheur des poissons (<c>fresh</c> et <c>day</c>
+        /// sur une pièce de ta main : combien, et le jour de leur prise ; <c>day</c> sur une case de l'étal) et <c>cross</c>
+        /// (<c>{ "order"?: { "id", "due" }, "taken", "done"? }</c> : la commande croisée en cours, le jour où la dernière a été prise, celles
+        /// livrées). Une sauvegarde de version 47 ou antérieure est lue telle quelle et mise à jour ; avant la version 48, ces champs sont
+        /// inconnus.</remarks>
+        public const int CurrentSchemaVersion = 48;
+
+        /// <summary>V3.24.6d : version de la fraîcheur des pièces et des commandes croisées (dans <c>stalls</c>).</summary>
+        public const int CrossOrdersSince = 48;
 
         /// <summary>V3.24.8 : version où les Échos-souvenirs regardés (« echo.… » dans <c>exploration.done</c>) entrent dans la sauvegarde.</summary>
         public const int EchoesSince = 47;
@@ -1827,6 +1836,10 @@ namespace EdS.Data.Saves
                 report.Add(path + ".stalls", ValidationCode.UnknownField, $"champ inconnu en version {version} (échoppes : version {StallsSince}).");
             else if (c.Present.Contains("stalls") && c.Stalls != null && c.Stalls.IsEmpty)
                 report.Add(path + ".stalls", ValidationCode.InvalidValue, "échoppes vides : le champ est absent quand il n'y a rien.");
+            // V3.24.6d (version 48) : fraîcheur et commandes croisées, inconnues avant.
+            if (version >= StallsSince && version < CrossOrdersSince)
+                foreach (string at in c.StallFreshPaths)
+                    report.Add(at, ValidationCode.UnknownField, $"champ inconnu en version {version} (fraîcheur et commandes croisées : version {CrossOrdersSince}).");
             if (!report.IsValid) return null;
             return new SavedCharacter(c.Id!, c.Class!, c.Xp!.Value, c.Talents!.ToDictionary(t => t.Key, t => t.Value!.Value, StringComparer.Ordinal),
                 c.ActiveSkills!.Select(s => s!), c.Ultimate, c.PassiveSkills!.Select(s => s!),

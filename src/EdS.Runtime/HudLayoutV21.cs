@@ -62,6 +62,18 @@ namespace EdS.Runtime
 
         /// <summary>Compagnons : panneau du compagnon (nom, ordre, jauge de lien) ; vide sans compagnon.</summary>
         Companion,
+
+        /// <summary>
+        /// Essai du 21 décembre 2026 : la plus grande place de l'indication d'action (deux lignes), au-dessus des compétences ; son cadre s'y
+        /// élargit avec le texte (<see cref="HudLayoutV21.PromptFor"/>).
+        /// </summary>
+        PromptWide,
+
+        /// <summary>
+        /// Essai du 21 décembre 2026 : la course héroïque en cours (chrono, palier visé, règles), sous les quêtes ; vide sur téléphone, où sa
+        /// ligne courte prend celle de l'état du monde.
+        /// </summary>
+        Heroic,
     }
 
     /// <summary>Boutons des commandes au doigt (téléphone), dans l'ordre de priorité de leur rangée.</summary>
@@ -211,12 +223,99 @@ namespace EdS.Runtime
             foreach (HudPart part in Panels)
             {
                 if (part == HudPart.Target && !TargetShown) continue;   // V3.23.20 : sans cible, son cadre n'est pas affiché
+                if (part == HudPart.Heroic && !HeroicShown) continue;
                 if (Hits(this[part], x, y, w, h)) return true;
             }
             return false;
         }
 
-        private static readonly HudPart[] Panels = { HudPart.Vitals, HudPart.Target, HudPart.Compass, HudPart.MiniMap, HudPart.Quests };
+        /// <summary>
+        /// Essai du 21 décembre 2026 : ce qui est affiché au-dessus du jeu à cette image, à sa taille exacte (vide : rien) : le cadre de
+        /// l'indication d'action, les annonces, la course héroïque. Affichage seulement, comme <see cref="Shown"/>.
+        /// </summary>
+        public void ShownNotes(UiBox prompt, UiBox toasts, bool heroic)
+        {
+            PromptShown = prompt;
+            ToastsShown = toasts;
+            HeroicShown = heroic;
+        }
+
+        public UiBox PromptShown { get; private set; }
+
+        public UiBox ToastsShown { get; private set; }
+
+        public bool HeroicShown { get; private set; }
+
+        /// <summary>
+        /// La rangée des compétences, sa marge, jusqu'au bas de l'écran : les six places, et l'ultime s'il est sur la même ligne (PC).
+        /// </summary>
+        public UiBox SkillBar { get; private set; }
+
+        /// <summary>L'ultime et sa marge quand il est au-dessus de la rangée (téléphone) ; vide s'il est dans <see cref="SkillBar"/>.</summary>
+        public UiBox UltimateBox { get; private set; }
+
+        /// <summary>
+        /// Essai du 21 décembre 2026 (une bulle « … » derrière la barre de compétences) : le rectangle mord-il sur la barre de compétences ou
+        /// sur l'indication d'action affichée ? Aucun nom, aucune bulle ni plaque ne s'y dessine, quel que soit son rôle.
+        /// </summary>
+        public bool CoversBottom(float x, float y, float w, float h) =>
+            Hits(SkillBar, x, y, w, h) || Hits(UltimateBox, x, y, w, h) || Hits(PromptShown, x, y, w, h);
+
+        /// <summary>
+        /// Essai du 21 décembre 2026 (« Pièces reçues » écrit sur le nom et la barre de Cendre) : le rectangle mord-il sur les annonces
+        /// affichées ? Les noms des compagnons et des lieux s'effacent le temps de l'annonce ; les ennemis et les bulles restent.
+        /// </summary>
+        public bool CoversToasts(float x, float y, float w, float h) => Hits(ToastsShown, x, y, w, h);
+
+        /// <summary>Marge (unités) entre le texte et le bord du cadre de l'indication, du lieu et d'une annonce.</summary>
+        public const float PlatePadding = 14f;
+
+        /// <summary>
+        /// Essai du 21 décembre 2026 : le cadre de l'indication <paramref name="text"/> et son texte : à sa hauteur normale sur une ligne,
+        /// aussi large que le texte ; sur deux lignes au-delà de <see cref="HudPart.PromptWide"/>, vers le haut (jamais sur les compétences).
+        /// </summary>
+        public UiBox PromptFor(string? text, out PlateFit fit)
+        {
+            UiBox usual = this[HudPart.Prompt], wide = this[HudPart.PromptWide];
+            float pad = PlatePadding * Unit, min = Math.Min(usual.W * 0.6f, wide.W);
+            fit = HudPlates.Fit(text, Font(HudFont.Essential), min, wide.W, pad);
+            // Téléphone : deux lignes à la taille des métadonnées (la charte l'admet), pour rester entre les annonces et les boutons.
+            if (_phone && fit.Lines > 1) fit = HudPlates.Fit(text, Font(HudFont.Meta), min, wide.W, pad);
+            float h = fit.Lines > 1 ? wide.H : usual.H;
+            float x = Math.Min(Math.Max(usual.CenterX - fit.Width / 2f, wide.X), wide.Right - fit.Width);
+            return new UiBox(x, usual.Bottom - h, fit.Width, h);
+        }
+
+        /// <summary>
+        /// Essai du 21 décembre 2026 : la plaque du lieu, au bas de la petite carte : à la largeur de la carte, plus large si le nom l'est (au
+        /// plus celle des quêtes), dans l'écran ; sur deux lignes au-delà, vers le haut (la zone et les quêtes sont dessous).
+        /// </summary>
+        public UiBox PlaceFor(string? text, out PlateFit fit)
+        {
+            UiBox map = this[HudPart.MiniMap];
+            float size = Font(HudFont.Meta), pad = PlatePadding * 0.6f * Unit;
+            fit = HudPlates.Fit(text, size, map.W, Math.Max(map.W, this[HudPart.Quests].W), pad);
+            float h = fit.Lines > 1 ? HudPlates.HeightOf(fit, 0.15f * size) : 1.5f * size;
+            float x = Math.Min(map.CenterX - fit.Width / 2f, Safe.Right - Spacing * Unit - fit.Width);
+            return new UiBox(Math.Max(Safe.X, x), map.Bottom - h, fit.Width, h);
+        }
+
+        /// <summary>Nombre d'annonces affichées au plus.</summary>
+        public const int ToastLines = 3;
+
+        /// <summary>
+        /// Essai du 21 décembre 2026 : le fond de l'annonce <paramref name="text"/> sur la ligne <paramref name="line"/> (0 en haut) : à la
+        /// largeur du texte, au plus celle des annonces (le texte rétrécit alors dans sa ligne), un filet entre deux lignes.
+        /// </summary>
+        public UiBox ToastFor(string? text, float size, int line)
+        {
+            if (line < 0 || line >= ToastLines) throw new ArgumentOutOfRangeException(nameof(line), line, "ligne d'annonce");
+            UiBox a = this[HudPart.Toasts];
+            float w = Math.Min(a.W, HudPlates.WidthOf(text?.Length ?? 0, size) + 2f * PlatePadding * Unit), h = a.H / ToastLines, gap = Math.Min(4f, h * 0.08f);
+            return new UiBox(a.CenterX - w / 2f, a.Y + line * h + gap / 2f, w, h - gap);
+        }
+
+        private static readonly HudPart[] Panels = { HudPart.Vitals, HudPart.Target, HudPart.Compass, HudPart.MiniMap, HudPart.Quests, HudPart.Heroic };
 
         private static bool Hits(UiBox b, float x, float y, float w, float h) =>
             b.W > 0f && b.H > 0f && x < b.X + b.W && x + w > b.X && y < b.Y + b.H && y + h > b.Y;
@@ -318,9 +417,28 @@ namespace EdS.Runtime
             Overflow = false;
             if (phone) LayoutPhone();
             else LayoutPc();
+            PlaceBar();
             // On joue le téléphone à l'horizontale (cadrage, sujet 19 : « paysage pour jouer ») : en portrait, les cibles deviendraient
             // trop petites ; la disposition le signale.
             if (phone && width < height) Overflow = true;
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #422 : une rangée à la fois ; un seul rectangle autour des sept boutons du téléphone cachait aussi
+        /// les noms dans le vide à côté de l'ultime.
+        /// </summary>
+        private void PlaceBar()
+        {
+            UiBox ultimate = _skills[6];
+            bool sameRow = Math.Abs(ultimate.Y - _skills[0].Y) < 1f;
+            float left = float.MaxValue, right = 0f, top = _skills[0].Y, margin = Spacing * Unit;
+            for (int i = 0; i < (sameRow ? 7 : 6); i++)
+            {
+                left = Math.Min(left, _skills[i].X);
+                right = Math.Max(right, _skills[i].Right);
+            }
+            SkillBar = new UiBox(left - margin, top - margin, right - left + 2f * margin, _height - top + margin);
+            UltimateBox = sameRow ? default : new UiBox(ultimate.X - margin, ultimate.Y - margin, ultimate.W + 2f * margin, ultimate.H + 2f * margin);
         }
 
         // --- Accroches ------------------------------------------------------------------------------------------------------------------
@@ -413,6 +531,8 @@ namespace EdS.Runtime
             Set(HudPart.Toasts, Between(Anchor(720, 346, 480, 120, H.Center, V.Top), 360f, PcSides, PcSides.Length, false));
             Set(HudPart.Damage, Between(Anchor(850, 420, 320, 180, H.Center, V.Top), 240f, PcSides, PcSides.Length, false));
             Set(HudPart.Prompt, Between(Anchor(784, 824, 352, 64, H.Center, V.Bottom), 280f, PcSides, PcSides.Length, false));
+            Set(HudPart.PromptWide, Between(Anchor(510, 808, 900, 80, H.Center, V.Bottom), 280f, PcSides, PcSides.Length, false));
+            Set(HudPart.Heroic, Anchor(1456, 520, 400, 116, H.Right, V.Top));
             // Barre de compétences en bas au milieu : six places de 80 au pas de 96, puis l'ultime à 32 de la sixième.
             const float size = 80f, step = 96f, ultimateGap = 32f;
             float total = 5 * step + size + ultimateGap + size;
@@ -491,6 +611,7 @@ namespace EdS.Runtime
             Set(HudPart.Prompt, default);
             UtilityRow(map, size, gap);
             Set(HudPart.Prompt, Between(Anchor(330, 244, 300, 32, H.Center, V.Bottom), 200f, sides, sides.Length, true));
+            Set(HudPart.PromptWide, Between(Anchor(270, 239, 420, 37, H.Center, V.Bottom), 200f, sides, sides.Length, true));
         }
 
         private HudPart[] _withReserved = new HudPart[8];

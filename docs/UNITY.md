@@ -2209,10 +2209,14 @@ Ce que le cœur décide ([MONDE.md](MONDE.md#donjons-héroïques-v3244-20-décem
   héroïque (chrono 3 min 12 s) » ; annonces de départ, d'abandon, de défaite, de pièce gagnée, de fin (temps, palier, record), de piège réarmé.
 - **« Sans soins »** (partout tant que la course dure) : près d'un point sûr, l'indication dit « Sans soins : pas de halte pendant la course
   héroïque » au lieu de « Entrée : faire halte » (`EdsGame.AdventureHint`).
-- **Chrono** : la ligne de la course passe par la ligne d'état du haut (`AdventureSession.WorldStateLine`, avant les événements du monde),
-  refaite une fois par seconde au plus ; aucun code Unity nouveau.
+- **Chrono** : depuis l'essai du 21 décembre 2026, la course a **son panneau** sur PC, sous la quête suivie (`HudPart.Heroic`,
+  `HudView.Heroic`, `AdventureSession.HeroicRunNow`) : « Héroïque · 3 min 12 s » en or, « or avant 5 min 00 s », puis les règles, à la taille
+  des autres textes ; la ligne d'état du haut garde le reste (`WorldStateLineOnly`). Téléphone : une ligne courte (« Héroïque · 3 min 12 s ·
+  or avant 5 min 00 s ») dans la ligne d'état (`WorldStateLine`). Refait une fois par seconde au plus.
 - **« Noir complet »** (`StyleWorld.SetHeroicDark`, appelé à chaque image d'après `AdventureSession.HeroicDarkness`) : dans un dessous,
-  exposition retirée de 1,1 diaphragme, brume et lanterne ramenées à 55 % de leur distance (`HeroicLooks.DarkExposure`, `DarkFog`).
+  depuis l'essai du 21 décembre 2026 : lumière ambiante et de remplissage à **15 %** (`HeroicLooks.DarkFill`), brume presque noire de 3,5 à
+  14 m (`DarkFog`, `DarkFogColor`), un demi-diaphragme de moins, bords plus sombres ; la **lanterne du héros** reste (10,4 m, 1,4 fois plus
+  vive : `DarkLampRange`, `DarkLampIntensity`). Avant (1,1 diaphragme sur toute l'image), le héros s'assombrissait autant que le fond.
 - **Apparences héroïques** (`GearLook`) : la couleur du donjon (`HeroicLooks.ColorOf`) remplace la teinte de la rareté de la pièce portée
   (arme, bouclier, cape ; `VisibleGear.Heroic`, `GearLooks.For(…, AdventureSession.HeroicTints)`). Livre, Collections › Titres : à droite, les
   apparences héroïques gagnées, « Porter » ou « Ôter » (une par pièce), feuilletées.
@@ -2261,7 +2265,7 @@ Le fichier et sa copie de secours identique (`vallons.json.bak`) sont écrits (c
 | `egouts` | `zone.egouts_collecteur`, `sous_la_bouche_du_marche`, (−22,46 ; 0,19) | levier du piège à fléchettes « fil des contrebandiers » (−21,5 ; 2,5), **2,5 m** : à portée de désarmement (2 m plus l'emprise) | aucune |
 | `piege` | `zone.mine_cristaux`, `pied_des_echelles`, (−1,73 ; 0,73) | levier du piège à lames « cristaux tranchants » (−3,5 ; 2,5), **2,5 m**, à portée de désarmement | aucune |
 | `enigme` | Vallons, `camp_de_la_carriere`, (22,27 ; −10,77) | **premier levier** (« lune ») de l'énigme des leviers des ruines (20,5 ; −9), **2,5 m** ; les trois autres à moins de 20 m | aucune |
-| `heroique` (V3.24.4) | `zone.crypte_chapelle`, `sous_la_dalle`, à 2,5 m de la pierre | la **pierre de l'Héroïque** (−1,5 ; 5), prête (le sacristain est vaincu) : F lance une course (règle propre « Un seul compagnon » et règle de la semaine), F de nouveau l'abandonne | aucune |
+| `heroique` (V3.24.4) | `zone.crypte_chapelle`, `sous_la_dalle`, à 2,5 m de la pierre | la **pierre de l'Héroïque** (−5 ; −2, dans l'angle de l'entrée), prête (le sacristain est vaincu) : F lance une course (règle propre « Un seul compagnon » et règle de la semaine), F de nouveau l'abandonne | aucune |
 | `photo` (V3.24.3) | Vallons, `arbre_millenaire`, à 2,5 m du point de vue | le **point de vue « L'arbre millénaire »** (−843 ; 770) : F12, cadrer l'arbre au nord, Espace : carte postale à l'album | aucune (point de vue sans condition) |
 
 L'heure du monde reste le jour 13 à 5 h 50 pour tous les lieux sauf `concours`. **Unity** (V3.23.11) : le jeu se charge avec la date réelle (`AdventureSession.LoadAt`, `EdsGame`) ; une partie reprise à une place exacte (`AdventureSession.ResumedAtPlace`) montre le héros face à sa cible et tourne une fois la caméra derrière lui (`CameraRig.FaceYaw`, sans toucher aux réglages gardés). Les compagnons apparaissent près du héros, comme d'habitude. **Rien n'a été vu dans Unity** (cœur et compilation seulement).
@@ -2329,20 +2333,55 @@ ou l'onglet au toucher ; elle n'est lue que dans le bloc des raccourcis d'écran
 ## Une météo qui compte à l'écran (V3.24.5)
 
 Décision de Damien du 19 décembre 2026 (« Tout », idée 3 ; réponse 4 : le gué coupé, jamais le chemin). Cœur et données :
-[MONDE.md](MONDE.md#une-météo-qui-compte--foudre-crue-incendie-v3245-20-décembre-2026). Affichage en **formes simples**, sans modèle acheté ni
-obstacle (`unity/Assets/EdS/Game/MeteoView.cs`, créé et suivi par `EdsGame` comme les cicatrices ; rien dans un intérieur ni dans une scène) :
+[MONDE.md](MONDE.md#une-météo-qui-compte--foudre-crue-incendie-v3245-20-décembre-2026). Rendu refait le 21 décembre 2026
+(essai dans Unity : dalles jaunes plates, cubes orange, boules noires, seau en cylindre), avec les modèles, l'eau, les particules et les sons
+que le jeu a déjà, sans modèle acheté ni obstacle (`unity/Assets/EdS/Game/MeteoView*.cs`, créé et suivi par `EdsGame` comme les cicatrices ;
+rien dans un intérieur ni dans une scène ; formes, tailles, couleurs et budgets : `EdS.Runtime/MeteoLooks.cs`, testés) :
 
-- **Le champ qui brûle** (`WorldSession.FieldFireNow`) : une dalle par case de 6 m : **blé doré** debout, **terre noire** sous des **flammes**
-  qui dansent (trois blocs orange et jaune) et une **fumée** qui monte, **paille mouillée** qui fume encore (case éteinte), **chaume** (case
-  fauchée) ; les **puits** (margelle de pierre, eau, seau) ; le **seau plein** à la main du héros. Manqué, le **champ noir** paraît dès
+- **Le champ de l'incendie** (`WorldSession.FieldFireNow`, `MeteoView.Field.cs`, `FieldWheat.cs`) : le **blé des champs voisins** (même touffe,
+  mêmes couleurs, mêmes places dans les parcelles déjà semées, un lot de la carte graphique par case). En **été**, la pièce de 24 m × 24 m est
+  semée en entier (décision de Damien du 22 décembre 2026 ; sauf le bout de labour qu'elle recouvre), avant, pendant et après le feu : rien ne change d'un coup quand il prend ; l'herbe et le blé du décor lui laissent la place
+  (`FieldMask`). Chaque case de 6 m se lit d'un coup d'œil :
+
+  | Case | À l'écran |
+  |---|---|
+  | saine | blé doré debout |
+  | **le feu ira là** (voisine d'une case en feu) | blé debout **roussi**, des braises courent à son bord |
+  | **en feu** | flammes (corps orange, cœur clair), lueur qui vacille, braises, **panache de fumée sombre** qui penche avec le vent ; les tiges s'affaissent et le sol noircit en quatre paliers |
+  | brûlée | **sol noir** au bord irrégulier, chaumes calcinés épars |
+  | éteinte à l'eau | tiges couchées et sombres, terre mouillée, vapeur blanche |
+  | fauchée | chaumes ras et clairs, un nuage de paille quand elle tombe |
+
+  Le feu éteint, le champ garde ses traces jusqu'à la fin du jour du monde (ce qu'on a sauvé se voit). Manqué, le **champ noir** paraît dès
   l'échec (même avant la fin prévue) et reste jusqu'à trois jours du monde après la fin prévue (`WorldSession.Aftermath("incendie_champ")`).
+  Le choix est fait par `FieldWatch` (relecture indépendante de la PR #420) : la question de l'échec est reposée à l'image même où le feu finit
+  (jamais de blé intact entre le feu et le champ noir) ; revenu devant le champ, chaque case reprend son palier (`FieldFire.IgnitedAt`).
+  Les **puits** : le puits de l'atelier (`puits_vallons`), sinon celui du code, un seau à côté. Le feu **crépite** (boucle du feu de camp, 3D).
+- **Le seau** (`MeteoView.Bucket.cs`) : de bois cerclé de fer, avec son eau ; il **pend par son anse à la main gauche**, d'aplomb, et se balance
+  à la marche (la pâtisserie tenue s'efface le temps de le porter). Jeté : il bascule devant le héros, l'eau part **en gerbe** jusqu'à la case,
+  qui fume ; bruit d'eau.
 - **La touche d'action** (F, ou le bouton d'action) : au puits « F : puiser un seau », près d'une case en feu avec le seau « F : jeter l'eau
   sur le feu », près du blé voisin du feu « F : faucher le blé (coupe-feu) » (`AdventureSession.FireHint`, `ActOnFire`) ; sans seau près du
   feu, F le dit (« va au puits »). Devant une épave : « F : fouiller l'épave du gué sud » (`WreckHint`, `SearchWreck`).
-- **La crue** (`AdventureSession.FloodedFords`) : une **nappe d'eau brune**, plus large et plus longue que la bande du gué, 55 cm au-dessus
-  du sol, qui ondule ; l'avertissement « Le gué est en crue… » à 25 m. Après la crue, les **épaves** (trois planches, un tonneau couché).
-- **La foudre** (`AdventureSession.StoneStrike`) : un **trait blanc** de 60 m qui tombe sur la pierre levée frappée (0,3 s) et un éclat de
-  lumière (lumière ponctuelle, portée 60 m), quand le joueur est à moins de 150 m du cercle pendant un orage.
+- **La crue** (`AdventureSession.FloodedFords`, `MeteoView.Flood.cs`) : l'**eau du jeu** (`EdS/Eau`), brune, presque opaque, aux vagues rapides
+  (`StyleWorld.FloodWater`), qui suit la pente du gué, passe **par-dessus les berges** et rejoint la rivière en amont et en aval ; elle monte
+  en 5 s quand on la voit venir, et redescend de même. **Écume** emportée par le courant, embruns, quatre **débris** charriés (tronc, planche,
+  branche, tonneau), grondement. L'avertissement « Le gué est en crue… » à 25 m. Après la crue, les **épaves**, dans la vase : au gué sud une
+  **barque échouée** (kit du lac), au gué nord un **tronc en travers** (kit de la forêt), avec tonneau, caisse et planches.
+- **La foudre** (`AdventureSession.StoneStrike`, `MeteoView.Bolt.cs`) : un **trait brisé** de 70 m et trois branches, cœur blanc et halo bleuté,
+  qui tombe au sommet de la pierre levée frappée en **deux éclats** (0,5 s ; lumière ponctuelle, portée 70 m), étincelles et fumée, quand le
+  joueur est à moins de 150 m du cercle pendant un orage. La **pierre de l'orage** est une petite pierre levée du cercle (kit du fort et de la
+  mine) ; lue, son signe garde une lueur d'éclair. Le **Fils de l'Orage** prend le
+  rendu des échos (`EdS/Echo`, bleu froid qui luit) ; il sortait jusque-là en homme simplement teinté de bleu.
+- **Budget** (`MeteoLooks.Budget`) : cinq systèmes de particules pour tout le champ (jamais un par case), 830 particules au plus sur PC, 498 sur
+  PC modeste, 170 sur téléphone (sans braises) ; trois lueurs sans ombre (une ailleurs) ; par gué en crue, 90 + 40 (téléphone 16) ; rien
+  n'est créé à chaque image, une case n'est refaite qu'à un changement d'état ou de palier.
+- **Feuilles d'été presque blanches** (vues le même jour, date forcée de l'hiver à l'été) : **pas** un reste de neige ni de givre (en été la
+  neige montrée est nulle, neige fraîche comprise : testé ; l'herbe, qui lit les mêmes réglages, est bien verte sur la capture). La cause : le
+  **revers clair** des feuilles, peint dans les textures d'été de l'atelier, que le soleil de midi, la lumière à travers les feuilles et
+  l'exposition montaient au blanc. `Feuillage.shader` adoucit les feuilles **vertes** très éclairées, sans changer leur teinte
+  (`MeteoLooks.LeafRolloff`), **en été seulement** (fondu avec l'arrivée et la fin de la saison, `LeafSummer`) ; ombre, écorce, neige et autres
+  saisons inchangées.
 - **Essai de la crue et de l'incendie** (date réelle de printemps ou d'été) : en mode Jeu, menu **« Éclats du Seuil → Essais → Météo →
   Printemps (crue des gués) »**, **« Été (incendie des champs) »** ou **« Date réelle »** (`EdsMeteoTrial`, `SeasonView.SetTrialUtc` : la date
   d'essai part au cœur à l'image suivante, puis avance avec le jeu ; rien n'est sauvegardé).
@@ -2355,9 +2394,11 @@ obstacle (`unity/Assets/EdS/Game/MeteoView.cs`, créé et suivi par `EdsGame` co
 | `crue` | Vallons, `gue_de_la_vallee` (342,5 ; 646), au point sûr | le **gué sud en crue** (jour du monde où la pluie des 3 jours d'avant dépasse le seuil, 10 h) ; le pont suspendu au nord | **printemps** : menu « Essais → Météo → Printemps » |
 | `incendie` | Vallons, `ferme_des_champs`, à 2,5 m du **puits de la ferme** (−62 ; −42) | le feu prend **3 minutes du monde** (22 s) après le chargement | **été** : menu « Essais → Météo → Été » |
 
-**Limites** : rien n'a été vu dans Unity (compilé contre `tests/EdS.Unity.CompileCheck` seulement) ; formes simples (pas de modèle, pas de
-particules) ; la hauteur de la nappe de crue est fixe (55 cm), sans courant ; le seau suit la main droite par une place fixe, sans
-animation de geste ; les fermiers ne courent pas au puits à l'écran (ils éteignent une case toutes les 6 minutes du monde dans les règles).
+**Limites** : le rendu refait le 21 décembre 2026 **n'a pas été vu dans Unity** (compilé contre `tests/EdS.Unity.CompileCheck` seulement) :
+couleurs, tailles et cadences sont à juger à l'écran ; les flammes sont des bouffées (aucune image de flamme dans le jeu) ; les vagues de la
+crue ne suivent pas le courant (l'écume et les débris, si) ; la main ne se ferme pas sur l'anse et le héros n'a pas de geste pour jeter ou
+faucher ; les puits du champ n'arrêtent pas la marche ; les fermiers ne courent pas au puits à l'écran (ils éteignent une case toutes les 6 minutes du monde dans
+les règles) ; les autres pierres gravées gardent leur stèle en formes simples (V3.19).
 
 ## Échoppes d'artisan (V3.24.6)
 
@@ -2387,6 +2428,18 @@ catalogue a un prévôt (`AdventureSession.StallRentByProvost`) : sa fenêtre di
 réponses « [Étal] Louer l'étal … » de son dialogue (fenêtre de dialogue habituelle), et « [Registre] » y lit le palier de chaque échoppe
 louée. Les PNJ nouveaux (Maître Eudes, Perrot, Mélisse, sœur Hildegarde) prennent l'apparence générique des villageois. Rien n'a été vu dans
 Unity depuis le cloud.
+
+**V3.24.6c** (menuiserie et atelier de lapidaire, [MONDE.md](MONDE.md#menuiserie-et-atelier-de-lapidaire-v3246c)) : mêmes étals de `StallView` ; auvent
+ocre et pièces de bois clair à la menuiserie, auvent bleu et pierres chez le lapidaire (`StripeOf`, `GoodsOf`, `ShapeOf` : une forme par métier).
+Guillemette, Odon et Enguerrand prennent l'apparence générique des villageois. Rien n'a été vu dans Unity depuis le cloud.
+
+**V3.24.6d** (poissonnerie, comptoir de minerai, commandes croisées, [MONDE.md](MONDE.md#poissonnerie-comptoir-de-minerai-commandes-croisées-et-maître-artisan-v3246d)) :
+`StallView` dessine la poissonnerie (toile d'eau, poissons allongés, plus clairs quand ils sont du jour) et le comptoir (toile rouille, blocs de minerai) ; la
+fenêtre de l'échoppe dit « (du jour) » sur une case fraîche et « dont N du jour » dans le sac. Les commandes croisées passent par la fenêtre de dialogue du
+prévôt (« [Commande croisée] … »). L'enseigne du maître artisan prend le socle des trophées (`LotCModels`).
+Essai en jeu du 21 décembre 2026 : la fenêtre du prévôt n'a jamais plus de six réponses (menus « Louer un étal… » et « Mon registre… ») ; une longue
+réponse de dialogue rétrécit dans son bouton. Rien n'a été vu dans Unity
+depuis le cloud.
 
 ## Nuits de lune fendue (V3.24.7)
 
@@ -2475,3 +2528,23 @@ au plus. Compilé contre `tests/EdS.Unity.CompileCheck` seulement ; **rien n'est
 - **La matière** : `EdsStyle.HomePieces`, appelée par « Préparer l'essai de style » et, si elle manque, **avant toute construction**
   (famille « Meubles de la maison » de `EdsStyle.Construction.cs`).
 - **À vérifier en jeu** : le cadre posé contre un mur (N, mode décoration), cartes vers la pièce, aux quatre rotations.
+
+## Interface après l'essai du 21 décembre 2026
+
+Défauts et corrections : [ESSAI_JOUE_2026-12-21.md](ESSAI_JOUE_2026-12-21.md). Compilé contre `tests/EdS.Unity.CompileCheck`, règles pures
+testées (`Essai2112InterfaceTests`) ; **rien n'a été vu dans Unity**.
+
+- **Cadres qui suivent leur texte** (`HudPlates.Fit`, sans Unity) : le cadre s'élargit au texte jusqu'à sa largeur maximale, puis le texte passe
+  sur deux lignes, puis rétrécit (70 % au plus petit), puis se coupe avec « … ». Une lettre est comptée 0,44 fois la taille de police (mesuré
+  sur les deux polices Barlow Condensed du projet : 0,436 au plus pour un texte d'au moins vingt lettres, 0,35 en moyenne).
+  - **Indication d'action** : `HudLayoutV21.PromptFor` (place normale `HudPart.Prompt`, la plus grande `HudPart.PromptWide` : 900 × 80 sur PC) ;
+    la seconde ligne monte, jamais sur les compétences ni sur les annonces.
+  - **Lieu sous la petite carte** : `HudLayoutV21.PlaceFor`, au plus la largeur des quêtes.
+- **Annonces** : un fond sombre à la largeur du texte derrière chaque ligne (`HudLayoutV21.ToastFor`, opacité `HudPlates.BackAlpha`, contraste
+  d'au moins 4,5 sur la neige). Les noms des lieux, des PNJ et des compagnons s'effacent sous les annonces affichées (`CoversToasts`) ; les
+  ennemis et les bulles restent.
+- **Barre de compétences et indication** : aucun nom, aucune bulle ni plaque derrière (`HudLayoutV21.CoversBottom`).
+- **Scène d'un Écho** : l'aide des touches est dans la fenêtre, entre le compteur et les boutons ; l'indication d'action se cache.
+- **Étals `etal_etoffes_vallons` et `etal_legumes_vallons`** : la texture de couleur avait des zones noires (jamais peintes par la cuisson)
+  à l'intérieur des îlots UV (3,4 % et 3,0 % de leur surface : haut du panier, côté du comptoir, fentes) ; elles sont remplies de la couleur
+  peinte la plus proche du même îlot. Ni le modèle ni la normale ne changent.

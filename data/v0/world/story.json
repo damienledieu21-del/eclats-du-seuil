@@ -2340,6 +2340,76 @@
         "faction": "villagers"
       },
       {
+        "id": "npc.v3246c.commis_menuiserie",
+        "name": "text.v3246c.npc.commis_menuiserie.name",
+        "position": [
+          -1055.0,
+          3.0
+        ],
+        "dialogue": "dialogue.v3246c.commis_menuiserie",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246c.commis_lapidaire",
+        "name": "text.v3246c.npc.commis_lapidaire.name",
+        "position": [
+          -1066.0,
+          -48.0
+        ],
+        "dialogue": "dialogue.v3246c.commis_lapidaire",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246c.intendant_chateau",
+        "name": "text.v3246c.npc.intendant.name",
+        "position": [
+          -1322.0,
+          -707.0
+        ],
+        "dialogue": "dialogue.v3246c.intendant_chateau",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246d.commis_poissonnerie",
+        "name": "text.v3246d.npc.commis_poissonnerie.name",
+        "position": [
+          -1060.0,
+          -53.0
+        ],
+        "dialogue": "dialogue.v3246d.commis_poissonnerie",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246d.commis_comptoir",
+        "name": "text.v3246d.npc.commis_comptoir.name",
+        "position": [
+          -1051.5,
+          -50.0
+        ],
+        "dialogue": "dialogue.v3246d.commis_comptoir",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246d.crieur_du_ponton",
+        "name": "text.v3246d.npc.crieur_du_ponton.name",
+        "position": [
+          6.0,
+          -847.0
+        ],
+        "dialogue": "dialogue.v3246d.crieur_du_ponton",
+        "faction": "villagers"
+      },
+      {
+        "id": "npc.v3246d.chef_des_mineurs",
+        "name": "text.v3246d.npc.chef_des_mineurs.name",
+        "position": [
+          1012.0,
+          137.0
+        ],
+        "dialogue": "dialogue.v3246d.chef_des_mineurs",
+        "faction": "villagers"
+      },
+      {
         "id": "npc.colporteur_envers",
         "name": "text.v3247.npc.colporteur_envers.name",
         "position": [
@@ -31550,6 +31620,12 @@
                 "next": "commis"
               },
               {
+                "text": "text.v3246d.prevot.croisees",
+                "conditions": [],
+                "effects": [],
+                "next": "croisees"
+              },
+              {
                 "text": "text.v3246b.prevot.partir",
                 "conditions": [],
                 "effects": [],
@@ -31560,6 +31636,30 @@
           {
             "id": "commis",
             "text": "text.v3246b.prevot.commis.reponse",
+            "choices": [
+              {
+                "text": "text.v3246b.prevot.paliers",
+                "conditions": [],
+                "effects": [],
+                "next": "paliers"
+              },
+              {
+                "text": "text.v3246d.prevot.croisees",
+                "conditions": [],
+                "effects": [],
+                "next": "croisees"
+              },
+              {
+                "text": "text.v3246b.prevot.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "croisees",
+            "text": "text.v3246d.prevot.croisees.reponse",
             "choices": [
               {
                 "text": "text.v3246b.prevot.paliers",
@@ -31689,6 +31789,280 @@
             "choices": [
               {
                 "text": "text.v3246b.soeur.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246c.commis_menuiserie",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246c.commis_menuiserie.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246c.commis_menuiserie"
+                  }
+                ],
+                "text": "text.v3246c.commis_menuiserie.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246c.commis_menuiserie.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246c.commis_lapidaire",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246c.commis_lapidaire.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246c.commis_lapidaire"
+                  }
+                ],
+                "text": "text.v3246c.commis_lapidaire.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246c.commis_lapidaire.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246c.intendant_chateau",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246c.intendant.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246c.intendant_chateau"
+                  }
+                ],
+                "text": "text.v3246c.intendant.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246c.intendant.pressoir",
+                "conditions": [],
+                "effects": [],
+                "next": "pressoir"
+              },
+              {
+                "text": "text.v3246c.intendant.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "pressoir",
+            "text": "text.v3246c.intendant.pressoir.reponse",
+            "choices": [
+              {
+                "text": "text.v3246c.intendant.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246d.commis_poissonnerie",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246d.commis_poissonnerie.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246d.commis_poissonnerie"
+                  }
+                ],
+                "text": "text.v3246d.commis_poissonnerie.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246d.commis_poissonnerie.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246d.commis_comptoir",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246d.commis_comptoir.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246d.commis_comptoir"
+                  }
+                ],
+                "text": "text.v3246d.commis_comptoir.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246d.commis_comptoir.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246d.crieur_du_ponton",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246d.crieur_du_ponton.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246d.crieur_du_ponton"
+                  }
+                ],
+                "text": "text.v3246d.crieur_du_ponton.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246d.crieur_du_ponton.fraicheur",
+                "conditions": [],
+                "effects": [],
+                "next": "fraicheur"
+              },
+              {
+                "text": "text.v3246d.crieur_du_ponton.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "fraicheur",
+            "text": "text.v3246d.crieur_du_ponton.fraicheur.reponse",
+            "choices": [
+              {
+                "text": "text.v3246d.crieur_du_ponton.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dialogue.v3246d.chef_des_mineurs",
+        "entries": [
+          {
+            "conditions": [],
+            "node": "accueil"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "accueil",
+            "text": "text.v3246d.chef_des_mineurs.accueil",
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3246d.chef_des_mineurs"
+                  }
+                ],
+                "text": "text.v3246d.chef_des_mineurs.retrouvailles"
+              }
+            ],
+            "choices": [
+              {
+                "text": "text.v3246d.chef_des_mineurs.partir",
                 "conditions": [],
                 "effects": [],
                 "next": null

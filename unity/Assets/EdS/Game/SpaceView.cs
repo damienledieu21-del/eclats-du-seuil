@@ -2091,7 +2091,7 @@ namespace EdS.Game
             }
             FrameProbe.Lap("zone : champs (labours)");
             yield return true;
-            StyleGrass wheat = StyleGrass.CreateCrop(ripe, new Color(0.42f, 0.34f, 0.12f), new Color(0.86f, 0.72f, 0.36f));
+            StyleGrass wheat = StyleGrass.CreateCrop(ripe, FieldWheat.Shade(MeteoLooks.WheatRoot), FieldWheat.Shade(MeteoLooks.WheatTip));   // les mêmes couleurs que le champ de l'incendie
             if (wheat != null) _crops.Add(wheat);
             FrameProbe.Lap("zone : champs (blé mûr)");
             yield return true;

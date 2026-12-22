@@ -282,6 +282,61 @@ public sealed class V3247LuneCorrectifsTests : IDisposable
             Assert.Null(a.MoonBook.HomeOf(id));
     }
 
+    /// <summary>PNJ qui restent dehors la Nuit Rouge, et pourquoi. Un PNJ ajouté au monde rentre (une porte dans moon.json) ou s'inscrit ici.</summary>
+    private static readonly string[] RestentDehors =
+    {
+        "npc.gaspard", "npc.capitaine", "npc.archer_garde", "npc.thibaut", "npc.v3242.guetteur_hameau", "npc.guetteuse",   // la garde et les guetteurs veillent
+        "npc.colporteur_envers",                                                                                          // Vesprin ne vient que cette nuit-là
+        "npc.machefer",                                                                                                    // dans la cage de la garde
+        "npc.ysarn", "npc.nyx", "npc.receleur", "npc.deserteur", "npc.meneur_d_ours", "npc.passeuse_du_pont",              // sans toit connu, ou qui se cachent
+        "npc.frere_hospitalier", "npc.v3246b.soeur_infirmiere",                                                            // l'hospice de l'abbaye reste ouvert aux blessés
+    };
+
+    [Fact]
+    public void Chaque_PNJ_dehors_la_nuit_rentre_ou_a_une_raison_de_rester()
+    {
+        AdventureSession a = At(20, 22 * 60 + 5, InRedNight);
+        MoonBook moon = a.MoonBook!;
+        var outside = a.World.Narrative!.Book.Npcs.Where(n => (n.ZoneAt(22 * 60 + 5) ?? moon.ZoneId) == moon.ZoneId).Select(n => n.Id).ToList();
+        Assert.Empty(outside.Where(id => moon.HomeOf(id) is null).Except(RestentDehors));
+        Assert.All(RestentDehors, id => Assert.True(moon.HomeOf(id) is null && outside.Contains(id), id + " : à retirer de la liste"));
+        // Les PNJ des échoppes (V3.24.6b à d) rentrent, commis et commanditaires.
+        foreach (string id in new[] { "npc.v3246b.commis_forge", "npc.v3246b.commis_officine", "npc.v3246c.commis_menuiserie", "npc.v3246c.commis_lapidaire", "npc.v3246c.intendant_chateau",
+                     "npc.v3246d.commis_poissonnerie", "npc.v3246d.commis_comptoir", "npc.v3246d.crieur_du_ponton", "npc.v3246d.chef_des_mineurs" })
+            Assert.True(a.World.NpcBehindDoor(Npc(a, id)), id);
+    }
+
+    [Fact]
+    public void Personne_ne_rentre_devant_un_etal_et_le_prevot_repond_derriere_sa_porte()
+    {
+        AdventureSession a = At(20, 22 * 60 + 5, InRedNight);
+        // À l'étal de son échoppe, F ouvre l'étal : aucun PNJ rentré n'est à portée de parole (3 m) ni n'en gêne l'abord (6 m, la règle des échoppes).
+        foreach (var stall in a.StallsBook!.Stalls)
+            Assert.All(a.MoonBook!.Homes, h => Assert.True(Metres(stall.At, h.Position) >= 6, stall.Id + " " + h.Npc));
+        // Maître Eudes, à travers sa porte, garde ses menus (louer, registre).
+        AdventureSession door = Night(Standing(a.MoonBook!.HomeOf("npc.v3246b.prevot")!.Value), true);
+        Assert.Equal("npc.v3246b.prevot", door.NpcInReach?.Id);
+        Assert.True(door.Interact());
+        Assert.NotNull(door.Dialogue);
+        Assert.Contains(door.DialogueAnswers, r => r.Contains("Louer", StringComparison.Ordinal));
+        Assert.InRange(door.DialogueAnswers.Count, 2, 6);
+    }
+
+    [Fact]
+    public void Le_compagnon_ne_prend_la_touche_ni_a_la_porte_ni_au_PNJ_rentre()
+    {
+        // Gaspard compagnon est toujours à deux pas (essai du 21 décembre 2026) : la porte de l'auberge s'ouvre, Renart répond derrière la sienne.
+        SavedCharacter hero = V11TestData.Hero().WithCompanions(new SavedCompanions(1, new[] { new SavedCompanion("companion.gaspard") }, new[] { "companion.gaspard" }));
+        GroundVector door = Zone.Value.Doors.Single(d => d.Id == "porte_auberge").Position;
+        AdventureSession enter = Night(Standing(door), true, hero);
+        for (int i = 0; i < 40; i++) enter.Advance(0.05);
+        Assert.NotEqual("npc.gaspard", enter.NpcInReach?.Id);
+        Assert.Equal("porte", Press(enter, "porte_auberge"));
+        AdventureSession talk = Night(Standing(Lune.Value.HomeOf("npc.renart")!.Value), true, hero);
+        for (int i = 0; i < 40; i++) talk.Advance(0.05);
+        Assert.Equal("npc.renart", talk.NpcInReach?.Id);
+    }
+
     [Fact]
     public void Portes_refus_au_chemin_precis_et_version_1_encore_lue()
     {
@@ -433,11 +488,11 @@ public sealed class V3247LuneCorrectifsTests : IDisposable
     }
 
     /// <summary>L'aventure à 22 h 05, le héros à <paramref name="at"/>, le hameau reconstruit (l'atelier du charron ouvert).</summary>
-    private AdventureSession Night(GroundVector at, bool red)
+    private AdventureSession Night(GroundVector at, bool red, SavedCharacter? who = null)
     {
         string save = Path.Combine(_folder, Guid.NewGuid().ToString("N"), "sauvegarde.json");
         Directory.CreateDirectory(Path.GetDirectoryName(save)!);
-        SavedCharacter hero = V11TestData.Hero().WithRebuilds(new SavedRebuilds(new[] { new SavedRebuild("hameau", 0, null, true) }));
+        SavedCharacter hero = (who ?? V11TestData.Hero()).WithRebuilds(new SavedRebuilds(new[] { new SavedRebuild("hameau", 0, null, true) }));
         SaveStore.Write(save, new WorldSave("zone.vallons", EssaiSave.TickAt(20, 22 * 60 + 5), 0, new[] { PlayerCharacters.PlacesKey }, hero)
             .WithResume(new SavedResume("place_du_bourg", null, new SavedResumePosition(at, new GroundVector(EdS.Domain.Numerics.Fixed.Zero, EdS.Domain.Numerics.Fixed.FromInt(1))))));
         AdventureSession a = red ? AdventureSession.LoadAt(DataDirectory, Scenarios, save, InRedNight) : AdventureSession.Load(DataDirectory, Scenarios, save);
