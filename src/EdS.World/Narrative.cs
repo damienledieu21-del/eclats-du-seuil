@@ -397,6 +397,12 @@ namespace EdS.World
         /// <summary>Dialogue ouvert ; réponses du 31 octobre 2026 : nœud null quand le PNJ n'a rien à dire mais qu'on peut lui livrer.</summary>
         private (string Npc, Dialogue Dialogue, DialogueNode? Node)? _open;
 
+        /// <summary>
+        /// Le nœud ouvert propose ou fait rendre une quête (<see cref="HoldsBusiness"/>) : jugé une fois, à son ouverture, car l'étape « parler à »
+        /// est franchie au tick suivant alors que son texte est encore à lire. Jamais sauvegardé.
+        /// </summary>
+        private bool _openHoldsBusiness;
+
         /// <summary>Sous-lot V1.9.10 : fait « déjà rencontré » appris à l'ouverture du dialogue en cours (premier dialogue avec ce PNJ), ou null.</summary>
         private string? _firstMet;
 
@@ -797,6 +803,7 @@ namespace EdS.World
             OpenedOnGreeting = _firstMet is null && entry != null && !entry.Conditions.Any(Matters)
                 && !d.Node(entry.Node).Choices.Any(c => c.Effects.Any(e => e.Kind == EffectKind.StartQuest || e.Kind == EffectKind.Contest)
                     && All(c.Conditions) && !StartsLocked(c.Effects));
+            _openHoldsBusiness = HoldsBusiness(npc, _open.Value.Node);
             view = View(npc, _open.Value.Node);
             return DialogueRefusal.None;
         }
@@ -826,6 +833,7 @@ namespace EdS.World
             else
             {
                 _open = (o.Npc, o.Dialogue, o.Dialogue.Node(choice.Next));
+                _openHoldsBusiness = HoldsBusiness(o.Npc, _open.Value.Node);
                 next = View(o.Npc, _open.Value.Node);
             }
             return DialogueRefusal.None;
@@ -920,7 +928,7 @@ namespace EdS.World
             DialogueLine? line = node?.Lines.FirstOrDefault(l => All(l.Conditions));
             string text = node is null ? DeliveryOnlyText : line?.Text ?? node.Text;
             // Sauf là où le nœud propose ou fait rendre une quête : la réplique se met au-dessus de son texte, sans le cacher.
-            string? below = node != null && line != null && !Rewrites(line) && HoldsBusiness(npc, node) ? node.Text : null;
+            string? below = node != null && line != null && !Rewrites(line) && _openHoldsBusiness ? node.Text : null;
             return new DialogueView(npc, node?.Id ?? string.Empty, text, options, below);
         }
 
@@ -935,11 +943,11 @@ namespace EdS.World
         /// Le nœud propose maintenant une quête ou une inscription à un concours, ou le dialogue y mène parce qu'une quête en est à une étape ou
         /// à sa récompense.
         /// </summary>
-        private bool HoldsBusiness(string npc, DialogueNode node) =>
-            node.Choices.Any(c => c.Effects.Any(e => e.Kind == EffectKind.Contest || (e.Kind == EffectKind.StartQuest && !_quests.ContainsKey(e.Id)))
+        private bool HoldsBusiness(string npc, DialogueNode? node) => node != null &&
+            (node.Choices.Any(c => c.Effects.Any(e => e.Kind == EffectKind.Contest || (e.Kind == EffectKind.StartQuest && !_quests.ContainsKey(e.Id)))
                 && All(c.Conditions) && !StartsLocked(c.Effects))
             || _book.Dialogue(_book.Npc(npc).Dialogue).Entries.Any(e => e.Node == node.Id
-                && e.Conditions.Any(c => c.Kind is ConditionKind.QuestAt or ConditionKind.QuestReward) && All(e.Conditions));
+                && e.Conditions.Any(c => c.Kind is ConditionKind.QuestAt or ConditionKind.QuestReward) && All(e.Conditions)));
 
         /// <summary>
         /// Une quête à commencer par ces effets est encore fermée. Relecture de la PR #76 : jugé après l'expérience que donnent ces mêmes effets

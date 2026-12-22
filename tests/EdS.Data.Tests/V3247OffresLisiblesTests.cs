@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EdS.Data.Saves;
 using EdS.Data.Story;
 using EdS.Domain.Space;
@@ -25,7 +26,7 @@ public sealed class V3247OffresLisiblesTests : IDisposable
     private static readonly string Scenarios = Path.Combine(AppContext.BaseDirectory, "scenarios");
 
     /// <summary>L'aventure dans l'auberge, le héros à côté de Mathurin.</summary>
-    private AdventureSession AtTheInn(SavedCharacter hero)
+    private AdventureSession AtTheInn(SavedCharacter hero, string? data = null)
     {
         string save = Path.Combine(_folder, Guid.NewGuid().ToString("N"), "sauvegarde.json");
         Directory.CreateDirectory(Path.GetDirectoryName(save)!);
@@ -34,7 +35,7 @@ public sealed class V3247OffresLisiblesTests : IDisposable
             .WithResume(new SavedResume("coin_du_feu", null, new SavedResumePosition(
                 new GroundVector(EdS.Domain.Numerics.Fixed.Zero, EdS.Domain.Numerics.Fixed.FromRaw(14_000)),
                 new GroundVector(EdS.Domain.Numerics.Fixed.Zero, EdS.Domain.Numerics.Fixed.FromInt(1))))));
-        AdventureSession a = AdventureSession.Load(DataDirectory, Scenarios, save);
+        AdventureSession a = AdventureSession.Load(data ?? DataDirectory, Scenarios, save);
         a.Advance(0.05);
         Assert.True(a.World.Narrative!.CanReach("npc.aubergiste"));
         return a;
@@ -67,6 +68,44 @@ public sealed class V3247OffresLisiblesTests : IDisposable
         Assert.Equal("apres", view!.Node);
         Assert.Null(view.Below);
         Assert.Equal(a.Text(view.Text), a.DialogueText);
+    }
+
+    /// <summary>Les données livrées, plus une réplique de retrouvailles sur le nœud <paramref name="node"/> de Mathurin.</summary>
+    private string DataWithGreetingOn(string node)
+    {
+        string copy = Path.Combine(_folder, "data");
+        foreach (string file in Directory.EnumerateFiles(DataDirectory, "*", SearchOption.AllDirectories))
+        {
+            string to = Path.Combine(copy, Path.GetRelativePath(DataDirectory, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(file, to);
+        }
+        string path = Path.Combine(copy, "world", "story.json");
+        JsonNode root = JsonNode.Parse(File.ReadAllText(path))!;
+        JsonNode dialogue = root["data"]!["dialogues"]!.AsArray().Single(d => (string?)d!["id"] == "dialogue.aubergiste")!;
+        dialogue["nodes"]!.AsArray().Single(n => (string?)n!["id"] == node)!["lines"] = new JsonArray(new JsonObject
+        {
+            ["conditions"] = new JsonArray(new JsonObject { ["if"] = "fact", ["id"] = "fact.met.aubergiste" }),
+            ["text"] = "text.v1910.aubergiste.retrouvailles",
+        });
+        File.WriteAllText(path, root.ToJsonString());
+        return copy;
+    }
+
+    [Fact]
+    public void Le_texte_d_une_quete_a_rendre_reste_affiche_apres_que_l_etape_est_franchie()
+    {
+        // « Parler à Mathurin » : l'étape est remplie en ouvrant le dialogue, et franchie au tick suivant, dialogue encore ouvert.
+        AdventureSession a = AtTheInn(Hero(("quest.bourg_d_aube", "mathurin")), DataWithGreetingOn("ch2_vol"));
+        Assert.Equal(DialogueRefusal.None, a.World.Talk("npc.aubergiste", out DialogueView? view));
+        Assert.Equal("ch2_vol", view!.Node);
+        Assert.NotNull(view.Below);
+        string shown = a.DialogueText!;
+        a.Advance(0.2);
+        Assert.NotEqual("mathurin", a.World.Narrative!.CurrentStep("quest.bourg_d_aube")!.Id);
+        Assert.Equal("ch2_vol", a.Dialogue!.Node);
+        Assert.Equal(view.Below, a.Dialogue.Below);
+        Assert.Equal(shown, a.DialogueText);
     }
 
     /// <summary>
