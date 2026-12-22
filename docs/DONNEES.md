@@ -1003,7 +1003,7 @@ calendrier ; [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue), [M
   absents des événements de la zone ; registre d'un personnage : 64 lignes au plus avec elles) ; `openMerchants` (facultatif, 1 à 8 : ceux
   qui restent ouverts ; la Nuit Rouge ne ferme que les marchands du monde du catalogue, sa zone et ses intérieurs) ; `peddler` (facultatif, le colporteur de l'Envers, pas parmi les ouverts) ; `signs` (`red`, `omen`, `end` facultatif) ;
   **version 2** : `homes` (facultatif, 1 à 64 : `npc` « npc.… » sans double, connu si l'histoire est donnée au validateur, et `position` [x, z] de sa
-  porte, dans l'aire, hors des obstacles) : où rentre chaque PNJ nommé la Nuit Rouge ; et chaque faille a tous ses textes (`EventTexts`). Textes 0.82.0.
+  porte, dans l'aire, hors des obstacles) : où rentre chaque PNJ nommé la Nuit Rouge (l'aventure donne l'histoire : un PNJ inconnu est refusé) ; et chaque faille a tous ses textes (`EventTexts`). Textes 0.82.0, histoire 0.55.0, zone des Vallons 0.35.0.
   Fichier absent (données d'essai réduites) : aucune lune ; présent, il doit être valide. `MoonBook.ApplyTo` marque les créatures
   (`Population.RedNight`, appelées comme les rares) et ajoute les failles (`WorldEventDefinition.RedNight`) : **le schéma des zones ne
   change pas** (v21).

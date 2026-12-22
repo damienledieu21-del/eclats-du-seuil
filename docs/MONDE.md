@@ -3126,6 +3126,10 @@ avant la journée des habitants** (comportement déjà validé par Damien), de 2
   et un dialogue ouvert, avant l'invitation à une fête, la pluie et l'emploi du temps ; activité « à la maison » (Sauge et Renart étaient « à son
   étal »). `NpcBehindDoor` : l'affichage cache le corps arrivé, on parle toujours au PNJ à travers la porte : **aucune quête n'est verrouillée**.
   Restent dehors : la garde (Gaspard, Bérenger, Aldric, Thibaut, Gilles, Aude), Vesprin ; l'aubergiste est à son comptoir.
+- **Touche F devant une porte d'intérieur** (relecture indépendante de la PR #421) : chaque PNJ rentré est à 3 m au moins de toute porte
+  d'intérieur ; une porte à portée qui se passe et au moins aussi proche que lui passe avant lui (`DoorFirst`, même règle pour l'indication) : à
+  chaque porte, une place pour entrer et une pour parler. Maître Josse, qui passait **toutes** ses nuits (et la pluie du soir) devant la porte de
+  l'atelier du charron, la bouchait : il est maintenant à 3,3 m, au coin de la maison (histoire 0.55.0, zone des Vallons 0.35.0).
 - **Habitants** (`VillageLife`) : à 22 h, chacun part d'où il est (la place, la taverne), à pied, et ne ressort qu'à 5 h ; ni salut ni phrase de fête.
 - **Boutiques** : toutes fermées sauf l'auberge et Vesprin, vérifié marchand par marchand. L'**étal de fête du forain** échappait à la règle (il ne
   passe pas par le marché) : fermé aussi. La fête n'est pas annulée, elle reprend à l'aube ; son ambiance de lumière s'efface la nuit.
