@@ -34,6 +34,9 @@ namespace EdS.World
         /// <summary>Le joueur porte un seau plein.</summary>
         public bool Bucket { get; private set; }
 
+        /// <summary>La case que le dernier seau du joueur a éteinte (-1 : aucun jeté) ; jamais une case éteinte par les fermiers. Affichage seulement.</summary>
+        public int LastThrown { get; private set; } = -1;
+
         /// <summary>Issue (réussi ou manqué) dès que le feu est éteint ou perdu ; null tant qu'il brûle.</summary>
         public EventOutcome? Outcome { get; private set; }
 
@@ -74,6 +77,9 @@ namespace EdS.World
         public int Cells => _cells.Length;
 
         public FireCellState CellState(int index) => _cells[index];
+
+        /// <summary>Minute absolue du monde où la case <paramref name="index"/> a pris feu (0 : jamais) ; affichage seulement (depuis quand elle brûle).</summary>
+        public long IgnitedAt(int index) => _ignited[index];
 
         public int Count(FireCellState state)
         {
@@ -166,6 +172,7 @@ namespace EdS.World
         {
             if (Outcome != null || !Bucket || index < 0 || index >= _cells.Length || _cells[index] != FireCellState.Burning) return false;
             _cells[index] = FireCellState.Doused;
+            LastThrown = index;
             Bucket = false;
             Helped = true;
             Judge(false);

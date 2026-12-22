@@ -2329,20 +2329,55 @@ ou l'onglet au toucher ; elle n'est lue que dans le bloc des raccourcis d'écran
 ## Une météo qui compte à l'écran (V3.24.5)
 
 Décision de Damien du 19 décembre 2026 (« Tout », idée 3 ; réponse 4 : le gué coupé, jamais le chemin). Cœur et données :
-[MONDE.md](MONDE.md#une-météo-qui-compte--foudre-crue-incendie-v3245-20-décembre-2026). Affichage en **formes simples**, sans modèle acheté ni
-obstacle (`unity/Assets/EdS/Game/MeteoView.cs`, créé et suivi par `EdsGame` comme les cicatrices ; rien dans un intérieur ni dans une scène) :
+[MONDE.md](MONDE.md#une-météo-qui-compte--foudre-crue-incendie-v3245-20-décembre-2026). Rendu refait le 21 décembre 2026
+(essai dans Unity : dalles jaunes plates, cubes orange, boules noires, seau en cylindre), avec les modèles, l'eau, les particules et les sons
+que le jeu a déjà, sans modèle acheté ni obstacle (`unity/Assets/EdS/Game/MeteoView*.cs`, créé et suivi par `EdsGame` comme les cicatrices ;
+rien dans un intérieur ni dans une scène ; formes, tailles, couleurs et budgets : `EdS.Runtime/MeteoLooks.cs`, testés) :
 
-- **Le champ qui brûle** (`WorldSession.FieldFireNow`) : une dalle par case de 6 m : **blé doré** debout, **terre noire** sous des **flammes**
-  qui dansent (trois blocs orange et jaune) et une **fumée** qui monte, **paille mouillée** qui fume encore (case éteinte), **chaume** (case
-  fauchée) ; les **puits** (margelle de pierre, eau, seau) ; le **seau plein** à la main du héros. Manqué, le **champ noir** paraît dès
+- **Le champ de l'incendie** (`WorldSession.FieldFireNow`, `MeteoView.Field.cs`, `FieldWheat.cs`) : le **blé des champs voisins** (même touffe,
+  mêmes couleurs, mêmes places dans les parcelles déjà semées, un lot de la carte graphique par case). En **été**, la pièce de 24 m × 24 m est
+  semée en entier (décision de Damien du 22 décembre 2026 ; sauf le bout de labour qu'elle recouvre), avant, pendant et après le feu : rien ne change d'un coup quand il prend ; l'herbe et le blé du décor lui laissent la place
+  (`FieldMask`). Chaque case de 6 m se lit d'un coup d'œil :
+
+  | Case | À l'écran |
+  |---|---|
+  | saine | blé doré debout |
+  | **le feu ira là** (voisine d'une case en feu) | blé debout **roussi**, des braises courent à son bord |
+  | **en feu** | flammes (corps orange, cœur clair), lueur qui vacille, braises, **panache de fumée sombre** qui penche avec le vent ; les tiges s'affaissent et le sol noircit en quatre paliers |
+  | brûlée | **sol noir** au bord irrégulier, chaumes calcinés épars |
+  | éteinte à l'eau | tiges couchées et sombres, terre mouillée, vapeur blanche |
+  | fauchée | chaumes ras et clairs, un nuage de paille quand elle tombe |
+
+  Le feu éteint, le champ garde ses traces jusqu'à la fin du jour du monde (ce qu'on a sauvé se voit). Manqué, le **champ noir** paraît dès
   l'échec (même avant la fin prévue) et reste jusqu'à trois jours du monde après la fin prévue (`WorldSession.Aftermath("incendie_champ")`).
+  Le choix est fait par `FieldWatch` (relecture indépendante de la PR #420) : la question de l'échec est reposée à l'image même où le feu finit
+  (jamais de blé intact entre le feu et le champ noir) ; revenu devant le champ, chaque case reprend son palier (`FieldFire.IgnitedAt`).
+  Les **puits** : le puits de l'atelier (`puits_vallons`), sinon celui du code, un seau à côté. Le feu **crépite** (boucle du feu de camp, 3D).
+- **Le seau** (`MeteoView.Bucket.cs`) : de bois cerclé de fer, avec son eau ; il **pend par son anse à la main gauche**, d'aplomb, et se balance
+  à la marche (la pâtisserie tenue s'efface le temps de le porter). Jeté : il bascule devant le héros, l'eau part **en gerbe** jusqu'à la case,
+  qui fume ; bruit d'eau.
 - **La touche d'action** (F, ou le bouton d'action) : au puits « F : puiser un seau », près d'une case en feu avec le seau « F : jeter l'eau
   sur le feu », près du blé voisin du feu « F : faucher le blé (coupe-feu) » (`AdventureSession.FireHint`, `ActOnFire`) ; sans seau près du
   feu, F le dit (« va au puits »). Devant une épave : « F : fouiller l'épave du gué sud » (`WreckHint`, `SearchWreck`).
-- **La crue** (`AdventureSession.FloodedFords`) : une **nappe d'eau brune**, plus large et plus longue que la bande du gué, 55 cm au-dessus
-  du sol, qui ondule ; l'avertissement « Le gué est en crue… » à 25 m. Après la crue, les **épaves** (trois planches, un tonneau couché).
-- **La foudre** (`AdventureSession.StoneStrike`) : un **trait blanc** de 60 m qui tombe sur la pierre levée frappée (0,3 s) et un éclat de
-  lumière (lumière ponctuelle, portée 60 m), quand le joueur est à moins de 150 m du cercle pendant un orage.
+- **La crue** (`AdventureSession.FloodedFords`, `MeteoView.Flood.cs`) : l'**eau du jeu** (`EdS/Eau`), brune, presque opaque, aux vagues rapides
+  (`StyleWorld.FloodWater`), qui suit la pente du gué, passe **par-dessus les berges** et rejoint la rivière en amont et en aval ; elle monte
+  en 5 s quand on la voit venir, et redescend de même. **Écume** emportée par le courant, embruns, quatre **débris** charriés (tronc, planche,
+  branche, tonneau), grondement. L'avertissement « Le gué est en crue… » à 25 m. Après la crue, les **épaves**, dans la vase : au gué sud une
+  **barque échouée** (kit du lac), au gué nord un **tronc en travers** (kit de la forêt), avec tonneau, caisse et planches.
+- **La foudre** (`AdventureSession.StoneStrike`, `MeteoView.Bolt.cs`) : un **trait brisé** de 70 m et trois branches, cœur blanc et halo bleuté,
+  qui tombe au sommet de la pierre levée frappée en **deux éclats** (0,5 s ; lumière ponctuelle, portée 70 m), étincelles et fumée, quand le
+  joueur est à moins de 150 m du cercle pendant un orage. La **pierre de l'orage** est une petite pierre levée du cercle (kit du fort et de la
+  mine) ; lue, son signe garde une lueur d'éclair. Le **Fils de l'Orage** prend le
+  rendu des échos (`EdS/Echo`, bleu froid qui luit) ; il sortait jusque-là en homme simplement teinté de bleu.
+- **Budget** (`MeteoLooks.Budget`) : cinq systèmes de particules pour tout le champ (jamais un par case), 830 particules au plus sur PC, 498 sur
+  PC modeste, 170 sur téléphone (sans braises) ; trois lueurs sans ombre (une ailleurs) ; par gué en crue, 90 + 40 (téléphone 16) ; rien
+  n'est créé à chaque image, une case n'est refaite qu'à un changement d'état ou de palier.
+- **Feuilles d'été presque blanches** (vues le même jour, date forcée de l'hiver à l'été) : **pas** un reste de neige ni de givre (en été la
+  neige montrée est nulle, neige fraîche comprise : testé ; l'herbe, qui lit les mêmes réglages, est bien verte sur la capture). La cause : le
+  **revers clair** des feuilles, peint dans les textures d'été de l'atelier, que le soleil de midi, la lumière à travers les feuilles et
+  l'exposition montaient au blanc. `Feuillage.shader` adoucit les feuilles **vertes** très éclairées, sans changer leur teinte
+  (`MeteoLooks.LeafRolloff`), **en été seulement** (fondu avec l'arrivée et la fin de la saison, `LeafSummer`) ; ombre, écorce, neige et autres
+  saisons inchangées.
 - **Essai de la crue et de l'incendie** (date réelle de printemps ou d'été) : en mode Jeu, menu **« Éclats du Seuil → Essais → Météo →
   Printemps (crue des gués) »**, **« Été (incendie des champs) »** ou **« Date réelle »** (`EdsMeteoTrial`, `SeasonView.SetTrialUtc` : la date
   d'essai part au cœur à l'image suivante, puis avance avec le jeu ; rien n'est sauvegardé).
@@ -2355,9 +2390,11 @@ obstacle (`unity/Assets/EdS/Game/MeteoView.cs`, créé et suivi par `EdsGame` co
 | `crue` | Vallons, `gue_de_la_vallee` (342,5 ; 646), au point sûr | le **gué sud en crue** (jour du monde où la pluie des 3 jours d'avant dépasse le seuil, 10 h) ; le pont suspendu au nord | **printemps** : menu « Essais → Météo → Printemps » |
 | `incendie` | Vallons, `ferme_des_champs`, à 2,5 m du **puits de la ferme** (−62 ; −42) | le feu prend **3 minutes du monde** (22 s) après le chargement | **été** : menu « Essais → Météo → Été » |
 
-**Limites** : rien n'a été vu dans Unity (compilé contre `tests/EdS.Unity.CompileCheck` seulement) ; formes simples (pas de modèle, pas de
-particules) ; la hauteur de la nappe de crue est fixe (55 cm), sans courant ; le seau suit la main droite par une place fixe, sans
-animation de geste ; les fermiers ne courent pas au puits à l'écran (ils éteignent une case toutes les 6 minutes du monde dans les règles).
+**Limites** : le rendu refait le 21 décembre 2026 **n'a pas été vu dans Unity** (compilé contre `tests/EdS.Unity.CompileCheck` seulement) :
+couleurs, tailles et cadences sont à juger à l'écran ; les flammes sont des bouffées (aucune image de flamme dans le jeu) ; les vagues de la
+crue ne suivent pas le courant (l'écume et les débris, si) ; la main ne se ferme pas sur l'anse et le héros n'a pas de geste pour jeter ou
+faucher ; les puits du champ n'arrêtent pas la marche ; les fermiers ne courent pas au puits à l'écran (ils éteignent une case toutes les 6 minutes du monde dans
+les règles) ; les autres pierres gravées gardent leur stèle en formes simples (V3.19).
 
 ## Échoppes d'artisan (V3.24.6)
 
@@ -2447,3 +2484,19 @@ Plan des Vallons encore plus loin, idée 5 ; décision 6 de Damien du 19 décemb
   Pour les voir : menu « Éclats du Seuil → Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis aller la nuit (après 22 h du monde)
   aux pierres dressées du Seuil (42, 29) ou sur la rive du lac des Aubes (14, −870) ; « Date réelle » revient à l'heure vraie (une nuit
   ordinaire : ils ne sont pas là, l'indice reste).
+
+## Le Cadre des Vallons (V3.24.10)
+
+Décision de Damien du 21 décembre 2026, 21 h 16 : un modèle Tripo pour ce meuble (récompense de l'album photo complet, V3.24.9), 45 crédits
+au plus. Compilé contre `tests/EdS.Unity.CompileCheck` seulement ; **rien n'est vu dans Unity depuis le cloud**.
+
+- **Le modèle** (`Assets/EdS/Modeles/Resources/Maison/cadre_des_vallons`) : généré par Tripo en une seule fois (**20 crédits**), fini dans
+  Blender (`scripts/atelier/cadre/`) : 0,89 × 0,16 × 1,2 m (emprise du catalogue de la maison : 1 m × 0,25 m), 10 000 triangles, sans
+  squelette ; FBX 0,8 Mo, couleur JPEG 1 024 px, relief PNG 512 px (**1,5 Mo** en tout). Rendu Blender :
+  [kit_cadre_des_vallons.jpg](cartes/kit_cadre_des_vallons.jpg). Demandé en largeur, reçu en hauteur (deux colonnes de trois cartes) : gardé.
+- **Le lien** : `HomeModels` (sans Unity) donne le modèle propre d'un meuble d'après son objet, `HomePieceLook.Own` le porte, et
+  `SpaceView.Home` le pose (meuble et aperçu du mode décoration). Fichier absent ou matière pas encore posée (`SpaceView.Dressed`) : le
+  **socle des trophées** (`C_BU_GS_A08`) reste, comme en V3.24.9. Le « Tableau des contrats » (`C_IN1_G0_03`) reste en attente.
+- **La matière** : `EdsStyle.HomePieces`, appelée par « Préparer l'essai de style » et, si elle manque, **avant toute construction**
+  (famille « Meubles de la maison » de `EdsStyle.Construction.cs`).
+- **À vérifier en jeu** : le cadre posé contre un mur (N, mode décoration), cartes vers la pièce, aux quatre rotations.

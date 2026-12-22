@@ -241,7 +241,7 @@ public class StyleShapesTests
         Assert.Contains("if (shape.Vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;", view, StringComparison.Ordinal);
         Assert.Contains("mesh.RecalculateTangents();", view, StringComparison.Ordinal);
         // Herbe : touffes fleuries, abaissement au loin, réglages par défaut repris une fois.
-        Assert.Contains("Graphics.RenderMeshInstanced(parameters, cell.Flowers ? _flowers : _mesh, 0, cell.Items);", grass, StringComparison.Ordinal);
+        Assert.Contains("Graphics.RenderMeshInstanced(parameters, cell.Flowers ? _flowers : _mesh, 0, items);", grass, StringComparison.Ordinal);
         Assert.Contains("material.SetFloat(\"_FadeEnd\", distance);", grass, StringComparison.Ordinal);
         Assert.Contains("positionWS = pivot + (positionWS - pivot) * float3(1.0, fade, 1.0);", shader, StringComparison.Ordinal);
         Assert.Contains("if (input.uv.y > 1.5)", shader, StringComparison.Ordinal);

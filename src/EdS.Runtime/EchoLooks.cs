@@ -110,6 +110,8 @@ namespace EdS.Runtime
                 return EchoKind.Rupture;
             if (key.StartsWith("loup_blanc", StringComparison.Ordinal)) return EchoKind.WhiteWolf;
             if (key.StartsWith("echo_rare_dame_grise", StringComparison.Ordinal) || key.StartsWith("echo_arene", StringComparison.Ordinal)) return EchoKind.Returned;   // V3.22 : une morte revenue
+            // Rendu de la météo (21 décembre 2026) : le Fils de l'Orage est un écho chargé d'éclairs ; il sortait en homme teinté, sans rendu d'écho.
+            if (key.StartsWith("echo_rare_fils_orage", StringComparison.Ordinal)) return EchoKind.Night;
             // V2.50a : sous les pierres levées, les loups-échos des galeries et le veilleur des éclats sortent de la source : rendu de faille, violet.
             if (FromSeuilDepths(key)) return EchoKind.Rift;
             // V2.51 : les créatures de l'Envers sont des reflets (loups, ours, le reflet du Gardien) : rendu de faille, violet.

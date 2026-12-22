@@ -192,7 +192,7 @@ namespace EdS.Game
         /// Relecture de la PR #97 : matériau de la fumée des forges, fait une fois et partagé par toutes (jamais une copie par forge, qui
         /// n'était pas détruite avec elle) ; null sans le shader ou la texture.
         /// </summary>
-        private static Material SmokeMaterial()
+        internal static Material SmokeMaterial()
         {
             if (_smoke != null) return _smoke;
             Material template = Resources.Load<Material>(MaterialName);

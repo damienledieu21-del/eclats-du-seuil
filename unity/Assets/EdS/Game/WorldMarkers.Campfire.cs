@@ -67,7 +67,7 @@ namespace EdS.Game
         /// Matériau additif des particules du feu (« EdS/Particule », texture <paramref name="texture"/> des particules du jeu), fait une fois
         /// et partagé ; null sans le shader ou la texture (pas de flammes : le modèle et la lueur restent).
         /// </summary>
-        private static Material FireMaterial(ref Material cache, string texture, string name)
+        internal static Material FireMaterial(ref Material cache, string texture, string name)
         {
             if (cache != null) return cache;
             Material template = Resources.Load<Material>(Effects.MaterialName);
@@ -89,7 +89,7 @@ namespace EdS.Game
             return cache;
         }
 
-        private static ParticleSystem FireSystem(Transform parent, string name, Vector3 at, Material material, int max, out ParticleSystem.MainModule main)
+        internal static ParticleSystem FireSystem(Transform parent, string name, Vector3 at, Material material, int max, out ParticleSystem.MainModule main)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);

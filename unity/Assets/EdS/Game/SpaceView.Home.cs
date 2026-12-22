@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using EdS.Runtime;
 using UnityEngine;
 
@@ -50,12 +51,34 @@ namespace EdS.Game
         private void PlacePiece(Transform parent, HomePieceLook p, float y)
         {
             var at = new Vector3((float)p.X, y, (float)p.Z);
+            // V3.24.10 : le modèle propre au meuble (le Cadre des Vallons), s'il est là ; sinon celui du catalogue, comme avant.
+            GameObject own = HomeModel(p.Own);
+            if (own != null && LotCLook.PlaceOwn(own, parent, p.Own, p.Piece, at, (float)p.Yaw) != null) return;
             GameObject look = p.Model == null ? null
                 : p.Feast ? LotCLook.PlaceFeast(parent, p.Model, p.Piece, at, (float)p.Yaw)
                 : LotCLook.Place(parent, p.Model, p.Piece, at, (float)p.Yaw);
             if (look != null) return;
             if (_homeBox == null) _homeBox = ArenaView.MakeMaterial(new Color(0.55f, 0.42f, 0.28f));
             Box(parent, p.Piece, at + Vector3.up * 0.4f, new Vector3((float)p.Width, 0.8f, (float)p.Depth), _homeBox);   // sans modèle : une caisse
+        }
+
+        /// <summary>V3.24.10 : modèles propres aux meubles, cherchés une seule fois (échec compris) ; oubliés avec ceux des zones.</summary>
+        private static readonly Dictionary<string, GameObject> HomeOwnModels = new Dictionary<string, GameObject>();
+
+        /// <summary>
+        /// V3.24.10 : le modèle propre au meuble nommé <paramref name="name"/> (<c>Resources/Maison</c>, <see cref="HomeModels"/>), ou null :
+        /// aucun, fichier absent, ou matière pas encore posée (<see cref="Dressed"/>) ; le meuble garde alors le modèle du catalogue.
+        /// </summary>
+        private static GameObject HomeModel(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            GameObject found;
+            if (!HomeOwnModels.TryGetValue(name, out found))
+            {
+                found = Dressed(Resources.Load<GameObject>(HomeModels.Folder + name));
+                HomeOwnModels[name] = found;
+            }
+            return found;
         }
 
         /// <summary>Cloisons au bord du sol ouvert (côtés x et z les plus loin du coin), seulement s'il reste de la place derrière elles.</summary>
@@ -101,7 +124,7 @@ namespace EdS.Game
                 if (_homeOk == null) _homeOk = ArenaView.MakeMaterial(new Color(0.3f, 0.8f, 0.35f));
                 if (_homeNo == null) _homeNo = ArenaView.MakeMaterial(new Color(0.85f, 0.25f, 0.2f));
                 _homeGhostSlab = Box(_homeGhost.transform, "Emprise", Vector3.zero, new Vector3((float)g.Look.Width, 0.04f, (float)g.Look.Depth), _homeOk).GetComponent<Renderer>();
-                var copy = new HomePieceLook(g.Look.Piece, g.Look.Model, g.Look.Feast, 0, 0, g.Look.Yaw, g.Look.Width, g.Look.Depth, 0, 0);
+                var copy = new HomePieceLook(g.Look.Piece, g.Look.Model, g.Look.Feast, 0, 0, g.Look.Yaw, g.Look.Width, g.Look.Depth, 0, 0, g.Look.Own);
                 PlacePiece(_homeGhost.transform, copy, 0f);
             }
             float y = StyleWorld.StandHeight(0f, 0f);
