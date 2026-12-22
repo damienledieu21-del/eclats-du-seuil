@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.84.0-provisoire",
+  "contentVersion": "0.85.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -2478,7 +2478,7 @@
       "text.v23.brunehilde.tableau": "Je mets le tableau à jour : les contrats d'hier, je les enlève. Personne ne veut d'un loup de la veille. Inscris-toi, et la guilde te trouvera du travail.",
       "text.v23.brunehilde.feu": "Le soir, la guilde se repose, et moi aussi. Assieds-toi au feu. Ici, on ne demande pas d'où tu viens, même au coin du feu.",
       "text.v23.aubin.repas": "Je mange chez Mathurin : la soupe de la guilde, c'est la sienne. La réserve est fermée à clé, mais la clé est sur moi : si tu es de la guilde, je te sers d'ici.",
-      "text.v23.ysaline.rayonnages": "Les registres t'attendent ; moi, je suis perchée dans les rayonnages. Ne touche à rien : ce désordre-là a un ordre.",
+      "text.v23.ysaline.rayonnages": "Perchée dans les rayonnages, une fois de plus. Ne touche à rien : ce désordre-là a un ordre.",
       "text.v23.ysarn.ecoute": "Chut. Chut. Le soir, les pierres parlent plus fort. Mets ton oreille là. Non. Pas là. Là.",
       "text.v23.deserteur.maraude": "Qui est là ? … Ah, c'est toi. Je cherche des pommes tombées. Un mort a bien le droit de manger, non ?",
       "text.v23.thibaut.tombes": "Baisse-toi. … Non. Reste. C'est la tombe de Hubert, et celle de Basile. Le soir, je leur parle. Toi, tu te tais.",
