@@ -2363,18 +2363,17 @@ rien dans un intérieur ni dans une scène ; formes, tailles, couleurs et budget
 - **La touche d'action** (F, ou le bouton d'action) : au puits « F : puiser un seau », près d'une case en feu avec le seau « F : jeter l'eau
   sur le feu », près du blé voisin du feu « F : faucher le blé (coupe-feu) » (`AdventureSession.FireHint`, `ActOnFire`) ; sans seau près du
   feu, F le dit (« va au puits »). Devant une épave : « F : fouiller l'épave du gué sud » (`WreckHint`, `SearchWreck`).
-- **La crue** (`AdventureSession.FloodedFords`, `MeteoView.Flood.cs`) : l'**eau du jeu** (`EdS/Eau`), brune, presque opaque, aux vagues rapides
-  (`StyleWorld.FloodWater`), qui suit la pente du gué, passe **par-dessus les berges** et rejoint la rivière en amont et en aval ; elle monte
-  en 5 s quand on la voit venir, et redescend de même. **Écume** emportée par le courant, embruns, quatre **débris** charriés (tronc, planche,
-  branche, tonneau), grondement. L'avertissement « Le gué est en crue… » à 25 m. Après la crue, les **épaves**, dans la vase : au gué sud une
-  **barque échouée** (kit du lac), au gué nord un **tronc en travers** (kit de la forêt), avec tonneau, caisse et planches.
+- **La crue** (`AdventureSession.FloodedFords`, `FloodCourses`, `MeteoView.Flood.cs`, `Crue.shader`) : refaite après l'essai du 22 décembre 2026,
+  voir [plus bas](#crue-berges-orage-essai-du-22-décembre-2026). L'avertissement « Le gué est en crue… » à 25 m. Après la crue, les **épaves**,
+  dans la vase : au gué sud une **barque échouée** (kit du lac), au gué nord un **tronc en travers** (kit de la forêt), avec tonneau, caisse et
+  planches.
 - **La foudre** (`AdventureSession.StoneStrike`, `MeteoView.Bolt.cs`) : un **trait brisé** de 70 m et trois branches, cœur blanc et halo bleuté,
   qui tombe au sommet de la pierre levée frappée en **deux éclats** (0,5 s ; lumière ponctuelle, portée 70 m), étincelles et fumée, quand le
   joueur est à moins de 150 m du cercle pendant un orage. La **pierre de l'orage** est une petite pierre levée du cercle (kit du fort et de la
   mine) ; lue, son signe garde une lueur d'éclair. Le **Fils de l'Orage** prend le
   rendu des échos (`EdS/Echo`, bleu froid qui luit) ; il sortait jusque-là en homme simplement teinté de bleu.
 - **Budget** (`MeteoLooks.Budget`) : cinq systèmes de particules pour tout le champ (jamais un par case), 830 particules au plus sur PC, 498 sur
-  PC modeste, 170 sur téléphone (sans braises) ; trois lueurs sans ombre (une ailleurs) ; par gué en crue, 90 + 40 (téléphone 16) ; rien
+  PC modeste, 170 sur téléphone (sans braises) ; trois lueurs sans ombre (une ailleurs) ; par gué en crue, 40 embruns (téléphone : aucun) ; rien
   n'est créé à chaque image, une case n'est refaite qu'à un changement d'état ou de palier.
 - **Feuilles d'été presque blanches** (vues le même jour, date forcée de l'hiver à l'été) : **pas** un reste de neige ni de givre (en été la
   neige montrée est nulle, neige fraîche comprise : testé ; l'herbe, qui lit les mêmes réglages, est bien verte sur la capture). La cause : le
@@ -2395,8 +2394,7 @@ rien dans un intérieur ni dans une scène ; formes, tailles, couleurs et budget
 | `incendie` | Vallons, `ferme_des_champs`, à 2,5 m du **puits de la ferme** (−62 ; −42) | le feu prend **3 minutes du monde** (22 s) après le chargement | **été** : menu « Essais → Météo → Été » |
 
 **Limites** : le rendu refait le 21 décembre 2026 **n'a pas été vu dans Unity** (compilé contre `tests/EdS.Unity.CompileCheck` seulement) :
-couleurs, tailles et cadences sont à juger à l'écran ; les flammes sont des bouffées (aucune image de flamme dans le jeu) ; les vagues de la
-crue ne suivent pas le courant (l'écume et les débris, si) ; la main ne se ferme pas sur l'anse et le héros n'a pas de geste pour jeter ou
+couleurs, tailles et cadences sont à juger à l'écran ; les flammes sont des bouffées (aucune image de flamme dans le jeu) ; la main ne se ferme pas sur l'anse et le héros n'a pas de geste pour jeter ou
 faucher ; les puits du champ n'arrêtent pas la marche ; les fermiers ne courent pas au puits à l'écran (ils éteignent une case toutes les 6 minutes du monde dans
 les règles) ; les autres pierres gravées gardent leur stèle en formes simples (V3.19).
 
@@ -2456,14 +2454,17 @@ lanterne) et `StallShapes` (les formes du code), dans `EdS.Runtime` ; planches d
   blocs de pierre ; glace, balance et caisse de poissons ; balance et brouette de minerai. Lanterne dont les vitres suivent `StyleWorld.Lamps`.
 - **Matière** : une image commune, `Resources/EdsEtals/etals.jpg` (2 048 px), dessinée par `scripts/atelier/etals/etals_matieres.py`, réglée à l'import
   par `EdsStallTextures` ; un étal se dessine en cinq maillages au plus d'une même matière (six avec les vitres), plus ses modèles.
-- **Neige** : `SnowCover.Sync` reçoit `StallView.SnowRoot` (bâches et décor du dehors ; jamais les pièces, à l'abri).
+- **Neige** : `SnowCover.Sync` reçoit `StallView.SnowRoot` (bâches et décor du dehors ; jamais les pièces, à l'abri) : même matière que les toits, donc
+  rouge sombre la Nuit Rouge. La neige qui tombe, penchée sous l'orage, ne traverse pas les bâches (`StallView.Covers`, `StallBuild.Cover`, `SnowShelter`) ;
+  la pluie, elle, traverse la bâche comme les autres toits. Les lanternes s'allument aussi quand l'orage assombrit le jour.
 - **Clients** (`StallClients`, `StallView.Clients.cs`) : à chaque vente en personne, un villageois du kit (V3.24) arrive de la place à pied, s'arrête cinq
   secondes devant la table, la tête vers les pièces, et repart de l'autre côté ; choisi et secouru comme un habitant (kit, sinon personnage du catalogue
   de son métier ; une capsule seulement si le jeu n'a aucun personnage). Son chemin, droit, évite obstacles et autres étals. Trois à la fois au plus
   (deux sur PC modeste, un sur téléphone), pris sur le plafond des habitants (`VillageLife.Cap`).
 - **Budgets** (`StallBudget`) : modèles par étal, outils compris 26 / 8 / 0 (PC, PC modeste, téléphone), pièces montrées à moins de 45 / 30 / 22 m,
   lumières 2 / 1 / 0. Rien n'est refait sans changement d'état ; au plus un étal par image ; une vente ne refait que les pièces de son étal
-  (le décor au sol a sa propre clé : sa neige ne clignote pas).
+  (le décor au sol a sa propre clé : sa neige ne clignote pas). Les places se calculent avec les modèles vraiment au catalogue (demandés une fois,
+  relus s'il change).
 
 **À faire dans Unity** : relancer « Éclats du Seuil → Préparer l'essai de style » : quatre modèles du lot C jusqu'ici en attente (caisse ouverte, mortier,
 bouquet d'herbes, billot) entrent au catalogue ; sans cela, leurs formes du code les remplacent. **Limites** : rien n'a été vu dans Unity (compilé
@@ -2578,3 +2579,40 @@ testées (`Essai2112InterfaceTests`) ; **rien n'a été vu dans Unity**.
 - **Étals `etal_etoffes_vallons` et `etal_legumes_vallons`** : la texture de couleur avait des zones noires (jamais peintes par la cuisson)
   à l'intérieur des îlots UV (3,4 % et 3,0 % de leur surface : haut du panier, côté du comptoir, fentes) ; elles sont remplies de la couleur
   peinte la plus proche du même îlot. Ni le modèle ni la normale ne changent.
+
+## Crue, berges, orage (essai du 22 décembre 2026)
+
+Défauts et corrections : [ESSAI_JOUE_2026-12-22.md](ESSAI_JOUE_2026-12-22.md). Affichage seulement : aucune règle, valeur, donnée ni format ne
+change. **Rien n'a été vu dans Unity** ; la crue, les berges et le ciel d'orage ont été dessinés hors de Unity avec les formules des shaders.
+
+- **La crue** : `FloodCourse` (`EdS.Runtime`, testé) met bout à bout les bras de la rivière depuis chaque gué fermé, sur 170 m, et relie les deux gués :
+  une seule crue de 572 m, du pied du pont suspendu (elle s'arrête avant : son tablier est au ras des berges) jusqu'en aval du gué sud. La surface
+  est à 0,34 m au-dessus des berges au milieu du lit et descend sur les côtés ; **le bord est là où le sol dépasse l'eau** (10 à 20 m de large).
+  La nappe (14 000 sommets) se calcule sur un fil de calcul.
+- **`Crue.shader` et `Crue.hlsl`** : le maillage donne la place dans le courant, la hauteur d'eau, la force et le sens du courant. Bruit continu étiré
+  dans le sens de l'eau (3 m/s dans le lit), écume en filets, au bord, autour des pierres et sur le gué ; un film transparent au bord. Chaque
+  couche s'efface quand elle devient plus fine que le pixel. Téléphone : deux couches de moins (`CRUE_LEGER`).
+- **Les berges** (`RiverDecor`, `Berge.shader`, `SpaceView.RiverSides`) : la terre se perd dans l'herbe. Dans la vallée et les
+  champs, les rives avancent en plages l'une après l'autre (jusqu'à 1,15 m dans un lit de 3 m) : le filet d'eau serpente, et le fond se voit près du bord
+  avec l'eau transparente du PC ; pierres, rochers, touffes d'herbe et roseaux (ni gué, ni chemin). La rivière du village et les lacs gardent leur
+  largeur d'eau (`RiverDecor.SideOf`). Sans le shader, l'ancienne bande revient.
+- **L'orage** (`StormSky`, `CielOrage.shader`, `WeatherCycle.StormSky`, `SkyFlash`, `Gale`) : un plafond de nuages par-dessus le panorama, gris sous
+  l'averse, noir sous l'orage, là dès la première image d'une partie chargée en plein orage ; un trait d'éclair devant le regard, deux battements doux
+  au plus (aucun réglage pour les personnes sensibles n'existe dans le jeu), des lueurs sans bruit entre deux. La neige d'orage tombe plus vite, penchée.
+- **Hauteur de la pluie et de la neige** : comptée depuis le sol, et non plus depuis 0 (`StyleWeather.Update`).
+- **La neige de la Nuit Rouge** (`MoonLooks.RedSnow`, `NeigeRouge.hlsl`, globale `_EdsRedSnow`) : sa clarté est gardée, sa teinte devient un rouge
+  sombre et terne ; au sol, sur les toits, les berges, l'herbe et le feuillage givrés, le lac gelé.
+- **Jeu construit** : `EdsBuildShaders` emporte les trois shaders (`EdsCrue`, `EdsBerge`, `EdsCielOrage`).
+
+**Voir un rendu sans Unity** (OpenGL logiciel ; le sol, l'herbe et la lumière y sont simplifiés) :
+
+```bash
+pip install moderngl numpy pillow
+dotnet run --project src/EdS.Cli -- apercu-crue /tmp/scene
+python3 scripts/apercu_rendu.py /tmp/scene /tmp/vues   # les vues, et planche.jpg (l'image ci-dessous)
+```
+
+![Ancienne eau, crue, vue de dessus, berge, ciel d'orage, éclair](cartes/crue_orage_2212.jpg)
+
+*De gauche à droite et de haut en bas : l'ancienne eau redessinée (le quadrillage de l'essai), la crue au gué, vue de dessus, la berge ordinaire, le ciel
+d'orage, un éclair. Les deux quilles rouges mesurent 1,80 m.*

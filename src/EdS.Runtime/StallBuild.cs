@@ -19,6 +19,20 @@ namespace EdS.Runtime
 
         private const double RidgeY = 2.84, EaveY = 2.44, EaveZ = 0.92, HalfLength = 1.46;
 
+        /// <summary>Faîte de la bâche au-dessus du sol (m).</summary>
+        public const double RoofHeight = RidgeY;
+
+        /// <summary>
+        /// La bâche de <paramref name="stall"/> vue de la neige qui tombe (<see cref="SnowShelter"/>) : son identifiant et son contour au sol, en
+        /// mètres dans le monde ; aucun flocon ne la traverse pour tomber sur les pièces.
+        /// </summary>
+        public static (string Id, IReadOnlyList<(double X, double Z)> Points) Cover(EdS.Data.Stalls.ArtisanStall stall)
+        {
+            if (stall is null) throw new ArgumentNullException(nameof(stall));
+            return (SnowfallLooks.StallRoof + stall.Id, new[] { StallClients.World(stall, -HalfLength, -EaveZ), StallClients.World(stall, HalfLength, -EaveZ),
+                StallClients.World(stall, HalfLength, EaveZ), StallClients.World(stall, -HalfLength, EaveZ) });
+        }
+
         /// <summary>
         /// Charpente, plateau et pancarte ; louée : nappe, marche du fond, lanterne et pictogramme du métier ; à louer : table nue, « À LOUER » et le
         /// petit panneau du métier posé contre la table. <paramref name="master"/> : cadre doré et ruban du maître artisan.

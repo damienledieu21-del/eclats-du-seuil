@@ -267,6 +267,13 @@ namespace EdS.Runtime
         /// </summary>
         public bool CoversToasts(float x, float y, float w, float h) => Hits(ToastsShown, x, y, w, h);
 
+        /// <summary>
+        /// Essai du 22 décembre 2026 (« MAÎTRE ARTISAN » en grand par-dessus la boussole et l'heure) : hauteur du milieu d'un grand écrit qui flotte
+        /// au-dessus du héros (haut fait, avis du Grand Solitaire), voulu à <paramref name="y"/>, haut de <paramref name="height"/> : jamais
+        /// au-dessus du bas de la place des annonces, donc sous la boussole, l'heure, l'état du monde et les annonces.
+        /// </summary>
+        public float NewsHeight(float y, float height) => Math.Max(y, this[HudPart.Toasts].Bottom + height * 0.5f + 8f * Unit);
+
         /// <summary>Marge (unités) entre le texte et le bord du cadre de l'indication, du lieu et d'une annonce.</summary>
         public const float PlatePadding = 14f;
 

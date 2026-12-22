@@ -145,6 +145,7 @@ Shader "EdS/Feuillage"
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "NeigeRouge.hlsl"
 
             struct Attributes
             {
@@ -236,6 +237,7 @@ Shader "EdS/Feuillage"
                     half leaf = saturate((albedo.g - albedo.r) * 25.0h) * (1.0h - saturate(EdsSnowAt(input.positionWS.y) * 4.0h)) * summer;
                     color.rgb *= lerp(1.0h, soft, leaf);
                 }
+                color.rgb = EdsNeigeRouge(color.rgb, EdsSnowAt(input.positionWS.y) * 1.54h);   // essai du 22 décembre 2026 : le givre ne reste pas rose la Nuit Rouge
                 color.rgb += SAMPLE_TEXTURE2D(_GlowMap, sampler_GlowMap, input.uv).rgb * _GlowColor.rgb;
 
                 color.rgb = MixFog(color.rgb, input.fogFactor);

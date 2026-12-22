@@ -543,6 +543,42 @@ public class V3246eEtalsTests
     }
 
     [Fact]
+    public void Neige_rouge_et_orage_sur_les_etals()
+    {
+        // Croisement avec la PR #425 : la neige des bâches et du décor au sol est celle du reste du Bourg (SnowCover, « EdS/Neige »), qui rougit
+        // la Nuit Rouge (NeigeRouge.hlsl) ; l'étal n'a aucune neige ni aucun blanc à lui.
+        string Script(string name) => File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", name));
+        Assert.Contains("#include \"NeigeRouge.hlsl\"", Script("Neige.shader"), StringComparison.Ordinal);
+        Assert.Contains("color = EdsNeigeRouge(color, 1.0h);", Script("Neige.shader"), StringComparison.Ordinal);
+        Assert.Contains("Shader.Find(\"EdS/Neige\")", Script("SnowCover.cs"), StringComparison.Ordinal);
+        Assert.Contains("if (stalls != null) _walk.Push((stalls, false));", Script("SnowCover.cs"), StringComparison.Ordinal);
+        string view = Script("StallView.Etals.cs");
+        Assert.Contains("s.Roof = Holder(\"bâche \" + s.Def.Id, _snowRoot, s);", view, StringComparison.Ordinal);
+        Assert.Contains("s.Yard = Holder(\"dehors \" + s.Def.Id, _snowRoot, s);", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("_EdsSnow", view, StringComparison.Ordinal);
+        // Sous l'orage, la neige penchée ne traverse pas la bâche : aucun flocon sur les pièces, et il en tombe devant l'étal.
+        Assert.Contains("_weatherFx.Shelter(a.Map, _stall?.Covers);", Script("EdsGame.cs"), StringComparison.Ordinal);
+        foreach (ArtisanStall s in EchoppesTestData.Book.Value.Stalls)
+        {
+            (string id, IReadOnlyList<(double X, double Z)> points) = StallBuild.Cover(s);
+            Assert.True(SnowfallLooks.Roofed(id));
+            Assert.Equal(StallBuild.RoofHeight, SnowfallLooks.RoofTop(id), 6);
+            double ax = s.At.X.Raw / 10000.0, az = s.At.Z.Raw / 10000.0;
+            var shelter = new SnowShelter(38);
+            shelter.Build(ax, az, new List<(string, IReadOnlyList<(double X, double Z)>)> { (id, points) }, (_, _) => 5);
+            foreach (int slot in Enumerable.Range(0, 12))
+            {
+                (double x, double y, double z) = StallLooks.SlotAt(slot);
+                (double wx, double wz) = StallClients.World(s, x, z);
+                Assert.True(shelter.Covered(wx, 5 + y + 0.3, wz), s.Id + ", case " + slot);
+                Assert.False(shelter.Covered(wx, 5 + 3.2, wz), "au-dessus de la bâche, il neige");
+            }
+            (double fx, double fz) = StallClients.World(s, 0, 3.5);
+            Assert.False(shelter.Covered(fx, 6, fz), "devant l'étal, il neige");
+        }
+    }
+
+    [Fact]
     public void Outil_de_la_planche()
     {
         string path = Path.Combine(Path.GetTempPath(), "etals_" + Guid.NewGuid().ToString("N") + ".json");

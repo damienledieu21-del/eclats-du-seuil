@@ -31,7 +31,7 @@ namespace EdS.Runtime
 
         /// <summary>Shaders qui ont leur propre neige ou n'en portent pas (feuillage, herbe, eau, effets, neige elle-même).</summary>
         public static IReadOnlyList<string> SkippedShaders { get; } =
-            new[] { "EdS/Feuillage", "EdS/Herbe", "EdS/Eau", "EdS/Particule", "EdS/Annonce", "EdS/Echo", "EdS/Faille", "EdS/Neige" };
+            new[] { "EdS/Feuillage", "EdS/Herbe", "EdS/Eau", "EdS/Particule", "EdS/Annonce", "EdS/Echo", "EdS/Faille", "EdS/Neige", "EdS/Crue", "EdS/Berge", "EdS/CielOrage" };
 
         /// <summary>Identifiant d'obstacle d'eau où la glace est praticable (la bande du passage <c>glace_du_lac</c>).</summary>
         public const string WalkableIceTag = "glace_du_lac";

@@ -63,6 +63,9 @@ namespace EdS.Game
         /// <summary>Ce qui prend la neige l'hiver (bâches, décor posé dehors), pour <see cref="SnowCover"/> ; jamais les pièces, à l'abri.</summary>
         public Transform SnowRoot => _snowRoot;
 
+        /// <summary>Les bâches montrées, pour la neige qui tombe (<c>StyleWeather.Shelter</c>) ; une nouvelle liste quand elles changent.</summary>
+        public IReadOnlyList<(string Id, IReadOnlyList<(double X, double Z)> Points)> Covers { get; private set; }
+
         private void Stalls(AdventureSession a, float deltaTime)
         {
             _since += deltaTime;
@@ -100,6 +103,9 @@ namespace EdS.Game
                     if (def.Zone == _zone)
                         _stands.Add(new Stand { Def = def, At = StyleWorld.OnGround(new Vector3(def.At.X.Raw / 10000f, 0f, def.At.Z.Raw / 10000f)) });
                 _byDistance.AddRange(_stands);
+                var covers = new List<(string, IReadOnlyList<(double X, double Z)>)>();
+                foreach (Stand s in _stands) covers.Add(StallBuild.Cover(s.Def));
+                Covers = covers;
             }
             if (!outside) return;
             bool master = StallLooks.Master(a.StallsBook, a.World.StallsState);
@@ -458,6 +464,7 @@ namespace EdS.Game
             }
             _stands.Clear();
             _byDistance.Clear();
+            Covers = null;
             foreach (Material m in _tinted.Values)
                 if (m != null) Object.Destroy(m);
             _tinted.Clear();

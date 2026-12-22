@@ -43,6 +43,9 @@ namespace EdS.Game
         /// <summary>L'écran titre n'est pas terminé (il couvre le jeu, qui attend).</summary>
         public bool Pending => _pending;
 
+        /// <summary>L'interface du jeu peut se montrer (<see cref="TitleScreen.GameUiShown"/>).</summary>
+        public bool ShowsGameUi => TitleScreen.GameUiShown(_pending, _leaving);
+
         /// <summary>V3.01 : texte de l'étape de la préparation, écrit sous le logo tant que l'écran n'est pas apparu (null : rien).</summary>
         public string Preparing { get; set; }
 

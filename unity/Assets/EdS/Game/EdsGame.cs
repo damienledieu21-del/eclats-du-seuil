@@ -57,6 +57,9 @@ namespace EdS.Game
 
             /// <summary>V3.23.5 : durée de l'écrit (les grands avis du Grand Solitaire restent plus longtemps).</summary>
             public float Seconds = FloatingSeconds;
+
+            /// <summary>Essai du 22 décembre 2026 : un grand écrit, gardé sous la boussole et les annonces.</summary>
+            public bool News;
         }
 
         private string _repoRoot;
@@ -1509,9 +1512,9 @@ namespace EdS.Game
         {
             AdventureSession a = _adventure;
             if (a == null || _weatherFx == null || _camera == null) return;
-            if (!a.Sheltered) _weatherFx.Shelter(a.Map);   // V3.23.26 : les toits de la carte montrée (la neige ne tombe pas dessous)
+            if (!a.Sheltered) _weatherFx.Shelter(a.Map, _stall?.Covers);   // V3.23.26 : les toits de la carte montrée (la neige ne tombe pas dessous)
             _weatherFx.Update(_weatherLook, _weatherState, _weatherKey, _camera.Camera.transform.position, a.Sheltered,   // V2.46 : ni pluie dans un dessous
-                StyleWorld.Memory || _stage != null && _stage.Hush(a), covered, Time.deltaTime);
+                StyleWorld.Memory || _stage != null && _stage.Hush(a), covered, Time.deltaTime, _camera.Camera.transform.forward);
         }
 
         private void UpdateAdventure()
@@ -1807,7 +1810,7 @@ namespace EdS.Game
             {
                 UiSounds.Play(UiCue.QuestDone);
                 if (_arena.Player != null)
-                    _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 2.6f, Text = a.LastExploit, Color = new Color(1f, 0.84f, 0.42f), Born = Time.time });
+                    _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 2.6f, Text = a.LastExploit, Color = new Color(1f, 0.84f, 0.42f), Born = Time.time, News = true });
             }
             _shownExploits = a.ExploitsAnnounced;
             // V3.23.5 (essai en jeu du 14 décembre 2026 : « aucun avis visible pendant les signes ») : un grand avis du Grand Solitaire
@@ -1816,7 +1819,7 @@ namespace EdS.Game
             {
                 StyleLook.Play(Audio, StyleSound.Roar, 0.5f);
                 if (_arena.Player != null)
-                    _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 3f, Text = a.LastWorldBossAnnounce, Color = new Color(0.85f, 0.6f, 1f), Born = Time.time, Seconds = BossAnnounceSeconds });
+                    _floating.Add(new Floating { World = _arena.Player.position + Vector3.up * 3f, Text = a.LastWorldBossAnnounce, Color = new Color(0.85f, 0.6f, 1f), Born = Time.time, Seconds = BossAnnounceSeconds, News = true });
             }
             _shownBossAnnounces = a.WorldBossAnnounced;
             // V3.23.5 : « Ça mord ! » au-dessus du personnage, avec un son (la fenêtre pour ferrer ne dure que 1,5 s).
@@ -3286,9 +3289,13 @@ namespace EdS.Game
             bool shown = _ready && _startupError == null && !(_error != null && !Network) && !_menuOpen && !LobbyShown && _talents == null && _combat != null
                 && !TalentsOpen && _changing == null;   // V3.05 : rien de l'interface sur une zone en construction
             shown = shown && !_photo.Active;   // V3.24.3 : le mode photo cache l'interface
+            // Essai du 22 décembre 2026 (la barre de compétences au bas de l'écran titre) : la partie rouverte derrière lui est prête avant qu'il ne
+            // soit opaque ; son interface ne se montre qu'avec le jeu, quand il s'efface après « Continuer ».
+            bool title = !_title.ShowsGameUi;
+            shown = shown && !title;
             // V2.96 (défaut 30) : un onglet du livre cliqué sur l'arbre des Éclats ouvre son écran.
             if (_talentView != null && _talentView.Update(Time.unscaledDeltaTime) == TalentTreeView.Result.Switched && _adventure != null) _screens.Show(_talentView.SwitchTo);
-            bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null && _changing == null;
+            bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null && _changing == null && !title;
             // V3.23.24 (essai du 19 décembre 2026 : boutons du haut de la colonne de droite du livre sans effet) : livre ou arbre des Éclats
             // ouvert, le HUD dessous ne reçoit aucun clic, en pause aussi (relecture indépendante de la PR #396) ; livre fermé, il reste
             // cliquable comme avant (fond des éclats de compétence, réglages de la pause).
@@ -3326,7 +3333,7 @@ namespace EdS.Game
             foreach (Floating f in _floating)
             {
                 float age = Time.time - f.Born;
-                _hud.Floating(camera.WorldToScreenPoint(f.World + Vector3.up * age * 0.9f * FloatingSeconds / f.Seconds), f.Text, f.Color, age / f.Seconds);
+                _hud.Floating(camera.WorldToScreenPoint(f.World + Vector3.up * age * 0.9f * FloatingSeconds / f.Seconds), f.Text, f.Color, age / f.Seconds, f.News);
             }
             if (_adventure != null && _arena.Player != null) _markers?.Labels(camera, _arena.Player.position, _hud);
             if (_adventure != null && _arena.Player != null) _figures?.Labels(camera, _arena.Player.position, _hud);   // V3.23.10
