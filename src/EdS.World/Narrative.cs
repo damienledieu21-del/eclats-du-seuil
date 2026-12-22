@@ -239,10 +239,17 @@ namespace EdS.World
         public string Npc { get; }
         public string Node { get; }
         public string Text { get; }
+
+        /// <summary>
+        /// Le texte du nœud (clé) sous <see cref="Text"/>, quand une réplique du moment ne doit pas cacher une quête à prendre ou à rendre ;
+        /// null sinon.
+        /// </summary>
+        public string? Below { get; }
         public IReadOnlyList<DialogueOption> Options { get; }
 
-        internal DialogueView(string npc, string node, string text, IReadOnlyList<DialogueOption> options)
+        internal DialogueView(string npc, string node, string text, IReadOnlyList<DialogueOption> options, string? below = null)
         {
+            Below = below;
             Npc = npc;
             Node = node;
             Text = text;
@@ -910,9 +917,29 @@ namespace EdS.World
             for (int k = 0; k < deliveries.Count; k++)
                 options.Add(new DialogueOption(own + k, DeliverText, deliveries[k].Id, deliveries[k].Objective.Id, deliveries[k].Objective.Value));
             // Sous-lot V2.3 : la première réplique du moment dont les conditions sont réunies remplace le texte du nœud.
-            string text = node is null ? DeliveryOnlyText : node.Lines.FirstOrDefault(l => All(l.Conditions))?.Text ?? node.Text;
-            return new DialogueView(npc, node?.Id ?? string.Empty, text, options);
+            DialogueLine? line = node?.Lines.FirstOrDefault(l => All(l.Conditions));
+            string text = node is null ? DeliveryOnlyText : line?.Text ?? node.Text;
+            // Sauf là où le nœud propose ou fait rendre une quête : la réplique se met au-dessus de son texte, sans le cacher.
+            string? below = node != null && line != null && !Rewrites(line) && HoldsBusiness(npc, node) ? node.Text : null;
+            return new DialogueView(npc, node?.Id ?? string.Empty, text, options, below);
         }
+
+        /// <summary>
+        /// La réplique réécrit le texte du nœud au lieu de s'y ajouter : celle de la lune (son texte le reprend déjà), ou celle d'un fait de
+        /// l'histoire (autre que « déjà rencontré »), qui redit l'affaire à sa façon.
+        /// </summary>
+        private static bool Rewrites(DialogueLine line) => line.Conditions.Any(c => c.Kind == ConditionKind.Moon
+            || (c.Kind == ConditionKind.Fact && !c.Id.StartsWith("fact.met.", StringComparison.Ordinal)));
+
+        /// <summary>
+        /// Le nœud propose maintenant une quête ou une inscription à un concours, ou le dialogue y mène parce qu'une quête en est à une étape ou
+        /// à sa récompense.
+        /// </summary>
+        private bool HoldsBusiness(string npc, DialogueNode node) =>
+            node.Choices.Any(c => c.Effects.Any(e => e.Kind == EffectKind.Contest || (e.Kind == EffectKind.StartQuest && !_quests.ContainsKey(e.Id)))
+                && All(c.Conditions) && !StartsLocked(c.Effects))
+            || _book.Dialogue(_book.Npc(npc).Dialogue).Entries.Any(e => e.Node == node.Id
+                && e.Conditions.Any(c => c.Kind is ConditionKind.QuestAt or ConditionKind.QuestReward) && All(e.Conditions));
 
         /// <summary>
         /// Une quête à commencer par ces effets est encore fermée. Relecture de la PR #76 : jugé après l'expérience que donnent ces mêmes effets
