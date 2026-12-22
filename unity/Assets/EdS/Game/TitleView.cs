@@ -43,6 +43,9 @@ namespace EdS.Game
         /// <summary>L'écran titre n'est pas terminé (il couvre le jeu, qui attend).</summary>
         public bool Pending => _pending;
 
+        /// <summary>Le joueur a choisi : l'écran s'efface sur le jeu.</summary>
+        public bool Leaving => _pending && _leaving >= 0f;
+
         /// <summary>V3.01 : texte de l'étape de la préparation, écrit sous le logo tant que l'écran n'est pas apparu (null : rien).</summary>
         public string Preparing { get; set; }
 

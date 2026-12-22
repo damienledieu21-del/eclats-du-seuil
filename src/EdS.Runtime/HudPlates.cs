@@ -34,6 +34,18 @@ namespace EdS.Runtime
         public const float Letter = 0.44f;
 
         /// <summary>
+        /// Essai du 22 décembre 2026 (« Tu es tombé. Rien de ce que tu as acquis n'est perdu. » touchait les deux bords de son cadre) : largeur d'une
+        /// lettre de la police des titres (Cinzel, capitales, avec son écart de 2), en part de la taille de police : 0,57 sur la capture, comptée large.
+        /// </summary>
+        public const float TitleLetter = 0.62f;
+
+        /// <summary>Le grand avis du centre : largeur au plus de son cadre, marge de chaque côté, taille de sa police.</summary>
+        public const float NoticeWidth = 840f, NoticePadding = 48f, NoticeSize = 26f;
+
+        /// <summary>L'avis <paramref name="text"/> dans son cadre : deux lignes au plus, une marge de chaque côté.</summary>
+        public static PlateFit Notice(string? text) => Fit(text, NoticeSize, 520f, NoticeWidth, NoticePadding, 2, TitleLetter);
+
+        /// <summary>
         /// Opacité du fond sombre d'une annonce : le texte clair s'y lit même sur la neige (contraste de 4,5 au moins), la scène se devine dessous.
         /// </summary>
         public const float BackAlpha = 0.82f;
@@ -62,9 +74,10 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Cadre de <paramref name="text"/> à la taille <paramref name="size"/>, entre <paramref name="minWidth"/> et
-        /// <paramref name="maxWidth"/>, une marge <paramref name="padding"/> de chaque côté, sur <paramref name="maxLines"/> lignes au plus (1 ou 2).
+        /// <paramref name="maxWidth"/>, une marge <paramref name="padding"/> de chaque côté, sur <paramref name="maxLines"/> lignes au plus (1 ou 2) ;
+        /// <paramref name="letter"/> : largeur d'une lettre de la police, en part de sa taille.
         /// </summary>
-        public static PlateFit Fit(string? text, float size, float minWidth, float maxWidth, float padding, int maxLines = 2)
+        public static PlateFit Fit(string? text, float size, float minWidth, float maxWidth, float padding, int maxLines = 2, float letter = Letter)
         {
             if (!(size > 0f)) throw new ArgumentOutOfRangeException(nameof(size), size, "taille de police positive");
             if (!(padding >= 0f)) throw new ArgumentOutOfRangeException(nameof(padding), padding, "marge positive ou nulle");
@@ -72,16 +85,16 @@ namespace EdS.Runtime
             if (!(minWidth <= maxWidth)) throw new ArgumentOutOfRangeException(nameof(minWidth), minWidth, "largeur minimale au-dessus de la maximale");
             if (maxLines < 1 || maxLines > 2) throw new ArgumentOutOfRangeException(nameof(maxLines), maxLines, "une ou deux lignes");
             string t = text ?? "";
-            float room = maxWidth - 2f * padding, full = WidthOf(t.Length, size);
+            float room = maxWidth - 2f * padding, full = t.Length * letter * size;
             if (full <= room) return new PlateFit(Math.Max(minWidth, full + 2f * padding), size, 1, t);
             // Ce qui doit tenir dans la largeur : le texte entier (une ligne), ou sa moitié plus un demi-mot perdu au bout de la première ligne.
             float letters = maxLines == 1 ? t.Length : (t.Length + LongestWord(t)) / 2f;
-            float needed = letters * Letter * size;
+            float needed = letters * letter * size;
             if (needed <= room) return new PlateFit(Math.Max(minWidth, needed + 2f * padding), size, maxLines, t);
             float shrunk = size * room / needed;
             if (shrunk >= size * Floor) return new PlateFit(maxWidth, shrunk, maxLines, t);
             shrunk = size * Floor;
-            int capacity = (int)(room / (Letter * shrunk));   // lettres d'une ligne
+            int capacity = (int)(room / (letter * shrunk));   // lettres d'une ligne
             int kept = maxLines == 1 ? capacity : Math.Max(capacity, 2 * capacity - LongestWord(t));
             return new PlateFit(maxWidth, shrunk, maxLines, kept >= t.Length ? t : kept <= 1 ? "…" : t.Substring(0, kept - 1).TrimEnd() + "…");
         }
