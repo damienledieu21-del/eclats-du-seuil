@@ -250,6 +250,43 @@ public class V3246eEtalsTests
     }
 
     [Fact]
+    public void L_empilement_suit_ce_qui_est_vraiment_montre()
+    {
+        // Revue Codex de la PR #424 (P3) : deux caisses de marché, dont le modèle (0,18 m de haut) manque au catalogue de Unity : la forme de
+        // secours (0,117 m) s'empile à sa propre hauteur.
+        const string crate = "item.caisse_de_marche", code = "C_OV_C07_03";
+        IReadOnlyList<StallPiece> Two(int models, Func<string, bool>? ready) => StallLooks.Pieces(new[] { Slot(crate, 2) }, Full, models, ready);
+        double Gap(IReadOnlyList<StallPiece> p) => p[1].Y - p[0].Y;
+        double shape = BoxOf(new StallPiece(0, crate, StallShape.Crate, null, 0, 0, 0, 0, 0.28)).Height;
+        IReadOnlyList<StallPiece> present = Two(26, _ => true), absent = Two(26, c => c != code), broke = Two(1, _ => true), phone = Two(Phone.Models, _ => true);
+        Assert.All(present, p => Assert.Equal(code, p.Model));
+        Assert.Equal(0.18, Gap(present), 6);
+        foreach (IReadOnlyList<StallPiece> fallback in new[] { absent, broke, phone })
+        {
+            Assert.All(fallback, p => Assert.Null(p.Model));
+            Assert.Equal(shape, Gap(fallback), 6);
+            Assert.Equal(BoxOf(fallback[0]).MaxY, BoxOf(fallback[1]).MinY, 6);
+        }
+        Assert.Equal(present, Two(26, null));   // sans question : tous les modèles sont là
+        // Toutes les pièces, catalogue vide ou à moitié plein : ni en l'air, ni mêlées, jamais un modèle absent, quantités inchangées.
+        foreach (Func<string, bool> ready in new Func<string, bool>[] { _ => false, c => c.Length % 2 == 0, c => c.StartsWith("FIR", StringComparison.Ordinal) })
+            foreach (StallSheet.Shop s in Shops)
+            {
+                IReadOnlyList<SavedStallSlot> stock = StallSheet.Stock(s, 12);
+                IReadOnlyList<StallPiece> tools = StallLooks.Afford(StallLooks.Props(s.Profession, true), Full.Models, out int left, ready), pieces = StallLooks.Pieces(stock, Full, left, ready);
+                Assert.All(tools.Concat(pieces).Where(p => p.Model != null), p => Assert.True(ready(p.Model!), p.Model));
+                Assert.Equal(Full.Models - tools.Count(t => t.Model != null), left);   // un modèle absent ne coûte rien au budget
+                Assert.Equal(StallLooks.Pieces(stock, Full, 0).Count, pieces.Count);
+                foreach (IGrouping<int, StallPiece> slot in pieces.GroupBy(p => p.Slot))
+                {
+                    List<StallBox> boxes = slot.Select(BoxOf).ToList();
+                    double table = StallLooks.SlotAt(slot.Key).Y;
+                    Assert.All(boxes, b => Assert.True(Math.Abs(b.MinY - table) < 1e-6 || boxes.Any(o => Math.Abs(o.MaxY - b.MinY) < 0.01), slot.First().Item + " en l'air"));
+                }
+            }
+    }
+
+    [Fact]
     public void Les_outils_ne_s_enfoncent_ni_dans_la_marche_ni_les_uns_dans_les_autres()
     {
         // La marche nappée du fond commence à z = −0,035 ; la pancarte descend à 1,79 m, devant ; les cases s'arrêtent au coin des outils.
@@ -491,6 +528,13 @@ public class V3246eEtalsTests
         Assert.True(fill > 0 && end > fill);
         Assert.DoesNotContain("s.Yard", view.Substring(fill, end - fill), StringComparison.Ordinal);
         Assert.Contains("if (s.YardKey != s.YardWanted)", view, StringComparison.Ordinal);
+        // Revue Codex de la PR #424 : les places se calculent avec les modèles vraiment au catalogue, relus quand il change ; un modèle qui
+        // manque à la pose fait recalculer (jamais une forme posée aux hauteurs d'un modèle).
+        Assert.Contains("StallLooks.Pieces(s.State.Slots, _budget, left, _isReady)", view, StringComparison.Ordinal);
+        Assert.Contains("_budget.Models, out left, _isReady)", view, StringComparison.Ordinal);
+        Assert.Contains("_ready[p.Model] = false;", view, StringComparison.Ordinal);
+        Assert.Contains("while (!Pose(\"pièces\", s.Goods.transform));", view, StringComparison.Ordinal);
+        Assert.Contains("ReferenceEquals(_readyModels, models)", view, StringComparison.Ordinal);
         // Les clients : le kit des villageois d'abord, le personnage du métier ensuite ; pris sur le plafond des habitants.
         string clients = File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", "StallView.Clients.cs"));
         int kit = clients.IndexOf("StyleLook.DressVillager(", StringComparison.Ordinal), trade = clients.IndexOf("StyleLook.Dress(body, StyleSlot.Character", StringComparison.Ordinal);

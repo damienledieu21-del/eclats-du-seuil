@@ -43,6 +43,10 @@ namespace EdS.Game
         private readonly List<Stand> _byDistance = new List<Stand>();
         private readonly Dictionary<(string Code, Color Tint), Material> _tinted = new Dictionary<(string, Color), Material>();
         private readonly Dictionary<string, GameObject> _copies = new Dictionary<string, GameObject>();
+        // Revue Codex de la PR #424 : modèles du lot C vraiment au catalogue, demandés une fois chacun puis gardés, pour ce catalogue-là.
+        private readonly Dictionary<string, bool> _ready = new Dictionary<string, bool>();
+        private object _readyCatalog, _readyModels;
+        private System.Func<string, bool> _isReady;
         private Transform _snowRoot;
         private Material _stuff, _glass;
         private StallBudget _budget;
@@ -66,6 +70,7 @@ namespace EdS.Game
             {
                 _since = 0f;
                 Read(a);
+                Catalog();
                 Measure();
             }
             foreach (Stand s in _stands)
@@ -191,48 +196,95 @@ namespace EdS.Game
 
         private readonly List<StallPiece> _shapes = new List<StallPiece>();
 
+        /// <summary>
+        /// Le catalogue des modèles est arrivé, parti ou refait (« Préparer l'essai de style ») : ce qui était su des modèles s'oublie, et chaque
+        /// étal est recalculé avec ceux qui existent maintenant (hauteurs d'empilement comprises).
+        /// </summary>
+        private void Catalog()
+        {
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            object models = catalog != null ? catalog.LotC : null;
+            if (ReferenceEquals(_readyCatalog, catalog) && ReferenceEquals(_readyModels, models)) return;
+            _readyCatalog = catalog;
+            _readyModels = models;
+            _ready.Clear();
+            foreach (Stand s in _stands) s.GoodsKey = s.YardKey = null;
+        }
+
+        /// <summary>Le modèle <paramref name="code"/> peut-il être montré ? Demandé au catalogue une seule fois.</summary>
+        private bool Ready(string code)
+        {
+            if (_ready.TryGetValue(code, out bool known)) return known;
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            GameObject model = catalog != null ? catalog.LotCModel(code) : null;
+            return _ready[code] = model != null && model.GetComponentInChildren<Renderer>() != null;
+        }
+
         /// <summary>Le décor du métier posé au sol, à côté de l'étal : une fois, à la location.</summary>
         private void Plant(Stand s)
         {
-            Clear(ref s.Yard);
-            if (s.State == null) return;
-            s.Yard = Holder("dehors " + s.Def.Id, _snowRoot, s);
-            _shapes.Clear();
-            foreach (StallPiece p in Tools(s, out _))
-                if (p.Outside) Put(p, s.Yard.transform);
-            Finish("dehors", s.Yard.transform);
+            do
+            {
+                Clear(ref s.Yard);
+                if (s.State == null) return;
+                s.Yard = Holder("dehors " + s.Def.Id, _snowRoot, s);
+                _wanted.Clear();
+                foreach (StallPiece p in Tools(s, out _))
+                    if (p.Outside) _wanted.Add(p);
+            }
+            while (!Pose("dehors", s.Yard.transform));
         }
 
         /// <summary>Les pièces en vente et les outils de la table : modèles du jeu dans le budget, le reste d'un bloc.</summary>
         private void Fill(Stand s)
         {
-            Clear(ref s.Goods);
-            if (s.State == null) return;
-            s.Goods = Holder("pièces " + s.Def.Id, _root.transform, s);
-            _shapes.Clear();
-            IReadOnlyList<StallPiece> tools = Tools(s, out int left);
-            foreach (StallPiece p in tools)
-                if (!p.Outside) Put(p, s.Goods.transform);
-            foreach (StallPiece p in StallLooks.Pieces(s.State.Slots, _budget, left)) Put(p, s.Goods.transform);
-            Finish("pièces", s.Goods.transform);
+            do
+            {
+                Clear(ref s.Goods);
+                if (s.State == null) return;
+                s.Goods = Holder("pièces " + s.Def.Id, _root.transform, s);
+                _wanted.Clear();
+                IReadOnlyList<StallPiece> tools = Tools(s, out int left);
+                foreach (StallPiece p in tools)
+                    if (!p.Outside) _wanted.Add(p);
+                _wanted.AddRange(StallLooks.Pieces(s.State.Slots, _budget, left, _isReady));
+            }
+            while (!Pose("pièces", s.Goods.transform));
         }
 
-        private IReadOnlyList<StallPiece> Tools(Stand s, out int left) =>
-            StallLooks.Afford(StallLooks.Props(s.Def.Profession, s.State.Slots.Count == 0), _budget.Models, out left);
-
-        private void Finish(string name, Transform parent)
+        private IReadOnlyList<StallPiece> Tools(Stand s, out int left)
         {
-            Show(StallBuild.Shapes(_shapes), name, parent, Stuff(), !DeviceQuality.Light);
+            if (_isReady == null) _isReady = Ready;
+            return StallLooks.Afford(StallLooks.Props(s.Def.Profession, s.State.Slots.Count == 0), _budget.Models, out left, _isReady);
+        }
+
+        private readonly List<StallPiece> _wanted = new List<StallPiece>();
+
+        /// <summary>
+        /// Pose <see cref="_wanted"/> sous <paramref name="parent"/>. Faux si un modèle annoncé prêt n'a pas pu être posé : il est noté absent, et
+        /// l'appelant recalcule les places sans lui (au plus une fois par modèle : la note reste).
+        /// </summary>
+        private bool Pose(string name, Transform parent)
+        {
+            bool all = true;
+            _shapes.Clear();
+            foreach (StallPiece p in _wanted)
+            {
+                if (p.Model == null) _shapes.Add(p);
+                else if (!Model(p, parent))
+                {
+                    _ready[p.Model] = false;
+                    all = false;
+                    break;
+                }
+            }
+            if (all) Show(StallBuild.Shapes(_shapes), name, parent, Stuff(), !DeviceQuality.Light);
             foreach (GameObject copy in _copies.Values) Object.Destroy(copy);
             _copies.Clear();
+            return all;
         }
 
-        private void Put(StallPiece p, Transform parent)
-        {
-            if (p.Model == null || !Model(p, parent)) _shapes.Add(p);
-        }
-
-        /// <summary>Pose le modèle du lot C de <paramref name="p"/>, à sa taille ; faux s'il manque (sa forme du code le remplace alors).</summary>
+        /// <summary>Pose le modèle du lot C de <paramref name="p"/>, à sa taille ; faux s'il manque.</summary>
         private bool Model(StallPiece p, Transform parent)
         {
             var tint = new Color((float)p.Tint.R, (float)p.Tint.G, (float)p.Tint.B);

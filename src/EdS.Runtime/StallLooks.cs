@@ -277,9 +277,11 @@ namespace EdS.Runtime
         /// <summary>
         /// Les pièces posées en vente, chacune à sa place : côte à côte dans leur case, puis empilées ; un peu tournées, toujours de la même
         /// façon. Une case prend les modèles du lot C si toutes ses pièces tiennent dans <paramref name="models"/> (ce qui reste du budget),
-        /// sinon les formes du code : la quantité montrée ne dépend pas des modèles.
+        /// sinon les formes du code : la quantité montrée ne dépend pas des modèles. <paramref name="ready"/> : le modèle est-il vraiment au
+        /// catalogue du jeu (revue Codex de la PR #424 : sans lui, la forme de secours s'empile à SA hauteur, et le budget reste aux autres) ;
+        /// null : tous.
         /// </summary>
-        public static IReadOnlyList<StallPiece> Pieces(IReadOnlyList<SavedStallSlot> slots, StallBudget budget, int models)
+        public static IReadOnlyList<StallPiece> Pieces(IReadOnlyList<SavedStallSlot> slots, StallBudget budget, int models, Func<string, bool>? ready = null)
         {
             if (slots is null) throw new ArgumentNullException(nameof(slots));
             var list = new List<StallPiece>();
@@ -288,6 +290,7 @@ namespace EdS.Runtime
                 StallGoodLook look = Of(slots[s].Item);
                 int shown = Shown(slots[s].Item, slots[s].Count, budget);
                 string? model = models >= shown ? ModelOf(slots[s]) : null;
+                if (model != null && ready != null && !ready(model)) model = null;
                 if (model != null) models -= shown;
                 (double x, double y, double z) = SlotAt(s);
                 int across = Math.Max(1, (int)(SlotWidth / look.Width + 1e-9)), deep = Math.Max(1, (int)(SlotDepth / look.Depth + 1e-9)), layer = across * deep;
@@ -374,16 +377,17 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Les outils <paramref name="props"/> dans le budget de <paramref name="models"/> modèles : les premiers gardent le leur, les autres
-        /// prennent leur forme ; <paramref name="left"/> : ce qui reste pour les pièces en vente.
+        /// prennent leur forme, comme ceux dont le modèle n'est pas <paramref name="ready"/> (null : tous le sont) ; <paramref name="left"/> : ce
+        /// qui reste pour les pièces en vente.
         /// </summary>
-        public static IReadOnlyList<StallPiece> Afford(IReadOnlyList<StallPiece> props, int models, out int left)
+        public static IReadOnlyList<StallPiece> Afford(IReadOnlyList<StallPiece> props, int models, out int left, Func<string, bool>? ready = null)
         {
             if (props is null) throw new ArgumentNullException(nameof(props));
             var list = new List<StallPiece>(props.Count);
             left = Math.Max(0, models);
             foreach (StallPiece p in props)
             {
-                if (p.Model != null && left == 0) list.Add(p.WithoutModel());
+                if (p.Model != null && (left == 0 || (ready != null && !ready(p.Model)))) list.Add(p.WithoutModel());
                 else
                 {
                     if (p.Model != null) left--;
