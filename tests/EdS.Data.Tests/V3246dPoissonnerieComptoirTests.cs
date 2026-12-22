@@ -256,6 +256,34 @@ public class V3246dPoissonnerieComptoirTests
         Assert.Equal(new[] { (Perch, 10, -1L), (Perch, 3, -1L), (Trout, 2, 31L) }, aged.Select(s => (s.Item, s.Count, s.FreshDay)));
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #419 : la nuit regroupe les poissons d'hier quel que soit l'ordre des cases (les frais se posent en premier) : jamais
+    /// une case de trop, aucune pièce perdue ni gagnée, aucune case au-dessus de sa taille, qualités et poissons jamais mêlés.
+    /// </summary>
+    [Fact]
+    public void La_nuit_regroupe_les_cases_quel_que_soit_leur_ordre()
+    {
+        SavedStallSlot Slot(string item, int count, long fresh = -1, ItemQuality quality = ItemQuality.Normal) => new SavedStallSlot(item, quality, false, count, fresh);
+        Assert.Equal(new[] { (Perch, 10, -1L) }, StallRules.Aged(new[] { Slot(Perch, 5, 30), Slot(Perch, 5) }, 31, _ => 10).Select(s => (s.Item, s.Count, s.FreshDay)));
+        Assert.Equal(new[] { (Perch, 10, -1L) }, StallRules.Aged(new[] { Slot(Perch, 5), Slot(Perch, 5, 30) }, 31, _ => 10).Select(s => (s.Item, s.Count, s.FreshDay)));
+        var random = new Random(419);
+        for (int run = 0; run < 300; run++)
+        {
+            var slots = Enumerable.Range(0, random.Next(1, 9)).Select(_ => Slot(random.Next(2) == 0 ? Perch : Trout, random.Next(1, 11),
+                random.Next(3) switch { 0 => -1, 1 => 30, _ => 31 }, random.Next(4) == 0 ? ItemQuality.Superior : ItemQuality.Normal)).ToList();
+            if (!slots.Any(s => s.FreshDay == 30)) slots.Add(Slot(Perch, 1, 30));
+            IReadOnlyList<SavedStallSlot> aged = StallRules.Aged(slots, 31, _ => 10);
+            Assert.True(aged.Count <= slots.Count);
+            Assert.All(aged, s => Assert.True(s.Count is >= 1 and <= 10 && s.FreshDay is -1 or 31));
+            foreach (var kind in slots.GroupBy(s => (s.Item, s.Quality, Today: s.FreshDay == 31)))
+            {
+                var after = aged.Where(s => (s.Item, s.Quality, s.FreshDay == 31) == kind.Key).ToList();
+                Assert.Equal(kind.Sum(s => s.Count), after.Sum(s => s.Count));
+                if (!kind.Key.Today) Assert.Equal((kind.Sum(s => s.Count) + 9) / 10, after.Count);
+            }
+        }
+    }
+
     // --- L'or -------------------------------------------------------------------------------------------------------------------------
 
     [Theory]
