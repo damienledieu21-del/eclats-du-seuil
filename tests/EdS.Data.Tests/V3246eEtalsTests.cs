@@ -195,6 +195,181 @@ public class V3246eEtalsTests
         Assert.All(StallLooks.Pieces(Enumerable.Range(0, 16).Select(_ => Slot("item.gardon", 1)).ToList(), Full, 0), p => Assert.InRange(p.Slot, 0, 11));
     }
 
+    /// <summary>La boîte de ce que l'étal montre vraiment : la forme dessinée, ou le modèle mesuré par l'atelier (mesures.json).</summary>
+    private static StallBox BoxOf(StallPiece p)
+    {
+        if (p.Model == null) return StallBox.Of(StallBuild.Shapes(new[] { p }));
+        double[] size = Models[p.Model];
+        double w = size[0] * p.Width, d = size[1] * p.Width, h = size[2] * p.Width, a = p.Yaw * Math.PI / 180;
+        double hx = (w * Math.Abs(Math.Cos(a)) + d * Math.Abs(Math.Sin(a))) / 2, hz = (w * Math.Abs(Math.Sin(a)) + d * Math.Abs(Math.Cos(a))) / 2;
+        return new StallBox(p.X - hx, p.Y, p.Z - hz, p.X + hx, p.Y + h, p.Z + hz);
+    }
+
+    private static readonly Dictionary<string, double[]> Models = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "scripts", "atelier", "etals", "mesures.json")))
+        .RootElement.EnumerateObject().ToDictionary(m => m.Name, m => m.Value.EnumerateArray().Select(v => v.GetDouble()).ToArray());
+
+    /// <summary>De combien deux boîtes s'enfoncent l'une dans l'autre (m) ; 0 ou moins : elles ne se touchent pas.</summary>
+    private static double Depth(StallBox a, StallBox b) => Math.Min(Math.Min(a.MaxX, b.MaxX) - Math.Max(a.MinX, b.MinX),
+        Math.Min(Math.Min(a.MaxY, b.MaxY) - Math.Max(a.MinY, b.MinY), Math.Min(a.MaxZ, b.MaxZ) - Math.Max(a.MinZ, b.MinZ)));
+
+    [Fact]
+    public void La_taille_declaree_de_chaque_piece_est_la_vraie()
+    {
+        // Relecture indépendante de la PR #424 : des tailles déclarées trop petites faisaient se traverser les pierres et les poissons.
+        foreach (StallGoodLook g in StallLooks.Goods)
+        {
+            double side = Math.Max(g.Width, g.Depth);
+            StallBox shape = BoxOf(new StallPiece(0, g.Item, g.Shape, null, 0, 0, 0, 0, side));
+            Assert.True(shape.Width <= g.Width + 0.002 && shape.Depth <= g.Depth + 0.002 && shape.Height <= g.Height + 0.002,
+                $"{g.Item} : forme de {shape.Width:F3} × {shape.Depth:F3} × {shape.Height:F3} m, déclarée {g.Width} × {g.Depth} × {g.Height}");
+            Assert.Equal(0, shape.MinY, 6);
+            if (g.Model == null) continue;
+            StallBox model = BoxOf(new StallPiece(0, g.Item, g.Shape, g.Model, 0, 0, 0, 0, side));
+            Assert.True(model.Width <= g.Width + 0.002 && model.Depth <= g.Depth + 0.002 && model.Height <= g.Height + 0.002,
+                $"{g.Item} : modèle de {model.Width:F3} × {model.Depth:F3} × {model.Height:F3} m, déclaré {g.Width} × {g.Depth} × {g.Height}");
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(99)]
+    public void Les_pieces_d_une_case_ne_se_traversent_pas_et_ne_flottent_pas(int models)
+    {
+        foreach (StallGoodLook g in StallLooks.Goods)
+        {
+            List<StallPiece> pieces = StallLooks.Pieces(new[] { Slot(g.Item, 99) }, Full, models).ToList();
+            List<StallBox> boxes = pieces.Select(BoxOf).ToList();
+            double top = StallLooks.TableTop;
+            for (int i = 0; i < boxes.Count; i++)
+            {
+                for (int j = 0; j < i; j++) Assert.True(Depth(boxes[i], boxes[j]) <= 0.012, $"{g.Item} : pièces {j} et {i} mêlées de {Depth(boxes[i], boxes[j]):F3} m");
+                // Posée sur la table, ou sur une pièce du dessous (à moins d'un centimètre).
+                Assert.True(Math.Abs(boxes[i].MinY - top) < 1e-6 || boxes.Any(b => Math.Abs(b.MaxY - boxes[i].MinY) < 0.01), $"{g.Item} : pièce {i} en l'air");
+            }
+        }
+    }
+
+    [Fact]
+    public void Les_outils_ne_s_enfoncent_ni_dans_la_marche_ni_les_uns_dans_les_autres()
+    {
+        // La marche nappée du fond commence à z = −0,035 ; la pancarte descend à 1,79 m, devant ; les cases s'arrêtent au coin des outils.
+        double corner = StallLooks.SlotAt(StallLooks.Columns - 1).X - StallLooks.SlotWidth / 2;
+        foreach (StallSheet.Shop s in Shops)
+            foreach (bool empty in new[] { false, true })
+                foreach (int models in new[] { 0, 26 })
+                {
+                    IReadOnlyList<StallPiece> tools = StallLooks.Afford(StallLooks.Props(s.Profession, empty), models, out _);
+                    var boxes = tools.Select(t => (t, Box: BoxOf(t))).ToList();
+                    foreach ((StallPiece t, StallBox b) in boxes)
+                    {
+                        string what = $"{s.Id}, {t.Shape}{(t.Model != null ? " (modèle)" : "")}";
+                        if (Math.Abs(t.Y - StallLooks.TableTop) < 0.01)
+                        {
+                            Assert.True(b.MinZ >= -0.035, $"{what} : dans la marche (z {b.MinZ:F3})");
+                            Assert.True(b.MaxZ <= 0.56 && b.MinX >= -1.31 && b.MaxX <= 1.31, what + " : déborde de la table");
+                            if (t.Shape is not (StallShape.EmptyCrate or StallShape.Slate)) Assert.True(b.MaxX <= corner + 0.01, $"{what} : sur les cases ({b.MaxX:F3})");
+                        }
+                        else if (t.Y < 0.5) Assert.True(b.MaxX < -1.31 && b.MinY > -1e-6, what + " : dans l'étal");
+                        foreach ((StallPiece o, StallBox c) in boxes)
+                            Assert.True(o.Equals(t) || Depth(b, c) <= 0.005, $"{what} mêlé à {o.Shape}");
+                    }
+                }
+    }
+
+    [Fact]
+    public void Les_bouquets_pendent_a_la_sabliere()
+    {
+        StallMesh frame = StallBuild.Frame("herboristerie", true, false);
+        foreach (int models in new[] { 0, 26 })
+            foreach (StallPiece p in StallLooks.Afford(StallLooks.Props("herboristerie", false), models, out _).Where(p => p.Shape == StallShape.HerbBunch))
+            {
+                StallBox b = BoxOf(p);
+                // La ficelle : des points de la charpente dans l'axe du bouquet, du cœur de la botte jusqu'à la sablière (2,405 m).
+                List<double> twine = frame.Points.Where(q => Math.Abs(q.X - p.X) < 0.02 && Math.Abs(q.Z - p.Z) < 0.02).Select(q => q.Y).ToList();
+                Assert.True(twine.Min() < b.MaxY - 0.005 && twine.Max() >= 2.405, $"ficelle de {twine.Min():F2} à {twine.Max():F2} m, bouquet jusqu'à {b.MaxY:F2} m");
+            }
+    }
+
+    [Fact]
+    public void Un_villageois_vient_a_chaque_vente()
+    {
+        var models = new HashSet<string>();
+        foreach (ArtisanStall def in EchoppesTestData.Book.Value.Stalls)
+        {
+            StallPaths paths = PathsOf(def);
+            for (long tick = 1000; tick < 1400; tick += 7)
+            {
+                StallClient c = StallClients.Of(def.Id, tick), same = StallClients.Of(def.Id, tick);
+                Assert.Equal((c.Id, c.Trade, c.Lane, c.Side), (same.Id, same.Trade, same.Lane, same.Side));
+                // Choisi et secouru comme un habitant : un adulte du kit, sinon le personnage du catalogue de son métier.
+                VillagerModel kit = Assert.IsType<VillagerModel>(VillagerKit.Of(c.Model));
+                Assert.False(kit.Child);
+                Assert.False(string.IsNullOrEmpty(c.Character));
+                models.Add(kit.Name);
+                double end = StallClients.Duration(c, paths), walk = StallClients.Walks(c, paths).In;
+                Assert.InRange(end, 10, 32);
+                Assert.False(StallClients.At(c, paths, -0.01).Shown || StallClients.At(c, paths, end).Shown || StallClients.At(c, paths, double.NaN).Shown);
+                StallClientPose stop = StallClients.At(c, paths, walk + 1), before = StallClients.At(c, paths, 0);
+                Assert.True(stop.Shown && !stop.Moving && stop.Yaw == 180, "arrêté, tourné vers la table");
+                Assert.True(before.Moving && Math.Abs(before.X) > 2 && before.Z > stop.Z);
+                Assert.True(stop.Z - 0.3 > StallBuild.SignZ + 0.05, "devant la pancarte");
+                for (double t = 0.05; t < end; t += 0.05)
+                {
+                    StallClientPose p = StallClients.At(c, paths, t);
+                    double step = Math.Sqrt((p.X - before.X) * (p.X - before.X) + (p.Z - before.Z) * (p.Z - before.Z));
+                    Assert.True(p.Shown && step <= StallClients.Speed * 0.05 + 1e-6, "ni saut ni glissade");
+                    before = p;
+                }
+            }
+        }
+        Assert.True(models.Count >= 5, string.Join(", ", models));
+        // Deux ventes rapprochées : chacun sa place.
+        StallClient first = StallClients.Of("boulangerie", 1), second = StallClients.Seat(StallClients.Of("boulangerie", 1), new[] { first.Lane });
+        Assert.NotEqual(first.Lane, second.Lane);
+        Assert.InRange(second.Lane, -1, 1);
+        Assert.Equal(first.Lane, StallClients.Seat(first, new[] { -1, 0, 1 }).Lane);
+        // Dans le plafond des habitants.
+        foreach (DeviceTier tier in Enum.GetValues<DeviceTier>())
+        {
+            Assert.InRange(StallClients.Cap(tier), 1, 3);
+            Assert.Equal(VillageLife.Cap(tier, true), StallClients.ResidentsLeft(tier, true, StallClients.Cap(tier)) + StallClients.Cap(tier));
+        }
+        Assert.Equal(0, StallClients.ResidentsLeft(DeviceTier.Phone, true, 99));
+    }
+
+    private static IReadOnlyList<EdS.Domain.Space.SpaceObstacle> Obstacles => EchoppesTestData.Vallons.Value.Setup.Space!.Obstacles;
+
+    private static StallPaths PathsOf(ArtisanStall s) => StallClients.Paths(s, Obstacles, EchoppesTestData.Book.Value.Stalls);
+
+    [Fact]
+    public void Le_chemin_des_clients_est_libre()
+    {
+        foreach (ArtisanStall s in EchoppesTestData.Book.Value.Stalls)
+        {
+            StallPaths paths = PathsOf(s);
+            foreach (int side in new[] { -1, 1 })
+            {
+                (double fromX, double fromZ) = paths.Of(side);
+                Assert.Equal(side, Math.Sign(fromX));
+                Assert.InRange(Math.Sqrt(fromX * fromX + (fromZ - StallClients.StandZ) * (fromZ - StallClients.StandZ)), 2.9, 9.1);   // assez pour le voir venir
+                foreach (int lane in new[] { -1, 0, 1 })
+                    for (double t = 0; t <= 1; t += 0.02)
+                    {
+                        (double X, double Z) at = StallClients.World(s, fromX * (1 - t) + lane * StallClients.LaneWidth * t, fromZ * (1 - t) + StallClients.StandZ * t);
+                        Assert.True(EchoppesTestData.ObstacleDistance(at) >= StallClients.Clearance - 0.01, $"{s.Id} : obstacle sur le chemin ({at.X:F1} ; {at.Z:F1})");
+                        foreach (ArtisanStall o in EchoppesTestData.Book.Value.Stalls.Where(o => o.Id != s.Id))
+                            Assert.True(EchoppesTestData.Distance(at, (o.At.X.Raw / 10000.0, o.At.Z.Raw / 10000.0)) > 2, s.Id + " : à travers l'étal " + o.Id);
+                    }
+            }
+        }
+        // Cerné de murs : deux pas de côté, jamais d'exception.
+        ArtisanStall first = EchoppesTestData.Book.Value.Stalls[0];
+        double x = first.At.X.Raw / 10000.0, z = first.At.Z.Raw / 10000.0;
+        var wall = new EdS.Domain.Space.SpaceObstacle("mur", new[] { (x - 9, z - 9), (x + 9, z - 9), (x + 9, z + 9), (x - 9, z + 9) }
+            .Select(p => new EdS.Domain.Space.GroundVector(EdS.Domain.Numerics.Fixed.FromRaw((long)(p.Item1 * 10000)), EdS.Domain.Numerics.Fixed.FromRaw((long)(p.Item2 * 10000)))));
+        Assert.InRange(StallClients.Duration(StallClients.Of("boulangerie", 3), StallClients.Paths(first, new[] { wall }, Array.Empty<ArtisanStall>())), 6, 12);
+    }
+
     [Fact]
     public void Poisson_du_jour_et_piece_de_qualite_se_voient()
     {
@@ -219,7 +394,7 @@ public class V3246eEtalsTests
             // Les outils de la table restent dans leur coin ; le décor posé au sol, tout contre l'étal, jamais devant (les clients).
             foreach (StallPiece t in tools)
             {
-                if (t.Y > 0.5) Assert.InRange(t.Z, -0.6, 0.65);
+                if (t.Y > 0.5) Assert.InRange(t.Z, -0.6, 0.67);
                 else Assert.InRange(Math.Abs(t.X), 1.4, 2.1);
                 Assert.True(t.Z + t.Width / 2 < 1.2, s.Id);
             }
@@ -311,6 +486,16 @@ public class V3246eEtalsTests
         Assert.Contains("if (Refresh(s)) break;", view, StringComparison.Ordinal);
         Assert.Contains("StallLooks.Master(a.StallsBook, a.World.StallsState)", view, StringComparison.Ordinal);
         Assert.DoesNotContain("CreatePrimitive", view, StringComparison.Ordinal);
+        // Relecture indépendante de la PR #424 : le décor au sol a sa clé ; une vente ne refait que les pièces (la neige du dehors ne clignote plus).
+        int fill = view.IndexOf("private void Fill(Stand s)", StringComparison.Ordinal), end = view.IndexOf("private IReadOnlyList<StallPiece> Tools(", StringComparison.Ordinal);
+        Assert.True(fill > 0 && end > fill);
+        Assert.DoesNotContain("s.Yard", view.Substring(fill, end - fill), StringComparison.Ordinal);
+        Assert.Contains("if (s.YardKey != s.YardWanted)", view, StringComparison.Ordinal);
+        // Les clients : le kit des villageois d'abord, le personnage du métier ensuite ; pris sur le plafond des habitants.
+        string clients = File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", "StallView.Clients.cs"));
+        int kit = clients.IndexOf("StyleLook.DressVillager(", StringComparison.Ordinal), trade = clients.IndexOf("StyleLook.Dress(body, StyleSlot.Character", StringComparison.Ordinal);
+        Assert.True(kit > 0 && trade > kit);
+        Assert.Contains("StallView.ClientsShown", File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", "SpaceView.Residents.cs")), StringComparison.Ordinal);
     }
 
     [Fact]

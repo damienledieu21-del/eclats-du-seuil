@@ -2457,13 +2457,19 @@ lanterne) et `StallShapes` (les formes du code), dans `EdS.Runtime` ; planches d
 - **Matière** : une image commune, `Resources/EdsEtals/etals.jpg` (2 048 px), dessinée par `scripts/atelier/etals/etals_matieres.py`, réglée à l'import
   par `EdsStallTextures` ; un étal se dessine en cinq maillages au plus d'une même matière (six avec les vitres), plus ses modèles.
 - **Neige** : `SnowCover.Sync` reçoit `StallView.SnowRoot` (bâches et décor du dehors ; jamais les pièces, à l'abri).
+- **Clients** (`StallClients`, `StallView.Clients.cs`) : à chaque vente en personne, un villageois du kit (V3.24) arrive de la place à pied, s'arrête cinq
+  secondes devant la table, la tête vers les pièces, et repart de l'autre côté ; choisi et secouru comme un habitant (kit, sinon personnage du catalogue
+  de son métier ; une capsule seulement si le jeu n'a aucun personnage). Son chemin, droit, évite obstacles et autres étals. Trois à la fois au plus
+  (deux sur PC modeste, un sur téléphone), pris sur le plafond des habitants (`VillageLife.Cap`).
 - **Budgets** (`StallBudget`) : modèles par étal, outils compris 26 / 8 / 0 (PC, PC modeste, téléphone), pièces montrées à moins de 45 / 30 / 22 m,
-  lumières 2 / 1 / 0. Rien n'est refait sans changement d'état ; au plus un étal par image ; une vente ne refait que les pièces de son étal.
+  lumières 2 / 1 / 0. Rien n'est refait sans changement d'état ; au plus un étal par image ; une vente ne refait que les pièces de son étal
+  (le décor au sol a sa propre clé : sa neige ne clignote pas).
 
 **À faire dans Unity** : relancer « Éclats du Seuil → Préparer l'essai de style » : quatre modèles du lot C jusqu'ici en attente (caisse ouverte, mortier,
 bouquet d'herbes, billot) entrent au catalogue ; sans cela, leurs formes du code les remplacent. **Limites** : rien n'a été vu dans Unity (compilé
 contre `EdS.Unity.CompileCheck`, lumière des planches : celle de Blender) ; la bâche ne s'efface pas quand elle passe entre la caméra et le héros
-(comme l'auvent d'avant) ; le client reste une capsule ; le premier affichage d'un étal lit ses modèles d'un coup.
+(comme l'auvent d'avant) ; le client arrive après la vente, dont la pièce a déjà quitté la table ; il apparaît et disparaît au bout de son chemin
+(trois à neuf mètres) ; le premier affichage d'un étal lit ses modèles d'un coup.
 
 ## Nuits de lune fendue (V3.24.7)
 

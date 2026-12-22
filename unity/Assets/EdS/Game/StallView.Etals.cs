@@ -27,12 +27,13 @@ namespace EdS.Game
         private sealed class Stand
         {
             public ArtisanStall Def;
-            public string FrameKey, GoodsKey;        // ce qui est montré
-            public string FrameWanted, GoodsWanted;  // ce que dit l'état du jeu
+            public string FrameKey, GoodsKey, YardKey;           // ce qui est montré
+            public string FrameWanted, GoodsWanted, YardWanted;  // ce que dit l'état du jeu
             public SavedStall State;
             public bool Master;
             public GameObject Frame, Roof, Goods, Yard;
             public Light Lantern;
+            public StallPaths? Paths;   // chemins de ses clients
             public Vector3 At;
             public bool Near;
             public float Distance;
@@ -103,6 +104,7 @@ namespace EdS.Game
                 s.Master = master;
                 s.FrameWanted = s.State == null ? "à louer" : master ? "maître" : "louée";
                 s.GoodsWanted = Key(s.State);
+                s.YardWanted = s.State == null ? string.Empty : "louée";
             }
         }
 
@@ -143,7 +145,15 @@ namespace EdS.Game
                 Raise(s);
                 return true;
             }
-            if (!s.Near || s.GoodsKey == s.GoodsWanted) return false;
+            if (!s.Near) return false;
+            // Relecture indépendante de la PR #424 : le décor posé au sol a sa propre clé : une vente ne le refait pas (sa neige clignotait).
+            if (s.YardKey != s.YardWanted)
+            {
+                s.YardKey = s.YardWanted;
+                Plant(s);
+                return true;
+            }
+            if (s.GoodsKey == s.GoodsWanted) return false;
             s.GoodsKey = s.GoodsWanted;
             Fill(s);
             return true;
@@ -179,32 +189,47 @@ namespace EdS.Game
             s.Lantern.enabled = false;
         }
 
-        private readonly List<StallPiece> _shapes = new List<StallPiece>(), _outside = new List<StallPiece>();
+        private readonly List<StallPiece> _shapes = new List<StallPiece>();
 
-        /// <summary>Les pièces en vente et les outils : modèles du jeu dans le budget, le reste d'un bloc.</summary>
+        /// <summary>Le décor du métier posé au sol, à côté de l'étal : une fois, à la location.</summary>
+        private void Plant(Stand s)
+        {
+            Clear(ref s.Yard);
+            if (s.State == null) return;
+            s.Yard = Holder("dehors " + s.Def.Id, _snowRoot, s);
+            _shapes.Clear();
+            foreach (StallPiece p in Tools(s, out _))
+                if (p.Outside) Put(p, s.Yard.transform);
+            Finish("dehors", s.Yard.transform);
+        }
+
+        /// <summary>Les pièces en vente et les outils de la table : modèles du jeu dans le budget, le reste d'un bloc.</summary>
         private void Fill(Stand s)
         {
             Clear(ref s.Goods);
-            Clear(ref s.Yard);
             if (s.State == null) return;
             s.Goods = Holder("pièces " + s.Def.Id, _root.transform, s);
-            s.Yard = Holder("dehors " + s.Def.Id, _snowRoot, s);
             _shapes.Clear();
-            _outside.Clear();
-            IReadOnlyList<StallPiece> tools = StallLooks.Afford(StallLooks.Props(s.Def.Profession, s.State.Slots.Count == 0), _budget.Models, out int left);
-            foreach (StallPiece p in tools) Put(s, p);
-            foreach (StallPiece p in StallLooks.Pieces(s.State.Slots, _budget, left)) Put(s, p);
-            bool shadows = !DeviceQuality.Light;
-            Show(StallBuild.Shapes(_shapes), "pièces", s.Goods.transform, Stuff(), shadows);
-            Show(StallBuild.Shapes(_outside), "dehors", s.Yard.transform, Stuff(), shadows);
+            IReadOnlyList<StallPiece> tools = Tools(s, out int left);
+            foreach (StallPiece p in tools)
+                if (!p.Outside) Put(p, s.Goods.transform);
+            foreach (StallPiece p in StallLooks.Pieces(s.State.Slots, _budget, left)) Put(p, s.Goods.transform);
+            Finish("pièces", s.Goods.transform);
+        }
+
+        private IReadOnlyList<StallPiece> Tools(Stand s, out int left) =>
+            StallLooks.Afford(StallLooks.Props(s.Def.Profession, s.State.Slots.Count == 0), _budget.Models, out left);
+
+        private void Finish(string name, Transform parent)
+        {
+            Show(StallBuild.Shapes(_shapes), name, parent, Stuff(), !DeviceQuality.Light);
             foreach (GameObject copy in _copies.Values) Object.Destroy(copy);
             _copies.Clear();
         }
 
-        private void Put(Stand s, StallPiece p)
+        private void Put(StallPiece p, Transform parent)
         {
-            Transform parent = (p.Outside ? s.Yard : s.Goods).transform;
-            if (p.Model == null || !Model(p, parent)) (p.Outside ? _outside : _shapes).Add(p);
+            if (p.Model == null || !Model(p, parent)) _shapes.Add(p);
         }
 
         /// <summary>Pose le modèle du lot C de <paramref name="p"/>, à sa taille ; faux s'il manque (sa forme du code le remplace alors).</summary>
@@ -231,7 +256,7 @@ namespace EdS.Game
             GameObject look = LotCLook.Place(null, p.Model, "étal", Vector3.zero, 0f);
             if (look == null) return null;
             foreach (Collider c in look.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);   // tout de suite : les copies se font à cette image
-            if (p.Lying) look.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            if (p.Lying) look.transform.rotation = Quaternion.Euler(90f, 0f, 0f) * Quaternion.Euler(0f, 90f, 0f);   // couché sur son flanc le plus large
             if (!StyleLook.VisibleBounds(look, out Bounds b) || Mathf.Max(b.size.x, b.size.z) < 0.001f)
             {
                 Object.Destroy(look);

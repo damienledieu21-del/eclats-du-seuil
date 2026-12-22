@@ -111,7 +111,7 @@ namespace EdS.Game
                     if (b.Body != null && b.Body.gameObject.activeSelf) _lifeShownAt[b.Index] = (b.Body.position.x, b.Body.position.z);
                 }
                 _lifeNear = VillageLife.Pick(_life, _lifeMinute, _lifeContext, camera.x, camera.z, VillageLife.Radius(tier),
-                    VillageLife.Cap(tier, DeviceQuality.Light), _lifeCurrent, null, _lifeShownAt);
+                    StallClients.ResidentsLeft(tier, DeviceQuality.Light, StallView.ClientsShown), _lifeCurrent, null, _lifeShownAt);
                 foreach (ResidentBody b in _residentBodies.Values) b.Seen = false;
                 for (int k = 0; k < _lifeNear.Count; k++)
                     if (_residentBodies.TryGetValue(_life.Residents[_lifeNear[k]].Id, out ResidentBody kept)) kept.Seen = true;
