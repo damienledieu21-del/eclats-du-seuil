@@ -28,6 +28,22 @@ namespace EdS.Runtime
         Seal,
     }
 
+    /// <summary>Pourquoi les PNJ qui suivent la troupe se taisent (<see cref="AdventureSession.Silence"/>).</summary>
+    public enum TroopSilence
+    {
+        /// <summary>Ils répondent.</summary>
+        None = 0,
+
+        /// <summary>En plein combat.</summary>
+        Combat,
+
+        /// <summary>Le héros porte un seau plein vers l'incendie.</summary>
+        Bucket,
+
+        /// <summary>Une course héroïque, dans son donjon.</summary>
+        Heroic,
+    }
+
     /// <summary>La cible de la touche d'action : son genre, son identifiant (dans son catalogue) et sa place.</summary>
     public sealed class ActionTarget
     {
@@ -116,6 +132,7 @@ namespace EdS.Runtime
         {
             _nearest = default;
             _explorationLines = default;
+            _talk = default;
         }
     }
 }

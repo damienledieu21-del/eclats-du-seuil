@@ -246,14 +246,20 @@ namespace EdS.Runtime
 
         public bool HeroicShown { get; private set; }
 
-        /// <summary>Toute la barre de compétences (les six places et l'ultime), sa marge, jusqu'au bas de l'écran.</summary>
+        /// <summary>
+        /// La rangée des compétences, sa marge, jusqu'au bas de l'écran : les six places, et l'ultime s'il est sur la même ligne (PC).
+        /// </summary>
         public UiBox SkillBar { get; private set; }
+
+        /// <summary>L'ultime et sa marge quand il est au-dessus de la rangée (téléphone) ; vide s'il est dans <see cref="SkillBar"/>.</summary>
+        public UiBox UltimateBox { get; private set; }
 
         /// <summary>
         /// Essai du 21 décembre 2026 (une bulle « … » derrière la barre de compétences) : le rectangle mord-il sur la barre de compétences ou
         /// sur l'indication d'action affichée ? Aucun nom, aucune bulle ni plaque ne s'y dessine, quel que soit son rôle.
         /// </summary>
-        public bool CoversBottom(float x, float y, float w, float h) => Hits(SkillBar, x, y, w, h) || Hits(PromptShown, x, y, w, h);
+        public bool CoversBottom(float x, float y, float w, float h) =>
+            Hits(SkillBar, x, y, w, h) || Hits(UltimateBox, x, y, w, h) || Hits(PromptShown, x, y, w, h);
 
         /// <summary>
         /// Essai du 21 décembre 2026 (« Pièces reçues » écrit sur le nom et la barre de Cendre) : le rectangle mord-il sur les annonces
@@ -411,22 +417,28 @@ namespace EdS.Runtime
             Overflow = false;
             if (phone) LayoutPhone();
             else LayoutPc();
-            SkillBar = BarBox();
+            PlaceBar();
             // On joue le téléphone à l'horizontale (cadrage, sujet 19 : « paysage pour jouer ») : en portrait, les cibles deviendraient
             // trop petites ; la disposition le signale.
             if (phone && width < height) Overflow = true;
         }
 
-        private UiBox BarBox()
+        /// <summary>
+        /// Relecture indépendante de la PR #422 : une rangée à la fois ; un seul rectangle autour des sept boutons du téléphone cachait aussi
+        /// les noms dans le vide à côté de l'ultime.
+        /// </summary>
+        private void PlaceBar()
         {
-            float left = float.MaxValue, top = float.MaxValue, right = 0f, margin = Spacing * Unit;
-            for (int i = 0; i < _skills.Length; i++)
+            UiBox ultimate = _skills[6];
+            bool sameRow = Math.Abs(ultimate.Y - _skills[0].Y) < 1f;
+            float left = float.MaxValue, right = 0f, top = _skills[0].Y, margin = Spacing * Unit;
+            for (int i = 0; i < (sameRow ? 7 : 6); i++)
             {
                 left = Math.Min(left, _skills[i].X);
-                top = Math.Min(top, _skills[i].Y);
                 right = Math.Max(right, _skills[i].Right);
             }
-            return new UiBox(left - margin, top - margin, right - left + 2f * margin, _height - top + margin);
+            SkillBar = new UiBox(left - margin, top - margin, right - left + 2f * margin, _height - top + margin);
+            UltimateBox = sameRow ? default : new UiBox(ultimate.X - margin, ultimate.Y - margin, ultimate.W + 2f * margin, ultimate.H + 2f * margin);
         }
 
         // --- Accroches ------------------------------------------------------------------------------------------------------------------

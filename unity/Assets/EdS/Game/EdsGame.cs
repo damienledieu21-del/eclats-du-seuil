@@ -2081,6 +2081,7 @@ namespace EdS.Game
             // « faire halte » passait devant) : elle est dans la ligne de l'état du monde, en haut (AdventureSession.WorldStateLine).
             // V3.23.10 : rien d'autre à portée : F parle au PNJ qui suit la troupe (Gaspard compagnon), comme Interact.
             if (a.TroopNpcInReach is EdS.Data.Story.Npc buddy) return Hint(a.Text("text.ui.talk_hint"), FrenchText.To(a.Text(buddy.Name)));
+            if (a.TroopSilenceText is string silent) return silent;   // relecture de la PR #422 : il a une quête, mais se tait : pourquoi (comme Interact)
             return null;
         }
 

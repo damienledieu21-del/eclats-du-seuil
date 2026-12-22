@@ -193,6 +193,13 @@ public sealed class Essai2112InterfaceTests
             Assert.True(l.CoversBottom((l.Skill(0).Right + l.Skill(1).X) / 2f, l.Skill(0).CenterY, 1f, 1f), name);
             Assert.True(l.CoversBottom(l.Skill(0).CenterX, l.CanvasHeight - 2f, 1f, 1f), name);
             Assert.False(l.CoversBottom(l.Safe.CenterX, l.Safe.CenterY - 60f, 10f, 10f), name);
+            // PC : l'ultime est dans la rangée. Téléphone : au-dessus d'elle ; les vides à sa gauche et à sa droite restent libres.
+            Assert.Equal(l.Phone, !l.UltimateBox.IsEmpty);
+            if (l.Phone)
+            {
+                Assert.False(l.CoversBottom(l.SkillBar.X, l.Skill(6).CenterY, 10f, 10f), $"{name} : vide à gauche de l'ultime");
+                Assert.False(l.CoversBottom(l.SkillBar.Right - 10f, l.Skill(6).CenterY, 10f, 10f), $"{name} : vide à droite de l'ultime");
+            }
             // L'indication : seulement quand elle est affichée.
             UiBox p = l[HudPart.Prompt];
             Assert.False(l.CoversBottom(p.CenterX, p.Y + 1f, 1f, 1f), name);

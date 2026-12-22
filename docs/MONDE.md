@@ -3225,6 +3225,7 @@ sceau : à la chapelle, la pierre de l'Héroïque, au milieu des cierges, ne pre
 - **Pierres déplacées** (données) : chapelle (−1,5 ; 5) → (−5 ; −2), dans l'angle de l'entrée ; abbaye (0 ; 9) → (4,5 ; 8) ; mine (1 ; 7,5) →
   (0,5 ; 7,1), à 1,35 m de son levier au lieu de 0,7 m.
 - **Compagnon qui suit la troupe** : F lui parle **en dernier**, quand rien d'autre n'est à portée ; il garde sa place normale s'il a une quête à
-  finir (étape qui l'attend, récompense) ou une **quête principale** à donner (`Narrative.HasQuestBusiness`). Il se **tait** (`TroopSilent`),
-  quête ou non, en plein combat (un ennemi engagé, ou calme à moins de 5 m), le seau de l'incendie à la main, et pendant une course héroïque, où
-  que l'on soit. Un compagnon qui attend à son poste, hors de la troupe active, est un PNJ comme les autres.
+  finir (étape qui l'attend, récompense) ou une **quête principale** à donner (`Narrative.HasQuestBusiness`). Il se **tait** (`Silence`),
+  quête ou non, en plein combat (un ennemi engagé, ou calme à moins de 5 m), le seau de l'incendie à la main, et pendant une course héroïque
+  **dans son donjon** (dehors, il répond : la course peut rester lancée longtemps, et ce silence n'est pas une de ses règles). S'il a une quête
+  pour le héros, l'indication et la touche disent pourquoi il se tait (`TroopSilenceText`), quand rien d'autre n'est à portée. Un compagnon qui attend à son poste, hors de la troupe active, est un PNJ comme les autres.

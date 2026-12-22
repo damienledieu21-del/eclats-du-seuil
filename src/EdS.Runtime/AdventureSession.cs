@@ -1154,24 +1154,23 @@ namespace EdS.Runtime
         /// suit la troupe en dernier quand un autre est à portée (sauf attendu par l'étape de la quête montrée), puis celui que le héros regarde, puis celui que la quête attend, puis le plus
         /// proche.
         /// </summary>
-        public Npc? NpcInReach
+        public Npc? NpcInReach => TalkNow().Npc;
+
+        private Npc? FindNpcInReach(TroopSilence silence)
         {
-            get
-            {
-                if (!(Me is GroundVector p)) return null;
-                List<Npc>? near = null;
-                foreach (Npc n in HereNpcs)
-                    if (Within(p, World.NpcPosition(n), Narrative.TalkRange) && !Quiet(n)) (near ??= new List<Npc>()).Add(n);
-                if (near is null) return null;
-                if (near.Count == 1) return near[0];
-                string? followed = FollowedTalkTarget();
-                var candidates = new List<InterlocutorCandidate>(near.Count);
-                foreach (Npc n in near)
-                    candidates.Add(new InterlocutorCandidate(n.Id, World.NpcPosition(n), World.NpcWithTroop(n),
-                        n.Id == followed ? 0 : World.Narrative?.StepAwaits(n.Id) == true ? 1 : 2));
-                string? chosen = Interlocutors.Choose(candidates, p, World.Zone.Engine.View(World.CombatantId).Facing);
-                return near.First(n => n.Id == chosen);
-            }
+            if (!(Me is GroundVector p)) return null;
+            List<Npc>? near = null;
+            foreach (Npc n in HereNpcs)
+                if (Within(p, World.NpcPosition(n), Narrative.TalkRange) && !Quiet(n, silence)) (near ??= new List<Npc>()).Add(n);
+            if (near is null) return null;
+            if (near.Count == 1) return near[0];
+            string? followed = FollowedTalkTarget();
+            var candidates = new List<InterlocutorCandidate>(near.Count);
+            foreach (Npc n in near)
+                candidates.Add(new InterlocutorCandidate(n.Id, World.NpcPosition(n), World.NpcWithTroop(n),
+                    n.Id == followed ? 0 : World.Narrative?.StepAwaits(n.Id) == true ? 1 : 2));
+            string? chosen = Interlocutors.Choose(candidates, p, World.Zone.Engine.View(World.CombatantId).Facing);
+            return near.First(n => n.Id == chosen);
         }
 
         /// <summary>
@@ -1179,22 +1178,57 @@ namespace EdS.Runtime
         /// <see cref="WorldSession.CompanionNpcs"/>) est toujours à deux pas : il ne prend la touche F avant le reste (récolte, pêche, portes,
         /// fouille) que s'il a une quête à finir ou une quête principale à donner (<see cref="Narrative.HasQuestBusiness"/>) ; sinon on lui parle
         /// par F quand rien d'autre n'est à portée (<see cref="TroopNpcInReach"/>). Essai du 21 décembre 2026 : jamais quand la troupe se tait
-        /// (<see cref="TroopSilent"/>), quête ou non.
+        /// (<see cref="Silence"/>), quête ou non.
         /// </summary>
-        private bool Quiet(Npc npc) => World.NpcWithTroop(npc) && (TroopSilent || World.Narrative?.HasQuestBusiness(npc.Id) != true);
+        private bool Quiet(Npc npc, TroopSilence silence) => World.NpcWithTroop(npc) && (silence != TroopSilence.None || World.Narrative?.HasQuestBusiness(npc.Id) != true);
 
         /// <summary>
         /// Essai du 21 décembre 2026 (seau plein, un sanglier qui charge : F ouvrait le dialogue de Gaspard) : la touche d'action ne parle
         /// jamais à un PNJ qui suit la troupe en plein combat (un ennemi engagé, ou calme mais tout près : la règle du voyage rapide), le seau
-        /// à la main, ou pendant une course héroïque (où que l'on soit, comme ses règles). Un PNJ à son poste n'est pas concerné.
+        /// à la main, ou pendant une course héroïque, dans son donjon. Relecture indépendante de la PR #422 : hors du donjon, on lui parle (la
+        /// course peut rester lancée des heures ; ce silence sert la touche d'action, ce n'est pas une règle de la course). Un PNJ à son poste
+        /// n'est pas concerné.
         /// </summary>
-        public bool TroopSilent => World.HeroicRun != null || World.CarriesBucket || World.InCombatForTravel;
+        public TroopSilence Silence => TalkNow().Silence;
+
+        /// <summary>
+        /// Relecture indépendante de la PR #422 : pourquoi le PNJ de la troupe, à deux pas et qui a une quête pour le héros, ne répond pas
+        /// (« Pas en plein combat : … ») ; null s'il répond, ou s'il n'a rien à dire. La même ligne à l'indication et à la touche.
+        /// </summary>
+        public string? TroopSilenceText => TalkNow().Why;
+
+        /// <summary>
+        /// À qui parle la touche d'action, gardé pour un tick (lu plusieurs fois par image) ; refait si l'histoire ou la troupe change entre
+        /// deux ticks, et autour de chaque appui (<see cref="ForgetNearest"/>).
+        /// </summary>
+        private (TroopSilence Silence, Npc? Npc, Npc? Troop, string? Why) TalkNow()
+        {
+            long tick = World.Zone.Engine.CurrentTick, revision = World.Narrative?.Revision ?? 0;
+            if (ReferenceEquals(_talk.World, World) && _talk.Tick == tick && _talk.Revision == revision && ReferenceEquals(_talk.Troop, World.Companions)) return _talk.Now;
+            TroopSilence silence = World.InCombatForTravel ? TroopSilence.Combat : World.CarriesBucket ? TroopSilence.Bucket
+                : World.HeroicHere ? TroopSilence.Heroic : TroopSilence.None;
+            Npc? troop = FindTroopNpc();
+            string? why = silence != TroopSilence.None && troop != null && World.Narrative?.HasQuestBusiness(troop.Id) == true
+                ? string.Format(System.Globalization.CultureInfo.InvariantCulture, Text(silence switch
+                {
+                    TroopSilence.Combat => "text.ui.talk.troop.combat",
+                    TroopSilence.Bucket => "text.ui.talk.troop.bucket",
+                    _ => "text.ui.talk.troop.heroic",
+                }), FrenchText.To(Text(troop.Name))) : null;
+            var now = (silence, FindNpcInReach(silence), silence == TroopSilence.None ? troop : null, why);
+            _talk = (World, tick, revision, World.Companions, now);
+            return now;
+        }
+
+        private (WorldSession? World, long Tick, long Revision, object? Troop, (TroopSilence Silence, Npc? Npc, Npc? Troop, string? Why) Now) _talk;
 
         /// <summary>
         /// V3.23.10 : PNJ qui suit la troupe, à portée de parole, à qui F parle quand rien d'autre n'est à portée ; null sinon, ou quand la
-        /// troupe se tait (<see cref="TroopSilent"/>).
+        /// troupe se tait (<see cref="Silence"/>).
         /// </summary>
-        public Npc? TroopNpcInReach => Me is GroundVector p && !TroopSilent
+        public Npc? TroopNpcInReach => TalkNow().Troop;
+
+        private Npc? FindTroopNpc() => Me is GroundVector p
             ? HereNpcs.Where(n => World.NpcWithTroop(n) && Within(p, World.NpcPosition(n), Narrative.TalkRange))
                 .OrderBy(n => Distance2(p, World.NpcPosition(n))).FirstOrDefault() : null;
 
@@ -1217,7 +1251,7 @@ namespace EdS.Runtime
                 foreach (Npc n in HereNpcs)
                 {
                     if (n.Id == _closerSaidFor || n.Id != awaited) continue;
-                    if (World.NpcWithTroop(n) && TroopSilent) continue;   // essai du 21 décembre 2026
+                    if (World.NpcWithTroop(n) && Silence != TroopSilence.None) continue;   // essai du 21 décembre 2026
                     GroundVector at = World.NpcPosition(n);
                     if (!Within(p, at, QuestTalkNear) || Within(p, at, Narrative.TalkRange)) continue;
                     long d = Distance2(p, at);
@@ -1279,6 +1313,14 @@ namespace EdS.Runtime
         /// rien à portée (un message le dit).
         /// </summary>
         public bool Interact()
+        {
+            ForgetNearest();   // ce que lit l'appui est neuf, et ce qu'il a changé se voit aussitôt
+            bool done = Act();
+            ForgetNearest();
+            return done;
+        }
+
+        private bool Act()
         {
             if (World.IsDefeated) return false;
             if (RiftInReach != null) return CloseRift();   // sous-lot V2.5 : la faille du Seuil passe avant tout
@@ -1404,6 +1446,12 @@ namespace EdS.Runtime
             if (tried) return found;
             // V3.23.10 : rien d'autre à portée : F parle au PNJ qui suit la troupe (Gaspard compagnon), s'il est à deux pas.
             if (TroopNpcInReach is Npc buddy) return TalkTo(buddy);
+            // Relecture indépendante de la PR #422 : il est là, une quête l'attend, mais il se tait : dire pourquoi.
+            if (TroopSilenceText is string why)
+            {
+                SayText(why);
+                return false;
+            }
             Say("text.ui.nothing_here");
             return false;
         }

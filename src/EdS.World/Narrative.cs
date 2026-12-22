@@ -606,9 +606,16 @@ namespace EdS.World
         {
             if (StepAwaits(npc)) return true;
             if (npc is null || !_book.HasNpc(npc)) return false;
-            DialogueEntry? entry = _book.Dialogue(_book.Npc(npc).Dialogue).Entries.FirstOrDefault(e => All(e.Conditions));
-            return entry != null && entry.Conditions.Any(c => c.Kind == ConditionKind.QuestReward
-                || c.Kind == ConditionKind.QuestNotStarted && _book.HasQuest(c.Id) && _book.Quest(c.Id).Category == QuestCategory.Main);
+            // Sans fonction anonyme : lu à chaque tick par la touche d'action (relecture indépendante de la PR #422).
+            foreach (DialogueEntry entry in _book.Dialogue(_book.Npc(npc).Dialogue).Entries)
+            {
+                if (!All(entry.Conditions)) continue;
+                foreach (StoryCondition c in entry.Conditions)
+                    if (c.Kind == ConditionKind.QuestReward
+                        || c.Kind == ConditionKind.QuestNotStarted && _book.HasQuest(c.Id) && _book.Quest(c.Id).Category == QuestCategory.Main) return true;
+                return false;   // la première entrée qui convient, elle seule
+            }
+            return false;
         }
 
         /// <summary>

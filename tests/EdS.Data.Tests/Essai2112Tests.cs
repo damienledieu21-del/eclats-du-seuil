@@ -234,7 +234,8 @@ public sealed class Essai2112Tests : IDisposable
     public void Compagnon_actif_hors_combat_en_dernier_sauf_une_quete_a_finir()
     {
         AdventureSession calm = Village();
-        Assert.False(calm.TroopSilent);
+        Assert.Equal(TroopSilence.None, calm.Silence);
+        Assert.Null(calm.TroopSilenceText);
         Assert.False(calm.World.Narrative!.HasQuestBusiness("npc.gaspard"));
         Assert.NotEqual("npc.gaspard", calm.NpcInReach?.Id);   // jamais avant le reste
         Assert.Equal("npc.gaspard", calm.TroopNpcInReach?.Id);   // mais on lui parle quand rien d'autre n'est à portée
@@ -244,20 +245,66 @@ public sealed class Essai2112Tests : IDisposable
         Assert.Equal("npc.gaspard", awaited.NpcInReach?.Id);   // sa place normale
     }
 
+    /// <summary>La même partie, le héros à l'entrée de la crypte de la chapelle (Gaspard et Cendre avec lui).</summary>
+    private static void InCrypt(JsonObject root)
+    {
+        JsonObject data = root["data"]!.AsObject();
+        data["zone"] = "zone.crypte_chapelle";
+        data.Remove("resume");
+    }
+
     [Theory]
     [InlineData(false)]
-    [InlineData(true)]   // même attendu par une quête
-    public void Pendant_une_course_heroique_F_ne_parle_pas_au_compagnon(bool awaited)
+    [InlineData(true)]   // même attendu par une quête : F dit pourquoi
+    public void Course_heroique_dans_son_donjon_F_ne_parle_pas_au_compagnon_et_dit_pourquoi(bool awaited)
     {
-        AdventureSession a = Village(Racing, awaited ? Awaited : null);
+        // À l'écart de la porte et du sceau : rien d'autre à toucher.
+        var aside = new SavedResume("sous_la_dalle", null, new SavedResumePosition(V(3.2, -0.8), V(0, 1)));
+        AdventureSession a = Village(s => { WorldSave r = Racing(s); return new WorldSave(r.Zone, r.WorldTick, r.Sessions, r.Consumed, r.Character, sectors: r.Sectors, resume: aside); },
+            root => { InCrypt(root); if (awaited) Awaited(root); });
+        Assert.True(a.World.HeroicHere);
         Assert.NotNull(a.World.HeroicRun);
         Assert.True(a.World.NpcWithTroop(a.World.Narrative!.Book.Npc("npc.gaspard")));
         Assert.True(ToGaspard(a) <= 3, "Gaspard est bien à portée de parole");
-        Assert.True(a.TroopSilent);
+        Assert.Equal(TroopSilence.Heroic, a.Silence);
         Assert.NotEqual("npc.gaspard", a.NpcInReach?.Id);
         Assert.Null(a.TroopNpcInReach);
-        a.Interact();
-        Assert.False(a.Dialogue?.Npc == "npc.gaspard", "F a ouvert le dialogue de Gaspard");
+        string why = string.Format(Texts.Get("text.ui.talk.troop.heroic"), "à Gaspard, le vieux garde");
+        Assert.Equal(awaited ? why : null, a.TroopSilenceText);
+        // La touche dit la même chose que l'indication.
+        Assert.Null(a.NearestAction);
+        Assert.Null(a.DoorInReach);
+        Assert.False(a.Interact());
+        Assert.Null(a.Dialogue);
+        Assert.Equal(new[] { awaited ? why : Texts.Get("text.ui.nothing_here") }, a.DrainMessages());
+    }
+
+    [Fact]
+    public void Course_heroique_hors_de_son_donjon_le_compagnon_attendu_repond()
+    {
+        AdventureSession a = Village(Racing, Awaited);
+        Assert.NotNull(a.World.HeroicRun);
+        Assert.False(a.World.HeroicHere);
+        Assert.Equal(TroopSilence.None, a.Silence);
+        Assert.Equal("npc.gaspard", a.NpcInReach?.Id);
+        Assert.True(a.Interact());
+        Assert.Equal("npc.gaspard", a.Dialogue?.Npc);
+    }
+
+    [Fact]
+    public void A_qui_parle_la_touche_est_garde_un_tick_sans_rien_allouer_puis_refait()
+    {
+        AdventureSession a = Village(raw: Awaited);
+        Assert.Equal("npc.gaspard", a.NpcInReach?.Id);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 200; i++) { _ = a.NpcInReach; _ = a.TroopNpcInReach; _ = a.Silence; _ = a.TroopSilenceText; }
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        // La troupe change entre deux ticks : le choix gardé ne ment pas.
+        SavedCompanions troop = a.World.Companions;
+        a.World.SetCompanionsForTest(new SavedCompanions(troop.Slots, troop.Recruited.Select(c => c.Id == "companion.gaspard" ? c.With(down: true) : c), troop.Active, troop.Former));
+        Assert.NotEqual("npc.gaspard", a.NpcInReach?.Id);
+        foreach (string key in new[] { "combat", "bucket", "heroic" }) Assert.Contains("{0}", Texts.Get("text.ui.talk.troop." + key), StringComparison.Ordinal);
+        Assert.Contains("if (a.TroopSilenceText is string silent) return silent;", Source("EdsGame.cs"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -266,7 +313,7 @@ public sealed class Essai2112Tests : IDisposable
         AdventureSession a = Village(raw: Awaited);
         Assert.Equal("npc.gaspard", a.NpcInReach?.Id);
         // Le héros marche vers la bête la plus proche, jusqu'à être en plein combat, Gaspard sur ses talons.
-        bool fought = false;
+        bool fought = false, said = false;
         for (int i = 0; i < 6000 && !a.World.IsDefeated; i++)
         {
             GroundVector me = a.World.Zone.Engine.View(a.World.CombatantId).Position!.Value;
@@ -279,12 +326,15 @@ public sealed class Essai2112Tests : IDisposable
             a.Advance(0.05);
             if (!a.World.InCombatForTravel) continue;
             fought = true;
-            Assert.True(a.TroopSilent);
+            Assert.Equal(TroopSilence.Combat, a.Silence);
             Assert.NotEqual("npc.gaspard", a.NpcInReach?.Id);
             Assert.Null(a.TroopNpcInReach);
-            if (ToGaspard(a) <= 3) break;
+            if (ToGaspard(a) > 2.9) continue;
+            Assert.Equal(string.Format(Texts.Get("text.ui.talk.troop.combat"), "à Gaspard, le vieux garde"), a.TroopSilenceText);
+            said = true;
+            break;
         }
-        Assert.True(fought, "aucun combat atteint : l'essai ne prouve rien");
+        Assert.True(fought && said, "aucun combat atteint avec Gaspard à deux pas : l'essai ne prouve rien");
     }
 
     private readonly record struct CombatantHere(string Id, GroundVector At);
