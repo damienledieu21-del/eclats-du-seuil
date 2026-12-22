@@ -1245,7 +1245,7 @@ namespace EdS.Game
                 UiKit.Show(_answers[i].Rect, used);
                 if (!used) continue;
                 _answers[i].Text.Value = string.Format(a.Text("text.ui.answer"), i + 1, answers[i]);
-                UiKit.Place(_answers[i].Rect, new Vector2(650f, 160f + i * 50f), new Vector2(1220f, 44f), new Vector2(0.5f, 0f));
+                UiKit.Place(_answers[i].Rect, new Vector2(650f, 160f + above + i * 50f), new Vector2(1220f, 44f), new Vector2(0.5f, 0f));
             }
             UiKit.Place(_leave.Rect, new Vector2(1260f, height - 54f), new Vector2(220f, 40f), new Vector2(1f, 0f));
         }

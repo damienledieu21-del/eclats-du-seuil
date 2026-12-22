@@ -264,6 +264,9 @@ public sealed class V3247RepliquesRougesTests : IDisposable
     {
         string book = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "AdventureBook.cs"));
         Assert.Contains("float above = a.DialogueTextTaller ? 56f : 0f;", book, StringComparison.Ordinal);
+        // Revue Codex de la PR #423 : les réponses, placées depuis le haut, descendent d'autant (elles couvraient la fin du texte).
+        Assert.Contains("_speech.Rect.sizeDelta = new Vector2(1220f, 80f + above);", book, StringComparison.Ordinal);
+        Assert.Contains("UiKit.Place(_answers[i].Rect, new Vector2(650f, 160f + above + i * 50f)", book, StringComparison.Ordinal);
         Assert.Contains("float height = 170f + above + answers.Count * 50f + 50f;", book, StringComparison.Ordinal);
     }
 }
