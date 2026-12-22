@@ -9,7 +9,7 @@ namespace EdS.Runtime
     /// (« C_RE_S01 »), sa catégorie (dossier de l'atelier, « 08_Recoltes »), son nom, et ce qu'il représente dans les données : des cibles
     /// préfixées, <c>item:</c> (objet du catalogue), <c>node:</c> (nœud de récolte de <c>crafting.json</c>), <c>room:</c> (meuble d'un
     /// intérieur : « lieu/obstacle »), <c>crypt:</c> (meuble d'une crypte, V3.23.27 : « lieu/obstacle »), <c>piece:</c> (objet posé par l'aménagement d'un intérieur : « lieu/sorte »), <c>village:</c> (décor
-    /// du village posé par le jeu). Sans cible, <see cref="Pending"/> dit pourquoi (aucune donnée ne le décrit encore : rien n'est inventé).
+    /// du village posé par le jeu), <c>stall:</c> (décor d'un étal d'artisan : « métier/objet », <see cref="StallLooks.Props"/>). Sans cible, <see cref="Pending"/> dit pourquoi (aucune donnée ne le décrit encore : rien n'est inventé).
     /// </summary>
     public sealed class LotCModel
     {
@@ -586,11 +586,11 @@ namespace EdS.Runtime
             yield return Waiting("C_OV_C06", c, "Tonneaux empilés", street);
             yield return Waiting("C_OV_C07_01", c, "Grande caisse fermée", street);
             yield return Linked("C_OV_C07_02", c, "Caisse moyenne fermée", "village:prop/Crate");
-            yield return Waiting("C_OV_C07_03", c, "Petite caisse ouverte", street);
+            yield return Linked("C_OV_C07_03", c, "Petite caisse ouverte", "item:item.caisse_de_marche");
             yield return Waiting("C_OV_C08_01", c, "Grand seau", street);
             yield return Waiting("C_OV_C08_02", c, "Petit seau", street);
             yield return Waiting("C_OV_C09", c, "Échelle", street);
-            yield return Waiting("C_OV_C10", c, "Billot avec hache", street);
+            yield return Linked("C_OV_C10", c, "Billot avec hache", "stall:bucheronnage/billot");
             yield return Waiting("C_OV_C11", c, "Tas de bûches", street);
             yield return Waiting("C_OV_C12", c, "Charrette à bras", street);
             yield return Linked("C_OV_C13", c, "Charrette à cheval", "village:wave5/Cart");
@@ -778,8 +778,8 @@ namespace EdS.Runtime
             yield return Waiting("C_IN2_P05", c, "Fromage", small);
             yield return Waiting("C_IN2_P06", c, "Tresse d'ail", small);
             yield return Linked("C_IN2_P08", c, "Bocal", "piece:herboristerie/ClayPot", "piece:epicerie/ClayPot");
-            yield return Waiting("C_IN2_P09", c, "Mortier", small);
-            yield return Waiting("C_IN2_P10", c, "Bouquet d'herbes", small);
+            yield return Linked("C_IN2_P09", c, "Mortier", "item:item.mortier_de_pierre");
+            yield return Linked("C_IN2_P10", c, "Bouquet d'herbes", "stall:herboristerie/bouquet");
             yield return Linked("C_IN2_P11", c, "Fiole", "piece:herboristerie/Bottles");
             yield return Waiting("C_IN2_P12", c, "Ciseaux", small);
             yield return Linked("C_IN2_P13", c, "Rouleau de lin", "piece:mercerie/Cloth");
