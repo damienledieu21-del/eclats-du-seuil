@@ -1721,7 +1721,11 @@
           "days": 5,
           "reward": 880,
           "reputation": 60,
-          "weight": 14
+          "weight": 14,
+          "seasons": [
+            "spring",
+            "summer"
+          ]
         },
         {
           "id": "vendanges_du_chateau",
@@ -1771,6 +1775,10 @@
           "reward": 890,
           "reputation": 60,
           "weight": 12,
+          "seasons": [
+            "spring",
+            "summer"
+          ],
           "facts": [
             "fact.rebuild.dortoir_de_l_abbaye.done"
           ]

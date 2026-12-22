@@ -345,6 +345,67 @@ public class V3246dPoissonnerieComptoirTests
         Assert.Contains("vitrine_des_sept_metiers", seen);
     }
 
+    /// <summary>
+    /// Saisons (rangs 0 à 3) où l'on trouve <paramref name="item"/> : nœuds, pêche, étals des marchands, ou une recette dont tous les ingrédients se
+    /// trouvent ; vide : introuvable.
+    /// </summary>
+    private static HashSet<int> FoundIn(string item, IReadOnlyList<string>? above = null)
+    {
+        var path = new List<string>(above ?? Array.Empty<string>());
+        var found = new HashSet<int>();
+        if (path.Contains(item)) return found;
+        path.Add(item);
+        static IEnumerable<int> Of(IReadOnlyList<EdS.Domain.Time.Season> s) => s.Count == 0 ? Enumerable.Range(0, 4) : s.Select(x => (int)x);
+        foreach (var node in Craftings.Value.Nodes.Where(n => n.Item == item)) found.UnionWith(Of(node.Seasons));
+        foreach (var fish in Fisheries.Value.Fish.Where(f => f.Item == item)) found.UnionWith(Of(fish.Seasons));
+        foreach (var offer in V11TestData.ShippedMerchants.Merchants.SelectMany(m => m.Offers).Where(o => o.Item == item))
+            found.UnionWith(offer.Seasons.Count == 0 ? Enumerable.Range(0, 4) : offer.Seasons.Select(s => WorldCalendar.Seasons.ToList().IndexOf(s)));
+        foreach (var recipe in Craftings.Value.Recipes.Where(r => r.Output.Item == item))
+        {
+            var seasons = new HashSet<int>(Of(recipe.Seasons));
+            foreach (var input in recipe.Inputs) seasons.IntersectWith(FoundIn(input.Item, path));
+            found.UnionWith(seasons);
+        }
+        return found;
+    }
+
+    /// <summary>Saisons d'une commande où <paramref name="item"/> ne s'est trouvé ni cette saison ni celle d'avant (le stock d'une saison sert encore).</summary>
+    private static IEnumerable<string> TooLate(string item, IReadOnlyList<string> offered)
+    {
+        HashSet<int> found = FoundIn(item);
+        return (offered.Count == 0 ? WorldCalendar.Seasons : offered).Where(s =>
+        {
+            int at = WorldCalendar.Seasons.ToList().IndexOf(s);
+            return !found.Contains(at) && !found.Contains((at + 3) % 4);
+        });
+    }
+
+    /// <summary>
+    /// Relecture indépendante de la PR #419 : toute commande croisée se remplit : chaque pièce se trouve (ingrédients compris) pendant au moins une
+    /// de ses saisons, et la commande n'est jamais proposée plus d'une saison après la dernière récolte. Le même contrôle des commandes
+    /// ordinaires : celles de l'officine qui comptent sur un stock plus ancien sont connues et gardées (validées par Damien, PR #415) ; aucune autre.
+    /// </summary>
+    [Fact]
+    public void Commandes_dont_les_ingredients_se_trouvent_en_leur_saison()
+    {
+        Assert.Equal(new[] { 0 }, FoundIn("item.tisane_de_sauge"));   // la sauge de pluie : au printemps
+        Assert.Equal(new[] { 0 }, FoundIn("item.onguent_des_simples"));   // la primevère argentée : au printemps
+        Assert.Equal(4, FoundIn("item.piece_montee").Count);
+        Assert.Empty(FoundIn("item.trophee_brisaille"));
+        foreach (StallCrossOrder o in Book.Value.CrossOrders)
+            foreach (StallCrossPart part in o.Parts)
+            {
+                IReadOnlyList<string> offered = o.Seasons.Count == 0 ? WorldCalendar.Seasons : o.Seasons;
+                Assert.True(offered.Any(s => FoundIn(part.Item).Contains(WorldCalendar.Seasons.ToList().IndexOf(s))), $"{o.Id} : {part.Item} jamais trouvable en sa saison");
+                Assert.True(!TooLate(part.Item, o.Seasons).Any(), $"{o.Id} : {part.Item} introuvable ({string.Join(", ", TooLate(part.Item, o.Seasons))})");
+            }
+        Assert.Equal(new[] { "banquet_du_marche", "hospice_reconstruit" }, Book.Value.CrossOrders.Where(o => o.Seasons.SequenceEqual(new[] { "spring", "summer" })).Select(o => o.Id));
+        string[] late = Book.Value.Stalls.SelectMany(s => s.Orders)
+            .Where(o => TooLate(o.Item, o.Festival is null ? o.Seasons : new[] { WorldCalendar.Seasons[Tale.Festival(o.Festival).Season!.Value] }).Any()).Select(o => o.Id).ToArray();
+        Assert.Equal(new[] { "tisanes_de_l_infirmerie", "onguents_de_la_moisson", "tisanes_de_gaspard", "onguents_des_mercenaires", "tisanes_du_givre" }, late);
+        Assert.All(late, id => Assert.NotNull(Def("officine").Order(id)));
+    }
+
     private static SavedCharacter CrossHero(long day, string order, int reputation, long due, params (string Item, int Bag, int Made)[] pieces)
     {
         SavedCharacter hero = Hero(0, pieces.SelectMany(p => Stacks(p.Item, p.Bag)).ToArray());

@@ -3189,11 +3189,14 @@ Mêmes règles de place qu'en V3.24.6c (plus de 6 m, 3,5 m, 5 m des portes), vé
 |---|---|---|
 | Les **noces du Bourg** | une pièce montée, un lit, deux alliances | 1 500 |
 | La **garnison de la tour** (Thibaut) | quatre bottes de pointes, deux lingots de fer | 700 |
-| Le **banquet du marché** (Mathurin) | huit pains, six poissons fumés, six tisanes | 880 |
+| Le **banquet du marché** (Mathurin, printemps et été) | huit pains, six poissons fumés, six tisanes | 880 |
 | Les **vendanges du château** (Enguerrand, été et automne) | trois caisses, deux dalles | 1 080 |
-| L'**hospice reconstruit** (sœur Hildegarde, une fois le dortoir de l'abbaye relevé) | quatre onguents, deux bancs, un mortier | 890 |
+| L'**hospice reconstruit** (sœur Hildegarde, printemps et été, une fois le dortoir de l'abbaye relevé) | quatre onguents, deux bancs, un mortier | 890 |
 | Le **convoi des mineurs** (Wilfrid) | deux ferrures, une roue, un panier de la criée | 910 |
 | La **vitrine des sept métiers** (Maître Eudes) | une ou deux pièces de chaque échoppe | 1 500 |
+
+La sauge de pluie et la primevère argentée ne se cueillent qu'au printemps : le banquet (tisanes) et l'hospice (onguents) ne sont proposés qu'au
+printemps et à l'été, tant que la cueillette ou son stock sert encore. Un test le vérifie pour toute commande croisée.
 
 ### Le dialogue du prévôt
 
