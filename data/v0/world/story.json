@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 20,
   "kind": "story",
-  "contentVersion": "0.55.0-provisoire",
+  "contentVersion": "0.56.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -2753,19 +2753,6 @@
                 "conditions": [
                   {
                     "if": "moon",
-                    "id": "red"
-                  },
-                  {
-                    "if": "fact",
-                    "id": "fact.met.odile"
-                  }
-                ],
-                "text": "text.v3247.lune.odile.rouge"
-              },
-              {
-                "conditions": [
-                  {
-                    "if": "moon",
                     "id": "omen"
                   },
                   {
@@ -5228,19 +5215,6 @@
               }
             ],
             "lines": [
-              {
-                "conditions": [
-                  {
-                    "if": "moon",
-                    "id": "red"
-                  },
-                  {
-                    "if": "fact",
-                    "id": "fact.met.maelle"
-                  }
-                ],
-                "text": "text.v3247.lune.maelle.rouge"
-              },
               {
                 "conditions": [
                   {
@@ -8291,6 +8265,21 @@
                 "effects": [],
                 "next": "compagnons_lien"
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.gaspard"
+                  }
+                ],
+                "text": "text.v3247.lune.gaspard.rouge"
+              }
             ]
           },
           {
@@ -8943,6 +8932,21 @@
                 "conditions": [],
                 "effects": [],
                 "next": "v3238_autre"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.gaspard"
+                  }
+                ],
+                "text": "text.v3247.lune.gaspard.rouge"
               }
             ]
           },
@@ -10376,19 +10380,6 @@
               {
                 "conditions": [
                   {
-                    "if": "moon",
-                    "id": "red"
-                  },
-                  {
-                    "if": "fact",
-                    "id": "fact.met.armurier"
-                  }
-                ],
-                "text": "text.v3247.lune.armurier.rouge"
-              },
-              {
-                "conditions": [
-                  {
                     "if": "activity",
                     "id": "npc.armurier",
                     "step": "taverne"
@@ -11296,19 +11287,6 @@
                 "conditions": [
                   {
                     "if": "moon",
-                    "id": "red"
-                  },
-                  {
-                    "if": "fact",
-                    "id": "fact.met.epiciere"
-                  }
-                ],
-                "text": "text.v3247.lune.epiciere.rouge"
-              },
-              {
-                "conditions": [
-                  {
-                    "if": "moon",
                     "id": "omen"
                   },
                   {
@@ -11607,6 +11585,19 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v3247.lune.aubergiste.rouge_peaux"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "activity",
                     "id": "npc.aubergiste",
                     "step": "pipe"
@@ -11726,6 +11717,19 @@
               }
             ],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v3247.lune.aubergiste.rouge"
+              },
               {
                 "conditions": [
                   {
@@ -11946,6 +11950,19 @@
               }
             ],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v3247.lune.aubergiste.rouge"
+              },
               {
                 "conditions": [
                   {
@@ -13487,6 +13504,21 @@
                 "effects": [],
                 "next": null
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
+              }
             ]
           },
           {
@@ -13536,6 +13568,21 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
               }
             ]
           },
@@ -13650,6 +13697,21 @@
                 "effects": [],
                 "next": "ch2_lanterne"
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
+              }
             ]
           },
           {
@@ -13661,6 +13723,21 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
               }
             ]
           }
@@ -17606,6 +17683,19 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "activity",
                     "id": "npc.archer_garde",
                     "step": "tir"
@@ -17849,6 +17939,21 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
               }
             ]
           },
@@ -18176,6 +18281,21 @@
                 ],
                 "next": "ch1_croc_mort"
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
+              }
             ]
           },
           {
@@ -18213,6 +18333,21 @@
                 ],
                 "next": "ch1_croc_mort"
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
+              }
             ]
           },
           {
@@ -18238,6 +18373,21 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
               }
             ]
           },
@@ -18270,6 +18420,21 @@
                 ],
                 "next": "ch1_croc_mort"
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
+              }
             ]
           },
           {
@@ -18298,6 +18463,19 @@
               }
             ],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
+              },
               {
                 "conditions": [
                   {
@@ -18444,6 +18622,38 @@
                 "effects": [],
                 "next": null
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  },
+                  {
+                    "if": "contestOpen",
+                    "id": "festival.foire"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge_foire"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
+              }
             ]
           },
           {
@@ -18499,6 +18709,21 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
               }
             ]
           },
@@ -18650,6 +18875,43 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  },
+                  {
+                    "if": "contestRound",
+                    "id": "festival.marche",
+                    "value": 1
+                  },
+                  {
+                    "if": "contestOpen",
+                    "id": "festival.marche"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge_marche"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
               }
             ]
           },
@@ -21915,19 +22177,6 @@
                 "conditions": [
                   {
                     "if": "moon",
-                    "id": "red"
-                  },
-                  {
-                    "if": "fact",
-                    "id": "fact.met.doyen"
-                  }
-                ],
-                "text": "text.v3247.lune.doyen.rouge"
-              },
-              {
-                "conditions": [
-                  {
-                    "if": "moon",
                     "id": "omen"
                   },
                   {
@@ -22876,19 +23125,6 @@
             "text": "text.ch3.herboriste_hameau.accueil",
             "choices": [],
             "lines": [
-              {
-                "conditions": [
-                  {
-                    "if": "moon",
-                    "id": "red"
-                  },
-                  {
-                    "if": "fact",
-                    "id": "fact.met.herboriste_hameau"
-                  }
-                ],
-                "text": "text.v3247.lune.herboriste_hameau.rouge"
-              },
               {
                 "conditions": [
                   {
@@ -24527,6 +24763,19 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v3247.lune.thibaut.rouge"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "activity",
                     "id": "npc.thibaut",
                     "step": "tombes"
@@ -24693,6 +24942,19 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v3247.lune.thibaut.rouge"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "fact",
                     "id": "fact.v323.machefer.exil"
                   },
@@ -24740,6 +25002,21 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v3247.lune.thibaut.rouge"
               }
             ]
           },
@@ -25167,6 +25444,19 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3247.lune.capitaine.rouge"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "activity",
                     "id": "npc.capitaine",
                     "step": "chope"
@@ -25527,6 +25817,21 @@
                 "effects": [],
                 "next": "v27_capitaine_offre"
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3247.lune.capitaine.rouge"
+              }
             ]
           },
           {
@@ -25726,6 +26031,21 @@
                 "effects": [],
                 "next": "v27_capitaine_offre"
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3247.lune.capitaine.rouge"
+              }
             ]
           },
           {
@@ -25791,6 +26111,21 @@
                 "effects": [],
                 "next": "v27_capitaine_offre"
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3247.lune.capitaine.rouge"
+              }
             ]
           },
           {
@@ -25855,6 +26190,21 @@
                 ],
                 "effects": [],
                 "next": "v27_capitaine_offre"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3247.lune.capitaine.rouge"
               }
             ]
           },
@@ -30168,6 +30518,19 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.guetteuse"
+                  }
+                ],
+                "text": "text.v3247.lune.guetteuse.rouge"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "questDone",
                     "id": "quest.le_seuil"
                   },
@@ -31513,6 +31876,19 @@
             "id": "accueil",
             "text": "text.v3242.guetteur.accueil",
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.v3242.guetteur_hameau"
+                  }
+                ],
+                "text": "text.v3247.lune.guetteur_hameau.rouge"
+              },
               {
                 "conditions": [
                   {

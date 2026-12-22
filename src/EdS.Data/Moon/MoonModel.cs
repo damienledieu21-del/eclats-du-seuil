@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using EdS.Data.Items;
 using EdS.Data.Merchants;
 using EdS.Data.Saves;
+using EdS.Data.Scenarios;
 using EdS.Data.Story;
 using EdS.Data.Validation;
 using EdS.Data.Zones;
@@ -33,7 +34,16 @@ namespace EdS.Data.Moon
         public MoonSignsData? Signs { get; set; }
 
         /// <summary>Correctifs du 21 décembre 2026 (version 2) : porte où rentre chaque PNJ nommé la Nuit Rouge.</summary>
-        public List<NightSpotData?>? Homes { get; set; }
+        public List<MoonHomeData?>? Homes { get; set; }
+    }
+
+    public sealed class MoonHomeData
+    {
+        public string? Npc { get; set; }
+        public PointData? Position { get; set; }
+
+        /// <summary>Décision de Damien du 22 décembre 2026 (version 3) : clé de la phrase que dit ce PNJ derrière sa porte.</summary>
+        public string? Words { get; set; }
     }
 
     public sealed class MoonSignsData
@@ -41,6 +51,23 @@ namespace EdS.Data.Moon
         public string? Red { get; set; }
         public string? Omen { get; set; }
         public string? End { get; set; }
+    }
+
+    /// <summary>Correctifs du 21 décembre 2026 : la porte où rentre un PNJ nommé la Nuit Rouge, et (version 3) ce qu'il dit derrière elle.</summary>
+    public sealed class MoonHome
+    {
+        public string Npc { get; }
+        public GroundVector Position { get; }
+
+        /// <summary>Clé de sa phrase de Nuit Rouge, propre à lui ; null avant la version 3 (il garde son accueil).</summary>
+        public string? Words { get; }
+
+        internal MoonHome(string npc, GroundVector position, string? words)
+        {
+            Npc = npc;
+            Position = position;
+            Words = words;
+        }
     }
 
     /// <summary>
@@ -84,19 +111,24 @@ namespace EdS.Data.Moon
         /// leur parle là, à travers la porte) ; un PNJ absent de la liste (la garde, l'aubergiste, le colporteur, les solitaires sans toit)
         /// garde sa nuit ordinaire. Vide en version 1.
         /// </summary>
-        public IReadOnlyList<NightSpot> Homes { get; }
+        public IReadOnlyList<MoonHome> Homes { get; }
 
         /// <summary>La porte où rentre le PNJ <paramref name="npc"/> la Nuit Rouge, ou null (il garde sa nuit ordinaire).</summary>
-        public GroundVector? HomeOf(string npc)
+        public GroundVector? HomeOf(string npc) => Home(npc)?.Position;
+
+        /// <summary>Clé de la phrase que dit le PNJ <paramref name="npc"/> derrière sa porte la Nuit Rouge, ou null (pas de porte, ou version 1 ou 2).</summary>
+        public string? WordsOf(string npc) => Home(npc)?.Words;
+
+        private MoonHome? Home(string npc)
         {
             for (int i = 0; i < Homes.Count; i++)
-                if (Homes[i].Npc == npc) return Homes[i].Position;
+                if (Homes[i].Npc == npc) return Homes[i];
             return null;
         }
 
         internal MoonBook(int schemaVersion, string contentVersion, string zoneId, IEnumerable<string> creatures, bool mistEchoes,
             IEnumerable<WorldEventDefinition> rifts, IEnumerable<string> openMerchants, string? peddler, string redSign, string omenSign, string? endSign,
-            IEnumerable<NightSpot> homes)
+            IEnumerable<MoonHome> homes)
         {
             SchemaVersion = schemaVersion;
             ContentVersion = contentVersion;
@@ -148,7 +180,7 @@ namespace EdS.Data.Moon
     }
 
     /// <summary>
-    /// V3.24.7 : validateur unique du catalogue de la lune fendue (<c>kind: "moon"</c>, version 2 ; la version 1, sans <c>homes</c>, est encore lue), au chemin précis, contre la zone du
+    /// V3.24.7 : validateur unique du catalogue de la lune fendue (<c>kind: "moon"</c>, version 3 ; la version 1, sans <c>homes</c>, et la version 2, sans <c>words</c>, sont encore lues), au chemin précis, contre la zone du
     /// débordement : <c>zone</c> (celle donnée) ; <c>creatures</c> (de 1 à <see cref="MaxCreatures"/> populations de la zone, sans double,
     /// aucune déjà rare, rare de la nuit ou Écho de la brume, chacune de la nuit : <c>hours</c> avec « night », et arrivant en route :
     /// <c>arrivalMs</c> sur sa créature du scénario) ; <c>mistEchoes</c>
@@ -159,12 +191,16 @@ namespace EdS.Data.Moon
     /// de la zone ; le reste comme un événement de zone, secteur compris) ; <c>openMerchants</c> (facultatif, marchands connus, sans double) ;
     /// <c>peddler</c> (facultatif, marchand connu, pas parmi les ouverts) ; <c>signs</c> (<c>red</c> et <c>omen</c> obligatoires, <c>end</c>
     /// facultatif, textes connus) ; <c>homes</c> (version 2, facultatif, au plus <see cref="MaxHomes"/> : PNJ « npc.… » sans double et sa porte
-    /// dans l'aire praticable, hors des obstacles ; PNJ de l'histoire vivant dehors si l'histoire est donnée).
+    /// dans l'aire praticable, hors des obstacles ; PNJ de l'histoire vivant dehors si l'histoire est donnée ;
+    /// version 3 : <c>words</c> obligatoire, la clé de sa phrase derrière la porte, texte connu, ni clé ni texte en double).
     /// </summary>
     public static class MoonValidator
     {
         public const string Kind = "moon";
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
+
+        /// <summary>Première version avec <c>homes</c> (sans <c>words</c>), encore lue.</summary>
+        public const int HomesSchemaVersion = 2;
 
         /// <summary>Plus ancienne version encore lue (sans <c>homes</c>).</summary>
         public const int FirstSchemaVersion = 1;
@@ -194,7 +230,7 @@ namespace EdS.Data.Moon
             if (zone is null) throw new ArgumentNullException(nameof(zone));
             if (items is null) throw new ArgumentNullException(nameof(items));
             ValidationReport r = report ?? new ValidationReport();
-            int version = document.SchemaVersion == FirstSchemaVersion ? FirstSchemaVersion : CurrentSchemaVersion;   // la version 1 est encore lue
+            int version = document.SchemaVersion is int read && read >= FirstSchemaVersion && read < CurrentSchemaVersion ? read : CurrentSchemaVersion;   // les versions 1 et 2 sont encore lues
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new MoonLoadResult(r, null);
             if (!(document.Data is MoonData d)) { Missing(r, "$.data", "données"); return new MoonLoadResult(r, null); }
@@ -318,17 +354,17 @@ namespace EdS.Data.Moon
                 r.Add("$.data.peddler", ValidationCode.InvalidValue, $"le colporteur « {d.Peddler} » n'ouvre que les nuits de lune fendue : pas parmi les marchands qui restent ouverts.");
 
             // Correctifs du 21 décembre 2026 (version 2) : les PNJ nommés rentrent chez eux, chacun à sa porte.
-            var homes = new List<NightSpot>();
+            var homes = new List<MoonHome>();
             if (d.Homes != null)
             {
                 CombatSpace? space = zone.Setup.Space;
-                if (version < CurrentSchemaVersion) r.Add("$.data.homes", ValidationCode.InvalidValue, $"portes des PNJ : version {CurrentSchemaVersion} attendue.");
+                if (version < HomesSchemaVersion) r.Add("$.data.homes", ValidationCode.InvalidValue, $"portes des PNJ : version {HomesSchemaVersion} attendue.");
                 else if (d.Homes.Count < 1 || d.Homes.Count > MaxHomes) r.Add("$.data.homes", ValidationCode.OutOfRange, $"de 1 à {MaxHomes} portes (absent : aucune).");
                 else
                     for (int i = 0; i < d.Homes.Count; i++)
                     {
                         string p = $"$.data.homes[{i}]";
-                        if (!(d.Homes[i] is NightSpotData n)) { Missing(r, p, "porte d'un PNJ"); continue; }
+                        if (!(d.Homes[i] is MoonHomeData n)) { Missing(r, p, "porte d'un PNJ"); continue; }
                         bool ok = true;
                         if (n.Npc is null) { Missing(r, p + ".npc", "PNJ « npc.… »"); ok = false; }
                         else if (n.Npc.Length > 64 || !NpcKey.IsMatch(n.Npc)) { r.Add(p + ".npc", ValidationCode.InvalidValue, $"PNJ « {n.Npc} » mal formé : « npc.… »."); ok = false; }
@@ -343,7 +379,15 @@ namespace EdS.Data.Moon
                             else if (ZoneValidator.Clear(at, ZoneValidator.CharacterRadius, space, "d'un PNJ") is string why)
                             { r.Add(p + ".position", ValidationCode.InvalidValue, why); ok = false; }
                         }
-                        if (ok) homes.Add(new NightSpot(n.Npc!, ZoneValidator.Point(n.Position!)));
+                        // Décision de Damien du 22 décembre 2026 (version 3) : une phrase propre à chacun, derrière sa porte.
+                        if (version < CurrentSchemaVersion)
+                        {
+                            if (n.Words != null) { r.Add(p + ".words", ValidationCode.InvalidValue, $"phrase derrière la porte : version {CurrentSchemaVersion} attendue."); ok = false; }
+                        }
+                        else if (!Text(r, texts, n.Words, p + ".words", "phrase derrière la porte")) ok = false;
+                        else if (homes.FirstOrDefault(x => x.Words == n.Words || texts != null && texts.Get(x.Words!) == texts.Get(n.Words!)) is MoonHome same)
+                        { r.Add(p + ".words", ValidationCode.DuplicateId, $"phrase « {n.Words} » déjà dite par « {same.Npc} » : chacun la sienne."); ok = false; }
+                        if (ok) homes.Add(new MoonHome(n.Npc!, ZoneValidator.Point(n.Position!), n.Words));
                     }
             }
 

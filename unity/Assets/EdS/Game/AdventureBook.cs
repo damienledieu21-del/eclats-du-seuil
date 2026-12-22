@@ -1235,7 +1235,9 @@ namespace EdS.Game
                 answer.Text.ShrinksToFit = true;   // V3.24.6d : une longue réponse (commande croisée) tient dans son bouton
                 _answers.Add(answer);
             }
-            float height = 170f + answers.Count * 50f + 50f;
+            float above = a.DialogueTextTaller ? 56f : 0f;   // la phrase de la Nuit Rouge au-dessus du texte : deux lignes de plus
+            _speech.Rect.sizeDelta = new Vector2(1220f, 80f + above);
+            float height = 170f + above + answers.Count * 50f + 50f;
             _dialogue.sizeDelta = new Vector2(1300f, height);
             for (int i = 0; i < _answers.Count; i++)
             {
@@ -1243,7 +1245,7 @@ namespace EdS.Game
                 UiKit.Show(_answers[i].Rect, used);
                 if (!used) continue;
                 _answers[i].Text.Value = string.Format(a.Text("text.ui.answer"), i + 1, answers[i]);
-                UiKit.Place(_answers[i].Rect, new Vector2(650f, 160f + i * 50f), new Vector2(1220f, 44f), new Vector2(0.5f, 0f));
+                UiKit.Place(_answers[i].Rect, new Vector2(650f, 160f + above + i * 50f), new Vector2(1220f, 44f), new Vector2(0.5f, 0f));
             }
             UiKit.Place(_leave.Rect, new Vector2(1260f, height - 54f), new Vector2(220f, 40f), new Vector2(1f, 0f));
         }

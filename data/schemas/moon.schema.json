@@ -17,7 +17,8 @@
     "schemaVersion": {
       "enum": [
         1,
-        2
+        2,
+        3
       ]
     },
     "kind": {
@@ -123,10 +124,14 @@
                 "items": {
                   "type": "number"
                 }
+              },
+              "words": {
+                "type": "string",
+                "pattern": "^text(\\.[a-z0-9_]+)+$"
               }
             }
           },
-          "description": "Version 2 : PNJ nommés qui rentrent la Nuit Rouge et leur porte [x, z], hors des obstacles ; on leur parle là, à travers la porte. Un PNJ absent (la garde, l'aubergiste, le colporteur, un solitaire sans toit) garde sa nuit ordinaire."
+          "description": "Version 2 : PNJ nommés qui rentrent la Nuit Rouge et leur porte [x, z], hors des obstacles ; on leur parle là, à travers la porte. Un PNJ absent (la garde, l'aubergiste, le colporteur, un solitaire sans toit) garde sa nuit ordinaire. Version 3 : « words », obligatoire, la clé de la phrase propre à ce PNJ, dite d'abord derrière sa porte (ni clé ni texte en double)."
         }
       }
     }

@@ -2018,8 +2018,17 @@ namespace EdS.Runtime
         /// <summary>Nom du PNJ du dialogue ouvert, ou null.</summary>
         public string? DialogueNpc => Dialogue is DialogueView d ? Text(_story.Npc(d.Npc).Name) : null;
 
-        /// <summary>Ce que dit le PNJ (traduit), ou null sans dialogue ouvert.</summary>
-        public string? DialogueText => Dialogue is DialogueView d ? Text(d.Text) : null;
+        /// <summary>
+        /// Ce que dit le PNJ (traduit), ou null sans dialogue ouvert. Décision de Damien du 22 décembre 2026 : derrière sa porte, la Nuit Rouge, sa
+        /// phrase de cette nuit remplace son accueil, ou se met au-dessus d'un texte qui compte (<see cref="WorldSession.DoorWords"/>).
+        /// Une réplique du moment ne cache jamais une quête à prendre ou à rendre : elle est au-dessus du texte (<see cref="DialogueView.Below"/>).
+        /// </summary>
+        public string? DialogueText => !(Dialogue is DialogueView d) ? null
+            : !(World.DoorWords is DoorWords door) ? (d.Below is string below ? Text(d.Text) + "\n" + Text(below) : Text(d.Text))
+            : door.InsteadOfGreeting ? Text(door.Text) : Text(door.Text) + "\n" + Text(d.Below ?? d.Text);   // derrière la porte : deux paragraphes au plus
+
+        /// <summary>Une phrase est au-dessus du texte du PNJ (deux paragraphes) : la fenêtre du dialogue prend deux lignes de plus.</summary>
+        public bool DialogueTextTaller => DialogueText?.IndexOf('\n') >= 0;
 
         /// <summary>
         /// Réponses proposées (traduites), dans l'ordre de <see cref="Choose"/>. Réponses du 31 octobre 2026 : une réponse de livraison dit ce

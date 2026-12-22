@@ -1189,9 +1189,12 @@ namespace EdS.World
             // V3.23.10 (revue Codex de la PR #381) : un PNJ qui suit la troupe garde la zone où il est vraiment (celle du personnage).
             (string? Zone, (string Activity, GroundVector Position)? Slot)? before = who is null ? null
                 : (TroopPlaceOf(who) != null ? TroopZone : ZoneNow(who), SlotNow(who));
+            bool door = who != null && NpcBehindDoor(who);   // jugé avant que le dialogue ne le retienne
             DialogueRefusal refusal = story.Talk(npc!, out view);
             if (refusal == DialogueRefusal.None && who != null && before is { } b && story.OpenNpc == who.Id)
                 _held = new Held(who.Id, story.Opened, b.Zone, b.Slot);
+            if (refusal == DialogueRefusal.None)
+                _doorWords = door && view != null && _moon!.WordsOf(who!.Id) is string words ? (story.Opened, view.Node, new DoorWords(words, story.OpenedOnGreeting)) : ((long, string, DoorWords)?)null;
             return refusal;
         }
 

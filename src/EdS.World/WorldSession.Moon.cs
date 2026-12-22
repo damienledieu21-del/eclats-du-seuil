@@ -183,6 +183,17 @@ namespace EdS.World
             return RedNightHome(npc) is GroundVector home && TroopPlaceOf(npc) is null && NpcHere(npc) && NpcPosition(npc).Equals(home);
         }
 
+        /// <summary>Phrase du dialogue ouvert derrière une porte : le dialogue (<see cref="Narrative.Opened"/>), son nœud d'ouverture, la phrase.</summary>
+        private (long Dialogue, string Node, DoorWords Words)? _doorWords;
+
+        /// <summary>
+        /// Décision de Damien du 22 décembre 2026 : ce que dit d'abord, derrière sa porte, le PNJ du dialogue ouvert pendant la Nuit Rouge, tant que
+        /// ce dialogue est à son nœud d'ouverture ; null sinon. Jugé à l'ouverture (<see cref="Talk"/>) : l'aube ne change pas un texte déjà à
+        /// l'écran. Affichage seulement : le nœud, ses réponses et leurs effets ne changent pas. Rien n'est sauvegardé.
+        /// </summary>
+        public DoorWords? DoorWords =>
+            _doorWords is { } w && Narrative is { } story && story.Opened == w.Dialogue && story.Open is DialogueView open && open.Node == w.Node ? w.Words : null;
+
         /// <summary>
         /// Les nuits de lune fendue, tous les Échos de la brume sortent (sans brume ni tirage du jour), à la nuit du monde <paramref name="time"/>,
         /// dans le monde du catalogue seulement.

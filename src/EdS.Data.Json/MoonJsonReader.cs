@@ -51,7 +51,7 @@ namespace EdS.Data.Json
                     ["peddler"] = (v, p) => d.Peddler = input.Text(v, p),
                     ["signs"] = (v, p) => d.Signs = ReadSigns(input, v, p),
                     ["homes"] = (v, p) => d.Homes = input.ReadLimitedList(v, p, MoonValidator.MaxHomes,
-                        n => $"{n} portes, au plus {MoonValidator.MaxHomes}.", (e, ip) => ZoneJsonReader.ReadNightSpot(input, e, ip)),   // version 2
+                        n => $"{n} portes, au plus {MoonValidator.MaxHomes}.", (e, ip) => ReadHome(input, e, ip)),   // version 2
                 });
                 document.Data = ok ? d : null;
             });
@@ -63,6 +63,17 @@ namespace EdS.Data.Json
 
         private static List<string?>? Names(JsonInput input, JsonElement v, string p, int max) =>
             input.ReadLimitedList(v, p, max, n => $"{n} entrées, au plus {max}.", (e, ip) => input.Text(e, ip));
+
+        private static MoonHomeData? ReadHome(JsonInput input, JsonElement element, string path)
+        {
+            var x = new MoonHomeData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["npc"] = (v, p) => x.Npc = input.Text(v, p),
+                ["position"] = (v, p) => x.Position = ScenarioJsonReader.ReadPoint(input, v, p),
+                ["words"] = (v, p) => x.Words = input.Text(v, p),   // version 3
+            }) ? x : null;
+        }
 
         private static MoonSignsData? ReadSigns(JsonInput input, JsonElement element, string path)
         {
