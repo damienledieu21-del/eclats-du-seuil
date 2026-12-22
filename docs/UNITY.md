@@ -2441,6 +2441,30 @@ Essai en jeu du 21 décembre 2026 : la fenêtre du prévôt n'a jamais plus de s
 réponse de dialogue rétrécit dans son bouton. Rien n'a été vu dans Unity
 depuis le cloud.
 
+**V3.24.6e** (essai du 22 décembre 2026 : « quatre poteaux, un toit, une table orange vide, et une pancarte blanche ») : les étals ont leur vrai
+décor. `StallView.Etals.cs` pose ce que calculent `StallLooks` (quelle pièce, où, combien), `StallBuild` (charpente, bâche, nappe, pancarte,
+lanterne) et `StallShapes` (les formes du code), dans `EdS.Runtime` ; planches de contrôle hors Unity :
+[jour](cartes/etals_jour.jpg), [états, hiver et nuit](cartes/etals_etats.jpg), [les 66 pièces](cartes/etals_pieces.jpg), [pancartes](cartes/etals_pancartes.jpg).
+
+- **La table** montre les cases de l'échoppe : jusqu'à cinq pièces par case (trois sur PC modeste, deux sur téléphone), une de moins à chaque vente
+  une fois sous ce nombre ; un brin vert : poisson du jour ; un carton au sceau doré : pièce supérieure ou chef-d'œuvre. Vingt-huit des 66 pièces
+  prennent un modèle du lot C (pâtisseries de Firmin selon leur réussite, fioles teintées, meubles en petit, mortier, cristal, lamelle) ; les autres,
+  et toutes si le modèle manque, une forme du code propre à chacune.
+- **États** : à louer (table nue, toile écrue rapiécée, « À LOUER », petit panneau du métier) ; loué et vide (nappe, deux caisses vides, ardoise « Rien à
+  vendre ») ; garni ; maître artisan (les sept échoppes au palier maximal : filet doré et cocarde sur chaque pancarte).
+- **Décor du métier**, sans obstacle : balance, panier de pains et sac de farine ; enclume ; mortier, bouquets pendus et jarre ; rabot et billot ; loupe et
+  blocs de pierre ; glace, balance et caisse de poissons ; balance et brouette de minerai. Lanterne dont les vitres suivent `StyleWorld.Lamps`.
+- **Matière** : une image commune, `Resources/EdsEtals/etals.jpg` (2 048 px), dessinée par `scripts/atelier/etals/etals_matieres.py`, réglée à l'import
+  par `EdsStallTextures` ; un étal se dessine en cinq maillages au plus d'une même matière (six avec les vitres), plus ses modèles.
+- **Neige** : `SnowCover.Sync` reçoit `StallView.SnowRoot` (bâches et décor du dehors ; jamais les pièces, à l'abri).
+- **Budgets** (`StallBudget`) : modèles par étal, outils compris 26 / 8 / 0 (PC, PC modeste, téléphone), pièces montrées à moins de 45 / 30 / 22 m,
+  lumières 2 / 1 / 0. Rien n'est refait sans changement d'état ; au plus un étal par image ; une vente ne refait que les pièces de son étal.
+
+**À faire dans Unity** : relancer « Éclats du Seuil → Préparer l'essai de style » : quatre modèles du lot C jusqu'ici en attente (caisse ouverte, mortier,
+bouquet d'herbes, billot) entrent au catalogue ; sans cela, leurs formes du code les remplacent. **Limites** : rien n'a été vu dans Unity (compilé
+contre `EdS.Unity.CompileCheck`, lumière des planches : celle de Blender) ; la bâche ne s'efface pas quand elle passe entre la caméra et le héros
+(comme l'auvent d'avant) ; le client reste une capsule ; le premier affichage d'un étal lit ses modèles d'un coup.
+
 ## Nuits de lune fendue (V3.24.7)
 
 Décision 1 de Damien du 19 décembre 2026 ([MONDE.md](MONDE.md#nuits-de-lune-fendue-v3247)).
