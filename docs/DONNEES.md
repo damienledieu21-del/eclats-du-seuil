@@ -1012,7 +1012,7 @@ calendrier ; [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue), [M
 - **Calendrier** : `EdS.Domain/Time/LunarCalendar.cs`, fonction pure en entiers (aucune donnée) : cycle de 25 h, huit phases, Nuit Rouge du
   mois (UTC), veille de 24 h. Aucune horloge lue : la date vient de l'hôte (solo) ou du serveur (message `season`, protocole 6 inchangé :
   il porte l'instant UTC entier, heure comprise).
-- **`world/moon.json`** (`kind: "moon"`, version 2 depuis les correctifs du 21 décembre 2026, version 1 encore lue, `MoonValidator`, lecteur strict `MoonJsonReader`, schéma `data/schemas/moon.schema.json`),
+- **`world/moon.json`** (`kind: "moon"`, version 3 depuis le 22 décembre 2026, versions 1 et 2 encore lues, `MoonValidator`, lecteur strict `MoonJsonReader`, schéma `data/schemas/moon.schema.json`),
   validé contre la zone de départ (`zone.vallons`), les objets, les marchands et les textes : `zone` ; `creatures` (1 à 16 populations de
   la zone : de la nuit, `hours` avec « night », arrivant en route, `arrivalMs` sur la créature du scénario ; ni rare, ni rare de la nuit, ni
   Écho de la brume) ; `mistEchoes` (facultatif : tous les Échos de la brume dehors les nuits de lune fendue) ; `rifts` (1 à 16 failles de la
@@ -1024,6 +1024,10 @@ calendrier ; [plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#4-nuits-de-lune-fendue), [M
   qui restent ouverts ; la Nuit Rouge ne ferme que les marchands du monde du catalogue, sa zone et ses intérieurs) ; `peddler` (facultatif, le colporteur de l'Envers, pas parmi les ouverts) ; `signs` (`red`, `omen`, `end` facultatif) ;
   **version 2** : `homes` (facultatif, 1 à 64 : `npc` « npc.… » sans double, connu si l'histoire est donnée au validateur, et `position` [x, z] de sa
   porte, dans l'aire, hors des obstacles) : où rentre chaque PNJ nommé la Nuit Rouge (l'aventure donne l'histoire : un PNJ inconnu est refusé) ; et chaque faille a tous ses textes (`EventTexts`). Textes 0.83.0, histoire 0.55.0, zone des Vallons 0.35.0.
+  **Version 3** (décision de Damien du 22 décembre 2026, contenu 0.4.0) : `homes[].words`, **obligatoire**, la clé « text.… » de la phrase que
+  ce PNJ dit d'abord derrière sa porte, connue des textes ; ni clé ni texte en double entre deux portes (refus au chemin
+  `$.data.homes[i].words` ; refusée en version 2). En version 2, sans phrase, chacun garde son accueil. Textes 0.84.0 ; histoire 0.56.0 (les
+  répliques de Nuit Rouge des PNJ qui rentrent quittent leurs dialogues, celles de l'aubergiste et de la garde y entrent), schéma 20 inchangé.
   Fichier absent (données d'essai réduites) : aucune lune ; présent, il doit être valide. `MoonBook.ApplyTo` marque les créatures
   (`Population.RedNight`, appelées comme les rares) et ajoute les failles (`WorldEventDefinition.RedNight`) : **le schéma des zones ne
   change pas** (v21).

@@ -3282,9 +3282,8 @@ avec la date fournie à la reprise, comme une ouverture.
   Rouge ne ferme rien et n'y fait pas sortir les Échos) : tous fermés, sauf l'**auberge** (refuge) et **Vesprin, le colporteur de l'Envers**, sur la place du Bourg (en −1 094 ; −39,5 depuis la fusion de la V3.24.6b : à 4 m au moins de toute place d'un autre PNJ, à plus de 6 m des étals, du prévôt et de Mélisse, la commis de l'officine, à 2,8 m de qui il était ; poussière
   d'écho, potions, le livre « Nuit de la lune fendue », huile d'éclat, rune d'écho), présent seulement la nuit de lune fendue
   (`npcs[].present`, condition `moon`).
-- **Villageois derrière leur porte** : Odile, Maëlle, Garin, Bertille, Maître Josse, l'herboriste du hameau, Rosalie et Gaspard ont une
-  réplique de Nuit Rouge (« à travers la porte ») et, pour cinq d'entre eux, une réplique de la veille ; leurs quêtes restent devant (seul
-  l'accueil change) : **rien ne bloque une quête**. Les points sûrs restent sûrs.
+- **Villageois derrière leur porte** : chacun dit une phrase propre à lui ([ci-dessous](#une-phrase-pour-chacun-22-décembre-2026)) ; cinq
+  ont une réplique de la veille : **rien ne bloque une quête**. Les points sûrs restent sûrs.
 - **Signes** (`MoonSignWatch`) : la veille (« La lune fendue se teinte de rose… demain soir, la Nuit Rouge »), le début et la fin de la
   Nuit Rouge, **une fois par Nuit Rouge** : une Nuit Rouge de 3 h 07 touche une ou deux nuits du monde, le signe rouge n'est dit qu'à la
   première ; la fin n'est dite que quand la Nuit Rouge réelle est finie (et la nuit de lune fendue passée). La ligne de l'écran annonce la
@@ -3316,6 +3315,24 @@ avant la journée des habitants** (comportement déjà validé par Damien), de 2
   les textes que le jeu demande pour un événement ; `MoonValidator` refuse une faille qui en manque, et un test vérifie tout événement publié
   (zones reliées, caravanes, lune, incendie).
 
+### Une phrase pour chacun (22 décembre 2026)
+
+**Décisions de Damien du 22 décembre 2026, 15 h 47** : les portes de `homes` sont validées ; oui à une phrase inquiète pour chacun, derrière sa
+porte, la Nuit Rouge. Textes : propositions de Claude, à relire par Damien.
+
+- **Les 39 PNJ qui rentrent** : `homes[].words` de `moon.json` (version 3), une clé de texte par PNJ (`text.v3247.lune.<pnj>.rouge`).
+  `WorldSession.Talk` juge à l'ouverture si le PNJ est derrière sa porte (`NpcBehindDoor`) ; `WorldSession.DoorWords` rend sa phrase tant que
+  le dialogue est à son nœud d'ouverture. L'aube, dialogue ouvert, ne change pas le texte à l'écran. Rien n'est sauvegardé.
+- **À la place de l'accueil, ou au-dessus** (`Narrative.OpenedOnGreeting`) : un simple accueil (retrouvailles, nuit, pluie, fête, « après la
+  quête ») est remplacé ; un texte qui compte (quête à prendre, en cours ou à rendre, concours ouvert, remarque dite une seule fois, premier
+  dialogue avec ce PNJ, livraison seule) reste entier, la phrase au-dessus. Le nœud, ses réponses et leurs effets ne changent jamais : quêtes,
+  livraisons et services (le prévôt loue ses étals) sont tous là. La fenêtre du dialogue prend alors deux lignes de plus.
+- **Ceux qui restent** : Mathurin, Gaspard, Bérenger, Aldric, Thibaut, Gilles et Aude ont leur réplique dans l'histoire (condition `moon`), en
+  tête de chacun de leurs accueils. Celle de Gaspard existait mais ne se voyait jamais : son accueil de nuit passait avant (de même pour
+  Maëlle et Bertille, qui passent maintenant par leur porte). Vesprin garde ses deux accueils, qui parlent déjà de la lune rouge.
+- Un PNJ dans la troupe (Renart compagnon), au refuge d'une attaque ou absent n'est pas derrière sa porte : il garde son dialogue ordinaire.
+- Un test oblige tout PNJ de `homes` à avoir sa phrase, sans suite de cinq mots commune à deux phrases.
+
 ### Réseau, sauvegarde
 
 Protocole **inchangé** (6) : le message `season` porte déjà l'instant UTC entier (heure comprise), assez pour la lune. **Sauvegarde
@@ -3331,8 +3348,8 @@ Essais → Lune fendue → Nuit Rouge » (ou « Veille »), puis attendre 22 h d
 
 - Le joueur qui ne joue jamais vers 19 h ou 20 h la manque : l'annonce et la ligne de l'écran la montrent une semaine avant.
 - Aucun volet n'est dessiné. Les solitaires sans maison connue (Ysarn, Nyx, Gaut, Colin, la passeuse du pont, le meneur d'ours), l'hospice de
-  l'abbaye, ouvert aux blessés, et Mâchefer dans sa cage gardent leur nuit ordinaire. Sauge, Renart, Firmin, Lison… n'ont pas encore de réplique de Nuit Rouge :
-  derrière leur porte, ils disent leur accueil habituel.
+  l'abbaye, ouvert aux blessés, et Mâchefer dans sa cage gardent leur nuit ordinaire et n'ont pas de réplique de Nuit Rouge. Celle de Rosalie, chez elle, ne se voit pas (son accueil de nuit
+  passe avant) : elle parle « à travers la porte » alors qu'on est dans sa maison ; à réécrire si Damien le veut.
 - Les phases de la lune (nouvelle lune : l'Ombre plus forte ; pleine lune : Éclats plus forts) restent au calendrier seulement : aucune
   règle de combat ne lit la lune.
 
