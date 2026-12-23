@@ -81,6 +81,7 @@ namespace EdS.Game.Editor
             // construction : elle est notée dans la Console et la construction continue.
             try
             {
+                EdS.Editor.EdsSharpTextures.Sort();   // essai du 23 décembre 2026 : logo, titre et étals nets, même si l'éditeur vient de s'ouvrir
                 if (!AssetDatabase.IsValidFolder(Root))
                 {
                     notes.Add("Avant la construction : dossier « " + Root + " » absent, rien à préparer (les modèles sans matière gardent les formes simples).");

@@ -36,9 +36,40 @@ namespace EdS.Game
             Version++;
         }
 
-        internal static bool Hides(float x, float z) => Active && x >= _x0 && x < _x1 && z >= _z0 && z < _z1;
+        private static readonly System.Collections.Generic.List<FloodCover> Floods = new System.Collections.Generic.List<FloodCover>();
 
-        internal static bool Touches(float x, float z, float half) => Active && x + half >= _x0 && x - half < _x1 && z + half >= _z0 && z - half < _z1;
+        /// <summary>
+        /// Essai du 23 décembre 2026 (« les fleurs et les brins d'herbe percent au milieu du lit ») : les crues montrées ; l'herbe, les roseaux et les
+        /// plantes basses qu'elles noient ne sont plus dessinés, jusqu'à la décrue.
+        /// </summary>
+        internal static void Flood(FloodCover cover, bool on)
+        {
+            if (cover == null || on == Floods.Contains(cover)) return;
+            if (on) Floods.Add(cover);
+            else Floods.Remove(cover);
+            Version++;
+        }
+
+        /// <summary>Quelque chose cache l'herbe (champ de l'incendie ou crue).</summary>
+        internal static bool Any => Active || Floods.Count > 0;
+
+        internal static bool Hides(float x, float z) => (Active && x >= _x0 && x < _x1 && z >= _z0 && z < _z1) || Drowned(x, z);
+
+        /// <summary>Sous l'eau d'une crue (les plantes basses posées une à une).</summary>
+        internal static bool Drowned(float x, float z)
+        {
+            for (int i = 0; i < Floods.Count; i++)
+                if (Floods[i].Drowns(x, z)) return true;
+            return false;
+        }
+
+        internal static bool Touches(float x, float z, float half)
+        {
+            if (Active && x + half >= _x0 && x - half < _x1 && z + half >= _z0 && z - half < _z1) return true;
+            for (int i = 0; i < Floods.Count; i++)
+                if (Floods[i].Touches(x, z, half)) return true;
+            return false;
+        }
     }
 
     /// <summary>

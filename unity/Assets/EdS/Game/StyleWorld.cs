@@ -148,7 +148,7 @@ namespace EdS.Game
             ambientTint = Color.Lerp(ambientTint, ambientTint * ScarCold, _scarFade);
             // V3.24.7 : la Nuit Rouge rougit la lumière de la nuit (et la brume, et la lune plus bas), jamais le jour.
             float redMoon = RedMoon * (float)light.Night;
-            Shader.SetGlobalVector(RedSnowId, new Vector4((float)MoonLooks.SnowTint.R, (float)MoonLooks.SnowTint.G, (float)MoonLooks.SnowTint.B, redMoon * (float)MoonLooks.SnowShare));
+            Shader.SetGlobalVector(RedSnowId, new Vector4((float)MoonLooks.SnowTint.R, (float)MoonLooks.SnowTint.G, (float)MoonLooks.SnowTint.B, (float)MoonLooks.SnowShareOf(redMoon)));
             HorizonLight = redMoon > 0f ? Color.Lerp(ambientTint, ambientTint * Tint(MoonLooks.HorizonTint), redMoon) : ambientTint;   // V2.29.2 : la lumière de l'heure teinte les panoramas peints de l'horizon ; correctifs du 21 décembre 2026 : il rougit plus que le sol
             if (redMoon > 0f) ambientTint = Color.Lerp(ambientTint, ambientTint * Tint(MoonLooks.NightTint), redMoon);
             RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -168,7 +168,11 @@ namespace EdS.Game
             }
             RenderSettings.fog = catalogFog || weatherFog;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Color.Lerp(catalog.FogColor * Tint(light.FogTint) * Tint(weather.FogTint) * Tint(_feast.FogTint), ScarCold * (0.4f + 0.6f * ambient), _scarFade * 0.7f);
+            // Essai du 23 décembre 2026 (« la brume lointaine reste bleu clair » sous un plafond noir) : la brume prend le gris des nuages ; ils partent d'elle.
+            Color fogNow = catalog.FogColor * Tint(light.FogTint) * Tint(weather.FogTint) * Tint(_feast.FogTint);
+            fogNow = Tint(AirLooks.Fog(new StyleTint(fogNow.r, fogNow.g, fogNow.b), weather, light.Night));
+            HorizonVeil = (float)AirLooks.HorizonVeil(weather);
+            RenderSettings.fogColor = Color.Lerp(fogNow, ScarCold * (0.4f + 0.6f * ambient), _scarFade * 0.7f);
             if (_scarFade > 0.01f) RenderSettings.fog = true;
             if (redMoon > 0f) RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, RenderSettings.fogColor * Tint(MoonLooks.FogTint), redMoon);   // V3.24.7
             if (_sky != null)
@@ -186,6 +190,8 @@ namespace EdS.Game
             // Sous-lot V2.6 : brume froide plus proche près d'une cicatrice. V2.94 (défaut 23) : le début reste avant la fin (FogRules), sinon
             // la brume linéaire inversée couvre tout l'écran (terres corrompues en gris-blanc).
             (double start, double end) = FogRules.Range(fogStart, fogEnd, weather.FogStart, weather.FogEnd, _feast.FogEnd, _scarFade);
+            // Essai du 23 décembre 2026 : la brume du matin a ses propres distances, quelle que soit la vue de la machine.
+            (start, end) = AirLooks.WithMist((start, end), weather.Mist);
             RenderSettings.fogStartDistance = (float)start;
             RenderSettings.fogEndDistance = (float)end;
             if (_camera != null) _camera.farClipPlane = Mathf.Max(Mathf.Max(250f, catalog.FogEnd + 20f), ViewDistance > 0f ? ViewDistance + 20f : 0f);
@@ -610,6 +616,9 @@ namespace EdS.Game
         /// <summary>Sous-lot V2.29.2 : lumière ambiante de l'heure et du temps (1 : plein jour clair), teinte des panoramas de l'horizon.</summary>
         public static Color HorizonLight { get; private set; } = Color.white;
 
+        /// <summary>Part de la brume dans l'horizon peint (<see cref="AirLooks.HorizonVeil"/>) : il se voile sous l'orage et dans la brume du matin.</summary>
+        public static float HorizonVeil { get; private set; } = 0.18f;
+
         private static Color Tint(StyleTint t) => new Color((float)t.R, (float)t.G, (float)t.B);
 
         /// <summary>Force du soleil avant la première entrée dans une pièce (sans catalogue, pour la lui rendre en sortant).</summary>
@@ -820,6 +829,7 @@ namespace EdS.Game
             else
             {
                 job = new GroundJob(data, key, compute, deferred);
+                Flat.Add(data);
                 if (!deferred)
                 {
                     job.Finish();
@@ -930,9 +940,15 @@ namespace EdS.Game
             public void Abandon() => GroundCache.EndPending(_key, _task);
         }
 
+        /// <summary>Essai du 23 décembre 2026 : sols encore plats, en calcul : la neige attend leur vrai relief (<see cref="SnowCover"/>).</summary>
+        private static readonly HashSet<TerrainData> Flat = new HashSet<TerrainData>();
+
+        internal static bool GroundReady(TerrainData data) => data != null && !Flat.Contains(data);
+
         /// <summary>V3.04 : pose les grilles d'un sol sur son terrain (hauteurs, puis mélange des couches).</summary>
         private static void Apply(TerrainData data, float[,] heights, float[,,] maps)
         {
+            Flat.Remove(data);
             data.SetHeights(0, 0, heights);
             FrameProbe.Lap("sol : hauteurs posées");   // V3.03 (7/n)
             data.SetAlphamaps(0, 0, maps);
@@ -1117,6 +1133,7 @@ namespace EdS.Game
         {
             Terrain terrain = ground != null ? ground.GetComponent<Terrain>() : null;
             if (terrain == null || terrain.terrainData == null) return;
+            Flat.Remove(terrain.terrainData);
             foreach (TerrainLayer layer in terrain.terrainData.terrainLayers)
                 if (layer != null) Object.Destroy(layer);
             Object.Destroy(terrain.terrainData);

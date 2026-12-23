@@ -23,6 +23,7 @@ namespace EdS.Game
         private static GUIStyle _field;
         private static GUIStyle _fit;
         private static GUIStyle _smallCenter;
+        private static GUIStyle _smallFit;
         private static readonly GUIContent FitContent = new GUIContent();
 
         public static float Scale => Screen.height / VirtualHeight;
@@ -43,6 +44,7 @@ namespace EdS.Game
             HudArt.StyleField(_field);
             _fit = new GUIStyle(_center) { wordWrap = false };
             _smallCenter = new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            _smallFit = new GUIStyle(_small);
             Font font = HudArt.Font;
             if (font != null) _title.font = font;
         }
@@ -92,6 +94,21 @@ namespace EdS.Game
         }
 
         public static void Small(Rect rect, string text) => GUI.Label(rect, text, _small);
+
+        /// <summary>
+        /// Essai du 23 décembre 2026 (textes de deux lignes coupés dans la fenêtre de l'échoppe) : petit texte à gauche qui tient toujours dans
+        /// <paramref name="rect"/> : sur <paramref name="lines"/> lignes au plus, rétréci s'il le faut (12 au plus petit).
+        /// </summary>
+        public static void SmallFit(Rect rect, string text, int lines)
+        {
+            FitContent.text = text ?? "";
+            int size = _small.fontSize;
+            _smallFit.wordWrap = lines > 1;
+            _smallFit.fontSize = size;
+            while (size > 12 && (lines > 1 ? _smallFit.CalcHeight(FitContent, rect.width) > rect.height : _smallFit.CalcSize(FitContent).x > rect.width))
+                _smallFit.fontSize = --size;
+            GUI.Label(rect, FitContent, _smallFit);
+        }
 
         /// <summary>
         /// Revue Codex de la PR #21 : texte venu d'ailleurs (nom d'un joueur, build, raison envoyée par le serveur, adresse tapée) rendu

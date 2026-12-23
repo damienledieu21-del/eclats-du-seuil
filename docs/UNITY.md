@@ -2620,3 +2620,19 @@ d'orage, un éclair. Les deux quilles rouges mesurent 1,80 m.*
 **Correctif du 23 décembre 2026** : `Berge.shader` ne compilait pas dans Unity (une variable nommée `pass`, mot réservé de HLSL). La CI ne compile pas les
 shaders : `ShaderReservedWordsTests` refuse maintenant ces noms ; les autres erreurs de shader ne se voient toujours que dans la console d'Unity.
 
+## Essai du 23 décembre 2026 : neige, images nettes, brume, crue, orage
+
+Défauts et corrections : [ESSAI_JOUE_2026-12-23.md](ESSAI_JOUE_2026-12-23.md). Affichage seulement, sauf le nom de l'auberge et l'état des enseignes.
+
+**Règle : ne jamais ajouter d'`AssetPostprocessor`, ni changer le `GetVersion` d'un existant.** Unity réimporte alors **toutes** les images du projet
+(une heure sur le PC de Damien). Pour régler l'import de quelques images, faire comme `EdsBuildingTextures` et `EdsSharpTextures` : un script
+d'éditeur (`InitializeOnLoad`, puis avant une construction) qui ne réimporte que celles dont le réglage change. Le dépôt ne suit aucun fichier `.meta`.
+Un test (`Essai2312Tests.Aucun_nouveau_reimport_general`) refuse un nouveau `AssetPostprocessor` ou une version changée.
+
+- **Images nettes** (`EdsSharpTextures`, règle `MachineTier.SharpOf`) : `Titre` sans versions réduites ; `Logo`, `Icones` et `EdsEtals` hors de la limite de textures.
+- **Neige du sol** (`SnowCover`, `SnowSheet`, `NeigeSol.hlsl`) : nappe calculée sur un fil d'après les hauteurs du `Terrain`, en 64 tuiles de
+  trois finesses (`SnowDetail`), leurs maillages faits un à un (1 ms par image) ; posée 3 cm au-dessus par le shader, plus haut au-delà de 28 m. Tant qu'il
+  neige, `heightmapPixelError` descend à 1,5. Chemins lus dans la peinture du sol. Un sol encore en calcul (`StyleWorld.GroundReady`) ou caché attend.
+- **Air** (`AirLooks`) : couleur de la brume sous la pluie et l'orage, distances de la brume du matin, voile de l'horizon peint ; `MistBanks` : nappes basses.
+- **Crue** (`Crue.hlsl`, `FloodCover`, `FieldMask.Flood`) : les plantes que l'eau noie ne sont plus dessinées tant que la crue est haute.
+- **Rendu de contrôle** : `eds apercu-crue` et `eds apercu-neige`, puis `scripts/apercu_rendu.py` ; juger la crue sur les vues `jeu_*`, prises de la caméra du jeu.

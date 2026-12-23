@@ -66,6 +66,7 @@ namespace EdS.Game
 
         // Essai du 22 décembre 2026 : les nuages d'orage, l'éclair qui les éclaire, le vent de la neige.
         private readonly StormSky _sky;
+        private readonly MistBanks _mist;   // essai du 23 décembre 2026 : la brume du matin, au ras du sol
         private Vector3 _lightning = new Vector3(0f, 0.35f, 1f), _lastCamera;
         private float _lightningSeed, _nextGlow, _glowAt = -99f, _snowSpeed = 1f, _shownGale = -1f;
         private bool _bolt;
@@ -82,6 +83,7 @@ namespace EdS.Game
             // À la racine de la scène (pas sous la caméra) : la pluie et l'éclair gardent leur direction quand la caméra tourne.
             _root = new GameObject("Météo (V2.2)");
             _sky = new StormSky(_root.transform);
+            _mist = new MistBanks(_root.transform);
             Material template = Resources.Load<Material>(Effects.MaterialName);
             if (template == null)
             {
@@ -410,6 +412,8 @@ namespace EdS.Game
             bool lit = flash > 0f && !indoors;
             if (_flash.enabled != lit) _flash.enabled = lit;
             if (lit) _flash.intensity = flash * 2.4f;
+            if (outside) _mist.Update((float)look.Mist, camera, deltaTime);
+            else _mist.Hide();
             _sky.Update(look, outside, camera, outside ? Mathf.Max(flash, glow) : 0f, _lightning, _bolt ? _lightningSeed : 0f, deltaTime);
             if (_thunderAt > 0f && now >= _thunderAt)
             {
@@ -488,6 +492,7 @@ namespace EdS.Game
         {
             SnowShare = 0f;   // V3.23.17
             _sky.Destroy();
+            _mist.Release();   // sa matière est partagée : pas détruite par la boucle ci-dessous
             if (_rainSource != null) _rainSource.Stop();
             if (_snowSource != null) _snowSource.Stop();   // V3.23.26
             _thunderSource.Stop();

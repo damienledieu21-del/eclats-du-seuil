@@ -57,6 +57,19 @@ namespace EdS.Runtime
         public bool Same(QualityLevel other) => SameSession(other) && MipLimit == other.MipLimit;
     }
 
+    /// <summary>Essai du 23 décembre 2026 : réglage d'une image qui reste nette quelle que soit la qualité (<see cref="MachineTier.SharpOf"/>).</summary>
+    public enum SharpImage
+    {
+        /// <summary>Image ordinaire : la limite de textures s'applique (ou l'image n'a pas de versions réduites).</summary>
+        None = 0,
+
+        /// <summary>Sans versions réduites, à sa taille exacte.</summary>
+        Plain = 1,
+
+        /// <summary>Versions réduites gardées, limite ignorée.</summary>
+        Mips = 2,
+    }
+
     /// <summary>
     /// Sous-lot V2.12.4 (essai de Damien du 9 novembre 2026 : « System out of memory » en sortant d'une maison, textures 2K/4K sur une GTX 470
     /// à 1224 Mo) : règle partagée, sans Unity, qui classe la machine et donne la limite de mipmaps des textures
@@ -105,6 +118,21 @@ namespace EdS.Runtime
         /// d'au plus 512 px restaient pleines, même sur une carte de 1 Go) ; toutes vont dans le groupe <see cref="BuildingGroup"/>.
         /// </summary>
         public static (bool Ignore, string Group) BuildingImport(int side) => (false, BuildingGroup);
+
+        /// <summary>
+        /// Essai du 23 décembre 2026 (« images trop pixelisées » : le logo, la peinture du titre, l'enseigne d'un étal, réduits au quart comme le
+        /// décor) : comment une image de l'interface échappe à la limite de textures. Une image vue à sa taille (<see cref="SharpImage.Plain"/> :
+        /// peintures du titre) perd ses versions réduites : la limite n'a plus rien à couper, et elle prend un quart de mémoire de moins que
+        /// pleine ; une image vue de loin ou en petit (<see cref="SharpImage.Mips"/> : logo, icônes, étals) les garde, et ignore la limite. Les autres
+        /// images de l'interface n'ont déjà pas de versions réduites (<c>EdsInterfaceTextures</c>…) : rien à faire.
+        /// </summary>
+        public static SharpImage SharpOf(string path)
+        {
+            string p = (path ?? "").Replace('\\', '/');
+            if (p.Contains("/Resources/EdsInterface/Titre/")) return SharpImage.Plain;
+            return p.Contains("/Resources/EdsInterface/Logo/") || p.Contains("/Resources/EdsInterface/Icones/") || p.Contains("/Resources/EdsEtals/")
+                ? SharpImage.Mips : SharpImage.None;
+        }
 
         /// <summary>En dessous (Mo de mémoire vidéo) : PC modeste.</summary>
         public const int ModestVram = 3072;

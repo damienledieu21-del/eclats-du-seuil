@@ -1,3 +1,4 @@
+using EdS.Data.Merchants;
 using System.Text.Json.Nodes;
 using EdS.Data.Json;
 using EdS.Data.Moon;
@@ -783,5 +784,52 @@ public sealed class V3247LuneTests : IDisposable
         Assert.Equal(a.GetHashCode(), new RedNight(3, 1L << 33, (1L << 33) + 100).GetHashCode());
         var nights = Enumerable.Range(2027, 20).SelectMany(y => Enumerable.Range(1, 12).Select(m => LunarCalendar.RedNightOf(y, m))).ToList();
         Assert.Equal(nights.Count, nights.Select(n => n.GetHashCode()).Distinct().Count());
+    }
+
+    // --- Essai du 23 décembre 2026 : « Herboristerie de Sauge · ouverte » pendant la Nuit Rouge -----------------------------------------
+
+    [Fact]
+    public void La_Nuit_Rouge_toutes_les_enseignes_suivent_la_fermeture()
+    {
+        AdventureSession red = At(20, 22 * 60 + 5, InRedNight), plain = At(20, 22 * 60 + 5, Ordinary);
+        Assert.True(red.RedNight);
+        IReadOnlyList<Merchant> shops = red.World.Market!.Book.Merchants.Where(m => m.Shop != null).ToList();
+        Assert.True(shops.Count > 10);
+        foreach (Merchant m in shops)
+        {
+            bool closed = red.World.MoonClosed(m.Id);
+            Assert.Equal(closed ? ShopState.ClosedHours : plain.World.ShopStateOf(m.Id), red.World.ShopStateOf(m.Id));
+            Assert.Equal(closed, red.World.TradeStatus(m.Id) == TradeRefusal.Closed || red.ShopStateText(m.Id) == "fermée");
+        }
+        Assert.Equal("ouverte", plain.ShopStateText("merchant.herboriste"));
+        Assert.Equal("fermée", red.ShopStateText("merchant.herboriste"));
+        Assert.Equal("ouverte", red.ShopStateText("merchant.auberge"));
+        IReadOnlyList<WorldMarker> signs = red.ShopSigns();
+        Assert.True(signs.Count >= 5);
+        foreach (WorldMarker sign in signs)
+            if (red.World.MoonClosed(sign.Id.Substring("enseigne/".Length))) Assert.EndsWith(" · fermée", sign.Name, StringComparison.Ordinal);
+        Assert.Contains(signs, s => s.Name == "Auberge de l'Aube · ouverte");
+    }
+
+    [Fact]
+    public void La_Nuit_Rouge_aucune_reouverture_annoncee_ne_tombe_dans_une_nuit_fermee()
+    {
+        // Relecture indépendante de la PR #429 : le texte de la boutique ne promet jamais une heure où elle sera encore fermée.
+        foreach (int minute in new[] { 22 * 60 + 5, 23 * 60 + 30, 2 * 60, 4 * 60 + 58 })
+        {
+            AdventureSession a = At(minute < 12 * 60 ? 21 : 20, minute, InRedNight);
+            Assert.True(a.RedNight);
+            foreach (Merchant m in a.World.Market!.Book.Merchants.Where(m => m.Shop != null && a.World.MoonClosed(m.Id)))
+            {
+                (long day, int at) = a.World.NextOpening(m.Id)!.Value;
+                Assert.True(day > a.World.Zone.Time.Day || at > minute, m.Id);
+                Assert.True(m.Shop!.IsOpen(EdS.Data.Story.WorldCalendar.WeekdayOf(day), at), m.Id);
+                Assert.False(a.World.RedNightAt(new WorldTime(day, at)), $"{m.Id} : jour {day}, {at / 60} h {at % 60:00}");
+                Assert.True(day == 21 && at >= MoonRules.NightEnd || day > 21, $"{m.Id} : pas avant l'aube");
+                Assert.Contains("éouverture", a.ClosedText(m.Id)!, StringComparison.Ordinal);
+            }
+            // Ouverte jour et nuit, l'herboristerie rouvre à l'aube, quand la Nuit Rouge finit.
+            Assert.Equal((21L, MoonRules.NightEnd), a.World.NextOpening("merchant.herboriste"));
+        }
     }
 }

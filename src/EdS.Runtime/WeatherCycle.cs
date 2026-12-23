@@ -138,16 +138,19 @@ namespace EdS.Runtime
             double wet = Clamp(state.Wetness / (double)WorldWeather.Scale);
             double night = Clamp(day.Night);
             // Les nuages voilent le soleil (et la lune) ; l'ambiance baisse moins, et moins encore la nuit (déjà sombre) : la nuit reste lisible.
-            double sun = 1 - 0.72 * overcast - 0.18 * storm;
-            double ambient = 1 - (0.26 * overcast + 0.12 * storm) * (1 - 0.5 * night);
+            // Essai du 23 décembre 2026 (« le sol trop sombre en pleine journée », orage à 10 h) : le jour, sous la pluie, la lumière vient de tout le
+            // ciel : l'ambiance et l'exposition baissent moins ; l'orage reste le plus sombre des temps. La nuit ne change pas.
+            double day0 = 1 - night;
+            double sun = 1 - 0.72 * overcast - storm * (0.18 - 0.12 * day0);
+            double ambient = 1 - (0.26 * overcast + 0.12 * storm - (0.085 * rain + 0.06 * storm) * day0) * (1 - 0.5 * night);
             ambient = Math.Max(ambient, 1 - (1 - NightFloor) * night - (1 - night) * 0.45);
             double sky = 1 - 0.5 * overcast - 0.2 * storm;
             StyleTint ambientTint = StyleTint.Lerp(StyleTint.White, RainAmbient, overcast * (1 - 0.5 * night));
             // Brume : grise sous la pluie, blanche le matin ; elle se rapproche (beaucoup le matin, un peu sous la pluie).
             StyleTint fog = StyleTint.Lerp(StyleTint.Lerp(StyleTint.White, RainFog, overcast * 0.7), MistFog, mist * (1 - night));
-            double fogEnd = Math.Min(1 - 0.82 * mist, 1 - 0.45 * rain - 0.1 * storm);
-            double fogStart = Math.Min(1 - mist, 1 - 0.6 * rain);
-            double exposure = -0.22 * overcast - 0.1 * storm + 0.05 * mist * (1 - night);
+            double fogEnd = Math.Min(1 - 0.82 * mist, 1 - 0.45 * rain - 0.2 * storm);
+            double fogStart = Math.Min(1 - mist, 1 - 0.6 * rain - 0.15 * storm);
+            double exposure = -0.22 * overcast - 0.1 * storm + (0.05 * mist + 0.16 * rain + 0.12 * storm) * day0;
             double saturation = -16 * overcast - 8 * rain + -6 * mist;
             double lamps = Clamp(storm * 0.9 + Math.Max(0, overcast - 0.6) * 0.5);
             return new WeatherLook(state.Kind, sun, ambient, ambientTint, sky, fog, fogStart, fogEnd, exposure, saturation, rain, storm, mist, wet, lamps);

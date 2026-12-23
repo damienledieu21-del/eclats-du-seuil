@@ -1196,6 +1196,21 @@ namespace EdS.Game
         private int _plantNext;
         private readonly System.Diagnostics.Stopwatch _plantWatch = new System.Diagnostics.Stopwatch();
 
+        /// <summary>Essai du 23 décembre 2026 : plantes posées et leur place : celles qu'une crue noie se cachent (<see cref="FieldMask"/>).</summary>
+        private readonly List<(GameObject Look, float X, float Z)> _planted = new List<(GameObject, float, float)>();
+        private int _drownSeen;
+
+        private void DrownPlants()
+        {
+            if (_drownSeen == FieldMask.Version) return;
+            _drownSeen = FieldMask.Version;
+            foreach ((GameObject look, float x, float z) in _planted)
+            {
+                bool shown = !FieldMask.Drowned(x, z);
+                if (look != null && look.activeSelf != shown) look.SetActive(shown);
+            }
+        }
+
         /// <summary>V2.91 : pose les plantes retenues, dans le budget d'une image (celui des cases du sol), les plus proches d'abord.</summary>
         private void PlantStep(Vector3 camera)
         {
@@ -1217,6 +1232,11 @@ namespace EdS.Game
                 GameObject plant = StyleLook.Decor(_root.transform, StyleSlot.Plant, name, at, size, 0f, true);
                 SmallCasters(plant);   // comme le décor posé au chargement
                 if (_envers && plant != null) DarkenUnder(plant);
+                if (plant != null)
+                {
+                    _planted.Add((plant, at.x, at.z));
+                    if (FieldMask.Drowned(at.x, at.z)) plant.SetActive(false);
+                }
                 built++;
             }
             _plantWatch.Stop();
@@ -2895,6 +2915,7 @@ namespace EdS.Game
             BourgStep(camera);   // V2.59 : le Bourg posé par lots, le plus proche de la caméra d'abord
             FrameProbe.Lap("décor : Bourg posé par lots");
             PlantStep(camera);   // V2.91 : les plantes aussi
+            DrownPlants();   // essai du 23 décembre 2026 : celles que la crue recouvre
             FrameProbe.Lap("décor : plantes posées par lots");
             _grass?.Draw(camera);   // essai réaliste 4 : l'herbe en brins proche de la caméra
             FrameProbe.Lap("décor : herbe en brins");
@@ -3284,6 +3305,7 @@ namespace EdS.Game
             ReleaseHome();   // V2.53.3 : matériaux de la maison du joueur
             ReleaseVines();   // V2.44.4 : matériaux des rangs de vigne
             _bourgPending.Clear();   // V2.59 : pièces du Bourg pas encore posées
+            _planted.Clear();
             _plantPending.Clear();   // V2.91 : plantes pas encore posées
             _plantOrder = null;
             _bourgOrder = null;

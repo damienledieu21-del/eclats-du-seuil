@@ -53,6 +53,9 @@ namespace EdS.World
         {
             Merchant m = NeedMarket().Book.Merchant(merchant);
             if (!(m.Shop is Shop shop)) return ShopState.Open;
+            // Essai du 23 décembre 2026 (« Herboristerie de Sauge · ouverte » pendant la Nuit Rouge) : le commerce y refusait déjà tout
+            // (TradeStatus) ; l'enseigne, la fumée et le bandeau disent maintenant la même chose.
+            if (MoonClosed(m.Id)) return ShopState.ClosedHours;
             int minute = Zone.Time.Minute;
             bool phaseClosed = m.Closed.Contains(Narrative.PhaseId(Zone.Time.Phase));
             bool open = shop.IsOpen(WeekdayNow, minute) && !phaseClosed;
@@ -70,19 +73,15 @@ namespace EdS.World
         {
             Merchant m = NeedMarket().Book.Merchant(merchant);
             if (!(m.Shop is Shop shop) || ShopStateOf(merchant) == ShopState.Open) return null;
-            // Les moments de fermeture comptent aussi : on avance d'ouverture en ouverture jusqu'à une minute hors d'eux (une semaine au plus).
-            long day = Zone.Time.Day;
-            int minute = Zone.Time.Minute;
-            for (int i = 0; i < 64; i++)
+            // La première minute à venir où elle est vraiment ouverte : ses heures, ses moments de fermeture, et (relecture indépendante de la PR #429)
+            // la fermeture d'une Nuit Rouge, celle en cours ou une autre d'ici là. Une semaine et un jour au plus.
+            for (long at = Zone.Time.Day * ShopRules.MinutesPerDay + Zone.Time.Minute + 1, end = at + 8L * ShopRules.MinutesPerDay; at < end; at++)
             {
-                if (!(ShopRules.NextOpening(shop, day, minute) is (long d, int mm))) return null;
-                for (int k = mm; k < ShopRules.MinutesPerDay; k++)
-                {
-                    if (!shop.IsOpen(WorldCalendar.WeekdayOf(d), k)) break;
-                    if (!m.Closed.Contains(Narrative.PhaseId(WorldTime.PhaseOf(k)))) return (d, k);
-                }
-                day = d;
-                minute = Math.Min(ShopRules.MinutesPerDay - 1, mm);
+                long day = at / ShopRules.MinutesPerDay;
+                int minute = (int)(at % ShopRules.MinutesPerDay);
+                if (!shop.IsOpen(WorldCalendar.WeekdayOf(day), minute) || m.Closed.Contains(Narrative.PhaseId(WorldTime.PhaseOf(minute)))) continue;
+                if (MoonHere && _moon!.ClosedOnRedNight(m.Id) && RedNightAtMinute(at)) continue;
+                return (day, minute);
             }
             return null;
         }

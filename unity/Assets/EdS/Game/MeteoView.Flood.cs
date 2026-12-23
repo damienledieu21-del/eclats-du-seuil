@@ -19,7 +19,8 @@ namespace EdS.Game
         {
             public FloodCourse Course;
             public Transform Root;
-            public System.Threading.Tasks.Task<(FloodSheet Sheet, int[] Triangles)> Work;
+            public System.Threading.Tasks.Task<(FloodSheet Sheet, int[] Triangles, FloodCover Cover)> Work;
+            public FloodCover Cover;   // les plantes basses que l'eau noie
             public Mesh Mesh;
             public MeshRenderer Renderer;
             public MaterialPropertyBlock Block;
@@ -71,6 +72,7 @@ namespace EdS.Game
         {
             foreach (Flood f in _floods)
             {
+                FieldMask.Flood(f.Cover, false);
                 if (f.Mesh != null) Object.Destroy(f.Mesh);
                 if (f.Root != null) Object.Destroy(f.Root.gameObject);
             }
@@ -87,7 +89,7 @@ namespace EdS.Game
             f.Work = System.Threading.Tasks.Task.Run(() =>
             {
                 FloodSheet sheet = course.Sheet((x, z) => ground((float)x, (float)z));
-                return (sheet, sheet.Triangles());
+                return (sheet, sheet.Triangles(), new FloodCover(sheet));
             });
             // Les pierres que l'eau frappe (l'écume de leur sillage est dans le shader) : celles des abords des gués.
             var packed = new Vector4[MaxStones];
@@ -117,14 +119,15 @@ namespace EdS.Game
         private void Lay(Flood f)
         {
             if (f.Work == null || !f.Work.IsCompleted) return;
-            System.Threading.Tasks.Task<(FloodSheet Sheet, int[] Triangles)> work = f.Work;
+            System.Threading.Tasks.Task<(FloodSheet Sheet, int[] Triangles, FloodCover Cover)> work = f.Work;
             f.Work = null;
             if (work.Status != System.Threading.Tasks.TaskStatus.RanToCompletion)
             {
                 Debug.LogWarning("Crue : nappe non calculée (" + work.Exception?.GetBaseException().Message + ")");
                 return;
             }
-            (FloodSheet s, int[] triangles) = work.Result;
+            (FloodSheet s, int[] triangles, FloodCover cover) = work.Result;
+            f.Cover = cover;
             int n = s.X.Length;
             var vertices = new Vector3[n];
             var flow = new Vector4[n];
@@ -205,6 +208,7 @@ namespace EdS.Game
         {
             Lay(f);
             float risen = (float)MeteoLooks.FloodRisen(_floodLevel), offset = (risen - 1f) * (float)MeteoLooks.FloodDrop + 0.01f * Mathf.Sin(_time * 1.9f);
+            FieldMask.Flood(f.Cover, risen > 0.5f);   // à mi-crue, l'herbe est noyée ; à la décrue, elle revient
             if (f.Renderer != null)
             {
                 if (_floodWater.HasProperty(OffsetId))

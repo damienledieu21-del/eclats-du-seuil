@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.86.0-provisoire",
+  "contentVersion": "0.87.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -275,6 +275,7 @@
       "text.v3246.stall.day": "Marché de {0} à {1} · aujourd'hui : {2} / {3} cuivre · clients passés : {4} sur {5} · {6} a vendu {7} sur {8}",
       "text.v3246.stall.slots": "L'étal ({0} cases prises sur {1})",
       "text.v3246.stall.slot": "{0} ×{1} · {2} cuivre la pièce",
+      "text.v3246.stall.price": "{0} cuivre",
       "text.v3246.stall.bag": "Ton sac : ce que vend l'échoppe",
       "text.v3246.stall.bag_line": "{0} ×{1} · de ta main : {2}",
       "text.v3246.stall.bag_signed": "{0} ×{1} · de ta main",
@@ -3029,7 +3030,7 @@
       "text.v214.enseigne.epicerie": "Épicerie de Bertille",
       "text.v214.enseigne.herboristerie": "Herboristerie de Sauge",
       "text.v214.enseigne.mercerie": "Mercerie de Margot",
-      "text.v214.enseigne.auberge": "Auberge du Seuil",
+      "text.v214.enseigne.auberge": "Auberge de l'Aube",
       "text.v214.enseigne.armurerie": "Armurerie du bourg",
       "text.v214.enseigne.fromages": "Fromages des Hautes-Pierres",
       "text.v214.enseigne.epices": "Épices du Sud",

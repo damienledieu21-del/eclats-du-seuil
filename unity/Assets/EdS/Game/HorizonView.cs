@@ -103,7 +103,7 @@ namespace EdS.Game
             Vector3 at = camera.transform.position;
             _band.transform.position = new Vector3(at.x, at.y * (1f - scale), at.z);   // angles justes à toute altitude (HorizonPanorama.WorldY)
             // La lumière de l'heure (jour, nuit, météo), un peu fondue dans la brume : le pied se perd dans la brume du moment.
-            Color tint = Color.Lerp(StyleWorld.HorizonLight, RenderSettings.fogColor, 0.18f);
+            Color tint = Color.Lerp(StyleWorld.HorizonLight, RenderSettings.fogColor, StyleWorld.HorizonVeil);
             _top.SetTexture("_MainTex", top);
             _top.SetColor("_Color", new Color(tint.r, tint.g, tint.b, choice.TopAlpha));
             bool both = under != null && choice.UnderAlpha > 0f;

@@ -116,6 +116,8 @@ namespace EdS.Tools.Map
             IReadOnlyList<FloodCourse> courses = FloodCourse.Build(FloodCourse.Waters(map.Obstacles), fords);
             FloodCourse course = courses[0];
             FloodSheet sheet = course.Sheet(relief.Height2());
+            var cover = new FloodCover(sheet);   // ce que la crue noie n'est plus dessiné, comme dans le jeu (essai du 23 décembre 2026)
+            Floats("noye", Enumerable.Range(0, columns * rows).Select(i => cover.Drowns(MinX + i % columns * Cell, MinZ + i / columns * Cell) ? 1f : 0f).ToList(), 1);
             var flood = new List<float>();
             for (int i = 0; i < sheet.X.Length; i++)
                 flood.AddRange(new[] { sheet.X[i], sheet.Y[i], sheet.Z[i], sheet.Along[i], sheet.Across[i], sheet.Depth[i], sheet.Current[i], sheet.Shown[i], sheet.Churn[i], sheet.FlowX[i], sheet.FlowZ[i] });

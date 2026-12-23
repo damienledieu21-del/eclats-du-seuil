@@ -539,11 +539,14 @@ public sealed class V21JourNuitTests : IDisposable
         {
             DayLight l = DayCycle.At(m);
             foreach ((double a, double b) in new[] { (previous.SunLevel, l.SunLevel), (previous.AmbientLevel, l.AmbientLevel), (previous.SkyLevel, l.SkyLevel),
-                (previous.Lamps, l.Lamps), (previous.Night, l.Night), (previous.AmbientTint.R, l.AmbientTint.R), (previous.SunTint.G, l.SunTint.G),
+                (previous.Lamps, l.Lamps), (previous.Night, l.Night), (previous.AmbientTint.R, l.AmbientTint.R), (previous.SunLevel * previous.SunTint.G, l.SunLevel * l.SunTint.G), (previous.SunLevel * previous.SunTint.B, l.SunLevel * l.SunTint.B),
                 (previous.Height(55), l.Height(55)) })
                 Assert.True(Math.Abs(a - b) < (a == previous.Height(55) ? 1.2 : 0.02), $"saut à la minute {m} : {a} → {b}");
             // Relecture de la PR #99 : la lune et le soleil se passent le relais lumière éteinte (aucune ombre ne saute).
             if (l.Moon != previous.Moon) Assert.True(l.SunLevel < 0.001 && previous.SunLevel < 0.001, $"relais visible à la minute {m}");
+            // Essai du 23 décembre 2026 : la teinte ne saute qu'au lever de la lune, lumière éteinte ; partout ailleurs, elle reste douce.
+            if (m == DayCycle.MoonRises) Assert.True(l.SunLevel < 0.001 && previous.SunLevel < 0.001);
+            else Assert.True(Math.Abs(l.SunTint.G - previous.SunTint.G) < 0.02 && Math.Abs(l.SunTint.B - previous.SunTint.B) < 0.03, $"teinte à la minute {m}");
             Assert.InRange(l.AmbientLevel, DayCycle.NightAmbient, 1);
             previous = l;
         }

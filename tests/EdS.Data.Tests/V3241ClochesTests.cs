@@ -101,7 +101,7 @@ public sealed class V3241ClochesTests
         Assert.Contains(ShippedMerchants.Merchants.Single(m => m.Id == "merchant.renart").Offers, o => o.Item == song.Item && o.Always);
         ItemDefinition whistle = ItemsCatalog.Item("item.sifflet_du_cerf_d_aube");
         Assert.Equal((1, "Sifflet du Cerf d'Aube"), (whistle.Stack, whistle.Name));
-        Assert.Equal("0.86.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.87.0-provisoire", Texts.ContentVersion);
     }
 
     [Fact]
