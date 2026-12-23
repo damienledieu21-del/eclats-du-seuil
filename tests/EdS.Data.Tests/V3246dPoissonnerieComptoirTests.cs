@@ -609,6 +609,28 @@ public class V3246dPoissonnerieComptoirTests
             Assert.True(r.Report.Errors.Any(e => e.Path == path && e.Code == code), path + " : " + r.Report);
         }
         Refused(r => r["schemaVersion"] = 1, at + ".exploit", ValidationCode.UnknownField);
+        // Un catalogue version 1 complet, sans « exploit », se lit ; le schéma refuse comme le code un « exploit » en version 1.
+        MiniJsonSchema schema = MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "chronicle.schema.json"));
+        bool Schema(Action<JsonObject> edit)
+        {
+            JsonObject root = JsonNode.Parse(json)!.AsObject();
+            edit(root);
+            return schema.IsValid(JsonDocument.Parse(root.ToJsonString()).RootElement);
+        }
+        static void Version1(JsonObject r)
+        {
+            r["schemaVersion"] = 1;
+            r["data"]!["entries"]!.AsArray().RemoveAt(r["data"]!["entries"]!.AsArray().Count - 1);
+        }
+        ChronicleLoadResult v1 = Read(Version1);
+        Assert.True(v1.IsValid, v1.Report.ToString());
+        Assert.Equal((1, book.Entries.Count - 1), (v1.Book!.SchemaVersion, v1.Book.Entries.Count));
+        Assert.True(Schema(_ => { }));
+        Assert.True(Schema(Version1));
+        Assert.False(Schema(r => r["schemaVersion"] = 1));
+        // Un haut fait ne règle qu'une entrée.
+        Refused(r => r["data"]!["entries"]!.AsArray().Add(new JsonObject { ["id"] = "double", ["exploit"] = ExploitId, ["text"] = "text.v3246d.chronique.maitre_artisan" }),
+            $"$.data.entries[{book.Entries.Count}].exploit", ValidationCode.DuplicateId);
         Refused(r => Last(r)["exploit"] = "exploit.inconnu", at + ".exploit", ValidationCode.UnknownReference);
         Refused(r => Last(r)["exploit"] = "mauvais", at + ".exploit", ValidationCode.InvalidValue);
         Refused(r => Last(r)["fact"] = "fact.x", at, ValidationCode.InvalidValue);

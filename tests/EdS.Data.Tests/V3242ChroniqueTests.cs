@@ -13,7 +13,7 @@ namespace EdS.Data.Tests;
 
 /// <summary>
 /// V3.24.2 (« Les Vallons se souviennent de toi », décision de Damien du 19 décembre 2026) : formats et règles pures. Catalogue de la
-/// chronique (<c>chronicle.json</c>, version 1, validateur unique au chemin précis), sauvegarde v43 (chaînée après la 42 des cloches ; <c>character.chronicle</c>,
+/// chronique (<c>chronicle.json</c>, versions 1 et 2, validateur unique au chemin précis), sauvegarde v43 (chaînée après la 42 des cloches ; <c>character.chronicle</c>,
 /// <c>rebuilds.*.since</c>, ancienne sauvegarde lue), chantiers en version 3 (<c>opensWith</c>, <c>selfDays</c>), zones en schéma 20
 /// (<c>facts</c>, <c>notFacts</c>, <c>stronger</c> d'un événement), règles d'écriture de la chronique et de l'avance seule d'un chantier.
 /// </summary>
