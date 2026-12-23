@@ -44,11 +44,13 @@ float4 OrageCiel(float3 vers, float temps, float3 horizon, float couvert, float 
     float ventre = smoothstep(0.34, 0.66, masse * 0.62 + grand * 0.38);
     float gris = dot(horizon, float3(0.3, 0.59, 0.11));
     float3 teinte = lerp(horizon, float3(gris, gris, gris) * float3(0.86, 0.95, 1.08), 0.55);
-    float3 sombre = teinte * lerp(0.45, 0.055, noir), clair = teinte * lerp(0.95, 0.3, noir);
+    // Essai du 23 décembre 2026 (« le ciel est trop noir ») : la brume porte déjà la noirceur du temps (AirLooks.Fog) ; ici, seulement le modelé.
+    float3 sombre = teinte * lerp(0.5, 0.27, noir), clair = teinte * lerp(0.98, 0.95, noir);
     float3 couleur = lerp(sombre, clair, ventre * ventre);
     // Sous le plafond, une bande plus pâle : là-bas, il tombe quelque chose.
-    float bande = 1.0 - smoothstep(0.0, 0.24, vers.y + (grand - 0.5) * 0.14);
-    couleur = lerp(couleur, horizon * lerp(0.95, 0.5, noir), bande * 0.8);
+    // Au ras des collines, elle a exactement la couleur de la brume (aucun bord) ; elle se perd très haut dans les nuages.
+    float bande = 1.0 - smoothstep(0.04, 0.5, vers.y + (grand - 0.5) * 0.2 * smoothstep(0.0, 0.15, vers.y));
+    couleur = lerp(couleur, horizon, bande);
     // L'éclair, derrière les nuages : il éclaire leurs bords autour de lui, et un peu tout le ciel.
     float pres = saturate(dot(normalize(vers), foudre));
     float lueur = pow(pres, 40.0) * 0.34 + pow(pres, 7.0) * 0.12 + 0.035;

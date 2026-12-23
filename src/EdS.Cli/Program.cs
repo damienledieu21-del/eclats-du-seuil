@@ -52,6 +52,8 @@ switch (args[0])
         return EdS.Tools.Stalls.StallSheet.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "apercu-crue":   // essai du 22 décembre 2026 : la vallée en crue, pour la voir hors de Unity (scripts/apercu_rendu.py)
         return EdS.Tools.Map.FloodPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
+    case "apercu-neige":   // essai du 23 décembre 2026 : la neige de la place du Bourg, pour la voir hors de Unity (scripts/apercu_rendu.py)
+        return EdS.Tools.Map.SnowPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "mesures" when args.Length > 1 && args[1] == "cases":   // sous-lot V2.27 : chargement par cases du terrain de la région
         return EdS.Tools.Measures.CellMeasures.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "mesures":   // sous-lot V2.26 : coût d'un secteur de simulation par tick
@@ -571,6 +573,7 @@ static void PrintHelp()
     Console.WriteLine("                                                 --solitaire [--depuis AAAA-MM-JJTHH:MM] : prochaines apparitions du Grand Solitaire");
     Console.WriteLine("  eds etals sortie.json [--data D] [--classe complet|modeste|telephone]");
     Console.WriteLine("  eds apercu-crue <dossier> [--data D] [--scenarios S]");
+    Console.WriteLine("  eds apercu-neige <dossier> [--data D] [--scenarios S]");
     Console.WriteLine("                                                 La vallée en crue, à dessiner hors de Unity par scripts/apercu_rendu.py");
     Console.WriteLine("  eds carte cases|densite|image [--zone Z] [--data D] [--scenarios S] [--ids] [--vides]");
     Console.WriteLine("            [--out F.png] [--pixels-par-case N] [--cadre c14_r12:c15_r13]");

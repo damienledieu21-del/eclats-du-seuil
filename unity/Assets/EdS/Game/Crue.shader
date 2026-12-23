@@ -90,7 +90,7 @@ Shader "EdS/Crue"
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 float3 reflet = reflect(-regard, normale);
                 reflet.y = abs(reflet.y);
-                float3 couleur = CrueCouleur(eau, fond, normale, regard, sun.direction, sun.color * sun.shadowAttenuation, SampleSH(float3(0.0, 1.0, 0.0)), SampleSH(reflet));
+                float3 couleur = CrueCouleur(eau, fond, normale, regard, sun.direction, sun.color * CrueOmbre(sun.shadowAttenuation), SampleSH(float3(0.0, 1.0, 0.0)), SampleSH(reflet));
                 couleur = MixFog(couleur, input.fogFactor);
                 return half4(couleur, saturate(eau.opacite * input.more.x));
             }

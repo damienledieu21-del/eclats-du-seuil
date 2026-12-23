@@ -46,7 +46,7 @@ namespace EdS.Game
         public bool DrawPanel(AdventureSession a)
         {
             if (a == null || a.StallOpen == null) return false;
-            float w = Mathf.Min(1180f, Hud.Width - 80f), h = 830f, x = (Hud.Width - w) / 2f, y = 100f;
+            float w = Mathf.Min(1400f, Hud.Width - 80f), h = 830f, x = (Hud.Width - w) / 2f, y = 100f;
             Hud.Panel(new Rect(x, y, w, h), new Color(0.16f, 0.12f, 0.08f, 0.94f));
             Hud.Panel(new Rect(x + 12, y + 12, w - 24, h - 24), new Color(0.82f, 0.75f, 0.58f, 0.2f));
             Hud.Title(new Rect(x + 30, y + 22, w - 60, 48), a.StallTitle);
@@ -79,7 +79,9 @@ namespace EdS.Game
             for (int i = 0; i < slots.Count && i < 12; i++)
             {
                 float ly = y + 178 + i * 36;
-                Hud.Small(new Rect(x + 30, ly + 4, half - 150, 30), Hud.Plain(slots[i].Text));
+                // Essai du 23 décembre 2026 : une ligne par case ; un long nom rapetisse, le prix a sa colonne et reste toujours lisible.
+                Hud.SmallFit(new Rect(x + 30, ly + 4, half - 250, 28), Hud.Plain(slots[i].Name), 1);
+                Hud.SmallFit(new Rect(x + 30 + half - 245, ly + 4, 100, 28), slots[i].Price, 1);
                 if (Hud.Button(new Rect(x + 30 + half - 140, ly, 130, 32), a.Text("text.v3246.stall.take"), true)) a.TakeFromStall(slots[i].Index);
             }
             // Le sac, à droite : les pièces que l'échoppe vend, « Poser 1 », « Poser tout ».
@@ -95,7 +97,7 @@ namespace EdS.Game
                 if (k >= bag.Count) break;
                 StallBagLine line = bag[k];
                 float ly = y + 178 + i * 50;
-                Hud.Small(new Rect(rx, ly + 4, half - 250, 40), Hud.Plain(line.Text));
+                Hud.SmallFit(new Rect(rx, ly, half - 250, 48), Hud.Plain(line.Text), 2);
                 if (Hud.Button(new Rect(rx + half - 240, ly, 110, 40), a.Text("text.v3246.stall.place_one"), line.Placeable >= 1)) a.PlaceOnStall(line.Place, 1);
                 if (Hud.Button(new Rect(rx + half - 120, ly, 120, 40), string.Format(a.Text("text.v3246.stall.place_all"), line.Placeable), line.Placeable >= 2))
                     a.PlaceOnStall(line.Place, line.Placeable);

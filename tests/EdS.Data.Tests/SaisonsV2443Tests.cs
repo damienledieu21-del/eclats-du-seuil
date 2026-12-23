@@ -92,7 +92,7 @@ public class SaisonsV2443Tests
         Assert.Contains("r.gameObject.name != WinterLook.OverlayName", space);   // le fondu des obstacles ignore la neige posée
         // Revue Codex de la PR #232 (2e tour) : neige du sol au relief réel du Terrain, lit de la bande ouverte creusé, maillages détruits.
         string cover = Game("SnowCover.cs");
-        Assert.Contains("terrain.SampleHeight(", cover);
+        Assert.Contains("data.GetHeights(0, 0, side, side)", cover);   // essai du 23 décembre 2026 : les points mêmes du sol (SnowSheet)
         Assert.DoesNotContain("StyleWorld.StandHeight", cover);
         Assert.Contains("if (_terrainMeshes.TryGetValue(t, out Mesh mesh) && mesh != null) Object.Destroy(mesh);", cover);
         Assert.Contains("if (_ice != null && _ice != _water) Object.Destroy(_ice);", space);   // 3e tour : la copie de l'eau qui gèle est libérée
@@ -140,19 +140,6 @@ public class SaisonsV2443Tests
         Assert.Equal(WinterLook.Verdict.Never, WinterLook.Judge("cassé", true, false, new[] { ((string)null!, 2000) }));
         // Accepts reste vrai seulement pour Accepted.
         Assert.Equal(WinterLook.Accepts("toit", false, false, Opaque), WinterLook.Judge("toit", false, false, Opaque) == WinterLook.Verdict.Accepted);
-    }
-
-    [Theory]
-    [InlineData(100f, 2f)]
-    [InlineData(400f, 2f)]
-    [InlineData(800f, 4f)]
-    [InlineData(1200f, 6f)]
-    public void Couche_de_neige_du_terrain_bornee(float side, float step)
-    {
-        // Revue Codex de la PR #232 : le terrain du catalogue reçoit une couche de neige ; au plus 201 × 201 sommets (maillage 16 bits).
-        Assert.Equal(step, WinterLook.TerrainSnowStep(side), 3);
-        int cells = (int)Math.Ceiling(side / WinterLook.TerrainSnowStep(side));
-        Assert.True((cells + 1) * (cells + 1) < 65536);
     }
 
     [Theory]

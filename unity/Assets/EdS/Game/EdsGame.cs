@@ -1549,6 +1549,8 @@ namespace EdS.Game
                 // V2.86 (essai du 1er décembre 2026 : « Quitter l'aventure » ouvrait l'ancienne arène d'entraînement) : retour à l'écran titre,
                 // comme au lancement (Continuer, Nouvelle partie, Réglages, Quitter), la partie rechargée derrière lui.
                 _paused = false;   // relecture indépendante : on quittait depuis la pause ; « Continuer » ne doit pas y retomber
+                _hud?.Hide();   // essai du 23 décembre 2026 : tout de suite, sans attendre la fin de cette longue image
+                _book?.Hide();
                 _title.Begin();
                 // V3.06 (essai joué du 8 décembre 2026 : 2,5 à 3,6 s d'une seule image figée en revenant à l'écran titre) : la partie relue sur
                 // un fil de calcul puis ouverte par morceaux, comme au lancement ; l'écran titre s'anime, « Continuer » attend la fin.
@@ -3284,8 +3286,6 @@ namespace EdS.Game
             if (_camera != null) HorizonView.Follow(_camera.Camera, StyleWorld.Active && !StyleWorld.Indoors && !StyleWorld.Memory);
             FrameProbe.Lap("horizon");
             if (_hud == null) return;
-            _photo.ApplyPose(_arena?.Player, _camera?.Camera);   // V3.24.3 : pose du héros (après son orientation par le jeu)
-            _photo.Draw(_adventure, _touch.Active);
             bool shown = _ready && _startupError == null && !(_error != null && !Network) && !_menuOpen && !LobbyShown && _talents == null && _combat != null
                 && !TalentsOpen && _changing == null;   // V3.05 : rien de l'interface sur une zone en construction
             shown = shown && !_photo.Active;   // V3.24.3 : le mode photo cache l'interface
@@ -3293,6 +3293,11 @@ namespace EdS.Game
             // soit opaque ; son interface ne se montre qu'avec le jeu, quand il s'efface après « Continuer ».
             bool title = !_title.ShowsGameUi;
             shown = shown && !title;
+            // Essai du 23 décembre 2026 (« des icônes de compétences restent sur l'écran titre » après « Quitter l'aventure ») : l'interface se cache avant
+            // tout le reste ; une erreur dans le mode photo, l'arbre ou le livre, lus ensuite, ne peut plus la laisser à l'écran.
+            if (!shown) _hud.Hide();
+            _photo.ApplyPose(_arena?.Player, _camera?.Camera);   // V3.24.3 : pose du héros (après son orientation par le jeu)
+            _photo.Draw(_adventure, _touch.Active);
             // V2.96 (défaut 30) : un onglet du livre cliqué sur l'arbre des Éclats ouvre son écran.
             if (_talentView != null && _talentView.Update(Time.unscaledDeltaTime) == TalentTreeView.Result.Switched && _adventure != null) _screens.Show(_talentView.SwitchTo);
             bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null && _changing == null && !title;
@@ -3303,11 +3308,7 @@ namespace EdS.Game
             _hud.Clickable(!bookOver);
             UpdateBook(Time.unscaledDeltaTime, screens);
             FrameProbe.Lap("livre et écrans");
-            if (!shown)
-            {
-                _hud.Hide();
-                return;
-            }
+            if (!shown) return;
             UpdateHud(Time.unscaledDeltaTime);
             FrameProbe.Lap("interface (HUD)");
         }

@@ -112,15 +112,11 @@ namespace EdS.Runtime
             return later ? Verdict.Later : Verdict.Accepted;
         }
 
-        /// <summary>
-        /// Revue Codex de la PR #232 : grille de la couche de neige posée sur le terrain du catalogue (un <c>Terrain</c> d'Unity, sans
-        /// MeshRenderer) : pas en mètres pour un côté <paramref name="side"/>, au moins 2 m et au plus <see cref="TerrainSnowCells"/> cases
-        /// par côté (moins de 65 536 sommets, maillage de 16 bits, compatible mobile).
-        /// </summary>
-        public static float TerrainSnowStep(float side) => Math.Max(2f, side / TerrainSnowCells);
+        /// <summary>Début du nom des rues et places pavées (<c>SpaceView.Pavements</c>) : leur neige est tassée comme celle des chemins.</summary>
+        public const string PavingName = "Rue pavée ";
 
-        /// <summary>Cases au plus par côté de la couche de neige du terrain.</summary>
-        public const int TerrainSnowCells = 200;
+        /// <summary>Couche des chemins de terre battue dans la peinture du sol (<see cref="StyleGround.Road"/>, l'alpha de sa première image), et nombre de couches quand elle y est.</summary>
+        public const int PathLayers = (int)StyleGround.Road + 1;
 
         /// <summary>
         /// Un modèle reçoit la neige posée : affiché, pas un double de neige, aucun ancêtre animé (bêtes, objets tenus, parties rigides d'un

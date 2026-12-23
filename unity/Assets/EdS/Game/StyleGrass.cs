@@ -458,7 +458,7 @@ namespace EdS.Game
         {
             _maskSeen = FieldMask.Version;
             _kept.Clear();
-            if (!FieldMask.Active) return;
+            if (!FieldMask.Any) return;
             for (int i = 0; i < _cells.Count; i++)
             {
                 Cell cell = _cells[i];

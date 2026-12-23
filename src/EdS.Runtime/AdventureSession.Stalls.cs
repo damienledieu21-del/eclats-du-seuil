@@ -24,8 +24,18 @@ namespace EdS.Runtime
         /// <summary>« Pain de campagne ×5 · 14 cuivre la pièce ».</summary>
         public string Text { get; }
 
-        internal StallSlotLine(int index, string item, string icon, int count, ItemQuality quality, bool signed, string text)
+        /// <summary>
+        /// Essai du 23 décembre 2026 (« le prix n'est plus visible côté étal » : la ligne passait sur deux lignes, la seconde coupée) : la pièce
+        /// (« Tarte renversée aux pommes (supérieure), de ta main ×1 ») et son prix (« 112 cuivre »), que la fenêtre met dans deux colonnes.
+        /// </summary>
+        public string Name { get; }
+
+        public string Price { get; }
+
+        internal StallSlotLine(int index, string item, string icon, int count, ItemQuality quality, bool signed, string text, string name, string price)
         {
+            Name = name;
+            Price = price;
             Index = index;
             Item = item;
             Icon = icon;
@@ -311,7 +321,8 @@ namespace EdS.Runtime
                 string name = PieceName(slot.Item, slot.Quality, slot.Signed) + (fresh ? Text("text.v3246d.stall.fresh") : string.Empty);
                 string price = s.Good(slot.Item) != null ? World.StallPrice(s, slot.Item, slot.Quality, fresh).ToString(CultureInfo.InvariantCulture) : "—";
                 lines.Add(new StallSlotLine(i, slot.Item, IconOf(slot.Item), slot.Count, slot.Quality, slot.Signed,
-                    string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.slot"), name, slot.Count, price)));
+                    string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.slot"), name, slot.Count, price),
+                    name + " ×" + slot.Count.ToString(CultureInfo.InvariantCulture), string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.price"), price)));
             }
             return lines;
         }
@@ -334,7 +345,7 @@ namespace EdS.Runtime
                 bool clean = !x.IsRolled && x.Wear is null && !x.IsForged;
                 int placeable = !clean ? 0 : x.SignedBy != null ? (x.SignedBy == World.Character.Id ? available : 0)
                     : Math.Min(available, World.MadeOf(x.Item, x.Quality));
-                string name = PieceName(x.Item, x.Quality, x.SignedBy != null);
+                string name = PieceName(x.Item, x.Quality, false);   // la ligne dit déjà « de ta main » ou « pas de ta main » (essai du 23 décembre 2026)
                 string text = x.SignedBy != null
                     ? string.Format(CultureInfo.InvariantCulture, Text(x.SignedBy == World.Character.Id ? "text.v3246.stall.bag_signed" : "text.v3246.stall.bag_other"), name, x.Count)
                     : string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.bag_line"), name, x.Count, World.MadeOf(x.Item, x.Quality));

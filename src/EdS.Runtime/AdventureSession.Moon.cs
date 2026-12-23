@@ -62,12 +62,21 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Essai du 22 décembre 2026 (« la neige au sol vire au rose bonbon ») : la neige de la Nuit Rouge : sa clarté, à la place de sa couleur, prise
-        /// dans cette teinte sombre et terne (rapportée à une clarté de 1, donc aussi lisible qu'avant), et la part de cette teinte. Lue par
+        /// dans cette teinte sombre et terne, et la part de cette teinte. Lue par
         /// tout ce qui blanchit l'hiver (<c>NeigeRouge.hlsl</c>, <c>_EdsRedSnow</c>).
+        /// Essai du 23 décembre 2026 (« rouge tomate, très saturée ») : la lune de cette nuit est déjà rouge, et les réglages de l'image creusent
+        /// l'écart des couleurs : une teinte à 3,4 fois plus de rouge que de vert sortait à 17 fois sur l'écran (pixels de la capture). La teinte
+        /// est donc bien plus terne et un peu plus sombre, et rien de la lumière rouge ne reste dessous (part de 1).
         /// </summary>
-        public static readonly StyleTint SnowTint = new StyleTint(2.4, 0.7, 0.62);
+        public static readonly StyleTint SnowTint = new StyleTint(1.12, 0.69, 0.65);
 
-        public const double SnowShare = 0.9;
+        public const double SnowShare = 1;
+
+        /// <summary>
+        /// Part de la teinte rouge dans la neige pour un rouge <paramref name="red"/> de la nuit (0 à 1) : rien jusqu'à celui de la veille
+        /// (<see cref="OmenRed"/> : la lune se teinte à peine, la neige reste bleu nuit), tout la Nuit Rouge.
+        /// </summary>
+        public static double SnowShareOf(double red) => SnowShare * Math.Max(0, Math.Min(1, (red - OmenRed) / (RedNightRed - OmenRed)));
 
         /// <summary>
         /// La couleur (linéaire, déjà éclairée) d'un point enneigé la Nuit Rouge : même calcul que <c>NeigeRouge.hlsl</c>. <paramref name="snow"/> : part
@@ -75,7 +84,7 @@ namespace EdS.Runtime
         /// </summary>
         public static StyleTint RedSnow(StyleTint lit, double snow, double red)
         {
-            double light = 0.2126 * lit.R + 0.7152 * lit.G + 0.0722 * lit.B, share = SnowShare * Math.Max(0, Math.Min(1, red)) * Math.Max(0, Math.Min(1, snow));
+            double light = 0.2126 * lit.R + 0.7152 * lit.G + 0.0722 * lit.B, share = SnowShareOf(red) * Math.Max(0, Math.Min(1, snow));
             return StyleTint.Lerp(lit, new StyleTint(light * SnowTint.R, light * SnowTint.G, light * SnowTint.B), share);
         }
 

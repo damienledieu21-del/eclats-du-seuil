@@ -8,6 +8,9 @@ Shader "EdS/Neige"
     {
         _SnowColor ("Couleur de la neige", Color) = (0.88, 0.9, 0.93, 1)
         _Slope ("Pente qui garde la neige (normale y)", Range(0, 1)) = 0.45
+        [HideInInspector] _Sol ("Nappe du sol : hauteur (m), écart au loin (pixels, m au plus), chemins (0 ou 1)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _Chemins ("Peinture du sol (chemins dans l'alpha)", 2D) = "black" {}
+        [HideInInspector] _CheminsPlace ("Coin (x, z) et côtés inverses du sol", Vector) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -35,10 +38,15 @@ Shader "EdS/Neige"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "NeigeRouge.hlsl"
+            #include "NeigeSol.hlsl"
+
+            TEXTURE2D(_Chemins); SAMPLER(sampler_Chemins);
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _SnowColor;
                 half _Slope;
+                float4 _Sol;
+                float4 _CheminsPlace;
             CBUFFER_END
 
             // Posées par SeasonView (globales ; jamais posées, elles valent 0 et rien n'est dessiné).
@@ -80,11 +88,16 @@ Shader "EdS/Neige"
                 Varyings output = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
-                VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
-                output.positionCS = position.positionCS;
-                output.positionWS = position.positionWS;
+                float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                if (_Sol.x > 0.0)
+                {
+                    float pixel = 2.0 / max(1.0, abs(UNITY_MATRIX_P._m11) * _ScaledScreenParams.y);
+                    positionWS.y += NeigeHauteur(_Sol.x, _Sol.y, distance(positionWS, _WorldSpaceCameraPos), pixel, _Sol.z);
+                }
+                output.positionCS = TransformWorldToHClip(positionWS);
+                output.positionWS = positionWS;
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
-                output.fogFactor = ComputeFogFactor(position.positionCS.z);
+                output.fogFactor = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
 
@@ -98,6 +111,11 @@ Shader "EdS/Neige"
                 half n = (half)(Noise(p * 0.7) * 0.6 + Noise(p * 3.1) * 0.4);
                 half up = smoothstep(_Slope, _Slope + 0.3h, normal.y + (n - 0.5h) * 0.2h);
                 half alpha = saturate(snow * 1.3h * up * (0.75h + 0.5h * n));
+                if (_Sol.w > 0.5)
+                {
+                    float2 place = (p - _CheminsPlace.xy) * _CheminsPlace.zw;
+                    alpha *= (half)NeigeTassee(p, SAMPLE_TEXTURE2D_LOD(_Chemins, sampler_Chemins, place, 0).a);
+                }
                 clip(alpha - 0.01h);
 
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));

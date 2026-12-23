@@ -539,7 +539,7 @@ public sealed class V21JourNuitTests : IDisposable
         {
             DayLight l = DayCycle.At(m);
             foreach ((double a, double b) in new[] { (previous.SunLevel, l.SunLevel), (previous.AmbientLevel, l.AmbientLevel), (previous.SkyLevel, l.SkyLevel),
-                (previous.Lamps, l.Lamps), (previous.Night, l.Night), (previous.AmbientTint.R, l.AmbientTint.R), (previous.SunTint.G, l.SunTint.G),
+                (previous.Lamps, l.Lamps), (previous.Night, l.Night), (previous.AmbientTint.R, l.AmbientTint.R), (previous.SunLevel * previous.SunTint.G, l.SunLevel * l.SunTint.G),
                 (previous.Height(55), l.Height(55)) })
                 Assert.True(Math.Abs(a - b) < (a == previous.Height(55) ? 1.2 : 0.02), $"saut à la minute {m} : {a} → {b}");
             // Relecture de la PR #99 : la lune et le soleil se passent le relais lumière éteinte (aucune ombre ne saute).

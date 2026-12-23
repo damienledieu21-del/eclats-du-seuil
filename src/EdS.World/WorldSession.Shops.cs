@@ -53,6 +53,9 @@ namespace EdS.World
         {
             Merchant m = NeedMarket().Book.Merchant(merchant);
             if (!(m.Shop is Shop shop)) return ShopState.Open;
+            // Essai du 23 décembre 2026 (« Herboristerie de Sauge · ouverte » pendant la Nuit Rouge) : le commerce y refusait déjà tout
+            // (TradeStatus) ; l'enseigne, la fumée et le bandeau disent maintenant la même chose.
+            if (MoonClosed(m.Id)) return ShopState.ClosedHours;
             int minute = Zone.Time.Minute;
             bool phaseClosed = m.Closed.Contains(Narrative.PhaseId(Zone.Time.Phase));
             bool open = shop.IsOpen(WeekdayNow, minute) && !phaseClosed;

@@ -31,6 +31,7 @@ namespace EdS.Game
         public void Sync(float deltaTime, bool indoors, Transform decor, Transform region, Transform stalls = null)
         {
             bool snowing = !indoors && SeasonView.SnowShown > 0.001f && Material() != null;
+            if (snowing) Lay();
             Follow(snowing);
             if (!snowing) return;
             // V2.89 (essai automatique du 1er décembre 2026 : dehors, une saccade de plus de 100 ms toutes les 2,0 s, l'hiver) : la recherche
@@ -86,47 +87,128 @@ namespace EdS.Game
         /// <summary>Revue Codex de la PR #232 : maillages de neige du sol, détruits même quand leur décor l'a déjà été.</summary>
         private readonly Dictionary<Terrain, Mesh> _terrainMeshes = new Dictionary<Terrain, Mesh>();
 
+        /// <summary>Matériaux des nappes de sol, et celui des rues pavées du même décor (mêmes chemins tassés, sans hauteur de plus).</summary>
+        private readonly Dictionary<Terrain, (Material Ground, Material Paving)> _terrainMaterials = new Dictionary<Terrain, (Material, Material)>();
+
+        /// <summary>Nappes en calcul sur un fil (les hauteurs du sol, copiées au départ).</summary>
+        private readonly Dictionary<Terrain, System.Threading.Tasks.Task<SnowSheet>> _sheets = new Dictionary<Terrain, System.Threading.Tasks.Task<SnowSheet>>();
+        private readonly List<Terrain> _done = new List<Terrain>();
+
+        private static readonly int GroundId = Shader.PropertyToID("_Sol"), PlaceId = Shader.PropertyToID("_CheminsPlace");
+
         /// <summary>
-        /// Revue Codex de la PR #232 : le sol du catalogue est un Terrain d'Unity (pas de MeshRenderer) : il reçoit une couche de neige, un
-        /// maillage de son relief affiché (au plus 201 × 201 sommets) dessiné avec « EdS/Neige », juste au-dessus de lui, une fois par terrain.
+        /// Revue Codex de la PR #232 : le sol du catalogue est un Terrain d'Unity (pas de MeshRenderer) : il reçoit une nappe de neige, une fois par
+        /// terrain. Essai du 23 décembre 2026 (« la neige trouée ») : elle prend les points mêmes du sol (<see cref="SnowSheet"/>) au lieu d'une
+        /// hauteur tous les 2,4 m ; calculée sur un fil de calcul ; un sol encore plat, en calcul lui-même, est revu à la recherche suivante.
         /// </summary>
         private void Layer(Terrain terrain)
         {
-            if (terrain == null || terrain.terrainData == null || _terrains.ContainsKey(terrain)) return;
-            Vector3 origin = terrain.transform.position, size = terrain.terrainData.size;
-            float step = WinterLook.TerrainSnowStep(Mathf.Max(size.x, size.z));
-            int cols = Mathf.Max(1, Mathf.CeilToInt(size.x / step)), rows = Mathf.Max(1, Mathf.CeilToInt(size.z / step));
-            var vertices = new Vector3[(cols + 1) * (rows + 1)];
-            for (int r = 0; r <= rows; r++)
-                for (int c = 0; c <= cols; c++)
+            if (terrain == null || terrain.terrainData == null || _terrains.ContainsKey(terrain) || _sheets.ContainsKey(terrain)) return;
+            TerrainData data = terrain.terrainData;
+            if (!StyleWorld.GroundReady(data)) return;
+            Vector3 size = data.size;
+            int side = data.heightmapResolution;
+            float[,] heights = data.GetHeights(0, 0, side, side);
+            _sheets[terrain] = System.Threading.Tasks.Task.Run(() => SnowSheet.Build(heights, size.x, size.z, size.y));
+        }
+
+        /// <summary>Pose les nappes prêtes, une par image au plus.</summary>
+        private void Lay()
+        {
+            if (_sheets.Count == 0) return;
+            _done.Clear();
+            foreach (KeyValuePair<Terrain, System.Threading.Tasks.Task<SnowSheet>> e in _sheets)
+                if (e.Key == null || e.Value.IsCompleted) _done.Add(e.Key);
+            foreach (Terrain terrain in _done)
+            {
+                System.Threading.Tasks.Task<SnowSheet> work = _sheets[terrain];
+                _sheets.Remove(terrain);
+                if (terrain == null || terrain.terrainData == null) continue;   // décor quitté entre-temps
+                if (work.Status != System.Threading.Tasks.TaskStatus.RanToCompletion)
                 {
-                    float x = origin.x + Mathf.Min(size.x, c * step), z = origin.z + Mathf.Min(size.z, r * step);
-                    // Revue Codex de la PR #232 : hauteur réelle du Terrain (lits des rivières creusés compris), pas celle où l'on se tient.
-                    vertices[r * (cols + 1) + c] = new Vector3(x, origin.y + terrain.SampleHeight(new Vector3(x, 0f, z)) + 0.03f, z);
+                    Debug.LogWarning("Neige du sol non calculée (" + work.Exception?.GetBaseException().Message + ")");
+                    continue;
                 }
-            var triangles = new int[cols * rows * 6];
-            int t = 0;
-            for (int r = 0; r < rows; r++)
-                for (int c = 0; c < cols; c++)
-                {
-                    int a = r * (cols + 1) + c, b = a + 1, d = a + cols + 1, e = d + 1;
-                    triangles[t++] = a; triangles[t++] = d; triangles[t++] = b;
-                    triangles[t++] = b; triangles[t++] = d; triangles[t++] = e;
-                }
+                Lay(terrain, work.Result);
+                return;
+            }
+        }
+
+        private void Lay(Terrain terrain, SnowSheet sheet)
+        {
+            int n = sheet.VertexCount;
+            var vertices = new Vector3[n];
+            var normals = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                vertices[i] = new Vector3(sheet.Positions[3 * i], sheet.Positions[3 * i + 1], sheet.Positions[3 * i + 2]);
+                normals[i] = new Vector3(sheet.Normals[3 * i], sheet.Normals[3 * i + 1], sheet.Normals[3 * i + 2]);
+            }
             var mesh = new Mesh { name = "Neige du sol" };
+            if (n > 65535) mesh.indexFormat = IndexFormat.UInt32;
             mesh.vertices = vertices;
-            mesh.triangles = triangles;
-            mesh.RecalculateNormals();
+            mesh.normals = normals;
+            mesh.triangles = sheet.Triangles;
             mesh.RecalculateBounds();
             var layer = new GameObject(WinterLook.OverlayName + " (sol)");
             layer.transform.SetParent(terrain.transform.parent, false);
+            layer.transform.position = terrain.transform.position;
             layer.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer drawn = layer.AddComponent<MeshRenderer>();
-            drawn.sharedMaterial = _material;
+            (Material ground, Material paving) = GroundMaterials(terrain);
+            drawn.sharedMaterial = ground;
             drawn.shadowCastingMode = ShadowCastingMode.Off;
             drawn.receiveShadows = true;
+            drawn.enabled = false;   // Follow la montre s'il neige
             _terrains[terrain] = drawn;
             _terrainMeshes[terrain] = mesh;
+            _terrainMaterials[terrain] = (ground, paving);
+            foreach (KeyValuePair<MeshRenderer, MeshRenderer> e in _overlays)   // les rues pavées de ce décor, enneigées avant lui
+                if (e.Key != null && e.Value != null && Paving(e.Key) && e.Key.transform.parent == terrain.transform.parent) Dress(e.Value, paving);
+        }
+
+        private (Material Ground, Material Paving) GroundMaterials(Terrain terrain)
+        {
+            TerrainData data = terrain.terrainData;
+            var ground = new Material(_material);
+            var paving = new Material(_material);
+            Texture2D[] paint = data.alphamapLayers >= WinterLook.PathLayers ? data.alphamapTextures : null;
+            bool paths = paint != null && paint.Length > 0 && paint[0] != null;
+            Vector3 at = terrain.transform.position, size = data.size;
+            foreach (Material m in new[] { ground, paving })
+            {
+                if (paths) m.SetTexture("_Chemins", paint[0]);
+                m.SetVector(PlaceId, new Vector4(at.x, at.z, 1f / size.x, 1f / size.z));
+            }
+            ground.SetVector(GroundId, new Vector4((float)SnowSheet.Lift, terrain.heightmapPixelError * (float)SnowSheet.FarLiftShare, (float)SnowSheet.FarLiftMost, paths ? 1f : 0f));
+            paving.SetVector(GroundId, new Vector4(0f, 0f, 0f, paths ? 1f : 0f));
+            return (ground, paving);
+        }
+
+        private static bool Paving(MeshRenderer r) => r.gameObject.name.StartsWith(WinterLook.PavingName, System.StringComparison.Ordinal);
+
+        private static void Dress(MeshRenderer overlay, Material material)
+        {
+            Material[] all = overlay.sharedMaterials;
+            for (int i = 0; i < all.Length; i++) all[i] = material;
+            overlay.sharedMaterials = all;
+        }
+
+        /// <summary>La neige de <paramref name="r"/> : tassée sur les rues pavées dont le sol a déjà sa nappe, ordinaire ailleurs.</summary>
+        private Material MaterialFor(MeshRenderer r)
+        {
+            if (Paving(r))
+                foreach (KeyValuePair<Terrain, (Material Ground, Material Paving)> e in _terrainMaterials)
+                    if (e.Key != null && e.Key.transform.parent == r.transform.parent) return e.Value.Paving;
+            return _material;
+        }
+
+        private void DropMaterials(Terrain terrain)
+        {
+            if (!_terrainMaterials.TryGetValue(terrain, out (Material Ground, Material Paving) m)) return;
+            if (m.Ground != null) Object.Destroy(m.Ground);
+            if (m.Paving != null) Object.Destroy(m.Paving);
+            _terrainMaterials.Remove(terrain);
         }
 
         /// <summary>Détruit les doubles et le matériau (décor quitté).</summary>
@@ -142,6 +224,13 @@ namespace EdS.Game
             foreach (Mesh m in _terrainMeshes.Values)
                 if (m != null) Object.Destroy(m);
             _terrainMeshes.Clear();
+            _sheets.Clear();
+            foreach ((Material ground, Material paving) in _terrainMaterials.Values)
+            {
+                if (ground != null) Object.Destroy(ground);
+                if (paving != null) Object.Destroy(paving);
+            }
+            _terrainMaterials.Clear();
             if (_material != null) Object.Destroy(_material);
             _material = null;
             _tried = false;
@@ -193,6 +282,7 @@ namespace EdS.Game
                 _terrains.Remove(t);
                 if (_terrainMeshes.TryGetValue(t, out Mesh mesh) && mesh != null) Object.Destroy(mesh);
                 _terrainMeshes.Remove(t);
+                DropMaterials(t);
             }
         }
 
@@ -218,7 +308,8 @@ namespace EdS.Game
             overlay.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer drawn = overlay.AddComponent<MeshRenderer>();
             var materials = new Material[System.Math.Max(1, mesh.subMeshCount)];
-            for (int i = 0; i < materials.Length; i++) materials[i] = _material;
+            Material snow = MaterialFor(r);
+            for (int i = 0; i < materials.Length; i++) materials[i] = snow;
             drawn.sharedMaterials = materials;
             drawn.shadowCastingMode = ShadowCastingMode.Off;
             drawn.receiveShadows = true;

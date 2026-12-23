@@ -140,7 +140,7 @@ public class V3249OngletChroniqueTests
         foreach (string key in new[] { "text.v3242.chronique.livre", "text.v3242.chronique.panneau", "text.v3242.chronique.vide", "text.ui.v3249.chronique.subtitle",
                      "text.ui.v3249.chronique.compte" })
             Assert.True(a.Text(key).Length > 0, key);
-        Assert.Equal("0.86.0-provisoire", a.Texts!.ContentVersion);
+        Assert.Equal("0.87.0-provisoire", a.Texts!.ContentVersion);
         Assert.Contains("{0}", a.Text("text.ui.v3249.chronique.compte"), StringComparison.Ordinal);
         ChronicleBook book = a.ChronicleBook!;
         Assert.NotEmpty(book.Entries);

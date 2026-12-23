@@ -165,7 +165,7 @@ public class V3246bForgeOfficineTests
 
         // Versions des données (textes 0.78.0, objets 0.40.0, marchands 0.33.0 : nuits de lune fendue, V3.24.7 ; textes 0.77.0, objets 0.39.0, métiers 0.22.0 ; 0.74.0, 0.37.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412 ;
         // textes 0.76.0, objets 0.38.0 : album complet, PR #413).
-        Assert.Equal("0.86.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.87.0-provisoire", Texts.ContentVersion);
         Assert.Equal("0.43.0-provisoire", Items.ContentVersion);
         Assert.Equal("0.24.0-provisoire", Crafting.Value.ContentVersion);
         Assert.Equal("0.35.0-provisoire", V11TestData.ShippedMerchants.ContentVersion);

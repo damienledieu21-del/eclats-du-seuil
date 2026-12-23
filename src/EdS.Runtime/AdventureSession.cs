@@ -2965,7 +2965,12 @@ namespace EdS.Runtime
                         // V3.05 (8e partie) (relecture indépendante de la PR #329) : le relief aplani aux places qui ne changent pas avec l'heure
                         // (PNJ à leur place de jour) : une zone revisitée à une autre heure garde son relief, qui peut être repris.
                         NpcsByDay().Select(n => (n.X, n.Z)).Concat(SafePoints().Select(s => (s.X, s.Z))).Concat(Workshops().Select(w => (w.X, w.Z)))
-                            .Concat(Nodes().Select(n => (n.X, n.Z))).Concat(Doors().Select(d => (d.X, d.Z))));
+                            .Concat(Nodes().Select(n => (n.X, n.Z))).Concat(Doors().Select(d => (d.X, d.Z)))
+                            // Essai du 23 décembre 2026 (« des cylindres orange flottent à droite de l'étal ») : le Bourg est en pente là où sont les
+                            // échoppes ; le sol montait de 0,8 m à côté de la boulangerie et enterrait son panier : seuls les pains dépassaient.
+                            // Chaque étal a son replat, comme les PNJ et les ateliers.
+                            .Concat(_stallsBook is null ? Enumerable.Empty<(double, double)>()
+                                : _stallsBook.Stalls.Where(s => s.Zone == _zone.Id).Select(s => (Meters(s.At.X), Meters(s.At.Z)))));
 
         private static double Meters(Fixed f) => f.Raw / 10000.0;
 

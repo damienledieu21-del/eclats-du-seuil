@@ -195,7 +195,9 @@ namespace EdS.Runtime
             // La lune passe le relais au soleil (et l'inverse) quand la lumière directionnelle est éteinte (5 h 35, 21 h 30 : force 0
             // exactement, relecture de la PR #99) : le changement de direction ne se voit pas, aucune ombre ne saute.
             bool moon = minute < MoonSets || minute >= MoonRises;
-            return new DayLight(minute, Lerp(a.Sun, b.Sun, t), StyleTint.Lerp(a.SunTint, b.SunTint, t), Lerp(a.Height, b.Height, t), Lerp(a.Share, b.Share, t), moon,
+            // Essai du 23 décembre 2026 (« la neige est franchement mauve juste avant 22 h ») : de 21 h 30 à 22 h 30, la lune naissante gardait l'orangé
+            // du couchant, ajouté au bleu de la nuit. Elle a sa couleur dès son lever (sa force y est 0 : rien ne saute).
+            return new DayLight(minute, Lerp(a.Sun, b.Sun, t), moon ? MoonTint : StyleTint.Lerp(a.SunTint, b.SunTint, t), Lerp(a.Height, b.Height, t), Lerp(a.Share, b.Share, t), moon,
                 Lerp(a.Ambient, b.Ambient, t),
                 StyleTint.Lerp(a.AmbientTint, b.AmbientTint, t), StyleTint.Lerp(a.Fog, b.Fog, t), Lerp(a.Sky, b.Sky, t), Lerp(a.Exposure, b.Exposure, t),
                 Lerp(a.Saturation, b.Saturation, t), Lamps(minute), NightShare(minute));

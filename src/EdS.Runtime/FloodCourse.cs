@@ -73,6 +73,70 @@ namespace EdS.Runtime
     }
 
     /// <summary>
+    /// Essai du 23 décembre 2026 (« les fleurs et les brins d'herbe percent au milieu du lit ») : où la crue noie les plantes basses : une carte
+    /// de cases de <see cref="Cell"/> m, faite une fois avec la nappe (fil de calcul), lue touffe par touffe. Affichage seulement.
+    /// </summary>
+    public sealed class FloodCover
+    {
+        /// <summary>Côté (m) d'une case, et hauteur d'eau (m) qui couche et cache une touffe : au bord, dans l'eau mince, l'herbe perce encore.</summary>
+        public const double Cell = 0.5, DrownDepth = 0.13;
+
+        private readonly bool[] _under;
+        private readonly int _columns, _rows;
+        private readonly double _x0, _z0;
+
+        public FloodCover(FloodSheet sheet)
+        {
+            if (sheet is null) throw new ArgumentNullException(nameof(sheet));
+            double x1 = double.MinValue, z1 = double.MinValue;
+            _x0 = _z0 = double.MaxValue;
+            for (int i = 0; i < sheet.X.Length; i++)
+            {
+                _x0 = Math.Min(_x0, sheet.X[i]);
+                _z0 = Math.Min(_z0, sheet.Z[i]);
+                x1 = Math.Max(x1, sheet.X[i]);
+                z1 = Math.Max(z1, sheet.Z[i]);
+            }
+            _columns = sheet.X.Length == 0 ? 0 : (int)Math.Ceiling((x1 - _x0) / Cell) + 1;
+            _rows = sheet.X.Length == 0 ? 0 : (int)Math.Ceiling((z1 - _z0) / Cell) + 1;
+            _under = new bool[checked(_columns * _rows)];
+            // Chaque maille de la nappe est parcourue plus finement que les cases : aucune case sautée.
+            int along = (int)Math.Ceiling(FloodCourse.Step / Cell * 1.5), across = (int)Math.Ceiling(FloodCourse.AcrossStep / Cell * 1.5);
+            for (int r = 0; r + 1 < sheet.Rows; r++)
+                for (int c = 0; c + 1 < sheet.Columns; c++)
+                {
+                    int a = r * sheet.Columns + c, b = a + sheet.Columns;
+                    if (Math.Max(Math.Max(Shown(sheet, a), Shown(sheet, a + 1)), Math.Max(Shown(sheet, b), Shown(sheet, b + 1))) <= DrownDepth) continue;
+                    for (int i = 0; i <= along; i++)
+                        for (int j = 0; j <= across; j++)
+                        {
+                            double u = i / (double)along, v = j / (double)across;
+                            double Mix(double p, double q, double s, double t) => (p + (q - p) * v) * (1 - u) + (s + (t - s) * v) * u;
+                            if (Mix(Shown(sheet, a), Shown(sheet, a + 1), Shown(sheet, b), Shown(sheet, b + 1)) <= DrownDepth) continue;
+                            _under[Index(Mix(sheet.X[a], sheet.X[a + 1], sheet.X[b], sheet.X[b + 1]), Mix(sheet.Z[a], sheet.Z[a + 1], sheet.Z[b], sheet.Z[b + 1]))] = true;
+                        }
+                }
+        }
+
+        /// <summary>Hauteur d'eau (m) qui se voit : nulle là où la crue s'efface, à ses deux bouts.</summary>
+        private static double Shown(FloodSheet s, int i) => s.Shown[i] < 0.5f ? 0 : s.Depth[i];
+
+        private int Index(double x, double z) => (int)((z - _z0) / Cell) * _columns + (int)((x - _x0) / Cell);
+
+        /// <summary>Une touffe posée en (<paramref name="x"/>, <paramref name="z"/>) est-elle sous l'eau ?</summary>
+        public bool Drowns(double x, double z)
+        {
+            if (!(x >= _x0) || !(z >= _z0)) return false;
+            int c = (int)((x - _x0) / Cell), r = (int)((z - _z0) / Cell);
+            return c < _columns && r < _rows && _under[r * _columns + c];
+        }
+
+        /// <summary>Le carré de demi-côté <paramref name="half"/> m autour de (<paramref name="x"/>, <paramref name="z"/>) touche-t-il la boîte de la crue ?</summary>
+        public bool Touches(double x, double z, double half) =>
+            x + half >= _x0 && z + half >= _z0 && x - half <= _x0 + _columns * Cell && z - half <= _z0 + _rows * Cell;
+    }
+
+    /// <summary>
     /// Essai du 22 décembre 2026 (la crue : « un tapis posé sur l'herbe », rectangle de 25 m coupé net) : le cours d'une crue. Les bras droits
     /// de la rivière (obstacles « riviere… » de quatre sommets) sont mis bout à bout depuis chaque gué en crue, sur <see cref="Reach"/> m en amont
     /// et en aval ; deux gués proches ont la même crue. L'axe est lissé aux coudes, et le niveau de l'eau, comparé au sol affiché, donne le
