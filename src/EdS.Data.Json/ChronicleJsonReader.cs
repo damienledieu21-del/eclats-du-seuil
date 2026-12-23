@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using EdS.Data.Chronicle;
+using EdS.Data.Collections;
 using EdS.Data.Json.Text;
 using EdS.Data.Story;
 using EdS.Data.Validation;
@@ -17,16 +18,18 @@ namespace EdS.Data.Json
     {
         public static string PathIn(string dataDirectory) => System.IO.Path.Combine(dataDirectory, "world", "chronicle.json");
 
-        public static ChronicleLoadResult ReadFile(string path, IReadOnlyList<ZoneDefinition> zones, TextCatalog? texts, StoryBook? story)
+        public static ChronicleLoadResult ReadFile(string path, IReadOnlyList<ZoneDefinition> zones, TextCatalog? texts, StoryBook? story,
+            CollectionsBook? collections = null)
         {
             var report = new ValidationReport();
-            return ChronicleValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), zones, texts, story, report);
+            return ChronicleValidator.Validate(ReadDocument(JsonInput.ReadFile(path, report), report), zones, texts, story, report, collections);
         }
 
-        public static ChronicleLoadResult Read(string json, IReadOnlyList<ZoneDefinition> zones, TextCatalog? texts, StoryBook? story)
+        public static ChronicleLoadResult Read(string json, IReadOnlyList<ZoneDefinition> zones, TextCatalog? texts, StoryBook? story,
+            CollectionsBook? collections = null)
         {
             var report = new ValidationReport();
-            return ChronicleValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), zones, texts, story, report);
+            return ChronicleValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), zones, texts, story, report, collections);
         }
 
         internal static ChronicleDocument ReadDocument(byte[]? json, ValidationReport report)
@@ -75,6 +78,7 @@ namespace EdS.Data.Json
                 ["id"] = (v, p) => x.Id = input.Text(v, p),
                 ["fact"] = (v, p) => x.Fact = input.Text(v, p),
                 ["quest"] = (v, p) => x.Quest = input.Text(v, p),
+                ["exploit"] = (v, p) => x.Exploit = input.Text(v, p),
                 ["text"] = (v, p) => x.Text = input.Text(v, p),
             }) ? x : null;
         }

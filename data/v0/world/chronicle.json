@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/chronicle.schema.json",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "chronicle",
-  "contentVersion": "0.2.0-provisoire",
+  "contentVersion": "0.3.0-provisoire",
   "data": {
     "board": {
       "zone": "zone.vallons",
@@ -306,6 +306,11 @@
         "id": "nom_garde",
         "fact": "fact.v3248.nom.garde",
         "text": "text.v3248.chronique.nom_garde"
+      },
+      {
+        "id": "maitre_artisan",
+        "exploit": "exploit.v3246d_maitre_artisan",
+        "text": "text.v3246d.chronique.maitre_artisan"
       }
     ],
     "marks": [

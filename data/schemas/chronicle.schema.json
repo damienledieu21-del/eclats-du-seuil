@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Chronique du Bourg (V3.24.2)",
-  "description": "Catalogue de la chronique du Bourg (décision de Damien du 19 décembre 2026) : le panneau de la place, les entrées possibles (un exploit réglé par un fait ou une quête finie, écrit une fois avec le jour du monde) et les traces durables de tes choix dans le monde (décor seulement). Validateur unique : ChronicleValidator.",
+  "description": "Catalogue de la chronique du Bourg (décision de Damien du 19 décembre 2026) : le panneau de la place, les entrées possibles (un exploit réglé par un fait, une quête finie ou, en version 2, un haut fait, écrit une fois avec le jour du monde) et les traces durables de tes choix dans le monde (décor seulement). Validateur unique : ChronicleValidator.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,7 +15,10 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "kind": {
       "const": "chronicle"
@@ -77,6 +80,10 @@
                 "type": "string",
                 "pattern": "^quest(\\.[a-z0-9_]+)+$"
               },
+              "exploit": {
+                "type": "string",
+                "pattern": "^exploit(\\.[a-z0-9_]+)+$"
+              },
               "text": {
                 "$ref": "#/$defs/text"
               }
@@ -90,6 +97,11 @@
               {
                 "required": [
                   "quest"
+                ]
+              },
+              {
+                "required": [
+                  "exploit"
                 ]
               }
             ]
@@ -181,6 +193,19 @@
         "type": "number",
         "minimum": -4096,
         "maximum": 4096
+      }
+    }
+  },
+  "if": {
+    "required": ["schemaVersion"],
+    "properties": { "schemaVersion": { "const": 1 } }
+  },
+  "then": {
+    "properties": {
+      "data": {
+        "properties": {
+          "entries": { "items": { "not": { "required": ["exploit"] } } }
+        }
       }
     }
   }

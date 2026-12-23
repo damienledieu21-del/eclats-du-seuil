@@ -7,16 +7,18 @@ namespace EdS.World
 {
     /// <summary>
     /// V3.24.2 (« les Vallons se souviennent de toi », décision de Damien du 19 décembre 2026) : règles pures de la chronique du Bourg, sans
-    /// état. Une entrée du catalogue est réglée quand son fait est connu ou sa quête finie ; elle est écrite une seule fois, avec le jour du
+    /// état. Une entrée du catalogue est réglée quand son fait est connu, sa quête finie ou son haut fait obtenu ; elle est écrite une seule fois, avec le jour du
     /// monde, dans l'ordre du catalogue pour un même tick (ordre stable). La première fois que la chronique est tenue pour un personnage
     /// (partie d'avant la V3.24.2, ou personnage neuf), ce qui est déjà réglé est écrit sans jour (« avant que l'on tienne la chronique »).
     /// </summary>
     public static class ChronicleRules
     {
         /// <summary>L'entrée est réglée pour ce personnage.</summary>
-        public static bool Met(ChronicleEntry entry, Func<string, bool> knows, Func<string, bool> questDone)
+        public static bool Met(ChronicleEntry entry, Func<string, bool> knows, Func<string, bool> questDone,
+            Func<string, bool>? exploitDone = null)
         {
             if (entry is null) throw new ArgumentNullException(nameof(entry));
+            if (entry.Exploit != null) return exploitDone != null && exploitDone(entry.Exploit);
             return entry.Fact != null ? knows(entry.Fact) : questDone(entry.Quest!);
         }
 
@@ -28,7 +30,7 @@ namespace EdS.World
         /// écrites, dans l'ordre. Sans changement : <paramref name="saved"/> lui-même.
         /// </summary>
         public static SavedChronicle Write(SavedChronicle saved, ChronicleBook book, long day, Func<string, bool> knows, Func<string, bool> questDone,
-            out IReadOnlyList<ChronicleEntry> written)
+            out IReadOnlyList<ChronicleEntry> written, Func<string, bool>? exploitDone = null)
         {
             if (saved is null) throw new ArgumentNullException(nameof(saved));
             if (book is null) throw new ArgumentNullException(nameof(book));
@@ -49,7 +51,7 @@ namespace EdS.World
             for (int i = 0; i < book.Entries.Count && added.Count < room; i++)
             {
                 ChronicleEntry e = book.Entries[i];
-                if (saved.Has(e.Id) || !Met(e, knows, questDone)) continue;
+                if (saved.Has(e.Id) || !Met(e, knows, questDone, exploitDone)) continue;
                 added.Add(new SavedChronicleEntry(e.Id, stamp));
                 entries.Add(e);
             }

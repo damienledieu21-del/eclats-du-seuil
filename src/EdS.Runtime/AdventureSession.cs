@@ -565,7 +565,7 @@ namespace EdS.Runtime
             string chroniclePath = ChronicleJsonReader.PathIn(dataDirectory);
             if (File.Exists(chroniclePath))
             {
-                ChronicleLoadResult chronicle = ChronicleJsonReader.ReadFile(chroniclePath, zones.Zones, catalogTexts, storyBook);
+                ChronicleLoadResult chronicle = ChronicleJsonReader.ReadFile(chroniclePath, zones.Zones, catalogTexts, storyBook, collections?.Book);
                 session.UseChronicleBook(Need(chronicle.Book, "chronique du Bourg", () => chronicle.Report));
             }
             // V3.24.6 : échoppes d'artisan (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les zones

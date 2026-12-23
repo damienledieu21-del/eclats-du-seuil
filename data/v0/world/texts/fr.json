@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/texts.schema.json",
   "schemaVersion": 1,
   "kind": "texts",
-  "contentVersion": "0.85.0-provisoire",
+  "contentVersion": "0.86.0-provisoire",
   "data": {
     "language": "fr",
     "entries": {
@@ -505,6 +505,7 @@
       "text.v3246d.exploit.maitre_artisan.name": "Maître artisan",
       "text.v3246d.exploit.maitre_artisan.text": "Mener les sept échoppes du marché au plus haut palier de leur métier. L'enseigne du maître artisan ira dans ta maison.",
       "text.v3246d.titre.maitre_artisan": "Maître artisan des Vallons",
+      "text.v3246d.chronique.maitre_artisan": "Sept métiers, sept échoppes au plus haut : le Bourg nomme désormais l'Éveillé Maître artisan des Vallons.",
       "text.v3246d.prevot.croisees": "Et les commandes croisées ?",
       "text.v3246d.prevot.croisees.reponse": "Des noces, un banquet, une garnison : il y a des commandes qu'un seul métier ne remplit pas. Quand tu tiens toutes les échoppes qu'il faut, je te les propose. Tu m'apportes tout d'un coup, rien que des pièces de ta main, et la bourse est plus grosse. Si le délai passe, tu gardes tes pièces.",
       "text.v3246d.npc.commis_poissonnerie.name": "Nicolin, le fils du pêcheur",

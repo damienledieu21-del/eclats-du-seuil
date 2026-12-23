@@ -98,8 +98,8 @@ Shader "EdS/Berge"
                 half3 light = SampleSH(normal) + sun.color * saturate(dot(normal, sun.direction)) * sun.shadowAttenuation;
                 half3 color = albedo * light;
                 // L'hiver, la neige de la plaine (ou du col) la couvre, sauf au ras de l'eau.
-                half pass = _EdsSnowPass.x * saturate((input.positionWS.y - (_EdsSnowPass.y - _EdsSnowPass.z)) / max(_EdsSnowPass.z, 0.01));
-                half snow = saturate(max(_EdsSnow, pass) * 1.3h * smoothstep(0.35h, 0.8h, normal.y + (grain - 0.5h) * 0.3h) * smoothstep(-0.24, -0.08, input.positionWS.y));
+                half neigeDuCol = _EdsSnowPass.x * saturate((input.positionWS.y - (_EdsSnowPass.y - _EdsSnowPass.z)) / max(_EdsSnowPass.z, 0.01));
+                half snow = saturate(max(_EdsSnow, neigeDuCol) * 1.3h * smoothstep(0.35h, 0.8h, normal.y + (grain - 0.5h) * 0.3h) * smoothstep(-0.24, -0.08, input.positionWS.y));
                 half3 white = half3(0.86h, 0.87h, 0.88h) * (SampleSH(normal) * half3(0.80h, 0.86h, 0.96h) * 0.85h + sun.color * saturate(dot(normal, sun.direction)) * sun.shadowAttenuation * 0.75h);
                 white = EdsNeigeRouge(white, 1.0h);
                 color = MixFog(lerp(color, white, snow), input.fogFactor);
