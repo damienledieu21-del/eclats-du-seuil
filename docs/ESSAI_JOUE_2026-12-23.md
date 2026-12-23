@@ -1,6 +1,6 @@
 # Essai joué du 23 décembre 2026 (jeu construit de `main`)
 
-Douze défauts relevés sur captures, corrigés dans la branche `essai-2312`. Règles de jeu, quêtes et récompenses inchangées.
+Douze points relevés sur captures, dont une fausse alerte (3), corrigés dans la branche `essai-2312`. Règles de jeu, quêtes et récompenses inchangées.
 
 **Ce qui est prouvé** : les règles d'affichage par les tests ; les scripts Unity compilent contre `tests/EdS.Unity.CompileCheck` ; les shaders de la
 neige, de la crue et du ciel d'orage passent un compilateur HLSL avec des bouchons à la place d'URP ; la neige, la crue et l'orage ont été dessinés
@@ -13,7 +13,7 @@ personne n'a encore vu.
 |---|---|---|---|
 | 1 | **Neige trouée** sur la place du Bourg : plaques d'herbe en facettes. | La nappe de neige prenait une hauteur du sol tous les 2,4 m, 3 cm au-dessus de lui ; le sol en a une tous les 0,9 m : partout où il est bombé, il passait au travers. Redessiné hors de Unity, le défaut est identique. | `SnowSheet` : la nappe prend les points mêmes du sol, finement là où il le faut, sans fente. Sur les chemins de terre, la neige est tassée, avec un bord fondu et irrégulier. |
 | 2 | **Images pixelisées** : enseigne de l'étal, logo et peinture du titre. | La qualité automatique réduit au quart toute image qui a des versions réduites, celles-là comprises. | Peintures du titre : plus de versions réduites. Logo, icônes, image des étals : limite ignorée. Une soixantaine d'images réimportées une fois, sans `AssetPostprocessor`. |
-| 3 | **Icônes de compétences** sur l'écran titre après « Quitter l'aventure ». | **Pas retrouvée** : la capture n'en montre aucune, et le code cachait déjà l'interface. Une fragilité, elle, est réelle : une erreur dans le mode photo, l'arbre ou le livre empêchait de la cacher. | L'interface se cache avant tout le reste, et dès l'appui sur « Quitter ». À confirmer en jeu. |
+| 3 | **Icônes de compétences** sur l'écran titre après « Quitter l'aventure ». | **Fausse alerte** : les quatre captures de l'écran titre, relues, n'en montrent aucune. | Rien à corriger. Une fragilité trouvée en cherchant est réglée quand même : l'interface se cache avant tout le reste, même si le mode photo, l'arbre ou le livre est en erreur. |
 | 4 | **Cylindres orange** près de la boulangerie. | Les pains longs de son panier. Le Bourg est en pente à cet endroit : le sol montait de 0,6 à 0,8 m à côté de l'étal et enterrait le panier. Trois autres étals penchaient aussi. | Chaque étal a son replat, comme les PNJ et les ateliers. Le sol est plat sous les sept étals et leur décor ; aucun autre replat ne bouge. |
 | 5 | **Fenêtre de l'échoppe** : texte coupé, prix caché, « de ta main » deux fois. | Une ligne de 30 points pour un texte de deux lignes ; le nom disait déjà la signature. | Le prix a sa colonne, un long nom rapetisse, la fenêtre est plus large, « de ta main » une seule fois. |
 | 6 | **Auberge** : « Auberge du Seuil » sur l'enseigne. | Un seul texte différait. | « Auberge de l'Aube » partout. |
@@ -28,7 +28,6 @@ personne n'a encore vu.
 
 - La place du Bourg sous la neige, de près et de haut ; les chemins de terre ; au loin, si de l'herbe perce encore.
 - Le Bourg autour des étals : les replats ont changé la pente derrière eux.
-- « Quitter l'aventure » : si des icônes restent, une capture en pleine taille et le journal du jeu.
 - La crue par temps clair et sous l'orage ; le retour de l'herbe à la décrue.
 - La brume à 5 h au bord du lac ; l'orage à 10 h ; la Nuit Rouge et la nuit qui la précède.
 

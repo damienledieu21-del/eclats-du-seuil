@@ -3293,7 +3293,7 @@ namespace EdS.Game
             // soit opaque ; son interface ne se montre qu'avec le jeu, quand il s'efface après « Continuer ».
             bool title = !_title.ShowsGameUi;
             shown = shown && !title;
-            // Essai du 23 décembre 2026 (« des icônes de compétences restent sur l'écran titre » après « Quitter l'aventure ») : l'interface se cache avant
+            // Essai du 23 décembre 2026 (fausse alerte : des icônes à l'écran titre ; fragilité trouvée en cherchant) : l'interface se cache avant
             // tout le reste ; une erreur dans le mode photo, l'arbre ou le livre, lus ensuite, ne peut plus la laisser à l'écran.
             if (!shown) _hud.Hide();
             _photo.ApplyPose(_arena?.Player, _camera?.Camera);   // V3.24.3 : pose du héros (après son orientation par le jeu)
