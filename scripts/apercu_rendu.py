@@ -309,7 +309,7 @@ def snow(folder, out, size=(1280, 720)):
     roads.use(0)
     program = gl.program(vertex_shader=HLSL + (GAME / "NeigeSol.hlsl").read_text() + """
 uniform mat4 vp; uniform vec3 eye; uniform float lift, pixel; in vec3 p; in vec3 k; out vec3 w; out vec3 nn;
-void main() { w = p; nn = k; if (lift > 0.0) w.y += NeigeHauteur(lift, 3.0, distance(w, eye), pixel, 0.3); gl_Position = vp * vec4(w, 1.0); }""",
+void main() { w = p; nn = k; if (lift > 0.0) w.y += NeigeHauteur(lift, 0.9, distance(w, eye), pixel, 0.3, w.y); gl_Position = vp * vec4(w, 1.0); }""",
                          fragment_shader=HLSL + (GAME / "NeigeSol.hlsl").read_text() + """
 in vec3 w; in vec3 nn; out vec4 o; uniform vec3 sun, eye, box; uniform float lift; uniform int kind; uniform sampler2D roads; uniform vec4 place;
 void main() {
@@ -351,7 +351,7 @@ void main() {
             gl.enable(moderngl.DEPTH_TEST | moderngl.BLEND)
             gl.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
             gl.clear(0.6, 0.68, 0.76)
-            for kind, part, lift in ((0, earth, 0.0), (1, stalls, 0.0), (2, sheet, 0.05 if name == "neige" else 0.0)):
+            for kind, part, lift in ((0, earth, 0.0), (1, stalls, 0.0), (2, sheet, 0.03 if name == "neige" else 0.0)):
                 program["kind"].value, program["lift"].value = kind, lift
                 part.render(moderngl.TRIANGLES)
             gl.copy_framebuffer(flat, target)

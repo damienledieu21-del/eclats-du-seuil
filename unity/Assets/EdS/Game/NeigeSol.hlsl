@@ -12,11 +12,14 @@ float NeigeBruit(float2 p)
     return lerp(lerp(NeigeHasard(i), NeigeHasard(i + float2(1.0, 0.0)), f.x), lerp(NeigeHasard(i + float2(0.0, 1.0)), NeigeHasard(i + float2(1.0, 1.0)), f.x), f.y);
 }
 
-// Hauteur (m) de la nappe au-dessus du sol : `pose` de près ; au loin, l'écart que Unity s'autorise en simplifiant le sol (`pixels`, SnowSheet), à
-// `distance` m d'une caméra dont un pixel couvre `pixel` m à un mètre ; bornée.
-float NeigeHauteur(float pose, float pixels, float distance, float pixel, float borne)
+// Hauteur (m) de la nappe au-dessus du sol (SnowSheet.LiftAt) : `pose` jusqu'à 28 m ; au-delà, elle monte avec la distance, au moins de l'écart que Unity
+// s'autorise en simplifiant le sol (`pixels`, d'une caméra dont un pixel couvre `pixel` m à un mètre), de `borne` m au plus. `sol` : hauteur du sol ;
+// l'eau est à -0,3 m et le fond de son lit à -1 m : rien ne s'y lève, la neige ne passe jamais au-dessus de l'eau mince du bord (le fossé du Bourg,
+// plus profond, est à sec).
+float NeigeHauteur(float pose, float pixels, float distance, float pixel, float borne, float sol)
 {
-    return pose + min(borne, pixels * pixel * distance);
+    float sec = max(smoothstep(-0.3, -0.12, sol), 1.0 - smoothstep(-1.15, -1.02, sol));
+    return (pose + min(borne, max(0.0, distance - 28.0) * max(0.0035, pixels * pixel))) * sec;
 }
 
 // Part de neige gardée sur un chemin de terre battue : `chemin` (0 à 1, peinture du sol, floue sur ses bords). On y marche : la neige y est tassée, plus

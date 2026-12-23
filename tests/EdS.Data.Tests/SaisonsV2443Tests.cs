@@ -94,7 +94,7 @@ public class SaisonsV2443Tests
         string cover = Game("SnowCover.cs");
         Assert.Contains("data.GetHeights(0, 0, side, side)", cover);   // essai du 23 décembre 2026 : les points mêmes du sol (SnowSheet)
         Assert.DoesNotContain("StyleWorld.StandHeight", cover);
-        Assert.Contains("if (_terrainMeshes.TryGetValue(t, out Mesh mesh) && mesh != null) Object.Destroy(mesh);", cover);
+        Assert.Contains("if (m != null) Object.Destroy(m);", cover);   // PR #429 : les maillages des tuiles (SnowCover.Drop)
         Assert.Contains("if (_ice != null && _ice != _water) Object.Destroy(_ice);", space);   // 3e tour : la copie de l'eau qui gèle est libérée
         Assert.Contains("if (_ice != null && _ice != _water && _ice != StyleWorld.Water()) Object.Destroy(_ice);", Game("CellStreamView.cs"));
         Assert.Contains("foreach (SpaceObstacle o in OpenIceStrips(space, map))\n                rivers.Add(", space.Replace("\r\n", "\n"));

@@ -17,7 +17,7 @@ personne n'a encore vu.
 | 4 | **Cylindres orange** près de la boulangerie. | Les pains longs de son panier. Le Bourg est en pente à cet endroit : le sol montait de 0,6 à 0,8 m à côté de l'étal et enterrait le panier. Trois autres étals penchaient aussi. | Chaque étal a son replat, comme les PNJ et les ateliers. Le sol est plat sous les sept étals et leur décor ; aucun autre replat ne bouge. |
 | 5 | **Fenêtre de l'échoppe** : texte coupé, prix caché, « de ta main » deux fois. | Une ligne de 30 points pour un texte de deux lignes ; le nom disait déjà la signature. | Le prix a sa colonne, un long nom rapetisse, la fenêtre est plus large, « de ta main » une seule fois. |
 | 6 | **Auberge** : « Auberge du Seuil » sur l'enseigne. | Un seul texte différait. | « Auberge de l'Aube » partout. |
-| 7 | **Brume invisible** au réveil de l'Écho. | Ce n'est pas l'essai : le monde déclare bien la brume (507 sur 1 000, à 4 h 50, sans rien forcer). Mais sa distance était une part de la vue ; depuis que la vue porte à 900 m, elle finissait à 526 m. | La brume du matin a ses propres distances (environ 220 m à cette heure, 80 m au plus fort), et des nappes basses rasent le sol. |
+| 7 | **Brume invisible** au réveil de l'Écho. | Ce n'est pas l'essai : le monde déclare bien la brume (507 sur 1 000, à 4 h 50, sans rien forcer). Mais sa distance était une part de la vue ; depuis que la vue porte à 900 m, elle finissait à 526 m. | La brume du matin a ses propres distances (environ 200 m à cette heure, 80 m au plus fort), et des nappes basses rasent le sol. |
 | 8 | **Crue** comme une route à bandes blanches. | L'écume suivait le courant en filets de 6,5 m, avec une ligne de chaque côté du lit ; l'eau, trop lisse, virait au gris au loin ; l'ombre des arbres y faisait des taches nettes. | Flocons et moutons courts, au gué, aux bords et autour des pierres ; vagues larges, reflets et éclats ; brune au loin ; bord fondu ; herbe, roseaux et fougères noyés cachés jusqu'à la décrue. |
 | 9 | **Orage** : bande de brume bleu clair sous un plafond noir. | La brume gardait la couleur du beau temps, le ciel la noircissait de son côté. | La brume prend le gris de l'orage et les nuages partent d'elle : au ras des collines, même couleur. Ciel et sol moins sombres le jour ; la nuit ne change pas. |
 | 10 | **Nuit Rouge** : neige rouge tomate. | La teinte s'ajoutait à une lune déjà rouge, et les réglages de l'image creusent l'écart : 3,4 fois plus de rouge que de vert devenait 17 fois à l'écran (pixels de la capture). | Teinte bien plus terne et un peu plus sombre ; plus rien de la lumière rouge dessous. |
@@ -34,5 +34,14 @@ personne n'a encore vu.
 ## Limites
 
 - Les teintes de la Nuit Rouge sont réglées d'après les pixels des captures, pas dans Unity.
-- Le coût de la nappe de neige (environ 230 000 triangles au Bourg sur un PC modeste, contre 80 000) et des nappes de brume n'est pas mesuré.
-- Au loin, Unity simplifie le sol : la neige s'y lève de 30 cm au plus pour le couvrir, et peut manger le pied des objets lointains.
+- La nappe de neige est en 64 tuiles, triées par la caméra, en trois finesses : de 42 000 à 83 000 triangles dans le champ au Bourg sur un PC modeste
+  (calculés par `eds apercu-neige`, dans huit directions), contre 80 000 avant, toujours tous dessinés. Tant qu'il neige, Unity dessine aussi son sol
+  plus finement. Ni ce coût, ni celui des nappes de brume ne sont mesurés dans Unity.
+- Les nappes de brume ne se posent que là où le sol est presque plat : peu ou pas en pente.
+- La neige est à 3 cm du sol (5 sur téléphone) jusqu'à 28 m. Au-delà, Unity simplifie le sol : elle s'y lève de 30 cm au plus pour le couvrir, et peut manger le pied des objets lointains.
+
+## Relecture par un agent indépendant (PR #429)
+
+Aucun défaut bloquant ; ce n'est pas une revue Codex. Remarques traitées : neige découpée en tuiles et posée sur plusieurs images ; plus près du sol, et
+jamais levée au-dessus de l'eau mince ; brume du matin sans saut quand elle se lève ; nappes de brume seulement sur sol plat ; matière partagée des fumées
+gardée ; réouverture d'une boutique jamais annoncée pendant une Nuit Rouge ; calcul de neige en échec refait une seule fois ; test des transitions resserré.

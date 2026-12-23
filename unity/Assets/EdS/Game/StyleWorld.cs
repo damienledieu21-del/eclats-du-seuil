@@ -191,7 +191,6 @@ namespace EdS.Game
             // la brume linéaire inversée couvre tout l'écran (terres corrompues en gris-blanc).
             (double start, double end) = FogRules.Range(fogStart, fogEnd, weather.FogStart, weather.FogEnd, _feast.FogEnd, _scarFade);
             // Essai du 23 décembre 2026 : la brume du matin a ses propres distances, quelle que soit la vue de la machine.
-            if (weather.Mist > 0.02) RenderSettings.fog = true;
             (start, end) = AirLooks.WithMist((start, end), weather.Mist);
             RenderSettings.fogStartDistance = (float)start;
             RenderSettings.fogEndDistance = (float)end;

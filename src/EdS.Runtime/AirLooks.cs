@@ -10,26 +10,42 @@ namespace EdS.Runtime
     /// </summary>
     public static class AirLooks
     {
-        /// <summary>Fin (m) de la brume du matin la plus légère et de la plus forte ; elle ne dépend plus de la distance de vue de la machine.</summary>
-        public const double MistThin = 640, MistThick = 80;
-
-        /// <summary>Fin (m) de la brume du matin de force <paramref name="mist"/> (0 à 1) ; l'infini sans brume.</summary>
-        public static double MistEnd(double mist)
-        {
-            double m = Clamp(mist);
-            return m <= 0.02 ? double.PositiveInfinity : MistThin * Math.Pow(MistThick / MistThin, m);
-        }
+        /// <summary>Fin (m) de la brume du matin la plus forte, quelle que soit la distance de vue de la machine.</summary>
+        public const double MistThick = 80;
 
         /// <summary>
-        /// Début et fin (m) de la brume, une fois celle du matin comptée : elle ne recule jamais <paramref name="range"/> (pluie, cicatrice, fête :
-        /// <see cref="FogRules.Range"/>) ; légère, elle commence un peu plus loin du héros. Toujours 0 ≤ début &lt; fin.
+        /// Début et fin (m) de la brume, une fois celle du matin comptée, à partir de <paramref name="range"/> (pluie, cicatrice, fête :
+        /// <see cref="FogRules.Range"/>), qu'elle ne recule jamais. Relecture indépendante de la PR #429 : début et fin partent de ceux du moment et se
+        /// rapprochent avec <paramref name="mist"/> (0 à 1), sans seuil : la brume se lève et se dissipe sans saut. Toujours 0 ≤ début &lt; fin.
         /// </summary>
         public static (double Start, double End) WithMist((double Start, double End) range, double mist)
         {
-            double end = Math.Max(FogRules.NearestEnd, MistEnd(mist));
-            if (end >= range.End) return range;
-            return (Math.Min(range.Start, end * 0.25 * (1 - Clamp(mist))), end);
+            double m = Clamp(mist);
+            if (m == 0 || range.End <= MistThick) return range;
+            double end = range.End * Math.Pow(MistThick / range.End, m), near = end * 0.25 * (1 - m), share = Math.Min(1, m * 2.5);
+            return (Math.Min(range.Start, range.Start + (near - range.Start) * share), end);
         }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #429 (une nappe couchée, coupée par la pente, montrait un bord droit) : la hauteur où poser une nappe dont le sol,
+        /// au milieu et aux quatre bords, est à <paramref name="grounds"/> : au-dessus du plus haut, ou null si le terrain n'est pas presque plat.
+        /// </summary>
+        public static double? BankGround(params double[] grounds)
+        {
+            if (grounds is null) throw new ArgumentNullException(nameof(grounds));
+            double low = double.MaxValue, high = double.MinValue;
+            foreach (double g in grounds)
+            {
+                low = Math.Min(low, g);
+                high = Math.Max(high, g);
+            }
+            return high - low <= BankSlack ? high : (double?)null;
+        }
+
+        /// <summary>Écart (m) de hauteur du sol permis sous une nappe, et places essayées au plus à chaque pose.</summary>
+        public const double BankSlack = 0.3;
+
+        public const int BankTries = 6;
 
         /// <summary>
         /// La couleur de la brume <paramref name="fog"/> (déjà teintée par l'heure) sous le temps <paramref name="look"/> : grise dès l'averse, d'un gris

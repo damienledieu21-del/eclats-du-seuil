@@ -2630,8 +2630,9 @@ d'éditeur (`InitializeOnLoad`, puis avant une construction) qui ne réimporte q
 Un test (`Essai2312Tests.Aucun_nouveau_reimport_general`) refuse un nouveau `AssetPostprocessor` ou une version changée.
 
 - **Images nettes** (`EdsSharpTextures`, règle `MachineTier.SharpOf`) : `Titre` sans versions réduites ; `Logo`, `Icones` et `EdsEtals` hors de la limite de textures.
-- **Neige du sol** (`SnowCover`, `SnowSheet`, `NeigeSol.hlsl`) : nappe calculée sur un fil d'après les hauteurs du `Terrain`, posée 5 cm au-dessus par le
-  shader ; chemins lus dans la peinture du sol. Un sol encore en calcul (`StyleWorld.GroundReady`) attend.
+- **Neige du sol** (`SnowCover`, `SnowSheet`, `NeigeSol.hlsl`) : nappe calculée sur un fil d'après les hauteurs du `Terrain`, en 64 tuiles de
+  trois finesses (`SnowDetail`), leurs maillages faits un à un (1 ms par image) ; posée 3 cm au-dessus par le shader, plus haut au-delà de 28 m. Tant qu'il
+  neige, `heightmapPixelError` descend à 1,5. Chemins lus dans la peinture du sol. Un sol encore en calcul (`StyleWorld.GroundReady`) ou caché attend.
 - **Air** (`AirLooks`) : couleur de la brume sous la pluie et l'orage, distances de la brume du matin, voile de l'horizon peint ; `MistBanks` : nappes basses.
 - **Crue** (`Crue.hlsl`, `FloodCover`, `FieldMask.Flood`) : les plantes que l'eau noie ne sont plus dessinées tant que la crue est haute.
 - **Rendu de contrôle** : `eds apercu-crue` et `eds apercu-neige`, puis `scripts/apercu_rendu.py` ; juger la crue sur les vues `jeu_*`, prises de la caméra du jeu.

@@ -492,6 +492,7 @@ namespace EdS.Game
         {
             SnowShare = 0f;   // V3.23.17
             _sky.Destroy();
+            _mist.Release();   // sa matière est partagée : pas détruite par la boucle ci-dessous
             if (_rainSource != null) _rainSource.Stop();
             if (_snowSource != null) _snowSource.Stop();   // V3.23.26
             _thunderSource.Stop();

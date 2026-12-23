@@ -44,7 +44,8 @@ namespace EdS.Tools.Map
             var stalls = session.StallsBook!.Stalls.Select(s => (X: s.At.X.Raw / 10000.0, Z: s.At.Z.Raw / 10000.0)).ToList();
             double x0 = stalls.Average(s => s.X) - Side / 2, z0 = stalls.Average(s => s.Z) - Side / 2, cell = Side / (Points - 1);
             float[,] heights = Heights(relief, x0, z0);
-            SnowSheet sheet = SnowSheet.Build(heights, Side, Side, Range);
+            SnowDetail detail = SnowDetail.For(DeviceTier.Modest);
+            SnowSheet sheet = SnowSheet.Build(heights, Side, Side, Range, detail);
             var parts = new Dictionary<string, int[]>();
             void Floats(string name, IReadOnlyList<float> values, int width)
             {
@@ -68,16 +69,21 @@ namespace EdS.Tools.Map
             });
             Floats("sol", ground, 2);
             Floats("sol_place", new[] { (float)x0, (float)z0, (float)cell, Points }, 4);
-            var now = new float[sheet.VertexCount * 6];
-            for (int i = 0; i < sheet.VertexCount; i++)
+            // Les tuiles, chacune dans la finesse que le jeu lui donne vue de l'étal de la boulangerie.
+            var now = new List<float>();
+            var nowTriangles = new List<int>();
+            double eyeX = stalls[0].X + 3 - x0, eyeZ = stalls[0].Z - 13 - z0, eyeY = relief.Height(stalls[0].X, stalls[0].Z) + 6 + Base;
+            foreach (SnowTile t in sheet.Tiles)
             {
-                now[6 * i] = (float)(sheet.Positions[3 * i] + x0);
-                now[6 * i + 1] = (float)(sheet.Positions[3 * i + 1] - Base);
-                now[6 * i + 2] = (float)(sheet.Positions[3 * i + 2] + z0);
-                for (int k = 0; k < 3; k++) now[6 * i + 3 + k] = sheet.Normals[3 * i + k];
+                SnowMesh m = t.Levels[detail.LevelAt(t.Distance(eyeX, eyeY, eyeZ), 0)];
+                int first = now.Count / 6;
+                for (int i = 0; i < m.VertexCount; i++)
+                    now.AddRange(new[] { (float)(m.Positions[3 * i] + x0), (float)(m.Positions[3 * i + 1] - Base), (float)(m.Positions[3 * i + 2] + z0),
+                        m.Normals[3 * i], m.Normals[3 * i + 1], m.Normals[3 * i + 2] });
+                nowTriangles.AddRange(m.Triangles.Select(k => k + first));
             }
             Floats("neige", now, 6);
-            Ints("neige_triangles", sheet.Triangles);
+            Ints("neige_triangles", nowTriangles);
             // L'ancienne nappe : au plus 200 mailles par côté, 3 cm au-dessus du sol.
             const int Old = 200;
             var before = new List<float>();
@@ -95,9 +101,28 @@ namespace EdS.Tools.Map
             Ints("neige_avant_triangles", beforeTriangles);
             Floats("etals", stalls.SelectMany(s => new[] { (float)s.X, (float)relief.Height(s.X, s.Z), (float)s.Z }).ToList(), 3);
             File.WriteAllText(Path.Combine(folder, "scene.json"), JsonSerializer.Serialize(parts));
-            output.WriteLine(string.Format(CultureInfo.InvariantCulture, "Neige : {0} sommets, {1} triangles, {2} grandes mailles fines sur {3}. Écrit dans {4}.",
-                sheet.VertexCount, sheet.Triangles.Length / 3, sheet.FineBlocks, sheet.Blocks, folder));
+            output.WriteLine(string.Format(CultureInfo.InvariantCulture, "Neige : {0} tuiles, {1} triangles pour cette caméra, dont {2} dans le champ. Écrit dans {3}.",
+                sheet.Tiles.Count, nowTriangles.Count / 3, string.Join(", ", Enumerable.Range(0, 8).Select(k => InView(sheet, detail, eyeX, eyeY, eyeZ, k * 45))), folder));
+            output.WriteLine("(champ de 50 degrés en hauteur, écran 16:9, penché de 22 degrés, dans huit directions ; l'ancienne nappe : 80 000, toujours tous.)");
             return 0;
+        }
+
+        /// <summary>Triangles des tuiles dont la boîte touche le champ de la caméra (le tri de Unity).</summary>
+        private static int InView(SnowSheet sheet, SnowDetail detail, double x, double y, double z, double yawDegrees)
+        {
+            double yaw = yawDegrees * Math.PI / 180, pitch = 22 * Math.PI / 180, up = 25 * Math.PI / 180, side = Math.Atan(Math.Tan(up) * 16 / 9);
+            // Les quatre côtés du champ : normales tournées vers le dedans, dans le repère de la caméra, puis dans celui du monde.
+            var planes = new List<(double X, double Y, double Z)>();
+            foreach ((double nx, double ny, double nz) in new[] { (Math.Cos(side), 0.0, Math.Sin(side)), (-Math.Cos(side), 0.0, Math.Sin(side)), (0.0, Math.Cos(up), Math.Sin(up)), (0.0, -Math.Cos(up), Math.Sin(up)) })
+            {
+                double py = ny * Math.Cos(pitch) - nz * Math.Sin(pitch), pz = ny * Math.Sin(pitch) + nz * Math.Cos(pitch);
+                planes.Add((nx * Math.Cos(yaw) + pz * Math.Sin(yaw), py, -nx * Math.Sin(yaw) + pz * Math.Cos(yaw)));
+            }
+            int count = 0;
+            foreach (SnowTile t in sheet.Tiles)
+                if (planes.All(p => p.X * ((p.X > 0 ? t.MaxX : t.MinX) - x) + p.Y * ((p.Y > 0 ? t.MaxY : t.MinY) - y) + p.Z * ((p.Z > 0 ? t.MaxZ : t.MinZ) - z) > 0))
+                    count += t.Levels[detail.LevelAt(t.Distance(x, y, z), 0)].Triangles.Length / 3;
+            return count;
         }
 
         /// <summary>La carte des hauteurs (0 à 1) d'un sol de <see cref="Side"/> m dont le coin est en (<paramref name="x0"/>, <paramref name="z0"/>), arrondie comme Unity (16 bits).</summary>

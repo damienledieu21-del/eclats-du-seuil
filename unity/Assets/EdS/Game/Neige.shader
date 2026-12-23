@@ -92,7 +92,7 @@ Shader "EdS/Neige"
                 if (_Sol.x > 0.0)
                 {
                     float pixel = 2.0 / max(1.0, abs(UNITY_MATRIX_P._m11) * _ScaledScreenParams.y);
-                    positionWS.y += NeigeHauteur(_Sol.x, _Sol.y, distance(positionWS, _WorldSpaceCameraPos), pixel, _Sol.z);
+                    positionWS.y += NeigeHauteur(_Sol.x, _Sol.y, distance(positionWS, _WorldSpaceCameraPos), pixel, _Sol.z, positionWS.y);
                 }
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.positionWS = positionWS;

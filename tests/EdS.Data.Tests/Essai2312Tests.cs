@@ -22,11 +22,12 @@ public sealed class Essai2312Tests
     // --- 1. La neige de la place -------------------------------------------------------------------------------------------------------
 
     /// <summary>Hauteur de la nappe en (x, z), prise triangle par triangle (la plus haute ; moins l'infini hors d'elle).</summary>
-    private static double[,] Raster(SnowSheet s, int points, double step)
+    private static double[,] Raster(IEnumerable<SnowMesh> meshes, int points, double step)
     {
         var top = new double[points, points];
         for (int r = 0; r < points; r++)
             for (int c = 0; c < points; c++) top[r, c] = double.NegativeInfinity;
+        foreach (SnowMesh s in meshes)
         for (int t = 0; t < s.Triangles.Length; t += 3)
         {
             (double X, double Y, double Z) P(int k) => (s.Positions[3 * s.Triangles[t + k]], s.Positions[3 * s.Triangles[t + k] + 1], s.Positions[3 * s.Triangles[t + k] + 2]);
@@ -47,71 +48,120 @@ public sealed class Essai2312Tests
         return top;
     }
 
-    [Fact]
-    public void La_neige_du_Bourg_couvre_tout_le_sol_sans_trou()
+    /// <summary>La place du Bourg, au pas (0,93 m) et aux arrondis de la carte des hauteurs d'un PC modeste.</summary>
+    private static float[,] Bourg(int points)
     {
-        // La place du Bourg, au pas (0,93 m) et aux arrondis de la carte des hauteurs d'un PC modeste.
+        var heights = new float[points, points];
+        for (int r = 0; r < points; r++)
+            for (int c = 0; c < points; c++)
+                heights[r, c] = (float)(Math.Round((Relief.Value.Height(-1150 + c * Cell, -80 + r * Cell) + 3) / Range * 32766) / 32766);
+        return heights;
+    }
+
+    private const double Cell = 474.0 / 512, Range = 420;
+
+    [Theory]
+    [InlineData(DeviceTier.Modest)]
+    [InlineData(DeviceTier.Phone)]
+    public void La_neige_du_Bourg_couvre_tout_le_sol_sans_trou(DeviceTier tier)
+    {
         const int Points = 129;
-        const double Step = 474.0 / 512, Side = Step * (Points - 1), Range = 420;
-        var heights = new float[Points, Points];
-        for (int r = 0; r < Points; r++)
-            for (int c = 0; c < Points; c++)
-                heights[r, c] = (float)(Math.Round((Relief.Value.Height(-1150 + c * Step, -80 + r * Step) + 3) / Range * 32766) / 32766);
-        SnowSheet sheet = SnowSheet.Build(heights, Side, Side, Range);
-        double[,] top = Raster(sheet, 4 * (Points - 1) + 1, Step / 4);
-        double lowest = double.MaxValue;
-        for (int r = 0; r < top.GetLength(0); r++)
-            for (int c = 0; c < top.GetLength(1); c++)
-            {
-                // Le sol de Unity, quelle que soit la diagonale de sa maille : la plus haute des deux.
-                int i = Math.Min(Points - 2, r / 4), j = Math.Min(Points - 2, c / 4);
-                double v = r / 4.0 - i, u = c / 4.0 - j, a = heights[i, j], b = heights[i, j + 1], d = heights[i + 1, j], e = heights[i + 1, j + 1];
-                double main = u >= v ? a + (b - a) * u + (e - b) * v : a + (d - a) * v + (e - d) * u;
-                double other = u + v <= 1 ? a + (b - a) * u + (d - a) * v : e + (d - e) * (1 - u) + (b - e) * (1 - v);
-                Assert.False(double.IsNegativeInfinity(top[r, c]), $"fente en {r}, {c}");
-                lowest = Math.Min(lowest, top[r, c] - Math.Max(main, other) * Range);
-            }
-        Assert.True(lowest > -SnowSheet.Lift, $"le sol perce de {-lowest:0.000} m une neige posée à {SnowSheet.Lift} m");
-        // Fine seulement là où il le faut : bien moins de triangles que le sol entier.
-        Assert.InRange(sheet.FineBlocks, 1, sheet.Blocks - 1);
-        Assert.True(sheet.Triangles.Length / 3 < 2 * (Points - 1) * (Points - 1) * 0.75, $"{sheet.Triangles.Length / 3} triangles");
+        SnowDetail detail = SnowDetail.For(tier);
+        float[,] heights = Bourg(Points);
+        SnowSheet sheet = SnowSheet.Build(heights, Cell * (Points - 1), Cell * (Points - 1), Range, detail);
+        Assert.Equal(SnowSheet.TilesPerSide * SnowSheet.TilesPerSide, sheet.Tiles.Count);
+        // Chaque finesse seule, puis toutes mêlées d'une tuile à l'autre : jamais une fente, jamais le sol au-dessus de la neige à la distance où elle sert.
+        for (int mix = 0; mix <= detail.From.Count; mix++)
+        {
+            int Level(int tile) => mix < detail.From.Count ? mix : (tile * 7 + tile / 8) % detail.From.Count;
+            double[,] top = Raster(sheet.Tiles.Select((t, i) => t.Levels[Level(i)]), 4 * (Points - 1) + 1, Cell / 4);
+            double lowest = double.MaxValue;
+            for (int r = 0; r < top.GetLength(0); r++)
+                for (int c = 0; c < top.GetLength(1); c++)
+                {
+                    // Le sol de Unity, quelle que soit la diagonale de sa maille : la plus haute des deux.
+                    int i = Math.Min(Points - 2, r / 4), j = Math.Min(Points - 2, c / 4);
+                    double v = r / 4.0 - i, u = c / 4.0 - j, a = heights[i, j], b = heights[i, j + 1], d = heights[i + 1, j], e = heights[i + 1, j + 1];
+                    double main = u >= v ? a + (b - a) * u + (e - b) * v : a + (d - a) * v + (e - d) * u;
+                    double other = u + v <= 1 ? a + (b - a) * u + (d - a) * v : e + (d - e) * (1 - u) + (b - e) * (1 - v);
+                    Assert.False(double.IsNegativeInfinity(top[r, c]), $"fente en {r}, {c}, mélange {mix}");
+                    lowest = Math.Min(lowest, top[r, c] - Math.Max(main, other) * Range);
+                }
+            double lift = SnowSheet.LiftAt(detail.Lift, mix < detail.From.Count ? detail.From[mix] : detail.From[^1]);
+            Assert.True(-lowest < lift, $"finesse {mix} : le sol perce de {-lowest:0.000} m une neige à {lift:0.000} m");
+        }
+        int Triangles(int level) => sheet.Tiles.Sum(t => t.Levels[level].Triangles.Length / 3);
+        Assert.True(Triangles(0) > Triangles(1) && Triangles(1) > Triangles(2) && Triangles(0) < 2 * (Points - 1) * (Points - 1));
+    }
+
+    [Theory]
+    [InlineData(DeviceTier.Full)]
+    [InlineData(DeviceTier.Modest)]
+    [InlineData(DeviceTier.Phone)]
+    public void La_neige_reste_pres_du_sol_et_ne_monte_qu_au_loin(DeviceTier tier)
+    {
+        SnowDetail detail = SnowDetail.For(tier);
+        Assert.Equal(0, detail.From[0]);
+        Assert.InRange(detail.Lift, 0.02, 0.05);
+        foreach (double d in new[] { 0.0, 14, SnowSheet.FarFrom }) Assert.Equal(detail.Lift, SnowSheet.LiftAt(detail.Lift, d), 9);
+        Assert.InRange(SnowSheet.LiftAt(detail.Lift, 1000), 0.3, 0.36);
+        // À la distance où chaque finesse commence à servir, sa hauteur couvre son écart au sol et l'arrondi de la carte des hauteurs.
+        for (int i = 0; i < detail.From.Count; i++) Assert.True(SnowSheet.LiftAt(detail.Lift, detail.From[i]) >= detail.Tolerances[i] + SnowSheet.HeightStep - 0.0005, $"finesse {i}");
+        // Une tuile ne change pas de finesse à chaque pas autour d'une limite.
+        Assert.Equal((0, 0, 1, 1, 0), (detail.LevelAt(44, 0), detail.LevelAt(46, 0), detail.LevelAt(49, 0), detail.LevelAt(46, 1), detail.LevelAt(44, 1)));
+        // Le shader fait le même calcul, et ne lève rien au-dessus de l'eau mince (-0,3 m).
+        string shader = Script("NeigeSol.hlsl");
+        Assert.Contains("max(0.0, distance - 28.0) * max(0.0035, pixels * pixel)", shader, StringComparison.Ordinal);
+        Assert.Contains("smoothstep(-0.3, -0.12, sol)", shader, StringComparison.Ordinal);
+        Assert.Equal((28, 0.0035, -0.3), (SnowSheet.FarFrom, SnowSheet.FarSlope, StyleRules.WaterLevel));
     }
 
     [Fact]
     public void Un_sol_plat_a_de_grandes_mailles_et_une_bosse_des_petites_sans_fente()
     {
+        SnowDetail detail = SnowDetail.For(DeviceTier.Modest);
         var flat = new float[17, 17];
-        SnowSheet plain = SnowSheet.Build(flat, 16, 16, 10);
-        Assert.Equal((0, 16, 32), (plain.FineBlocks, plain.Blocks, plain.Triangles.Length / 3));
+        IReadOnlyList<SnowMesh> Meshes() => SnowSheet.Build(flat, 16, 16, 10, detail).Tiles.Select(t => t.Levels[0]).ToList();
+        Assert.Equal(32, Meshes().Sum(m => m.Triangles.Length / 3));
         flat[6, 6] = 0.1f;   // un mètre, au milieu d'une grande maille
-        SnowSheet bump = SnowSheet.Build(flat, 16, 16, 10);
-        Assert.Equal(1, bump.FineBlocks);
+        IReadOnlyList<SnowMesh> bump = Meshes();
         double[,] top = Raster(bump, 17, 1);
         Assert.Equal(1, top[6, 6], 3);
         Assert.All(top.Cast<double>(), y => Assert.False(double.IsNegativeInfinity(y)));
-        // Chaque arête intérieure appartient à deux triangles : aucune fente entre une grande maille et sa voisine fine.
-        var edges = new Dictionary<(int, int), int>();
-        for (int t = 0; t < bump.Triangles.Length; t += 3)
-            for (int k = 0; k < 3; k++)
-            {
-                int a = bump.Triangles[t + k], b = bump.Triangles[t + (k + 1) % 3];
-                edges[(Math.Min(a, b), Math.Max(a, b))] = edges.GetValueOrDefault((Math.Min(a, b), Math.Max(a, b))) + 1;
-            }
-        bool Rim(int v) => bump.Positions[3 * v] is 0 or 16 || bump.Positions[3 * v + 2] is 0 or 16;
+        // Chaque arête intérieure appartient à deux triangles, d'une tuile à l'autre aussi : aucune fente entre une grande maille et sa voisine fine.
+        var edges = new Dictionary<((float, float), (float, float)), int>();
+        foreach (SnowMesh m in bump)
+        {
+            (float X, float Z) At(int v) => (m.Positions[3 * v], m.Positions[3 * v + 2]);
+            for (int t = 0; t < m.Triangles.Length; t += 3)
+                for (int k = 0; k < 3; k++)
+                {
+                    var (a, b) = (At(m.Triangles[t + k]), At(m.Triangles[t + (k + 1) % 3]));
+                    var key = a.CompareTo(b) < 0 ? (a, b) : (b, a);
+                    edges[key] = edges.GetValueOrDefault(key) + 1;
+                }
+            Assert.All(Enumerable.Range(0, m.VertexCount), i => Assert.True(m.Normals[3 * i + 1] > 0));
+        }
+        bool Rim((float X, float Z) p) => p.X is 0 or 16 || p.Z is 0 or 16;
         Assert.All(edges, e => Assert.True(e.Value == 2 || (e.Value == 1 && Rim(e.Key.Item1) && Rim(e.Key.Item2)), $"{e.Key} : {e.Value}"));
-        Assert.All(Enumerable.Range(0, bump.VertexCount), i => Assert.True(bump.Normals[3 * i + 1] > 0));
-        Assert.Throws<ArgumentNullException>(() => SnowSheet.Build(null!, 1, 1, 1));
+        Assert.Throws<ArgumentNullException>(() => SnowSheet.Build(null!, 1, 1, 1, detail));
+        Assert.Throws<ArgumentNullException>(() => SnowSheet.Build(flat, 1, 1, 1, null!));
         // Un nombre de mailles qui n'est pas un multiple de quatre : la dernière est plus petite, le bord est atteint.
-        SnowSheet odd = SnowSheet.Build(new float[7, 6], 5, 6, 10);
-        Assert.Equal((5f, 6f), (Enumerable.Range(0, odd.VertexCount).Max(i => odd.Positions[3 * i]), Enumerable.Range(0, odd.VertexCount).Max(i => odd.Positions[3 * i + 2])));
+        SnowSheet odd = SnowSheet.Build(new float[7, 6], 5, 6, 10, detail);
+        Assert.Equal((5f, 6f), (odd.Tiles.Max(t => t.MaxX), odd.Tiles.Max(t => t.MaxZ)));
+        Assert.Equal(0, odd.Tiles[0].Distance(1, 0, 1));
+        Assert.Equal(5, odd.Tiles[0].Distance(-3, 4, 1), 6);
     }
 
     [Fact]
     public void La_neige_du_sol_est_branchee()
     {
         string cover = Script("SnowCover.cs"), shader = Script("Neige.shader");
-        Assert.Contains("SnowSheet.Build(heights, size.x, size.z, size.y)", cover, StringComparison.Ordinal);
-        Assert.Contains("if (!StyleWorld.GroundReady(data)) return;", cover, StringComparison.Ordinal);   // jamais la neige d'un sol encore plat
+        Assert.Contains("SnowSheet.Build(heights, size.x, size.z, size.y, detail)", cover, StringComparison.Ordinal);
+        Assert.Contains("mesh.UploadMeshData(true);", cover, StringComparison.Ordinal);
+        Assert.Contains("while (_laying.Elapsed.TotalMilliseconds < LayBudgetMs)", cover, StringComparison.Ordinal);   // posée sur plusieurs images
+        Assert.Contains("failures >= MostFailures) return;", cover, StringComparison.Ordinal);   // pas de relance sans fin
+        Assert.Contains("!StyleWorld.GroundReady(data)) return;", cover, StringComparison.Ordinal);   // jamais la neige d'un sol encore plat
         Assert.Contains("_Sol.x, _Sol.y", shader, StringComparison.Ordinal);
         Assert.Contains("NeigeTassee(p, ", shader, StringComparison.Ordinal);
         Assert.Contains("DrapedShape(\"" + WinterLook.PavingName + "\" + road.Id", Script("SpaceView.cs"), StringComparison.Ordinal);
@@ -220,9 +270,10 @@ public sealed class Essai2312Tests
         (double start, double end) = AirLooks.WithMist(before, look.Mist);
         Assert.InRange(end, 180, 260);   // légère : on voit le lac, plus l'horizon
         Assert.InRange(start, 1, 60);
+        // La même brume sur téléphone (vue de 600 m).
+        Assert.InRange(AirLooks.WithMist(FogRules.Range(210, 600, look.FogStart, look.FogEnd, 1, 0), look.Mist).End, 140, 220);
         // Plus forte, plus proche ; jamais plus loin que la pluie ou une cicatrice ; sans brume, rien ne change.
         Assert.InRange(AirLooks.WithMist((315, 900), 1).End, 79, 81);
-        for (double m = 0.1; m < 1; m += 0.1) Assert.True(AirLooks.MistEnd(m + 0.1) < AirLooks.MistEnd(m));
         Assert.Equal((5, 40), AirLooks.WithMist((5, 40), 0.9));
         Assert.Equal((315, 900), AirLooks.WithMist((315, 900), 0));
         Assert.True(AirLooks.WithMist((0, 900), 1).Start < AirLooks.WithMist((0, 900), 1).End);
@@ -234,8 +285,40 @@ public sealed class Essai2312Tests
         }
         Assert.True(AirLooks.Banks(DeviceTier.Phone) < AirLooks.Banks(DeviceTier.Modest) && AirLooks.Banks(DeviceTier.Modest) < AirLooks.Banks(DeviceTier.Full));
         Assert.Equal(0, AirLooks.BankAlpha(0));
+        // Une nappe couchée ne se pose que sur un sol presque plat, au-dessus de son point le plus haut (un bord droit la trahirait sur une pente).
+        Assert.Equal(1.2, AirLooks.BankGround(1, 1.1, 1.2, 1, 1.05));
+        Assert.Null(AirLooks.BankGround(1, 1, 2, 1, 1));
+        Assert.Throws<ArgumentNullException>(() => AirLooks.BankGround(null!));
         Assert.Contains("AirLooks.WithMist((start, end), weather.Mist)", Script("StyleWorld.cs"), StringComparison.Ordinal);
         Assert.Contains("_mist.Update((float)look.Mist, camera, deltaTime)", Script("StyleWeather.cs"), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(900)]   // PC modeste
+    [InlineData(6000)]  // PC complet
+    [InlineData(600)]   // téléphone
+    public void La_brume_se_leve_et_se_dissipe_sans_saut(double view)
+    {
+        // De 3 h 50 à 9 h 40, au plus fort de ce que le monde déclare, quart de minute par quart de minute.
+        foreach (int peak in new[] { 550, 1000 })
+        {
+            (double Start, double End)? before = null;
+            for (double minute = 230; minute <= 580; minute += 0.25)
+            {
+                int whole = (int)minute;
+                double mist = (WorldWeather.MistAt(peak, whole) + (WorldWeather.MistAt(peak, whole + 1) - WorldWeather.MistAt(peak, whole)) * (minute - whole)) / 1000.0;
+                (double Start, double End) at = AirLooks.WithMist(FogRules.Range(view * 0.35, view, 1 - mist, 1 - 0.82 * mist, 1, 0), mist);
+                Assert.True(at.Start >= 0 && at.Start < at.End);
+                if (mist == 0) Assert.Equal((view * 0.35, view), at);
+                if (before is { } b) Assert.True(Math.Abs(at.End - b.End) < view * 0.02 && Math.Abs(at.Start - b.Start) < view * 0.02, $"{minute} : {b} puis {at}");
+                before = at;
+            }
+        }
+        // Au seuil même : la plus petite brume ne change presque rien.
+        (double s, double e) = AirLooks.WithMist((view * 0.35, view), 0.001);
+        Assert.InRange(e, view * 0.99, view);
+        Assert.InRange(s, view * 0.345, view * 0.35);
+        for (double m = 0; m < 0.99; m += 0.01) Assert.True(AirLooks.WithMist((view * 0.35, view), m + 0.01).End < AirLooks.WithMist((view * 0.35, view), m).End);
     }
 
     // --- 8. La crue --------------------------------------------------------------------------------------------------------------------
