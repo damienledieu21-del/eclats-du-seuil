@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using EdS.Data.Chronicle;
 using EdS.Data.Saves;
 using EdS.Domain.Space;
@@ -17,6 +18,7 @@ namespace EdS.World
     {
         private ChronicleBook? _chronicle;
         private long _chronicleRevision = -1;
+        private int _chronicleExploits = -1;   // un haut fait obtenu ne change pas l'histoire : relu quand leur nombre change
         private readonly List<ChronicleEntry> _chronicleWritten = new List<ChronicleEntry>();
 
         /// <summary>Le catalogue de la chronique en jeu, ou null.</summary>
@@ -30,6 +32,7 @@ namespace EdS.World
         {
             _chronicle = book;
             _chronicleRevision = -1;
+            _chronicleExploits = -1;
         }
 
         /// <summary>Entrées écrites depuis le dernier appel, dans l'ordre ; la file est vidée (rebâties sans jour : jamais annoncées).</summary>
@@ -63,11 +66,14 @@ namespace EdS.World
         private void StepChronicle(bool force = false)
         {
             if (!(_chronicle is ChronicleBook book) || Narrative is null) return;
-            if (!force && Narrative.Revision == _chronicleRevision && _character.Chronicle.Since != null) return;
+            IReadOnlyList<string> exploits = _character.Collections.Exploits;
+            if (!force && Narrative.Revision == _chronicleRevision && exploits.Count == _chronicleExploits && _character.Chronicle.Since != null) return;
             _chronicleRevision = Narrative.Revision;
+            _chronicleExploits = exploits.Count;
             SavedChronicle before = _character.Chronicle;
             bool backfill = before.Since is null;
-            SavedChronicle next = ChronicleRules.Write(before, book, WorldDay, Narrative.Knows, Narrative.IsDone, out IReadOnlyList<ChronicleEntry> written);
+            SavedChronicle next = ChronicleRules.Write(before, book, WorldDay, Narrative.Knows, Narrative.IsDone, out IReadOnlyList<ChronicleEntry> written,
+                id => exploits.Contains(id));
             if (ReferenceEquals(next, before)) return;
             _character = _character.WithChronicle(next);
             if (!backfill) _chronicleWritten.AddRange(written);

@@ -991,6 +991,10 @@ autres échoppes (V3.24.6b, c et d) n'ajoutent que des données et des textes.
   (`taille_de_pierre`). Histoire 0.53.0 (3 PNJ et dialogues, schéma 20 inchangé), métiers 0.23.0 (9 recettes), objets 0.42.0 (9 objets),
   marchands 0.34.0 (leurs valeurs), textes 0.80.0. Sauvegarde inchangée (v47).
 
+- **Chronique, version 2** (« Maître artisan des Vallons », décision de Damien du 23 décembre 2026) : une entrée de `chronicle.json` peut
+  être réglée par un haut fait (`exploit`), à la place de `fact` ou `quest`, un seul des trois ; le haut fait doit exister dans les
+  collections ; la version 1 reste lue et refuse `exploit`. Catalogue 0.3.0, textes 0.86.0. Sauvegarde inchangée (l'entrée garde son
+  identifiant et son jour).
 - **V3.24.6d (poissonnerie, comptoir de minerai, commandes croisées, maître artisan)** : `stalls.json` en **version 4** (versions 1 à 3 encore
   lues) : `goods[].freshPercent` facultatif (101 à 300 : prix d'une pièce prise le jour même) et `cross` facultatif dans `data` (`percent` 0 à
   100, `orders[]` 1 à 16 : `id`, `from`, `parts[]` 2 à 7 (`stall`, une échoppe différente du catalogue ; `item`, une de ses pièces ; `count` 1 à

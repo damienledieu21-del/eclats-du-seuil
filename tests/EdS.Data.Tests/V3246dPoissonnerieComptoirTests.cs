@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EdS.Data.Chronicle;
 using EdS.Data.Collections;
 using EdS.Data.Items;
 using EdS.Data.Json;
@@ -541,6 +542,76 @@ public class V3246dPoissonnerieComptoirTests
         V3249AlbumCompletTests.WithoutMasterStalls(root);
         CollectionsLoadResult v4 = CollectionsJsonReader.Read(root.ToJsonString(), Texts, Catalog);
         Assert.True(v4.Book != null, v4.Report.ToString());
+    }
+
+    // --- La Chronique du Bourg retient le titre (décision de Damien du 23 décembre 2026) ----------------------------------------------------
+
+    private const string Entry = "maitre_artisan";
+
+    [Fact]
+    public void Chronique_le_titre_au_septieme_metier_une_seule_fois_apres_rechargement()
+    {
+        AdventureSession a = OpenEssai(EssaiSave.CrossPlace);
+        for (int i = 0; i < 40; i++) a.Advance(0.1);
+        Assert.Equal(6, a.World.MasterStalls);
+        Assert.False(a.World.ChronicleState.Has(Entry));   // six métiers sur sept : rien
+        Assert.True(a.Interact());
+        a.Choose(a.DialogueAnswers.ToList().FindIndex(x => x.StartsWith("[Commande croisée] Livrer", StringComparison.Ordinal)));
+        a.CloseDialogue();
+        a.DrainMessages();
+        for (int i = 0; i < 40; i++) a.Advance(0.1);
+        Assert.Equal(a.World.WorldDay, Assert.Single(a.World.ChronicleState.Entries, x => x.Id == Entry).Day);
+        Assert.Contains(a.DrainMessages(), m => m.Contains("Maître artisan des Vallons", StringComparison.Ordinal) && m.Contains("chronique", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(a.ChronicleTabLines(), l => l.Text.Contains("Maître artisan des Vallons", StringComparison.Ordinal));   // l'onglet du livre
+        a.Save();
+        SavedCharacter saved = SaveJsonReader.ReadFile(a.SavePath).Save!.Character!;
+        Assert.Single(saved.Chronicle.Entries, x => x.Id == Entry);
+        WorldSession again = At(-1070, -38, a.World.WorldDay + 5, 9 * 60, saved, story: true);
+        again.UseCollections(V317CollectionsTests.Catalog);
+        again.UseChronicle(a.ChronicleBook);
+        for (int i = 0; i < 45; i++) again.Step();
+        Assert.Equal(saved.Chronicle.Entries.Single(x => x.Id == Entry).Day, Assert.Single(again.ChronicleState.Entries, x => x.Id == Entry).Day);
+        Assert.DoesNotContain(again.DrainChronicleEntries(), x => x.Id == Entry);
+    }
+
+    [Theory]
+    [InlineData(3L, 30L)]     // chronique déjà tenue : au prochain passage, au jour de ce passage
+    [InlineData(null, null)]  // partie d'avant la chronique : « avant que l'on tienne la chronique », sans jour
+    public void Chronique_sauvegarde_ancienne_qui_a_deja_le_titre(long? since, long? expected)
+    {
+        ChronicleBook chronicle = OpenEssai(EssaiSave.CrossPlace).ChronicleBook!;
+        SavedCharacter hero = Hero(0).WithCollections(SavedCollections.Empty.WithExploit(ExploitId));
+        if (since is long d) hero = hero.WithChronicle(new SavedChronicle(d, Array.Empty<SavedChronicleEntry>()));
+        WorldSession w = At(-1070, -38, 30, 9 * 60, hero, story: true);
+        w.UseCollections(V317CollectionsTests.Catalog);
+        w.UseChronicle(chronicle);
+        for (int i = 0; i < 45; i++) w.Step();
+        Assert.Equal(expected, Assert.Single(w.ChronicleState.Entries, x => x.Id == Entry).Day);
+    }
+
+    [Fact]
+    public void Chronique_version_2_haut_fait_au_chemin_precis()
+    {
+        ChronicleBook book = OpenEssai(EssaiSave.CrossPlace).ChronicleBook!;
+        Assert.Equal((2, ExploitId), (book.SchemaVersion, book.Entry(Entry)!.Exploit));
+        string json = File.ReadAllText(ChronicleJsonReader.PathIn(ScenarioTestData.DataDirectory));
+        ChronicleLoadResult Read(Action<JsonObject> edit)
+        {
+            JsonObject root = JsonNode.Parse(json)!.AsObject();
+            edit(root);
+            return ChronicleJsonReader.Read(root.ToJsonString(), new[] { V3242TestData.Vallons() }, null, null, V317CollectionsTests.Catalog);
+        }
+        static JsonNode Last(JsonObject r) => r["data"]!["entries"]!.AsArray()[^1]!;
+        string at = $"$.data.entries[{book.Entries.Count - 1}]";
+        void Refused(Action<JsonObject> edit, string path, ValidationCode code)
+        {
+            ChronicleLoadResult r = Read(edit);
+            Assert.True(r.Report.Errors.Any(e => e.Path == path && e.Code == code), path + " : " + r.Report);
+        }
+        Refused(r => r["schemaVersion"] = 1, at + ".exploit", ValidationCode.UnknownField);
+        Refused(r => Last(r)["exploit"] = "exploit.inconnu", at + ".exploit", ValidationCode.UnknownReference);
+        Refused(r => Last(r)["exploit"] = "mauvais", at + ".exploit", ValidationCode.InvalidValue);
+        Refused(r => Last(r)["fact"] = "fact.x", at, ValidationCode.InvalidValue);
     }
 
     // --- Lieux d'essai et Unity ---------------------------------------------------------------------------------------------------------

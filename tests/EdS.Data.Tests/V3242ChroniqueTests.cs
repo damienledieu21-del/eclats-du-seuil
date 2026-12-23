@@ -41,7 +41,7 @@ public class V3242ChroniqueTests
     public void Versions_des_formats()
     {
         Assert.Equal((48, 43, 42), (SaveValidator.CurrentSchemaVersion, SaveValidator.ChronicleSince, SaveValidator.BellsSince));   // chaînée après la 42 des cloches (PR #401)
-        Assert.Equal((1, 256, 64), (ChronicleValidator.CurrentSchemaVersion, ChronicleValidator.MaxEntries, ChronicleValidator.MaxMarks));
+        Assert.Equal((2, 256, 64), (ChronicleValidator.CurrentSchemaVersion, ChronicleValidator.MaxEntries, ChronicleValidator.MaxMarks));
         Assert.Equal((3, 2, 1), (RebuildValidator.CurrentSchemaVersion, RebuildValidator.Schema2, RebuildValidator.Schema1));
         Assert.Equal((21, 19), (ZoneValidator.CurrentSchemaVersion, ZoneValidator.RaresSchemaVersion));
     }
@@ -67,7 +67,7 @@ public class V3242ChroniqueTests
     [Fact]
     public void Catalogue_refuse_au_chemin_precis()
     {
-        AssertError(ReadChronicle(r => r["schemaVersion"] = 2), "$.schemaVersion", ValidationCode.UnsupportedSchemaVersion);
+        AssertError(ReadChronicle(r => r["schemaVersion"] = 3), "$.schemaVersion", ValidationCode.UnsupportedSchemaVersion);
         AssertError(ReadChronicle(r => r["data"]!["board"]!["zone"] = "zone.nulle_part"), "$.data.board.zone", ValidationCode.UnknownReference);
         AssertError(ReadChronicle(r => r["data"]!["board"]!["facing"] = new JsonArray(0, 0)), "$.data.board.facing", ValidationCode.OutOfRange);
         AssertError(ReadChronicle(r => r["data"]!["board"]!["at"] = new JsonArray(5000, 0)), "$.data.board.at", ValidationCode.OutOfRange);

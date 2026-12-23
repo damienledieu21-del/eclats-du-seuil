@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using EdS.Data.Collections;
 using EdS.Data.Saves;
 using EdS.Data.Scenarios;
 using EdS.Data.Story;
@@ -44,6 +45,7 @@ namespace EdS.Data.Chronicle
         public string? Id { get; set; }
         public string? Fact { get; set; }
         public string? Quest { get; set; }
+        public string? Exploit { get; set; }
         public string? Text { get; set; }
     }
 
@@ -98,7 +100,7 @@ namespace EdS.Data.Chronicle
 
     /// <summary>
     /// V3.24.2 : une entrée possible de la chronique : un exploit marquant, réglé quand son fait est connu (<see cref="Fact"/>) ou sa quête
-    /// finie (<see cref="Quest"/>), l'un ou l'autre. Écrite une seule fois, avec le jour du monde, dans l'ordre du catalogue pour un même tick.
+    /// finie (<see cref="Quest"/>), ou (version 2) son haut fait obtenu (<see cref="Exploit"/>), un seul des trois. Écrite une seule fois, avec le jour du monde, dans l'ordre du catalogue pour un même tick.
     /// </summary>
     public sealed class ChronicleEntry
     {
@@ -106,11 +108,15 @@ namespace EdS.Data.Chronicle
         public string? Fact { get; }
         public string? Quest { get; }
 
+        /// <summary>Version 2 : haut fait des collections qui règle l'entrée (celui d'un titre, par exemple).</summary>
+        public string? Exploit { get; }
+
         /// <summary>Texte de l'entrée, à la troisième personne (« l'Éveillé a… »).</summary>
         public string Text { get; }
 
-        internal ChronicleEntry(string id, string? fact, string? quest, string text)
+        internal ChronicleEntry(string id, string? fact, string? quest, string? exploit, string text)
         {
+            Exploit = exploit;
             Id = id;
             Fact = fact;
             Quest = quest;
@@ -186,14 +192,18 @@ namespace EdS.Data.Chronicle
     }
 
     /// <summary>
-    /// V3.24.2 : validateur unique du catalogue de la chronique (<c>kind: "chronicle"</c>, version 1), au chemin précis : panneau dans une zone
-    /// reliée, entrées (identifiant unique, un fait ou une quête connue de l'histoire, texte connu), traces (zone reliée, place dans les
+    /// V3.24.2 : validateur unique du catalogue de la chronique (<c>kind: "chronicle"</c>, versions 1 et 2), au chemin précis : panneau dans une zone
+    /// reliée, entrées (identifiant unique, un fait ou une quête connue de l'histoire, ou en version 2 un haut fait connu des collections, texte connu), traces (zone reliée, place dans les
     /// bornes, allure connue, conditions bien formées, au moins une).
     /// </summary>
     public static class ChronicleValidator
     {
         public const string Kind = "chronicle";
-        public const int CurrentSchemaVersion = 1;
+        /// <remarks>Version 2 : une entrée peut être réglée par un haut fait (<c>exploit</c>) ; la version 1 reste lue.</remarks>
+        public const int CurrentSchemaVersion = 2;
+
+        /// <summary>Version de la condition <c>exploit</c> d'une entrée.</summary>
+        public const int ExploitSince = 2;
 
         /// <summary>Entrées au plus (celles de la sauvegarde), traces au plus, conditions au plus par trace.</summary>
         public const int MaxEntries = SavedChronicle.MaxEntries, MaxMarks = 64, MaxConditions = 8;
@@ -204,18 +214,21 @@ namespace EdS.Data.Chronicle
         public static IReadOnlyList<string> LookNames { get; } = Array.AsReadOnly(new[] { "fires", "pelt", "empty_hideout", "cairn" });
 
         private static readonly Regex TextKey = new Regex(@"^text(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
+        private static readonly Regex ExploitId = new Regex(@"^exploit(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
         private static readonly Regex QuestId = new Regex(@"^quest(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
 
         /// <param name="zones">Zones reliées.</param>
         /// <param name="texts">Textes du jeu (null : clés non vérifiées).</param>
         /// <param name="story">Histoire (null : quêtes non vérifiées).</param>
+        /// <param name="collections">Collections (null : hauts faits non vérifiés).</param>
         public static ChronicleLoadResult Validate(ChronicleDocument document, IReadOnlyList<ZoneDefinition> zones, TextCatalog? texts, StoryBook? story,
-            ValidationReport? report = null)
+            ValidationReport? report = null, CollectionsBook? collections = null)
         {
             if (document is null) throw new ArgumentNullException(nameof(document));
             if (zones is null) throw new ArgumentNullException(nameof(zones));
             ValidationReport r = report ?? new ValidationReport();
-            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, CurrentSchemaVersion, r))
+            int version = document.SchemaVersion == 1 ? 1 : CurrentSchemaVersion;   // la version 1 reste lue
+            if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new ChronicleLoadResult(r, null);
             if (!(document.Data is ChronicleData d)) { Missing(r, "$.data", "données"); return new ChronicleLoadResult(r, null); }
             var known = new HashSet<string>(zones.Select(z => z.Id), StringComparer.Ordinal);
@@ -247,7 +260,16 @@ namespace EdS.Data.Chronicle
                     if (x.Id is null) { Missing(r, p + ".id", "identifiant"); ok = false; }
                     else if (!SavedRebuild.IsLocalId(x.Id)) { r.Add(p + ".id", ValidationCode.InvalidValue, $"identifiant « {x.Id} » invalide : minuscules, chiffres et « _ », 64 caractères au plus."); ok = false; }
                     else if (!ids.Add(x.Id)) { r.Add(p + ".id", ValidationCode.DuplicateId, $"entrée « {x.Id} » déjà donnée plus haut."); ok = false; }
-                    if ((x.Fact is null) == (x.Quest is null)) { r.Add(p, ValidationCode.InvalidValue, "une entrée est réglée par un fait (fact) ou une quête finie (quest), un seul."); ok = false; }
+                    if (x.Exploit != null && document.SchemaVersion < ExploitSince)
+                    { r.Add(p + ".exploit", ValidationCode.UnknownField, $"« exploit » : version {ExploitSince} de la chronique."); ok = false; }
+                    else if ((x.Fact != null ? 1 : 0) + (x.Quest != null ? 1 : 0) + (x.Exploit != null ? 1 : 0) != 1)
+                    { r.Add(p, ValidationCode.InvalidValue, "une entrée est réglée par un fait (fact), une quête finie (quest) ou un haut fait (exploit), un seul."); ok = false; }
+                    else if (x.Exploit != null)
+                    {
+                        if (x.Exploit.Length > 200 || !ExploitId.IsMatch(x.Exploit)) { r.Add(p + ".exploit", ValidationCode.InvalidValue, $"haut fait « {x.Exploit} » mal formé : « exploit.… »."); ok = false; }
+                        else if (collections != null && collections.ExploitById(x.Exploit) is null) { r.Add(p + ".exploit", ValidationCode.UnknownReference, $"haut fait « {x.Exploit} » inconnu des collections."); ok = false; }
+                        else if (!subjects.Add(x.Exploit)) { r.Add(p + ".exploit", ValidationCode.DuplicateId, $"le haut fait « {x.Exploit} » règle déjà une entrée plus haut."); ok = false; }
+                    }
                     else if (x.Fact != null)
                     {
                         if (!StoryValidator.IsFactId(x.Fact)) { r.Add(p + ".fact", ValidationCode.InvalidValue, $"fait « {x.Fact} » mal formé : « fact.… »."); ok = false; }
@@ -256,7 +278,7 @@ namespace EdS.Data.Chronicle
                     else if (!QuestOk(r, story, x.Quest!, p + ".quest")) ok = false;
                     else if (!subjects.Add(x.Quest!)) { r.Add(p + ".quest", ValidationCode.DuplicateId, $"la quête « {x.Quest} » règle déjà une entrée plus haut."); ok = false; }
                     ok &= Text(r, texts, x.Text, p + ".text", "texte de l'entrée");
-                    if (ok) entries.Add(new ChronicleEntry(x.Id!, x.Fact, x.Quest, x.Text!));
+                    if (ok) entries.Add(new ChronicleEntry(x.Id!, x.Fact, x.Quest, x.Exploit, x.Text!));
                 }
             }
 
@@ -296,7 +318,7 @@ namespace EdS.Data.Chronicle
             }
 
             if (!r.IsValid || board is null) return new ChronicleLoadResult(r, null);
-            return new ChronicleLoadResult(r, new ChronicleBook(CurrentSchemaVersion, document.ContentVersion!, board, entries, marks));
+            return new ChronicleLoadResult(r, new ChronicleBook(document.SchemaVersion!.Value, document.ContentVersion!, board, entries, marks));
         }
 
         private static int IndexOf(IReadOnlyList<string> list, string value)

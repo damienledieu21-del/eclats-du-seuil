@@ -2676,7 +2676,7 @@ exploits du joueur ([plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#1-les-vallons-se-sou
 **proposés par Claude, à relire par Damien**. Rien ne bloque une quête : tout se lit des faits et des quêtes déjà là.
 
 **Formats** : sauvegarde **v43** (`character.chronicle`, `rebuilds.*.since`, chaînée après la 42 des cloches, PR #401 ; v42 et antérieures lues, chronique rebâtie au premier tick) ;
-catalogue nouveau `data/v0/world/chronicle.json` (`kind: "chronicle"`, version 1, `ChronicleValidator`, schéma `chronicle.schema.json`) ;
+catalogue nouveau `data/v0/world/chronicle.json` (`kind: "chronicle"`, version 2 depuis le 23 décembre 2026, entrées `exploit`, `ChronicleValidator`, schéma `chronicle.schema.json`) ;
 chantiers en **version 3** (`opensWith`, `selfDays` ; 1 et 2 encore lues) ; zones en **schéma 20** (`facts`, `notFacts`, `stronger` sur un
 événement ; 19 encore lu) ; contenus : Vallons 0.32.0 (deux lieux, un événement, une population rare), scénario des Vallons 0.21.0 (Brisaille),
 histoire 0.48.0, textes **0.70.0**, chantiers 0.3.0, rares 0.2.0, guilde 0.5.0, objets 0.35.0, collections 0.9.0, maison 0.5.0 (les numéros pris par la V3.23.27, PR #400, passent à la suivante). **Moteur, règles, journal, scénarios de combat
@@ -2684,7 +2684,7 @@ et instantané inchangés** (aucun journal figé nouveau).
 
 ### La chronique du Bourg
 
-- **Catalogue** (`chronicle.json`) : le **panneau** (zone, place, sens, nom), **55 entrées** possibles, chacune réglée par **un fait** ou
+- **Catalogue** (`chronicle.json`) : le **panneau** (zone, place, sens, nom), **59 entrées** possibles, chacune réglée par **un fait**, **un haut fait** (version 2) ou
   **une quête finie** (quêtes principales, chefs des donjons et de l'Envers, réveils renforcés, verdicts du procès, Colin, faille refermée,
   cicatrice et source purifiées, attaque du hameau, revanche de la bande, Brisaille, caravane sauvée, six lieux reconstruits), et les
   **traces** de tes choix (ci-dessous).
@@ -3213,6 +3213,11 @@ page au-delà de quatre, « La suite… », « Revenir »), et toujours « Au re
 
 Quand les **sept échoppes** sont au palier maximal de leur métier (700), le haut fait « Maître artisan » (50 points) donne le **titre « Maître
 artisan des Vallons »** et l'**enseigne du maître artisan**, un meuble pour ta maison, remis une seule fois. **Aucune puissance.**
+
+Le jour où le titre est obtenu, la **Chronique du Bourg** le retient, une seule fois (décision de Damien du 23 décembre 2026) : « Sept
+métiers, sept échoppes au plus haut : le Bourg nomme désormais l'Éveillé Maître artisan des Vallons. » (texte à relire par Damien). Une
+sauvegarde qui a déjà le titre reçoit l'entrée au passage suivant, au jour de ce passage (le jour d'obtention n'est pas sauvegardé) ; sans
+jour si sa chronique n'était pas encore tenue. La sauvegarde ne change pas ; le catalogue de la chronique passe en version 2 (`exploit`).
 
 ### Lieux d'essai
 
