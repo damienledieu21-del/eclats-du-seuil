@@ -2616,3 +2616,7 @@ python3 scripts/apercu_rendu.py /tmp/scene /tmp/vues   # les vues, et planche.jp
 
 *De gauche à droite et de haut en bas : l'ancienne eau redessinée (le quadrillage de l'essai), la crue au gué, vue de dessus, la berge ordinaire, le ciel
 d'orage, un éclair. Les deux quilles rouges mesurent 1,80 m.*
+
+**Correctif du 23 décembre 2026** : `Berge.shader` ne compilait pas dans Unity (une variable nommée `pass`, mot réservé de HLSL). La CI ne compile pas les
+shaders : `ShaderReservedWordsTests` refuse maintenant ces noms ; les autres erreurs de shader ne se voient toujours que dans la console d'Unity.
+
