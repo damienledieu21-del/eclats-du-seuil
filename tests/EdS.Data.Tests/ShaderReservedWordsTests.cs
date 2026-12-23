@@ -17,13 +17,19 @@ public sealed class ShaderReservedWordsTests
         "matrix", "vector", "string", "texture", "sampler", "shared", "stateblock", "namespace", "interface", "export", "compile", "discard",
         "volatile", "extern", "uniform", "pixelshader", "vertexshader", "register", "packoffset", "centroid", "precise", "linear",
         "nointerpolation", "noperspective", "groupshared", "cbuffer", "tbuffer", "typedef",
+        "long", "short", "char", "double", "this", "new", "case", "default", "auto", "class", "template", "union", "enum", "signed", "unsigned",
+        "snorm", "unorm", "dword",
     };
 
-    private static readonly Regex Declared = new(@"\b(?:half|float|int|uint|bool|real|fixed|min16float)(?:[1-4](?:x[1-4])?)?\s+(\w+)\s*[=;,)\[(]");
+    /// <summary>« type nom », puis le reste de l'instruction (sans parenthèse ni accolade) pour « half a = 1, b; » ; nos structures commencent par une majuscule.</summary>
+    private static readonly Regex Declared =
+        new(@"\b(?:void|[A-Z]\w*|(?:half|float|int|uint|bool|real|fixed|min16float)(?:[1-4](?:x[1-4])?)?)\s+(\w+)\s*(?=[=;:,)\[(])([^;(){}]*)");
+
+    private static readonly Regex Next = new(@",\s*(\w+)\s*(?=[=,\[]|$)");
 
     private static IEnumerable<string> ReservedNames(string source) =>
-        Declared.Matches(Regex.Replace(Regex.Replace(source, @"/\*.*?\*/", "", RegexOptions.Singleline), "//[^\n]*", ""))
-            .Select(m => m.Groups[1].Value).Where(Reserved.Contains);
+        Declared.Matches(Regex.Replace(source, @"//[^\n]*|/\*.*?\*/", "", RegexOptions.Singleline))
+            .SelectMany(m => Next.Matches(m.Groups[2].Value).Select(n => n.Groups[1].Value).Prepend(m.Groups[1].Value)).Where(Reserved.Contains);
 
     [Fact]
     public void Aucun_shader_ne_nomme_une_variable_d_un_mot_reserve()
@@ -39,6 +45,12 @@ public sealed class ShaderReservedWordsTests
     [InlineData("half pass = _Snow.x * 2;", "pass")]
     [InlineData("float3 line; // ok", "line")]
     [InlineData("half4 F(float2 point) { return 0; }", "point")]
+    [InlineData("struct A { float3 point : POSITION; };", "point")]
+    [InlineData("half a, pass;", "pass")]
+    [InlineData("half a = 1, pass = 2;", "pass")]
+    [InlineData("CrueEau line;", "line")]
+    [InlineData("void Pass() { }", "Pass")]
+    [InlineData("// un /* dans un commentaire\nhalf pass = 1; // */", "pass")]
     public void Un_nom_reserve_est_trouve(string source, string name) => Assert.Equal(new[] { name }, ReservedNames(source));
 
     [Fact]
