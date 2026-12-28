@@ -28,6 +28,42 @@ namespace EdS.Runtime
         private const string FingerprintPrefix = "# empreinte ";
 
         /// <summary>
+        /// Les données emportées sous <paramref name="folder"/> sont-elles complètes : la liste (<see cref="IndexFile"/>) est là, lisible et non
+        /// vide, et chacun de ses fichiers aussi. La liste est écrite en dernier (<see cref="CopyTo"/>) : une copie interrompue est incomplète.
+        /// </summary>
+        public static bool IsComplete(string folder)
+        {
+            if (folder is null) throw new ArgumentNullException(nameof(folder));
+            string index = Path.Combine(folder, IndexFile);
+            if (!File.Exists(index)) return false;
+            try
+            {
+                IReadOnlyList<string> files = ParseIndex(File.ReadAllText(index));
+                return files.Count > 0 && files.All(f => File.Exists(Path.Combine(folder, f.Replace('/', Path.DirectorySeparatorChar))));
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is FormatException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Essai du 28 décembre 2026 : racine des données d'un PC (éditeur ou jeu construit ; Android recopie toujours les siennes). Un jeu
+        /// construit (<paramref name="editor"/> faux) prend ses données emportées (<paramref name="bundled"/>) dès qu'elles sont complètes : elles
+        /// ont l'âge du programme, alors que le dépôt voisin (<paramref name="repoRoot"/>) peut avoir été mis à jour sans reconstruction. Le dépôt
+        /// ne sert que dans l'éditeur, ou si les données emportées manquent.
+        /// </summary>
+        public static string ChooseRoot(bool editor, string repoRoot, string bundled)
+        {
+            if (repoRoot is null) throw new ArgumentNullException(nameof(repoRoot));
+            if (bundled is null) throw new ArgumentNullException(nameof(bundled));
+            if (!editor && IsComplete(bundled)) return bundled;
+            if (Sources.All(s => Directory.Exists(Path.Combine(repoRoot, s.Replace('/', Path.DirectorySeparatorChar))))) return repoRoot;
+            // Sans dépôt : les données emportées, même incomplètes (l'erreur de chargement dira ce qui manque).
+            return Directory.Exists(Path.Combine(bundled, "data", "v0")) ? bundled : repoRoot;
+        }
+
+        /// <summary>
         /// Fichiers à emporter : tous les <c>.json</c> des <see cref="Sources"/> du dépôt <paramref name="repoRoot"/>, en chemins relatifs
         /// (« / »), dans l'ordre ordinal. Un dossier source absent est une erreur (<see cref="DirectoryNotFoundException"/>).
         /// </summary>

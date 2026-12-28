@@ -168,7 +168,7 @@ Touche **M** : le menu du réseau s'ouvre. On y tape son nom, puis on choisit un
 
 **c. Sur un seul PC, deux fenêtres** : Unity n'ouvre pas deux fois le même projet ; on construit donc le jeu une fois.
 
-1. **File → Build Profiles → Windows → Build**, et choisir le dossier **`unity/Build`** (il est ignoré par GitHub Desktop). Le jeu construit retrouve tout seul les données du dépôt.
+1. **File → Build Profiles → Windows → Build**, et choisir le dossier **`unity/Build`** (il est ignoré par GitHub Desktop). Le jeu construit emporte ses propres données (celles du dépôt au moment de la construction) et ne lit plus celles du dépôt : après un *Pull*, reconstruire avant de jouer à deux.
 2. Dans l'éditeur : Play → **M** → **Héberger la partie**.
 3. Lancer le jeu construit (`unity/Build/…exe`) → **M** → adresse `127.0.0.1` → **Rejoindre**.
 
@@ -1478,6 +1478,8 @@ Décision de Damien du 19 décembre 2026 (20 h 33) : le kit Tripo des villageois
 
 - **Je ne sais pas si tout est prêt** : menu **Éclats du Seuil → Vérifier l'essai** (sous-lot V2.9.3) ; envoyer à Claude le fichier `unity/Assets/EdS/VERIFICATION_ESSAI.md` s'il reste du rouge ou de l'orange.
 - **Objets roses** : le rendu URP n'est pas configuré. Menu **Éclats du Seuil → Configurer le rendu URP**, puis relancer Play.
+- **Jeu construit et mises à jour** (correctif du 28 décembre 2026) : un jeu construit prend toujours les données emportées dans `StreamingAssets/eds` quand elles sont complètes (copiées à chaque construction) ; le dépôt ne sert que dans l'éditeur, ou si elles manquent. Un *Pull* ne change donc plus un jeu déjà construit : le reconstruire pour en profiter.
+- **Écran « L'aventure ne peut pas s'ouvrir »** : données ou sauvegarde refusées. La sauvegarde n'est ni écrite ni déplacée ; « Réessayer » relit les données, « Quitter » ferme le jeu. Le détail est dans le journal du jeu (`Player.log`, ou la Console de l'éditeur) : l'envoyer à Claude. Une sauvegarde illisible (copie de secours comprise) arrête aussi sur cet écran, au lieu de commencer une nouvelle partie par-dessus.
 - **Cadre rouge « Impossible de charger le jeu »** : le dossier `unity` a été déplacé hors du dépôt. Il doit rester à côté de `data/` et `scenarios/`.
 - **Erreurs rouges dans la Console** : faire une capture de la Console et l'envoyer à Claude.
 - **Fichiers modifiés dans GitHub Desktop** après une ouverture (`ProjectVersion.txt` notamment) : c'est Unity qui les réécrit ; ne rien valider (*Commit*). Si un *Pull* refuse à cause d'eux : clic droit sur le fichier → *Discard changes*, puis *Pull*.

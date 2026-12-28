@@ -643,6 +643,8 @@ Ces limites étaient liées au lot 8. Le cadrage retient ensuite les positions r
 
 8. **Provocation** : inflige une frappe physique de 0,8 en plus de provoquer (objectif S1 : le Gardien n'avait que deux actives de dégâts ; écart de DPS ramené de 27,2 % à 10,5 %). Options écartées : Onde de rupture à la place de Provocation dans le build du Gardien, ou objectif S1 assoupli à 30 %. Rapport : [RAPPORT_8_7.md](RAPPORT_8_7.md).
 
+**Correctif « le jeu construit et ses données » (essai du 28 décembre 2026 sur le PC de Damien ; PR en brouillon ; rendu pas encore vu dans Unity)** : le jeu construit lisait `data/v0` du dépôt voisin, plus neuf que lui, puis ouvrait l'arène d'entraînement sans le dire. Il prend désormais ses données emportées dès qu'elles sont complètes (`BundledData.ChooseRoot`) ; une aventure qui ne s'ouvre pas (données ou sauvegarde refusées) montre un écran à part avec « Réessayer » et « Quitter », la sauvegarde intacte ([UNITY.md](UNITY.md#8-en-cas-de-problème)). Aucun format ne change.
+
 ## Catalogue du Bastion (valeurs initiales du plan)
 
 Trois arbres : **Rempart** (garde, endurance, parade, Charges, survie), **Contrecoup** (ripostes, dégâts, Résonance), **Gardien** (boucliers, protection, transfert, soutien ; utile aussi en solo).

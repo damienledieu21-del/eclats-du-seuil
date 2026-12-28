@@ -9,9 +9,9 @@ using UnityEngine.Networking;
 namespace EdS.Game
 {
     /// <summary>
-    /// Sous-lot 11.8 : où le jeu trouve ses données (<c>data/v0</c>) et ses scénarios (<c>scenarios</c>). Dans l'éditeur et sur PC : le
-    /// dépôt, comme avant. Un jeu construit les emporte aussi dans <c>StreamingAssets/eds</c> (copiés à la construction par
-    /// <c>EdsBuildData</c>, avec la liste des fichiers) : sur PC, ils servent si le dépôt n'est pas trouvé ; sur Android, ils sont rangés
+    /// Sous-lot 11.8 : où le jeu trouve ses données (<c>data/v0</c>) et ses scénarios (<c>scenarios</c>). Dans l'éditeur : le dépôt. Un jeu
+    /// construit les emporte dans <c>StreamingAssets/eds</c> (copiés à la construction par <c>EdsBuildData</c>, avec la liste des fichiers) et
+    /// prend toujours ceux-là quand ils sont complets (<see cref="BundledData.ChooseRoot"/>) ; sur Android, ils sont rangés
     /// dans l'APK, illisibles comme des fichiers ordinaires : ils sont recopiés au lancement dans le dossier de l'application
     /// (<see cref="Application.persistentDataPath"/>), puis lus de là. Rien n'est téléchargé depuis le réseau.
     /// </summary>
@@ -32,8 +32,8 @@ namespace EdS.Game
             string bundled = Path.Combine(Application.streamingAssetsPath, Folder);
             if (Application.platform != RuntimePlatform.Android)
             {
-                bool repo = Directory.Exists(Path.Combine(repoRoot, "data", "v0")) && Directory.Exists(Path.Combine(repoRoot, "scenarios"));
-                done(!repo && Directory.Exists(Path.Combine(bundled, "data", "v0")) ? bundled : repoRoot, null);
+                // Essai du 28 décembre 2026 : un jeu construit prend ses données emportées, pas celles du dépôt voisin (peut-être plus neuves que lui).
+                done(BundledData.ChooseRoot(Application.isEditor, repoRoot, bundled), null);
                 yield break;
             }
             string target = Path.Combine(Application.persistentDataPath, Folder);

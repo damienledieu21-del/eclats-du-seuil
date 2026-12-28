@@ -374,14 +374,13 @@ namespace EdS.Game
             if (problem != null)
             {
                 _ready = true;
-                Load(0, null);
-                _error = "Impossible de préparer les données du jeu : " + problem;
+                RefuseAdventure(AdventureRefusal.DataRefused, "Impossible de préparer les données du jeu : " + problem);
             }
             else
             {
                 // V3.00 (même essai) : l'aventure s'ouvre en plusieurs images, l'écran titre et la fenêtre (Windows) reprennent la main entre
                 // deux morceaux ; le jeu reste « en préparation » (_ready faux : ni commandes ni monde qui avance) jusqu'au dernier.
-                foreach (bool _ in OpenAdventure()) yield return null;
+                yield return OpenStepByStep();
                 _ready = true;
                 FrameProbe.Mark("aventure ouverte");
                 // V3.05 (8e partie) : une porte vers le dehors attend aussi le décor caché de l'arrivée, comme un joueur qui s'en approche.
@@ -540,6 +539,14 @@ namespace EdS.Game
                 Debug.LogException(e);
             }
             if (reading != null) yield return FinishPreload(reading);
+            yield return OpenStepByStep();
+            _ready = true;
+            FrameProbe.Mark("aventure rouverte");
+        }
+
+        /// <summary>Ouvre l'aventure un morceau par image ; une erreur en route mène à l'écran de refus, jamais à un jeu resté « en préparation ».</summary>
+        private IEnumerator OpenStepByStep()
+        {
             IEnumerator<bool> steps = OpenAdventure().GetEnumerator();
             while (true)
             {
@@ -550,19 +557,71 @@ namespace EdS.Game
                 }
                 catch (Exception e)
                 {
-                    Debug.LogException(e);
-                    _adventure = null;
-                    _preloaded = null;
-                    _prepared = null;
-                    Load(0, null);
-                    Say("Aventure indisponible : " + e.Message);
+                    RefuseAdventure(e);
                     more = false;
                 }
                 if (!more) break;
                 yield return null;
             }
-            _ready = true;
-            FrameProbe.Mark("aventure rouverte");
+        }
+
+        /// <summary>
+        /// Essai du 28 décembre 2026 : l'aventure ne peut pas s'ouvrir : phrase montrée par l'écran de refus (jamais l'arène d'entraînement) ; non
+        /// null tant que cet écran couvre le jeu.
+        /// </summary>
+        private string _refusal;
+
+        private void RefuseAdventure(Exception e)
+        {
+            Debug.LogException(e);
+            RefuseAdventure(AdventureRefusal.Sentence(e), null);
+        }
+
+        /// <summary>Montre l'écran de refus. Rien n'est écrit : sans aventure, aucune sauvegarde ne part (<see cref="SaveAdventure"/>).</summary>
+        private void RefuseAdventure(string sentence, string detail)
+        {
+            if (detail != null) Debug.LogError(detail);
+            _adventure = null;
+            _preloaded = null;
+            _prepared = null;
+            _combat = null;
+            _refusal = sentence;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        /// <summary>« Réessayer » : les données sont préparées de nouveau, puis l'aventure rouverte derrière l'écran titre.</summary>
+        private IEnumerator RetryAdventure()
+        {
+            _refusal = null;
+            _ready = false;
+            string root = null, problem = null;
+            yield return GameFiles.Prepare(FindRepoRoot(), (r, e) =>
+            {
+                root = r;
+                problem = e;
+            });
+            if (problem != null)
+            {
+                _ready = true;
+                RefuseAdventure(AdventureRefusal.DataRefused, "Impossible de préparer les données du jeu : " + problem);
+                yield break;
+            }
+            _repoRoot = root;
+            UiTexts.Load(Path.Combine(_repoRoot, "data", "v0"));
+            _title.Begin();
+            yield return ReopenAdventure();
+        }
+
+        private void DrawRefusal()
+        {
+            float x = Hud.Width / 2f - 420f, y = Hud.VirtualHeight / 2f - 140f;
+            Hud.Fill(new Rect(0f, 0f, Hud.Width, Hud.VirtualHeight), new Color(0.05f, 0.05f, 0.08f, 1f));
+            Hud.Centered(new Rect(x, y, 840f, 40f), AdventureRefusal.Title, new Color(1f, 0.847f, 0.541f));
+            Hud.Centered(new Rect(x, y + 80f, 840f, 40f), _refusal, Color.white);
+            Hud.Centered(new Rect(x, y + 130f, 840f, 40f), AdventureRefusal.Untouched, Color.white);
+            if (Hud.Button(new Rect(x + 200f, y + 220f, 200f, 56f), AdventureRefusal.Retry, true)) StartCoroutine(RetryAdventure());
+            else if (Hud.Button(new Rect(x + 440f, y + 220f, 200f, 56f), AdventureRefusal.Quit, true)) Application.Quit();
         }
 
         /// <summary>
@@ -579,10 +638,17 @@ namespace EdS.Game
             FrameProbe.Mark("mémoire de la partie quittée rendue");
         }
 
-        /// <summary>Ouvre l'aventure (sauvegarde reprise, ou nouvelle partie) ; si le monde ne se charge pas, l'entraînement à la place.</summary>
+        /// <summary>Ouvre l'aventure (sauvegarde reprise, ou nouvelle partie) ; si le monde ne se charge pas, l'écran de refus.</summary>
         private void StartAdventure()
         {
-            foreach (bool _ in OpenAdventure()) { }
+            try
+            {
+                foreach (bool _ in OpenAdventure()) { }
+            }
+            catch (Exception e)
+            {
+                RefuseAdventure(e);
+            }
         }
 
         /// <summary>
@@ -592,6 +658,7 @@ namespace EdS.Game
         private IEnumerable<bool> OpenAdventure()
         {
             _error = null;
+            _refusal = null;
             FrameProbe.Lap("démarrage : avant l'aventure");   // V3.00 : relevé du démarrage (gel d'une minute au lancement sur le PC de Damien)
             SaveFolderMigration.Run();   // V2.74 : les sauvegardes de « DefaultCompany/unity » passent au dossier de « Éclats du Seuil »
             DisplaySetting.Restore();   // V2.73 : plein écran et résolution choisis à une partie précédente
@@ -602,6 +669,7 @@ namespace EdS.Game
                 _adventure = _preloaded ?? AdventureSession.LoadAt(Path.Combine(_repoRoot, "data", "v0"), Path.Combine(_repoRoot, "scenarios"), SavePath,
                     DateTimeOffset.UtcNow.ToUnixTimeSeconds());   // V3.23.11 : la date réelle dès le chargement
                 _preloaded = null;
+                AdventureRefusal.RequireReadableSave(_adventure.SaveProblem);   // jamais une nouvelle partie par-dessus une sauvegarde illisible
                 FrameProbe.Lap("démarrage : partie lue");
                 _ownedMountKnown = false;   // relecture de la PR #184 : pas d'annonce du cheval au chargement
                 _mealsSeen = 0;   // V2.56.1 (relecture indépendante) : une session neuve part de zéro repas, sans faux repas
@@ -609,12 +677,7 @@ namespace EdS.Game
             }
             catch (Exception e)
             {
-                Debug.LogException(e);
-                _adventure = null;
-                _preloaded = null;
-                _prepared = null;
-                Load(0, null);
-                Say("Aventure indisponible : " + e.Message);
+                RefuseAdventure(e);
                 failed = true;
             }
             if (failed) yield break;
@@ -696,7 +759,6 @@ namespace EdS.Game
                 else OpenCreator();
             }
             // sous-lot V2.16 : à la création du héros, il choisit son aspect (Annuler : l'aspect par défaut)
-            if (_adventure.SaveProblem != null) Say("Sauvegarde illisible, nouvelle partie : " + _adventure.SaveProblem);
         }
 
         private HeroCreatorView _creator;
@@ -2375,6 +2437,7 @@ namespace EdS.Game
 
             LockInput(Overlay);   // V2.54 : sous le logo, aucun clic de l'interface ne passe
             if (!_ready || _startupError != null) return;   // sous-lot 11.8 : données en préparation, ou démarrage impossible
+            if (_refusal != null) return;   // écran de refus : ni commandes, ni monde, ni arène
             // Essai réaliste : les curseurs du catalogue réglés pendant le jeu. Sous-lot V2.1 : à chaque image, la lumière de l'heure du monde
             // (nuit bleue, lanternes, aube et crépuscule) dans l'aventure ; le plein jour ailleurs (entraînement, réseau).
             // Relecture de la PR #99 : la lumière n'est recalculée que quand la minute du monde change (7,5 s de jeu), ou à chaque image dans
@@ -3293,6 +3356,7 @@ namespace EdS.Game
             // soit opaque ; son interface ne se montre qu'avec le jeu, quand il s'efface après « Continuer ».
             bool title = !_title.ShowsGameUi;
             shown = shown && !title;
+            shown = shown && _refusal == null;   // écran de refus : aucune interface du jeu
             // Essai du 23 décembre 2026 (fausse alerte : des icônes à l'écran titre ; fragilité trouvée en cherchant) : l'interface se cache avant
             // tout le reste ; une erreur dans le mode photo, l'arbre ou le livre, lus ensuite, ne peut plus la laisser à l'écran.
             if (!shown) _hud.Hide();
@@ -3300,7 +3364,7 @@ namespace EdS.Game
             _photo.Draw(_adventure, _touch.Active);
             // V2.96 (défaut 30) : un onglet du livre cliqué sur l'arbre des Éclats ouvre son écran.
             if (_talentView != null && _talentView.Update(Time.unscaledDeltaTime) == TalentTreeView.Result.Switched && _adventure != null) _screens.Show(_talentView.SwitchTo);
-            bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null && _changing == null && !title;
+            bool screens = _ready && _startupError == null && !_menuOpen && !LobbyShown && _talents == null && _combat != null && _changing == null && !title && _refusal == null;
             // V3.23.24 (essai du 19 décembre 2026 : boutons du haut de la colonne de droite du livre sans effet) : livre ou arbre des Éclats
             // ouvert, le HUD dessous ne reçoit aucun clic, en pause aussi (relecture indépendante de la PR #396) ; livre fermé, il reste
             // cliquable comme avant (fond des éclats de compétence, réglages de la pause).
@@ -3455,6 +3519,11 @@ namespace EdS.Game
             if (!_ready)
             {
                 Hud.Centered(new Rect(Hud.Width / 2f - 300, Hud.VirtualHeight / 2f - 20, 600, 40), "Préparation des données du jeu…", Color.white);
+                return;
+            }
+            if (_refusal != null)
+            {
+                DrawRefusal();
                 return;
             }
             if (_error != null && !Network)
