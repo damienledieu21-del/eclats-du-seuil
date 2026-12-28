@@ -49,17 +49,17 @@ def instantanes(*zones):
 PARTS = {
     "release": [
         ("vallons-v3", [VALLONS, [classe("EdS.Data.Tests.V3")]]),
-        ("envers-v2", [ENVERS, [classe("EdS.Data.Tests.V2")]]),
-        ("instantanes", instantanes("crypte", "mine", "egouts")),
+        ("envers-v1-v2", [ENVERS, [classe("EdS.Data.Tests.V1")], [classe("EdS.Data.Tests.V2")]]),
+        ("instantanes", instantanes("crypte", "mine", "egouts", "grotte")),
         ("reste", None),
     ],
     "debug": [
         ("vallons", [VALLONS]),
         ("envers", [ENVERS]),
-        ("instantanes-a", instantanes("crypte", "mine")),
-        ("instantanes-b", instantanes("egouts", "grotte")),
+        ("instantanes-a", instantanes("crypte")),
+        ("instantanes-b", instantanes("mine", "egouts", "grotte")),
         ("instantanes-c", [[INSTANTANES]]),
-        ("v3", [[classe("EdS.Data.Tests.V3")]]),
+        ("v1-v3", [[classe("EdS.Data.Tests.V1")], [classe("EdS.Data.Tests.V3")]]),
         ("reste", None),
     ],
 }

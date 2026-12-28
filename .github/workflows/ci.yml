@@ -56,7 +56,7 @@ jobs:
       matrix:
         part:
           - vallons-v3
-          - envers-v2
+          - envers-v1-v2
           - instantanes
           - reste
     name: release (${{ matrix.part }})
@@ -196,7 +196,7 @@ jobs:
           - instantanes-a
           - instantanes-b
           - instantanes-c
-          - v3
+          - v1-v3
           - reste
     name: debug (${{ matrix.part }})
     steps:
