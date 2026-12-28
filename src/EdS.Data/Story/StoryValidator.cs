@@ -173,7 +173,18 @@ namespace EdS.Data.Story
         /// parmi <see cref="Moons"/> : « red », la nuit de lune fendue bat son plein ; « omen », la veille annoncée et le jour de la Nuit Rouge
         /// avant la nuit du monde) ; 12 répliques par nœud (8 avant, <see cref="MaxLinesBefore20"/>). Les versions 18 et 19 restent lues telles
         /// quelles.</remarks>
-        public const int CurrentSchemaVersion = 20;
+        /// <remarks>Version 21 (V3.25.2, « un grand mariage au village ») : fête d'occasion (<c>festivals[].occasion</c> : <c>done</c>,
+        /// <c>ceremony</c>, <c>clear</c> ; ni <c>weekday</c>, ni <c>season</c>, ni <c>date</c>), effets <c>appoint</c> (<c>lane</c> facultatif) et
+        /// <c>celebrate</c>, condition <c>ceremony</c> ; <c>facts</c> et <c>notFacts</c> facultatifs sur un invité (plusieurs places pour un
+        /// même PNJ, au plus <see cref="MaxGuestPlaces"/> par fête) ; <c>npcs[].schedules</c> : journées selon des faits (au plus
+        /// <see cref="MaxScheduleVariants"/>). La version 20 reste lue telle quelle.</remarks>
+        public const int CurrentSchemaVersion = 21;
+
+        /// <summary>V3.25.2 : la version 20 (condition de lune, 12 répliques par nœud), encore lue telle quelle.</summary>
+        public const int Schema20 = 20;
+
+        /// <summary>V3.25.2 (schéma 21) : places d'invités d'une fête au plus (avant : une par invité), journées d'un PNJ selon des faits au plus.</summary>
+        public const int MaxGuestPlaces = 32, MaxScheduleVariants = 4;
 
         /// <summary>V3.24.7 : la version 19 (128 PNJ et dialogues, V3.24.6b), encore lue telle quelle.</summary>
         public const int Schema19 = 19;
@@ -329,6 +340,7 @@ namespace EdS.Data.Story
             ["season"] = ConditionKind.Season,   // V2.57 (schéma 17)
             ["corruptionAtLeast"] = ConditionKind.CorruptionAtLeast, ["corruptionBelow"] = ConditionKind.CorruptionBelow,
             ["moon"] = ConditionKind.Moon,   // V3.24.7 (schéma 20)
+            ["ceremony"] = ConditionKind.Ceremony,   // V3.25.2 (schéma 21)
         });
 
         public static IReadOnlyDictionary<string, EffectKind> Effects { get; } = new ReadOnlyDictionary<string, EffectKind>(new Dictionary<string, EffectKind>(StringComparer.Ordinal)
@@ -341,6 +353,7 @@ namespace EdS.Data.Story
             ["reputation"] = EffectKind.Reputation,   // sous-lot V2.7 (schéma 12)
             ["contest"] = EffectKind.Contest,   // sous-lot V2.10 (schéma 13)
             ["present"] = EffectKind.Present,   // concours de pâtisserie (schéma 15)
+            ["appoint"] = EffectKind.Appoint, ["celebrate"] = EffectKind.Celebrate,   // V3.25.2 (schéma 21)
         });
 
         public static IReadOnlyDictionary<string, ObjectiveKind> Objectives { get; } = new ReadOnlyDictionary<string, ObjectiveKind>(new Dictionary<string, ObjectiveKind>(StringComparer.Ordinal)
@@ -429,6 +442,7 @@ namespace EdS.Data.Story
                 || document.SchemaVersion == Schema17   // V3.23 : présence des PNJ sous conditions
                 || document.SchemaVersion == Schema18   // V3.24.6b : 128 PNJ et dialogues
                 || document.SchemaVersion == Schema19   // V3.24.7 : condition de lune, 12 répliques par nœud
+                || document.SchemaVersion == Schema20   // V3.25.2 : fêtes d'occasion, places et journées selon des faits
                 ? document.SchemaVersion.Value : CurrentSchemaVersion;
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, supported, report))
                 return new StoryLoadResult(report, null);
@@ -469,6 +483,9 @@ namespace EdS.Data.Story
             private readonly SortedSet<string> _contestKeys = new SortedSet<string>(StringComparer.Ordinal);
             // Revue Codex de la PR #174 (4e tour) : fêtes du calendrier seulement (affichage) : jamais au jour du jeu, donc refusées dans le gameplay.
             private readonly HashSet<string> _calendarOnly = new HashSet<string>(StringComparer.Ordinal);
+            /// <summary>V3.25.2 : fêtes d'occasion et leur fait « célébrée » ; celles qu'un effet demande, celles qu'un effet célèbre.</summary>
+            private readonly Dictionary<string, string?> _occasions = new Dictionary<string, string?>(StringComparer.Ordinal);
+            private readonly HashSet<string> _appointed = new HashSet<string>(StringComparer.Ordinal), _celebrated = new HashSet<string>(StringComparer.Ordinal);
             private readonly HashSet<string> _factsSet = new HashSet<string>(StringComparer.Ordinal);
             private readonly HashSet<string> _worldFacts = new HashSet<string>(StringComparer.Ordinal);
 
@@ -522,7 +539,10 @@ namespace EdS.Data.Story
                     Declare(_d.Festivals, "$.data.festivals", MaxFestivals, x => x?.Id, FestivalId, _festivals);
                     if (_d.Festivals != null)
                         foreach (FestivalData? f in _d.Festivals)
+                        {
                             if (f?.Id != null && f.CalendarOnly == true) _calendarOnly.Add(f.Id);
+                            if (f?.Id != null && f.Occasion != null) _occasions[f.Id] = f.Occasion.Done;   // V3.25.2 (schéma 21)
+                        }
                 // Relecture de la PR #81 : le signe d'une créature rare de la nuit (zones en schéma 6) est un texte du jeu : il doit exister,
                 // comme les autres clés de texte. La zone est validée sans les textes ; l'histoire, qui les a, vérifie ses signes (chemin dans
                 // le fichier de la zone, précédé de son identifiant).
@@ -587,10 +607,12 @@ namespace EdS.Data.Story
                         else if (!_dialogues.Contains(n.Dialogue)) { _r.Add(path + ".dialogue", ValidationCode.UnknownReference, $"dialogue inconnu « {n.Dialogue} »."); ok = false; }
                         List<ScheduleSlot>? schedule = CheckSchedule(n.Schedule, path + ".schedule", homeKnown ? home : null, n.Zone);
                         if (schedule is null) ok = false;
+                        List<ScheduleVariant>? variants = CheckVariants(n, path + ".schedules", homeKnown ? home : null);   // V3.25.2 (schéma 21)
+                        if (variants is null) ok = false;
                         // Relecture de la PR #103 : les activités d'un emploi du temps valide comptent même si le PNJ est refusé pour autre
                         // chose (une zone inconnue) : pas d'erreurs en cascade sur les répliques qui en parlent.
                         if (schedule != null && schedule.Count > 0 && n.Id != null && !_activities.ContainsKey(n.Id))
-                            _activities[n.Id] = new HashSet<string>(schedule.SelectMany(x => x.Rain is null ? new[] { x.Activity } : new[] { x.Activity, x.Rain.Activity }), StringComparer.Ordinal);
+                            _activities[n.Id] = new HashSet<string>(schedule.Concat((variants ?? new List<ScheduleVariant>()).SelectMany(v => v.Slots)).SelectMany(x => x.Rain is null ? new[] { x.Activity } : new[] { x.Activity, x.Rain.Activity }), StringComparer.Ordinal);
                         // Sous-lot V2.3.1 : un emploi du temps refusé pour sa zone (inconnue, porte manquante) garde ses activités bien formées :
                         // pas d'erreurs en cascade sur les répliques qui en parlent.
                         else if (schedule is null && n.Schedule != null && n.Id != null && !_activities.ContainsKey(n.Id) && _schema >= Schema9)
@@ -606,7 +628,7 @@ namespace EdS.Data.Story
                         // Sous-lot V2.10 (schéma 13) : un PNJ de passage, là seulement pendant ses fêtes (dans la zone de l'histoire, sans emploi du temps).
                         List<string>? visits = NpcFestivals(n, path + ".festivals");
                         if (visits is null) ok = false;
-                        if (ok && n.Id != null) npcs.Add(new Npc(n.Id, n.Name!, Point(n.Position!), n.Dialogue!, n.Zone, schedule).WithFaction(n.Faction).WithFestivals(visits));
+                        if (ok && n.Id != null) npcs.Add(new Npc(n.Id, n.Name!, Point(n.Position!), n.Dialogue!, n.Zone, schedule, variants).WithFaction(n.Faction).WithFestivals(visits));
                     }
 
                 // Sous-lot V2.1 (zones en schéma 8) : un PNJ qui rentre chez lui la nuit existe et vit dans la zone de sa place de nuit.
@@ -679,18 +701,128 @@ namespace EdS.Data.Story
                 List<Scene> scenes = CheckScenes();
                 // Sous-lot V2.7 (schéma 12) : règles de réputation, facultatives (avant les faits attendus : un point sûr secret en attend un).
                 ReputationRules? reputation = _d.Reputation is ReputationData rd ? CheckReputation(rd) : ReputationRules.None;
+                // Sous-lot V2.10 (schéma 13) : les fêtes et leurs invités (PNJ connus) ; V3.25.2 : avant les faits attendus (places selon des faits).
+                List<Festival> festivals = CheckFestivals(npcs);
                 // Un fait attendu doit pouvoir être appris : sinon la condition ou l'objectif ne serait jamais rempli.
                 foreach (var (fact, path) in _factsNeeded)
                     if (!_factsSet.Contains(fact))
                         _r.Add(path, ValidationCode.UnknownReference, $"fait « {fact} » jamais appris (aucun effet setFact).");
-                // Sous-lot V2.10 (schéma 13) : les fêtes et leurs invités (PNJ connus).
-                List<Festival> festivals = CheckFestivals(npcs);
                 // Revue Codex de la PR #189 : chaque fête et chaque piste a sa clé dans story.festivals de la sauvegarde, au plus MaxFestivals.
                 if (_contestKeys.Count > EdS.Data.Saves.SavedStory.MaxFestivals)
                     _r.Add("$.data.festivals", ValidationCode.LimitExceeded,
                         $"{_contestKeys.Count} concours (fêtes et pistes) fermés par des effets « contest » : au plus {EdS.Data.Saves.SavedStory.MaxFestivals}, gardés par la sauvegarde.");
                 if (!_r.IsValid || contentVersion is null || reputation is null) return null;
-                return new StoryBook(schemaVersion, contentVersion, npcs, dialogues, quests, discoveries, scenes, reputation, festivals, _factsSet, _contestKeys, _worldFacts);
+                return new StoryBook(schemaVersion, contentVersion, npcs, dialogues, quests, discoveries, scenes, reputation, festivals, _factsSet, _contestKeys, _worldFacts,
+                    _zone.Events.Where(e => e.Kind == WorldEventKind.Raid || e.Kind == WorldEventKind.Fire));
+            }
+
+            /// <summary>
+            /// V3.25.2 (schéma 21) : journées d'un PNJ selon des faits (absentes : liste vide) : au plus <see cref="MaxScheduleVariants"/>, chacune
+            /// avec au moins un fait voulu ou exclu et des créneaux aux règles de <c>schedule</c>, que le PNJ doit avoir aussi (sa journée quand
+            /// aucune ne convient). Null : erreur au rapport.
+            /// </summary>
+            private List<ScheduleVariant>? CheckVariants(NpcData n, string path, ZoneDefinition? home)
+            {
+                var list = new List<ScheduleVariant>();
+                if (n.Schedules is null) return list;
+                if (!Since21("schedules", path)) return null;
+                bool ok = true;
+                if (n.Schedules.Count < 1 || n.Schedules.Count > MaxScheduleVariants)
+                { _r.Add(path, ValidationCode.OutOfRange, $"de 1 à {MaxScheduleVariants} journées (absentes : toujours « schedule »)."); return null; }
+                if (n.Schedule is null) { _r.Add(path, ValidationCode.InvalidValue, "« schedule » demandé aussi : la journée du PNJ quand aucune de celles-ci ne convient."); ok = false; }
+                for (int i = 0; i < n.Schedules.Count; i++)
+                {
+                    string p = $"{path}[{i}]";
+                    if (n.Schedules[i] is not ScheduleVariantData x) { TextsValidator.Missing(_r, p, "journée"); ok = false; continue; }
+                    FactGate? when = Gate(x.Facts, x.NotFacts, p);
+                    if (when is null) ok = false;
+                    else if (when.IsAlways) { _r.Add(p, ValidationCode.InvalidValue, "au moins un fait voulu (facts) ou exclu (notFacts)."); ok = false; }
+                    if (x.Slots is null) { TextsValidator.Missing(_r, p + ".slots", "créneaux de la journée"); ok = false; continue; }
+                    List<ScheduleSlot>? slots = CheckSchedule(x.Slots, p + ".slots", home, n.Zone);
+                    if (slots is null || when is null) ok = false;
+                    else list.Add(new ScheduleVariant(when, slots));
+                }
+                return ok ? list : null;
+            }
+
+            /// <summary>
+            /// V3.25.2 (schéma 21) : faits voulus et faits exclus d'une place ou d'une journée : bien formés, une fois chacun, qui peuvent être
+            /// appris, jamais voulus et exclus à la fois. Null : erreur au rapport.
+            /// </summary>
+            private FactGate? Gate(List<string?>? facts, List<string?>? notFacts, string path)
+            {
+                bool ok = true;
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                List<string> Named(List<string?>? data, string p)
+                {
+                    var list = new List<string>();
+                    if (data is null) return list;
+                    if (data.Count < 1 || data.Count > MaxTerms) { _r.Add(p, ValidationCode.OutOfRange, $"de 1 à {MaxTerms} faits (absents : aucun)."); ok = false; return list; }
+                    for (int i = 0; i < data.Count; i++)
+                    {
+                        string fp = $"{p}[{i}]";
+                        if (!IsFactId(data[i])) { _r.Add(fp, ValidationCode.InvalidValue, $"fait « {data[i]} » mal formé : « fact.… »."); ok = false; }
+                        else if (!seen.Add(data[i]!)) { _r.Add(fp, ValidationCode.DuplicateId, $"fait « {data[i]} » déjà donné."); ok = false; }
+                        else { _factsNeeded.Add((data[i]!, fp)); list.Add(data[i]!); }
+                    }
+                    return list;
+                }
+                List<string> wanted = Named(facts, path + ".facts"), refused = Named(notFacts, path + ".notFacts");
+                return !ok ? null : wanted.Count + refused.Count == 0 ? FactGate.Always : new FactGate(wanted, refused);
+            }
+
+            /// <summary>
+            /// V3.25.2 (schéma 21) : l'occasion d'une fête : son fait « célébrée », ses heures de cérémonie (dans celles de la fête) et ses heures
+            /// sans averse ni orage (facultatives). L'histoire la demande (<c>appoint</c> sans piste) et la célèbre (<c>celebrate</c>) : sinon,
+            /// elle n'aurait jamais lieu, ou reviendrait sans fin. Null : erreur au rapport.
+            /// </summary>
+            private FestivalOccasion? CheckOccasion(FestivalData f, string path, int from, int to)
+            {
+                FestivalOccasionData o = f.Occasion!;
+                bool ok = true;
+                if (o.Done is null) { TextsValidator.Missing(_r, path + ".done", "fait appris quand elle est célébrée"); ok = false; }
+                else if (!IsFactId(o.Done) || o.Done.StartsWith(MetFactPrefix, StringComparison.Ordinal) || o.Done == CompanionRecruitedFact)
+                { _r.Add(path + ".done", ValidationCode.InvalidValue, $"fait « {o.Done} » mal formé ou réservé : « fact.… »."); ok = false; }
+                else if (_occasions.Count(x => x.Value == o.Done) > 1)
+                { _r.Add(path + ".done", ValidationCode.DuplicateId, $"fait « {o.Done} » déjà celui d'une autre fête d'occasion."); ok = false; }
+                (int From, int To)? ceremony = Hours(o.Ceremony, path + ".ceremony", "heures où la cérémonie peut commencer", true);
+                if (ceremony is null) ok = false;
+                else if (from >= 0 && to >= 0 && (ceremony.Value.From < from || ceremony.Value.To > to))
+                { _r.Add(path + ".ceremony", ValidationCode.OutOfRange, "heures de la cérémonie hors de celles de la fête."); ok = false; }
+                (int From, int To)? clear = Hours(o.Clear, path + ".clear", "", false);
+                if (clear is null && o.Clear != null) ok = false;
+                if (f.Id != null && !_appointed.Contains(f.Id))
+                { _r.Add(path, ValidationCode.InvalidValue, $"« {f.Id} » n'est jamais demandée : aucun effet « appoint » sans piste (lane)."); ok = false; }
+                if (f.Id != null && !_celebrated.Contains(f.Id))
+                { _r.Add(path + ".done", ValidationCode.InvalidValue, $"« {f.Id} » n'est jamais célébrée : aucun effet « celebrate »."); ok = false; }
+                return ok ? new FestivalOccasion(o.Done!, ceremony!.Value.From, ceremony.Value.To, clear?.From, clear?.To) : null;
+            }
+
+            /// <summary>V3.25.2 : des heures « HH:MM » croissantes du même jour ; null : absentes ou refusées.</summary>
+            private (int From, int To)? Hours(FestivalHoursData? h, string path, string what, bool required)
+            {
+                if (h is null) { if (required) TextsValidator.Missing(_r, path, what); return null; }
+                int? Minute(string? at, string p)
+                {
+                    if (at is null) { TextsValidator.Missing(_r, p, "heure « HH:MM »"); return null; }
+                    if (MinuteOf(at) is int m) return m;
+                    _r.Add(p, ValidationCode.InvalidValue, $"heure « {at} » mal formée : « HH:MM ».");
+                    return null;
+                }
+                int? a = Minute(h.From, path + ".from"), b = Minute(h.To, path + ".to");
+                if (!(a is int x) || !(b is int y)) return null;
+                if (y > x) return (x, y);
+                _r.Add(path + ".to", ValidationCode.InvalidValue, "fin après le début attendue.");
+                return null;
+            }
+
+            /// <summary>V3.25.2 : <paramref name="t"/> vise une fête d'occasion déclarée (<paramref name="wanted"/>) ou une fête ordinaire.</summary>
+            private bool IsOccasion(TermData t, string p, bool wanted)
+            {
+                if (t.Id is null || _occasions.ContainsKey(t.Id) == wanted) return true;
+                _r.Add(p + ".id", ValidationCode.InvalidValue, wanted ? $"« {t.Id} » n'est pas une fête d'occasion (occasion)."
+                    : $"« {t.Id} » est une fête d'occasion : elle n'a pas de concours.");
+                return false;
             }
 
             /// <summary>
@@ -1017,6 +1149,16 @@ namespace EdS.Data.Story
                                             $"concours « {effects[e].ContestKey} » : la réponse doit demander « contestOpen » de la même fête (et de la même piste).");
                                         chOk = false;
                                     }
+                            // V3.25.2 (schéma 21) : célébrer une fois : la réponse demande que ce ne soit pas encore fait (rien en double).
+                            if (effects != null && conditions != null)
+                                for (int e = 0; e < effects.Count; e++)
+                                    if (effects[e].Kind == EffectKind.Celebrate && _occasions[effects[e].Id] is string done
+                                        && !conditions.Any(c => c.Kind == ConditionKind.NotFact && c.Id == done))
+                                    {
+                                        _r.Add($"{cp}.effects[{e}].id", ValidationCode.InvalidValue,
+                                            $"fête « {effects[e].Id} » célébrée : la réponse doit demander « notFact » de « {done} » (une seule fois).");
+                                        chOk = false;
+                                    }
                             // Concours de pâtisserie (schéma 15) : présenter une pâtisserie demande de l'avoir, de cette qualité exacte.
                             if (effects != null && conditions != null)
                                 for (int e = 0; e < effects.Count; e++)
@@ -1064,7 +1206,7 @@ namespace EdS.Data.Story
                     _r.Add(path, ValidationCode.InvalidValue, $"répliques « lines » inconnues en version {_schema} du format : version {Schema9} demandée.");
                     return null;
                 }
-                int max = _schema >= CurrentSchemaVersion ? MaxLines : MaxLinesBefore20;   // V3.24.7 : 12 en version 20, 8 avant
+                int max = _schema >= Schema20 ? MaxLines : MaxLinesBefore20;   // V3.24.7 : 12 en version 20, 8 avant
                 if (data.Count > max) { _r.Add(path, ValidationCode.LimitExceeded, $"au plus {max} répliques."); return null; }
                 bool ok = true;
                 for (int i = 0; i < data.Count; i++)
@@ -1193,8 +1335,9 @@ namespace EdS.Data.Story
                             Since12(t.Kind, p + ".if") && FactionRef(t, p) && TierRef(t, p) && NoValue(t, p),
                         ConditionKind.Festival =>   // sous-lot V2.10 (schéma 13)
                             Since13(t.Kind, p + ".if") && Ref(t, p, _festivals.Append(AnyFestival), "fête") && Playable(t, p) && NoValue(t, p) && NoStep(t, p),
-                        ConditionKind.ContestOpen => Since13(t.Kind, p + ".if") && Ref(t, p, _festivals, "fête") && Playable(t, p) && NoValue(t, p) && NoStep(t, p),
-                        ConditionKind.ContestRound => Since13(t.Kind, p + ".if") && Ref(t, p, _festivals, "fête") && Playable(t, p) && NoStep(t, p)
+                        ConditionKind.Ceremony => Since21(t.Kind, p + ".if") && Ref(t, p, _festivals, "fête") && IsOccasion(t, p, true) && NoValue(t, p) && NoStep(t, p),   // V3.25.2
+                        ConditionKind.ContestOpen => Since13(t.Kind, p + ".if") && Ref(t, p, _festivals, "fête") && Playable(t, p) && IsOccasion(t, p, false) && NoValue(t, p) && NoStep(t, p),
+                        ConditionKind.ContestRound => Since13(t.Kind, p + ".if") && Ref(t, p, _festivals, "fête") && Playable(t, p) && IsOccasion(t, p, false) && NoStep(t, p)
                             && Value(t, p, 0, (_d.Festivals?.FirstOrDefault(f => f?.Id == t.Id)?.Rounds ?? 1) - 1),
                         ConditionKind.InPlace => Ref(t, p, PlaceIds(), "lieu") && NoValue(t, p) && NoStep(t, p),
                         ConditionKind.Season => Since17(t.Kind, p + ".if") && Ref(t, p, Seasons, "saison") && NoValue(t, p) && NoStep(t, p),   // V2.57
@@ -1234,7 +1377,7 @@ namespace EdS.Data.Story
                         continue;
                     }
                     if (!NoStep(t, p) || !NoNpc(t, p)) continue;
-                    if (!LaneOk(t, p, kind == EffectKind.Contest, out string? effectLane)) continue;
+                    if (!LaneOk(t, p, kind == EffectKind.Contest || kind == EffectKind.Appoint, out string? effectLane)) continue;
                     if (kind == EffectKind.Present)   // concours de pâtisserie (schéma 15)
                     {
                         if (!Since15("present", p + ".do")) continue;
@@ -1252,6 +1395,21 @@ namespace EdS.Data.Story
                     }
                     if (kind == EffectKind.Reputation && !Since12("reputation", p + ".do")) continue;   // sous-lot V2.7
                     if (kind == EffectKind.Contest && !Since13("contest", p + ".do")) continue;   // sous-lot V2.10
+                    if (kind == EffectKind.Appoint || kind == EffectKind.Celebrate)   // V3.25.2 (schéma 21)
+                    {
+                        if (!Since21(t.Kind, p + ".do")) continue;
+                        if (!contest) { _r.Add(p + ".do", ValidationCode.InvalidValue, $"effet « {t.Kind} » permis seulement dans une réponse de dialogue."); continue; }
+                        if (!(Ref(t, p, _festivals, "fête") && IsOccasion(t, p, true) && NoValue(t, p))) continue;
+                        if (kind == EffectKind.Celebrate)
+                        {
+                            _celebrated.Add(t.Id!);
+                            if (_occasions[t.Id!] is string done && IsFactId(done)) _factsSet.Add(done);
+                        }
+                        else if (effectLane is null) _appointed.Add(t.Id!);
+                        _contestKeys.Add(effectLane is null ? t.Id! : t.Id + "." + effectLane);   // les jours retenus, dans story.festivals
+                        list.Add(new StoryEffect(kind, t.Id!, 0, null, effectLane));
+                        continue;
+                    }
                     if (kind == EffectKind.Contest && !contest)
                     {
                         _r.Add(p + ".do", ValidationCode.InvalidValue, "effet « contest » permis seulement dans une réponse de dialogue.");
@@ -1274,7 +1432,7 @@ namespace EdS.Data.Story
                         EffectKind.GiveGuildPoints => NoId(t, p) && Value(t, p, 1, GuildRanks.MaxAward),   // sous-lot V1.7
                         EffectKind.OpenPassage => Ref(t, p, _zone.Passages.Select(x => x.Id), "passage") && NoValue(t, p),
                         EffectKind.Reputation => FactionRef(t, p) && Value(t, p, -Reputations.MaxEffect, Reputations.MaxEffect) && NonZero(t, p),   // sous-lot V2.7
-                        EffectKind.Contest => Ref(t, p, _festivals, "fête") && Playable(t, p) && NoValue(t, p),   // sous-lot V2.10
+                        EffectKind.Contest => Ref(t, p, _festivals, "fête") && Playable(t, p) && IsOccasion(t, p, false) && NoValue(t, p),   // sous-lot V2.10
                         _ => Ref(t, p, _discoveries, "découverte") && NoValue(t, p),
                     };
                     if (kind == EffectKind.SetFact && ok) _factsSet.Add(t.Id!);
@@ -1334,6 +1492,11 @@ namespace EdS.Data.Story
                 if (t.Id == CompanionRecruitedFact)
                 {
                     _r.Add(p + ".id", ValidationCode.InvalidValue, $"fait « {t.Id} » réservé : il est appris par le cœur au recrutement du premier compagnon.");
+                    return false;
+                }
+                if (t.Id != null && _occasions.ContainsValue(t.Id))
+                {
+                    _r.Add(p + ".id", ValidationCode.InvalidValue, $"fait « {t.Id} » réservé : il est appris par l'effet « celebrate » de sa fête d'occasion.");
                     return false;
                 }
                 if (t.Id is null || !t.Id.StartsWith(MetFactPrefix, StringComparison.Ordinal)) return true;
@@ -1501,6 +1664,14 @@ namespace EdS.Data.Story
 
             private bool Since20(string what, string p)
             {
+                if (_schema >= Schema20) return true;
+                _r.Add(p, ValidationCode.InvalidValue, $"« {what} » inconnu en version {_schema} du format : version {Schema20} demandée.");
+                return false;
+            }
+
+            /// <summary>V3.25.2 : <paramref name="what"/> (fêtes d'occasion, places et journées selon des faits) demande la version 21.</summary>
+            private bool Since21(string what, string p)
+            {
                 if (_schema >= CurrentSchemaVersion) return true;
                 _r.Add(p, ValidationCode.InvalidValue, $"« {what} » inconnu en version {_schema} du format : version {CurrentSchemaVersion} demandée.");
                 return false;
@@ -1528,7 +1699,7 @@ namespace EdS.Data.Story
             {
                 lane = null;
                 if (!t.Present.Contains("lane") && t.Lane is null) return true;
-                if (!allowed) { _r.Add(p + ".lane", ValidationCode.InvalidValue, "seuls « contestOpen » et « contest » ont une piste (lane)."); return false; }
+                if (!allowed) { _r.Add(p + ".lane", ValidationCode.InvalidValue, "seuls « contestOpen », « contest » et « appoint » ont une piste (lane)."); return false; }
                 if (_schema < Schema16)
                 {
                     _r.Add(p + ".lane", ValidationCode.InvalidValue, $"« lane » inconnu en version {_schema} du format : version {Schema16} demandée.");
@@ -1621,7 +1792,7 @@ namespace EdS.Data.Story
                         string cp = path + ".calendarOnly";
                         if (_schema < Schema14)
                         { _r.Add(cp, ValidationCode.InvalidValue, $"« calendarOnly » inconnu en version {_schema} du format : version {Schema14} demandée."); continue; }
-                        if (f.Weekday != null || f.Season != null || f.Day != null || f.From != null || f.To != null || f.Rounds != null || (f.Guests != null && f.Guests.Count > 0))
+                        if (f.Weekday != null || f.Season != null || f.Day != null || f.From != null || f.To != null || f.Rounds != null || f.Occasion != null || (f.Guests != null && f.Guests.Count > 0))
                         { _r.Add(cp, ValidationCode.InvalidValue, "une fête du calendrier seulement n'a que son nom et sa date (ni weekday, season, day, from, to, rounds, ni invités)."); continue; }
                         if (f.Date is null) { TextsValidator.Missing(_r, path + ".date", "date réelle d'une fête du calendrier"); continue; }
                         if (!(CheckDate(f.Date, path + ".date") is (int cm, int cd, int cn)) || !ok) continue;
@@ -1632,7 +1803,13 @@ namespace EdS.Data.Story
                         continue;
                     }
                     int? season = null;
-                    if (f.Weekday != null)
+                    if (f.Occasion != null)   // V3.25.2 (schéma 21) : ni jour de la semaine, ni jour de l'année, ni date : un jour calme, quand on la demande
+                    {
+                        if (!Since21("occasion", path + ".occasion")) continue;
+                        if (f.Weekday != null || f.Season != null || f.Day != null || f.Date != null || f.Rounds != null)
+                        { _r.Add(path + ".occasion", ValidationCode.InvalidValue, "une fête d'occasion n'a ni weekday, ni season, ni day, ni date, ni rounds : son jour se calcule."); ok = false; }
+                    }
+                    else if (f.Weekday != null)
                     {
                         if (f.Season != null || f.Day != null)
                         { _r.Add(path + ".weekday", ValidationCode.InvalidValue, "soit « weekday » (chaque semaine), soit « season » et « day » (chaque année), pas les deux."); ok = false; }
@@ -1668,9 +1845,16 @@ namespace EdS.Data.Story
                     else if (!(MinuteOf(f.To) is int b)) { _r.Add(path + ".to", ValidationCode.InvalidValue, $"heure « {f.To} » mal formée : « HH:MM »."); ok = false; }
                     else if (from >= 0 && b <= from) { _r.Add(path + ".to", ValidationCode.InvalidValue, "fin après le début attendue (une fête ne passe pas minuit)."); ok = false; }
                     else to = b;
+                    FestivalOccasion? occasion = f.Occasion is null ? null : CheckOccasion(f, path + ".occasion", from, to);
+                    if (f.Occasion != null && occasion is null) ok = false;
                     var guests = new List<FestivalGuest>();
                     if (f.Guests is null) { TextsValidator.Missing(_r, path + ".guests", "invités, éventuellement aucun"); ok = false; }
                     else
+                    {
+                        // V3.25.2 : un invité peut avoir plusieurs places (selon des faits) ; toujours au plus MaxFestivalGuests invités.
+                        int people = f.Guests.Select(g => g?.Npc).Distinct().Count();
+                        if ((_schema >= CurrentSchemaVersion ? people : f.Guests.Count) > MaxFestivalGuests)
+                        { _r.Add(path + ".guests", ValidationCode.LimitExceeded, $"au plus {MaxFestivalGuests} invités."); ok = false; }
                         for (int k = 0; k < f.Guests.Count; k++)
                         {
                             string gp = $"{path}.guests[{k}]";
@@ -1679,18 +1863,26 @@ namespace EdS.Data.Story
                             Npc? who = g.Npc is null ? null : npcs.FirstOrDefault(x => x.Id == g.Npc);
                             if (g.Npc is null) { TextsValidator.Missing(_r, gp + ".npc", "PNJ invité"); gOk = false; }
                             else if (!_npcs.Contains(g.Npc)) { _r.Add(gp + ".npc", ValidationCode.UnknownReference, $"PNJ inconnu « {g.Npc} »."); gOk = false; }
-                            else if (f.Guests.Take(k).Any(x => x?.Npc == g.Npc)) { _r.Add(gp + ".npc", ValidationCode.DuplicateId, $"« {g.Npc} » déjà invité."); gOk = false; }
+                            // V3.25.2 : une place après une place sans condition ne servirait jamais.
+                            else if (f.Guests.Take(k).Any(x => x?.Npc == g.Npc && (_schema < CurrentSchemaVersion || (x!.Facts is null && x.NotFacts is null))))
+                            { _r.Add(gp + ".npc", ValidationCode.DuplicateId, $"« {g.Npc} » déjà invité."); gOk = false; }
                             else if (who != null && who.Festivals.Count > 0)
                             { _r.Add(gp + ".npc", ValidationCode.InvalidValue, $"« {g.Npc} » est un PNJ de passage : il est déjà à son étal."); gOk = false; }
                             gOk &= Activity(g.Activity, gp + ".activity");
                             gOk &= Spot(g.Position, gp + ".position", _zone);
-                            if (gOk) guests.Add(new FestivalGuest(g.Npc!, Point(g.Position!), g.Activity!));
+                            FactGate? when = FactGate.Always;
+                            if (g.Facts != null && !Since21("facts", gp + ".facts")) when = null;
+                            else if (g.NotFacts != null && !Since21("notFacts", gp + ".notFacts")) when = null;
+                            else when = Gate(g.Facts, g.NotFacts, gp);
+                            if (gOk && when != null) guests.Add(new FestivalGuest(g.Npc!, Point(g.Position!), g.Activity!, when));
                             else ok = false;
                         }
+                    }
                     if (!ok) continue;
                     if (f.Rounds != null && (f.Rounds < 1 || f.Rounds > MaxRounds))
                     { _r.Add(path + ".rounds", ValidationCode.OutOfRange, $"tours de la rotation des concours hors de [1, {MaxRounds}]."); continue; }
                     var festival = new Festival(f.Id!, f.Name!, f.Weekday, season, f.Weekday is null ? f.Day : null, from, to, guests).WithRounds(f.Rounds ?? 1)
+                        .WithOccasion(occasion)
                         .WithDate(month, startDay, days);
                     // Fêtes aux vraies dates : deux fêtes datées ne se chevauchent jamais (une fête par mois au plus, sur une année quelconque).
                     if (festival.HasDate && festivals.FirstOrDefault(other => other.HasDate && Festival.DatesOverlap(other, festival)) is Festival dated)
@@ -1735,6 +1927,7 @@ namespace EdS.Data.Story
             /// </summary>
             private static bool SameDay(Festival a, Festival b)
             {
+                if (a.Occasion != null || b.Occasion != null) return false;   // V3.25.2 : une fête d'occasion passe avant les autres, son jour venu
                 int WeekdayOf(Festival f) => f.Weekday ?? f.Day!.Value % WorldCalendar.DaysPerWeek;
                 if (a.Weekday != null || b.Weekday != null) return WeekdayOf(a) == WeekdayOf(b);
                 return a.Season == b.Season && a.Day == b.Day;

@@ -1336,7 +1336,7 @@ namespace EdS.World
 
         /// <summary>Sous-lot V2.3.1 : zone du créneau en cours, sans tenir compte d'un dialogue ouvert.</summary>
         /// <remarks>Sous-lot V2.10 : pendant une fête, un invité est sur la place (la zone de l'histoire).</remarks>
-        private string? ZoneNow(Npc npc) => GuestNow(npc) != null ? null : npc.ZoneAt(Zone.Time.Minute);
+        private string? ZoneNow(Npc npc) => GuestNow(npc) != null ? null : npc.ZoneAt(Zone.Time.Minute, Knowing);
 
         /// <summary>Sous-lot V2.3.1 : le PNJ se tient dans la zone ouverte (celle du personnage).</summary>
         /// <remarks>Sous-lot V2.10 : un PNJ de passage hors de sa fête n'est nulle part (<see cref="NpcAway"/>).</remarks>
@@ -1368,7 +1368,7 @@ namespace EdS.World
             if (RedNightHome(npc) is GroundVector home) return (RedNightActivity, home);
             // Sous-lot V2.10 : pendant une fête, l'invité est à sa place de fête (par tous les temps : on danse sous la pluie).
             if (GuestNow(npc) is FestivalGuest guest) return (guest.Activity, guest.Position);
-            if (!(npc.SlotAt(Zone.Time.Minute) is ScheduleSlot slot)) return null;
+            if (!(npc.SlotAt(Zone.Time.Minute, Knowing) is ScheduleSlot slot)) return null;
             if (slot.Rain is SchedulePlace shelter && Shelters(Weather.Kind)) return (shelter.Activity, shelter.Position);
             return (slot.Activity, slot.Position);
         }

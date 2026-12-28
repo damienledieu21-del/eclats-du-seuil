@@ -170,7 +170,7 @@ namespace EdS.World
         /// pas de porte au catalogue (la garde, l'aubergiste, le colporteur), ou il est déjà à l'abri dans une autre zone (un intérieur).
         /// </summary>
         private GroundVector? RedNightHome(Npc npc) =>
-            RedNightHere && (npc.ZoneAt(Zone.Time.Minute) ?? _moon!.ZoneId) == _moon!.ZoneId ? _moon.HomeOf(npc.Id) : null;
+            RedNightHere && (npc.ZoneAt(Zone.Time.Minute, Knowing) ?? _moon!.ZoneId) == _moon!.ZoneId ? _moon.HomeOf(npc.Id) : null;
 
         /// <summary>
         /// Le PNJ <paramref name="npc"/> est rentré chez lui pour la Nuit Rouge, derrière sa porte : l'affichage le cache une fois arrivé, on lui

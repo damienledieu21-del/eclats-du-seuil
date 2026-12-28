@@ -137,6 +137,17 @@ namespace EdS.Data.Story
 
         /// <summary>V3.23 (schéma 18) : conditions de présence ; facultatives (absentes : toujours là).</summary>
         public List<TermData?>? Present { get; set; }
+
+        /// <summary>V3.25.2 (schéma 21) : journées selon des faits, avant <see cref="Schedule"/> ; facultatives.</summary>
+        public List<ScheduleVariantData?>? Schedules { get; set; }
+    }
+
+    /// <summary>V3.25.2 (schéma 21) : une journée d'un PNJ selon des faits (voir <see cref="ScheduleVariant"/>).</summary>
+    public sealed class ScheduleVariantData
+    {
+        public List<string?>? Facts { get; set; }
+        public List<string?>? NotFacts { get; set; }
+        public List<ScheduleSlotData?>? Slots { get; set; }
     }
 
     /// <summary>Sous-lot V2.3 (schéma 9) : un créneau de l'emploi du temps (voir <see cref="ScheduleSlot"/>).</summary>

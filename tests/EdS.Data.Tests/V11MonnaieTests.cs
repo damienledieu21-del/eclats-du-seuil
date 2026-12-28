@@ -180,7 +180,7 @@ public class V11MonnaieTests
     {
         StoryLoadResult story = ReadStory(StoryJson());
         Assert.True(story.IsValid, story.Report.ToString());
-        Assert.Equal(StoryValidator.CurrentSchemaVersion, story.Story!.SchemaVersion);
+        Assert.Equal(StoryValidator.Schema20, story.Story!.SchemaVersion);
         Quest mission = story.Story.Quest("quest.traces_sous_le_moulin"), seuil = story.Story.Quest("quest.le_seuil");
         long Money(IEnumerable<StoryEffect> effects) => effects.Where(e => e.Kind == EffectKind.GiveMoney).Sum(e => e.Value);
         Assert.Equal(50, Money(mission.Steps.Single(s => s.Id == "passage").Effects));

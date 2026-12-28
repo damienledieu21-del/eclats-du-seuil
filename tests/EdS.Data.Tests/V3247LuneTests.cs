@@ -210,7 +210,7 @@ public sealed class V3247LuneTests : IDisposable
             Assert.True(V11TestData.Texts.Has(node.Lines[0].Text), node.Lines[0].Text);
         }
         // Versions 18 et 19 encore lues ; la condition « moon » y est refusée ; un état de lune inconnu refusé.
-        Assert.Equal((20, 19, 18, 12, 8), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema19, StoryValidator.Schema18, StoryValidator.MaxLines,
+        Assert.Equal((21, 19, 18, 12, 8), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema19, StoryValidator.Schema18, StoryValidator.MaxLines,
             StoryValidator.MaxLinesBefore20));
         JsonObject Story() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
         StoryLoadResult Read(JsonObject s) => StoryJsonReader.ReadStory(s.ToJsonString(), V11TestData.Texts, V11TestData.Zone(), V11TestData.ItemsCatalog, V16TestData.Interiors);

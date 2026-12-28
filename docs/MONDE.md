@@ -3451,3 +3451,54 @@ sceau : à la chapelle, la pierre de l'Héroïque, au milieu des cierges, ne pre
   quête ou non, en plein combat (un ennemi engagé, ou calme à moins de 5 m), le seau de l'incendie à la main, et pendant une course héroïque
   **dans son donjon** (dehors, il répond : la course peut rester lancée longtemps, et ce silence n'est pas une de ses règles). S'il a une quête
   pour le héros, l'indication et la touche disent pourquoi il se tait (`TroopSilenceText`), quand rien d'autre n'est à portée. Un compagnon qui attend à son poste, hors de la troupe active, est un PNJ comme les autres.
+
+## Fêtes d'occasion, places et journées selon des faits (V3.25.2)
+
+Le cœur du [grand mariage au village](FEUILLE_DE_ROUTE.md) (décisions de Damien du 28 décembre 2026) : le mariage attend le joueur, et passe avant une
+grande fête pendant un jour du monde. Tout est général : un second mariage ne demanderait que des données. **Rien n'est encore livré dans
+`story.json`** (la quête et la cérémonie viennent en V3.25.4) ; format : [DONNEES.md](DONNEES.md) (histoire, version 21).
+
+### Le jour
+
+- Une réponse de dialogue **demande** la fête (effet `appoint`) : son jour du monde est retenu, et le premier retenu reste.
+- Règle pure (`OccasionRules.Next`), sans tirage. À partir du lendemain, les jours vont par **blocs de 28**. Dans un bloc, un jour convient s'il n'a :
+  1. ni Nuit Rouge, ni veille, de minuit à l'aube du lendemain (dates réelles projetées) ; ni marché ; ni fête qui ne dure que ce jour du monde (une
+     fête annuelle sans date réelle : elle serait perdue pour l'année). **Jamais oublié** ;
+  2. ni attaque, ni incendie du personnage (événements `raid` et `fire` de la zone, de l'annonce à la fin, faits compris : la revanche de la bande
+     seulement après le verdict) ;
+  3. ni averse, ni orage aux heures `clear`.
+- Si aucun jour du bloc ne convient, on oublie la règle 3, puis la règle 2 ; jamais la 1 (bloc suivant).
+- Un bloc est jugé en entier, d'où que l'on regarde : **le jour annoncé ne change pas parce qu'on s'en approche**.
+- **Report** : pas célébrée, la fête revient au prochain jour qui convient, sans fin et sans pénalité. Une absence de mille jours se calcule d'un coup.
+- **Attente mesurée** avec les événements livrés : environ **6 jours du monde** en moyenne (18 h réelles de jeu, sans dormir), et autant après un report.
+- `WorldSession.OccasionDay(fête)` donne le jour, `OccasionMark(fête, jour)` ce qui gêne un jour, `NextFestival` l'annonce.
+
+### Ce jour-là
+
+- Elle passe **avant toute autre fête**, toute la journée : à ses heures elle bat son plein, en dehors la place est calme. La grande fête reprend le
+  lendemain, son édition, ses jours et sa monnaie intacts (`FeastDay` ne change pas).
+- **Condition `ceremony`** : la fête bat son plein, pas encore célébrée, à ses heures de cérémonie, le personnage dehors (zone de l'histoire), hors
+  combat, hors Nuit Rouge, aucun boss du monde annoncé ou présent. Elle ne garde que le début : une cérémonie commencée va au bout.
+- **Effet `celebrate`** : le fait `done` est appris et le jour devient celui de la célébration ; la fête finit à son heure et ne revient plus.
+  Interrompue avant, la cérémonie reprend au début, sans rien payer deux fois (la réponse demande `notFact` de ce fait).
+- La Nuit Rouge, le refuge pendant une attaque et la troupe passent toujours avant la place d'un invité.
+
+### Places et journées selon des faits
+
+- Un invité peut avoir plusieurs places (avant et après les vœux) : la première dont les faits conviennent. Aucune : il suit sa journée.
+- `npcs[].schedules` remplace la journée d'un PNJ quand ses faits conviennent. Un PNJ n'est toujours qu'à un seul endroit ; pendant un dialogue
+  ouvert, il garde sa place.
+
+### Date réelle et sauvegarde
+
+- **Sauvegarde inchangée (version 48)** : seuls les jours retenus sont gardés, dans `story.festivals` (clés « fête » et « fête.piste »), avec le fait
+  `done`. Tout le reste se recalcule ; une partie rechargée au même instant a la même fête.
+- Le jour est jugé **une fois par jour du monde** et suit le personnage par les portes (`CarryOccasionDays`, comme le verdict de la nuit) : l'heure
+  resynchronisée par l'hôte ne fait ni commencer ni cesser une fête en pleine journée. Il est rejugé si un jour retenu ou un fait d'événement change.
+- Si la date réelle a sauté entre deux parties et que la Nuit Rouge tombe ce jour-là, la fête est remise. Sans date : pas de Nuit Rouge, et le
+  calendrier du jeu.
+
+### Limites connues
+
+- Après un saut de date, un jour déjà annoncé peut changer (plus tôt ou plus tard) : le texte d'annonce doit lire `OccasionDay`, pas le retenir.
+- Un vrai jour de fête ne change pas les clients des étals d'artisan (leur tirage lit les fêtes du calendrier).

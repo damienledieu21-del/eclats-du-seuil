@@ -334,7 +334,7 @@ namespace EdS.Runtime
             {
                 if (n.Id == except) continue;
                 avoid.Add((n.Position.X.Raw / 10000.0, n.Position.Z.Raw / 10000.0));
-                foreach (EdS.Data.Story.ScheduleSlot slot in n.Schedule)
+                foreach (EdS.Data.Story.ScheduleSlot slot in n.AllSlots)
                 {
                     if (slot.Zone != null) continue;
                     avoid.Add((slot.Position.X.Raw / 10000.0, slot.Position.Z.Raw / 10000.0));

@@ -139,7 +139,7 @@ public class V197VillageTests
     [Fact]
     public void Histoire_en_schema_7_avec_skipQuest()
     {
-        Assert.Equal((20, 20), (StoryValidator.CurrentSchemaVersion, Story.Value.SchemaVersion));   // V3.24.7 : schéma 20 (lune) ; V3.24.6b : schéma 19 ;   // V2.7 : schéma 12 (réputation) ;   // V2.6.1 : schéma 11 ; V2.3.1 : schéma 10   // V2.2 : schéma 8 (weather) ; V2.3 : schéma 9
+        Assert.Equal((21, 20), (StoryValidator.CurrentSchemaVersion, Story.Value.SchemaVersion));   // V3.24.7 : schéma 20 (lune) ; V3.24.6b : schéma 19 ;   // V2.7 : schéma 12 (réputation) ;   // V2.6.1 : schéma 11 ; V2.3.1 : schéma 10   // V2.2 : schéma 8 (weather) ; V2.3 : schéma 9
         Assert.Equal(EffectKind.SkipQuest, StoryValidator.Effects["skipQuest"]);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "story.schema.json"))
             .IsValid(System.Text.Json.JsonDocument.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory))).RootElement));

@@ -125,6 +125,12 @@ namespace EdS.Data.Story
         /// Sans date fournie par l'hôte : jamais.
         /// </summary>
         Moon = 30,
+
+        /// <summary>
+        /// V3.25.2 (histoire en schéma 21) : circonstance temporaire : la cérémonie de la fête d'occasion <c>id</c> peut commencer maintenant : la
+        /// fête bat son plein, pas encore célébrée, à ses heures de cérémonie, dehors, hors combat, sans boss du monde annoncé ou présent.
+        /// </summary>
+        Ceremony = 31,
     }
 
     /// <summary>Sous-lot V1.6 (histoire en schéma 3) : onglet du journal où se range une quête.</summary>
@@ -191,6 +197,19 @@ namespace EdS.Data.Story
         /// <c>quality</c> exacte. Seulement dans une réponse de dialogue qui demande <c>hasSigned</c> du même objet et de la même qualité.
         /// </summary>
         Present = 14,
+
+        /// <summary>
+        /// V3.25.2 (schéma 21) : retient le jour du monde pour la fête d'occasion <c>id</c> (gardé dans <c>story.festivals</c>, sous « fête » ou
+        /// « fête.piste » avec <c>lane</c>). Sans piste : la fête est demandée, elle aura lieu un jour calme dès le lendemain. Avec une piste :
+        /// un jour retenu, pour un délai. Le premier jour retenu reste : le redire ne change rien.
+        /// </summary>
+        Appoint = 15,
+
+        /// <summary>
+        /// V3.25.2 (schéma 21) : la fête d'occasion <c>id</c> est célébrée aujourd'hui : son fait <see cref="FestivalOccasion.Done"/> est appris,
+        /// la fête finit à son heure et ne revient plus. Seulement dans une réponse qui demande que ce fait ne soit pas encore appris.
+        /// </summary>
+        Celebrate = 16,
     }
 
     public enum ObjectiveKind
@@ -369,6 +388,22 @@ namespace EdS.Data.Story
         /// </summary>
         public IReadOnlyList<ScheduleSlot> Schedule { get; }
 
+        /// <summary>
+        /// V3.25.2 (schéma 21) : journées selon les faits du personnage (leurs soirées après le mariage), dans l'ordre : la première dont les
+        /// faits conviennent remplace <see cref="Schedule"/> ; aucune : <see cref="Schedule"/>. Vide : une seule journée.
+        /// </summary>
+        public IReadOnlyList<ScheduleVariant> Variants { get; }
+
+        /// <summary>V3.25.2 : tous les créneaux possibles du PNJ, ceux de <see cref="Schedule"/> d'abord.</summary>
+        public IReadOnlyList<ScheduleSlot> AllSlots { get; }
+
+        /// <summary>V3.25.2 : journée du PNJ pour un personnage dont <paramref name="knows"/> dit les faits appris.</summary>
+        public IReadOnlyList<ScheduleSlot> ScheduleFor(Func<string, bool> knows)
+        {
+            for (int i = 0; i < Variants.Count; i++) if (Variants[i].When.Allows(knows)) return Variants[i].Slots;
+            return Schedule;
+        }
+
         /// <summary>Sous-lot V2.7 (schéma 12) : faction du PNJ, ou null.</summary>
         public string? Faction { get; private set; }
 
@@ -402,7 +437,8 @@ namespace EdS.Data.Story
             return this;
         }
 
-        internal Npc(string id, string name, GroundVector position, string dialogue, string? zone = null, IEnumerable<ScheduleSlot>? schedule = null)
+        internal Npc(string id, string name, GroundVector position, string dialogue, string? zone = null, IEnumerable<ScheduleSlot>? schedule = null,
+            IEnumerable<ScheduleVariant>? variants = null)
         {
             Id = id;
             Name = name;
@@ -411,18 +447,23 @@ namespace EdS.Data.Story
             Zone = zone;
             Schedule = Frozen.List(schedule ?? Array.Empty<ScheduleSlot>(), nameof(schedule));
             // Relecture indépendante de la PR #109 : calculées une fois (lues à chaque image par l'affichage).
-            Zones = new System.Collections.ObjectModel.ReadOnlyCollection<string?>(new[] { Zone }.Concat(Schedule.Select(s => s.Zone)).Distinct().ToArray());
-            Roams = Schedule.Any(s => s.Zone != Zone);
+            Variants = Frozen.List(variants ?? Array.Empty<ScheduleVariant>(), nameof(variants));
+            AllSlots = Variants.Count == 0 ? Schedule : Frozen.List(Schedule.Concat(Variants.SelectMany(v => v.Slots)), nameof(variants));
+            Zones = new System.Collections.ObjectModel.ReadOnlyCollection<string?>(new[] { Zone }.Concat(AllSlots.Select(s => s.Zone)).Distinct().ToArray());
+            Roams = AllSlots.Any(s => s.Zone != Zone);
         }
 
         /// <summary>Sous-lot V2.3 : le créneau en cours à la minute <paramref name="minute"/> du jour (null : pas d'emploi du temps).</summary>
-        public ScheduleSlot? SlotAt(int minute)
+        public ScheduleSlot? SlotAt(int minute) => SlotAt(Schedule, minute);
+
+        /// <summary>V3.25.2 : le créneau en cours de la journée qui convient aux faits appris (<see cref="ScheduleFor"/>).</summary>
+        public ScheduleSlot? SlotAt(int minute, Func<string, bool> knows) => SlotAt(ScheduleFor(knows), minute);
+
+        private static ScheduleSlot? SlotAt(IReadOnlyList<ScheduleSlot> slots, int minute)
         {
-            if (Schedule.Count == 0) return null;
-            ScheduleSlot current = Schedule[Schedule.Count - 1];
-            foreach (ScheduleSlot slot in Schedule)
-                if (slot.Minute <= minute) current = slot;
-                else break;
+            if (slots.Count == 0) return null;
+            ScheduleSlot current = slots[slots.Count - 1];
+            for (int i = 0; i < slots.Count && slots[i].Minute <= minute; i++) current = slots[i];
             return current;
         }
 
@@ -431,6 +472,9 @@ namespace EdS.Data.Story
         /// (même convention que <see cref="Zone"/> : null pour la zone de l'histoire), ou sa zone sans emploi du temps.
         /// </summary>
         public string? ZoneAt(int minute) => SlotAt(minute) is ScheduleSlot slot ? slot.Zone : Zone;
+
+        /// <summary>V3.25.2 : <see cref="ZoneAt(int)"/> dans la journée qui convient aux faits appris.</summary>
+        public string? ZoneAt(int minute, Func<string, bool> knows) => SlotAt(minute, knows) is ScheduleSlot slot ? slot.Zone : Zone;
 
         /// <summary>
         /// Sous-lot V2.3.1 : zones où le PNJ peut se tenir dans la journée (la sienne d'abord, puis celles de ses créneaux, sans doublon ; null :
@@ -442,7 +486,20 @@ namespace EdS.Data.Story
         public bool Roams { get; }
 
         /// <summary>Sous-lot V2.3 : activités que l'emploi du temps peut donner (créneaux et abris), sans doublon, dans l'ordre du fichier.</summary>
-        public IEnumerable<string> Activities => Schedule.SelectMany(s => s.Rain is null ? new[] { s.Activity } : new[] { s.Activity, s.Rain.Activity }).Distinct(StringComparer.Ordinal);
+        public IEnumerable<string> Activities => AllSlots.SelectMany(s => s.Rain is null ? new[] { s.Activity } : new[] { s.Activity, s.Rain.Activity }).Distinct(StringComparer.Ordinal);
+    }
+
+    /// <summary>V3.25.2 (histoire en schéma 21) : une journée d'un PNJ, la sienne quand <see cref="When"/> est vraie.</summary>
+    public sealed class ScheduleVariant
+    {
+        public FactGate When { get; }
+        public IReadOnlyList<ScheduleSlot> Slots { get; }
+
+        internal ScheduleVariant(FactGate when, IEnumerable<ScheduleSlot> slots)
+        {
+            When = when;
+            Slots = Frozen.List(slots, nameof(slots));
+        }
     }
 
     /// <summary>
@@ -728,12 +785,15 @@ namespace EdS.Data.Story
 
         internal StoryBook(int schemaVersion, string contentVersion, IEnumerable<Npc> npcs, IEnumerable<Dialogue> dialogues, IEnumerable<Quest> quests,
             IEnumerable<Discovery> discoveries, IEnumerable<Scene>? scenes = null, ReputationRules? reputation = null, IEnumerable<Festival>? festivals = null,
-            IEnumerable<string>? learnable = null, IEnumerable<string>? contestKeys = null, IEnumerable<string>? worldFacts = null)
+            IEnumerable<string>? learnable = null, IEnumerable<string>? contestKeys = null, IEnumerable<string>? worldFacts = null,
+            IEnumerable<EdS.Data.Zones.WorldEventDefinition>? troubles = null)
         {
+            Troubles = Frozen.List(troubles ?? Array.Empty<EdS.Data.Zones.WorldEventDefinition>(), nameof(troubles));
             WorldFacts = Frozen.List((worldFacts ?? Array.Empty<string>()).OrderBy(f => f, StringComparer.Ordinal), nameof(worldFacts));
             _contestKeys = new HashSet<string>(contestKeys ?? Array.Empty<string>(), StringComparer.Ordinal);
             _learnable = new HashSet<string>(learnable ?? Array.Empty<string>(), StringComparer.Ordinal);
             Festivals = Frozen.List(festivals ?? Array.Empty<Festival>(), nameof(festivals));
+            Occasions = Frozen.List(Festivals.Where(f => f.Occasion != null), nameof(festivals));
             Reputation = reputation ?? ReputationRules.None;
             Scenes = Frozen.List(scenes ?? Array.Empty<Scene>(), nameof(scenes));
             SchemaVersion = schemaVersion;
@@ -754,10 +814,16 @@ namespace EdS.Data.Story
 
         /// <summary>
         /// Schéma 16 (revue Codex de la PR #189) : clé d'un concours que l'histoire peut fermer (effet <c>contest</c> : la fête, ou
-        /// « fête.piste »). Une autre clé d'une sauvegarde est oubliée au chargement : la sauvegarde n'en garde jamais plus que
+        /// « fête.piste »), ou d'un jour qu'elle peut retenir (V3.25.2, schéma 21 : effet <c>appoint</c>). Une autre clé d'une sauvegarde est oubliée au chargement : la sauvegarde n'en garde jamais plus que
         /// <c>SavedStory.MaxFestivals</c> (vérifié par le validateur).
         /// </summary>
         public bool HasContestKey(string? key) => key != null && _contestKeys.Contains(key);
+
+        /// <summary>V3.25.2 : fêtes d'occasion, dans l'ordre du fichier (vide avant le schéma 21).</summary>
+        public IReadOnlyList<Festival> Occasions { get; }
+
+        /// <summary>V3.25.2 : événements de la zone de l'histoire qui troublent une fête d'occasion (attaques et incendies), dans l'ordre.</summary>
+        public IReadOnlyList<EdS.Data.Zones.WorldEventDefinition> Troubles { get; }
 
         /// <summary>Schéma 16 : nombre de clés de concours de l'histoire, au plus <c>SavedStory.MaxFestivals</c>.</summary>
         public int ContestKeyCount => _contestKeys.Count;
@@ -776,6 +842,9 @@ namespace EdS.Data.Story
 
         /// <summary>Sous-lot V2.10 : <paramref name="npc"/> est invité à au moins une fête.</summary>
         public bool IsGuest(string npc) => Festivals.Any(f => f.Guest(npc) != null);
+
+        /// <summary>V3.25.2 : <paramref name="id"/> est une fête d'occasion.</summary>
+        public bool HasOccasion(string id) => Occasions.Any(f => f.Id == id);
 
         /// <summary>Sous-lot V2.10 : première invitation de <paramref name="npc"/> dans l'ordre des fêtes, ou null.</summary>
         public FestivalGuest? FirstInvitation(string npc) => Festivals.Select(f => f.Guest(npc)).FirstOrDefault(g => g != null);

@@ -365,6 +365,9 @@ namespace EdS.World
 
         /// <summary>V3.24.7 (schéma 19) : la lune maintenant (ordinaire, veille de la Nuit Rouge, Nuit Rouge).</summary>
         MoonSky MoonSky { get; }
+
+        /// <summary>V3.25.2 (schéma 21) : la cérémonie de la fête d'occasion <paramref name="festival"/> peut commencer maintenant.</summary>
+        bool CeremonyOpen(string festival);
     }
 
     /// <summary>
@@ -1547,6 +1550,7 @@ namespace EdS.World
             ConditionKind.CorruptionAtLeast => _world.CorruptedLands >= c.Value,
             ConditionKind.CorruptionBelow => _world.CorruptedLands < c.Value,
             ConditionKind.Moon => _world.MoonSky != MoonSky.Ordinary && StoryValidator.Moons[(int)_world.MoonSky - 1] == c.Id,   // V3.24.7 (schéma 19)
+            ConditionKind.Ceremony => _world.CeremonyOpen(c.Id),   // V3.25.2 (schéma 21)
             _ => _world.IsPassageOpen(c.Id),
         };
 
@@ -1693,6 +1697,17 @@ namespace EdS.World
                         _contests[e.ContestKey] = Math.Min(SavedEvent.MaxDay, _world.Day);
                         events.Add(new StoryEvent(StoryEventKind.ContestEntered, e.Id, null, _world.Day));
                         _world.ContestHeld(e.Id, e.ContestKey, events);   // fêtes d'Orsédia (F3) : la monnaie du concours, annoncée
+                        break;
+                    case EffectKind.Appoint:   // V3.25.2 (schéma 21) : le premier jour retenu reste
+                        if (!_contests.ContainsKey(e.ContestKey)) _contests[e.ContestKey] = Math.Min(SavedEvent.MaxDay, _world.Day);
+                        break;
+                    case EffectKind.Celebrate:   // V3.25.2 : le jour de la célébration remplace celui de la demande ; une seule fois
+                        string done = _book.Festival(e.Id).Occasion!.Done;
+                        if (_facts.Contains(done)) break;
+                        _contests[e.Id] = Math.Min(SavedEvent.MaxDay, _world.Day);
+                        _facts.Add(done);
+                        events.Add(new StoryEvent(StoryEventKind.FactLearned, done));
+                        if (_guild != null && _guild.FactPoints.TryGetValue(done, out long donePoints)) Award(donePoints, done, events);
                         break;
                     default:
                         if (_discoveries.Add(e.Id))

@@ -175,6 +175,19 @@ namespace EdS.World
             return o != null && o.Day == day ? o : null;
         }
 
+        /// <summary>
+        /// V3.25.2 : une occurrence de <paramref name="e"/>, de son annonce à sa fin, touche les minutes absolues [<paramref name="from"/>,
+        /// <paramref name="to"/>), au plus un jour.
+        /// </summary>
+        public static bool Touches(string zone, string weatherZone, WorldEventDefinition e, long from, long to)
+        {
+            if (e is null) throw new ArgumentNullException(nameof(e));
+            if (to <= from || to - from > WorldClock.MinutesPerDay) throw new ArgumentOutOfRangeException(nameof(to));
+            foreach (long w in WindowsAround(e, Math.Max(0, from) / WorldClock.MinutesPerDay))
+                if (InWindow(zone, weatherZone, e, w) is EventOccurrence o && o.AnnounceAt < to && from < o.EndAt) return true;
+            return false;
+        }
+
         /// <summary>Clé du registre d'un personnage pour l'événement <paramref name="eventId"/> de la zone <paramref name="zone"/>.</summary>
         public static string RegistryKey(string zone, string eventId) => ZoneValidator.EventRegistryKey(zone, eventId);
     }

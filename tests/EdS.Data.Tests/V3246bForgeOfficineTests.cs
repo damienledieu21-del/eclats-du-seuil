@@ -152,7 +152,7 @@ public class V3246bForgeOfficineTests
         Assert.True(schema.IsValid(JsonDocument.Parse(shipped.ToJsonString()).RootElement));
 
         // Histoire en version 19 : 128 PNJ et 128 dialogues (64 avant) ; le prévôt, les deux commis et sœur Hildegarde (version 20 depuis la V3.24.7 : la lune).
-        Assert.Equal((20, 19, 18, 128, 128, 64, 64), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema19, StoryValidator.Schema18, StoryValidator.MaxNpcs, StoryValidator.MaxDialogues,
+        Assert.Equal((21, 19, 18, 128, 128, 64, 64), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema19, StoryValidator.Schema18, StoryValidator.MaxNpcs, StoryValidator.MaxDialogues,
             StoryValidator.MaxNpcsBefore19, StoryValidator.MaxDialoguesBefore19));
         Assert.Equal((20, "0.56.0-provisoire"), (Story.SchemaVersion, Story.ContentVersion));   // 0.49.0 : météo (PR #409)
         Assert.True(Story.Npcs.Count > 64);

@@ -710,6 +710,7 @@ namespace EdS.Runtime
             // V3.24.7 (relecture indépendante de la PR #416) : le verdict de la nuit en cours (lune fendue ou non) suit le personnage jusqu'à
             // l'aube (hors sauvegarde : seul un rechargement l'efface).
             if (World != null) world.CarryMoonNight(World.MoonNightKept);
+            if (World != null) world.CarryOccasionDays(World.OccasionDaysKept);   // V3.25.2 : et le jour de la noce jugé aujourd'hui
             if (World != null) world.CarryComfort(World.ComfortUntilMinute);   // sous-lot F7 : le réconfort d'un plat suit le personnage (hors sauvegarde)
             // V2.53.2 (relecture indépendante de la PR #230) : l'attente de l'atelier de la maison suit le personnage d'une session à l'autre
             // (porte, retour à la maison, halte) ; hors sauvegarde (décision de Damien du 20 novembre 2026) : seul un rechargement l'efface.
@@ -2601,7 +2602,7 @@ namespace EdS.Runtime
         /// qu'aucun créneau ne mène ici, sa place de sa première fête.
         /// </summary>
         private GroundVector DayPlace(Npc npc) =>
-            npc.Zone == HereKey ? npc.Position : npc.Schedule.FirstOrDefault(s => s.Zone == HereKey)?.Position
+            npc.Zone == HereKey ? npc.Position : npc.AllSlots.FirstOrDefault(s => s.Zone == HereKey)?.Position
                 ?? (HereKey is null ? _story.FirstInvitation(npc.Id)?.Position : null) ?? npc.Position;
 
         /// <summary>

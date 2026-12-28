@@ -67,7 +67,7 @@ public class V27ReputationTests
     [Fact]
     public void Versions_du_sous_lot()
     {
-        Assert.Equal((20, 11), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema11));
+        Assert.Equal((21, 11), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema11));
         Assert.Equal((48, 15, 14), (SaveValidator.CurrentSchemaVersion, SaveValidator.ReputationSince, SaveValidator.ScarsSince));   // V3.22 : rares nommées et arène du camp
         Assert.Equal((20, "0.56.0-provisoire"), (Story.Value.SchemaVersion, Story.Value.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { "villagers", "guard", "rangers", "bandits" }, Reputations.Factions);
