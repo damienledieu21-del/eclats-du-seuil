@@ -155,7 +155,7 @@ public sealed class V3252FeteOccasionTests
     public void Propriete_un_jour_existe_toujours_et_respecte_les_regles(string? date)
     {
         long? utc = date is null ? null : DateTimeOffset.Parse(date + "T12:00:00Z").ToUnixTimeSeconds();
-        WorldSession w = Open(3, 12 * 60, Hero(2, facts: new[] { "fact.v323.machefer.verdict" }), utc);
+        WorldSession w = Open(3, 12 * 60, Hero(2), utc);
         var clock = new WorldClock(50);
         long now = w.Zone.WorldTick, total = 0;
         int[] marks = Enumerable.Range(0, 300).Select(d => w.OccasionMark(Noce, d)).ToArray();
@@ -171,7 +171,8 @@ public sealed class V3252FeteOccasionTests
             if (marks[at] == OccasionRules.Fair)
             {
                 for (int m = 14 * 60; m <= 18 * 60; m += 5) Assert.False(WorldSession.Shelters(WorldWeather.At("zone.vallons", at, m).Kind));
-                foreach (var e in Book.Value.Troubles) Assert.Null(WorldEventSchedule.OnDay("zone.vallons", "zone.vallons", e, at));
+                foreach (var e in Book.Value.Troubles)
+                    if (e.Fire is null || w.FireSeasonOn(e, at)) Assert.Null(WorldEventSchedule.OnDay("zone.vallons", "zone.vallons", e, at));
             }
             if (utc is long u)
                 for (int m = 0; m < 29 * 60; m += 30)
@@ -213,7 +214,9 @@ public sealed class V3252FeteOccasionTests
         Choose(w, 1);
         long day = w.OccasionDay(Noce)!.Value;
         Assert.True(day > 6);
-        Assert.Equal(day, w.NextFestival() is (Festival f, long d) && f.Id == Noce ? d : day);
+        // Annoncée à son jour : le jour seul de la recherche, sans fête avant elle (la veille au soir).
+        (Festival next0, long at) = Open(day - 1, 23 * 60 + 59, w.Save().Character!, Calm).NextFestival()!.Value;
+        Assert.Equal((Noce, day), (next0.Id, at));
         // Redire la demande plus tard ne change rien ; la sauvegarde (format 48) garde les deux jours.
         WorldSession later = Reopen(w, Calm);
         Assert.Equal((6L, 6L, day), (later.Narrative!.ContestDay(Accord), later.Narrative.ContestDay(Noce), later.OccasionDay(Noce)));
@@ -336,13 +339,19 @@ public sealed class V3252FeteOccasionTests
     [Fact]
     public void Sans_date_ni_lune_repli_sur_le_calendrier_du_jeu_sans_prendre_une_fete_d_un_jour()
     {
-        for (long day = 0; day < 224; day++)
+        for (long appointed = 0; appointed < 224; appointed += 9)   // deux années du jeu, de proche en proche
         {
-            WorldSession? w = day == 0 ? Open(0, 12 * 60, Hero(0)) : null;
-            if (w is null) break;
-            foreach (int d in Enumerable.Range(0, 224))
-                if (Book.Value.Festivals.Any(f => f.OnDay(d))) Assert.Equal(OccasionRules.Never, w.OccasionMark(Noce, d));
-            Assert.NotNull(w.OccasionDay(Noce));
+            WorldSession w = Open(appointed, 12 * 60, Hero(appointed));
+            Assert.Null(w.CivilUtcSeconds);
+            for (long d = appointed; d < appointed + 40; d++)
+            {
+                bool feast = Book.Value.Festivals.Any(f => f.OnDay(d));
+                Assert.Equal(feast, w.OccasionMark(Noce, d) == OccasionRules.Never);   // sans date : ni Nuit Rouge, ni rien d'autre d'interdit
+            }
+            long day = w.OccasionDay(Noce)!.Value;
+            Assert.True(day > appointed);
+            Assert.DoesNotContain(Book.Value.Festivals, f => f.OnDay(day));
+            Assert.Equal(Noce, Open(day, 12 * 60, Hero(appointed)).Festival!.Id);
         }
         // La date devient connue en cours de partie : le jour est jugé de nouveau.
         WorldSession late = Open(6, 12 * 60, Hero(6));
@@ -371,13 +380,105 @@ public sealed class V3252FeteOccasionTests
     [Fact]
     public void Attaque_incendie_et_orage_evites_oublies_dans_l_ordre()
     {
-        WorldSession w = Open(6, 12 * 60, Hero(6, facts: new[] { "fact.v323.machefer.verdict" }), Calm), before = Open(6, 12 * 60, Hero(6), Calm);
-        Assert.Contains(Enumerable.Range(6, 200), d => w.OccasionMark(Noce, d) == OccasionRules.Trouble && before.OccasionMark(Noce, d) < OccasionRules.Trouble);   // la revanche, après le verdict
+        WorldSession w = Open(6, 12 * 60, Hero(6), Calm);
         long raid = Enumerable.Range(6, 200).First(d => WorldEventSchedule.OnDay("zone.vallons", "zone.vallons", Book.Value.Troubles.First(e => e.Id == "attaque_hameau"), d) != null
             && w.OccasionMark(Noce, d) != OccasionRules.Never);
         Assert.Equal(OccasionRules.Trouble, w.OccasionMark(Noce, raid));
-        // La crue n'y change rien : aucune règle ne la lit (les invités ne passent pas par le gué).
-        Assert.True(w.OccasionDay(Noce) > 6);
+        // Le jour choisi est le premier du bloc au plus petit degré de gêne : un jour gêné n'est pris que si aucun autre ne convient.
+        foreach (long appointed in new long[] { 6, 40, 90 })
+        {
+            WorldSession v = Open(appointed, 12 * 60, Hero(appointed), Calm);
+            int[] marks = Enumerable.Range((int)appointed + 1, OccasionRules.Window).Select(d => v.OccasionMark(Noce, d)).ToArray();
+            Assert.Equal(appointed + 1 + Array.IndexOf(marks, marks.Min()), v.OccasionDay(Noce));
+        }
+    }
+
+    /// <summary>Relecture indépendante de la PR #433 : l'incendie ne compte qu'à sa saison, à une date réelle connue.</summary>
+    [Fact]
+    public void L_incendie_ne_gene_qu_en_ete()
+    {
+        var fire = Book.Value.Troubles.Single(e => e.Id == "incendie_champ");
+        long day = Enumerable.Range(6, 300).First(d => WorldEventSchedule.OnDay("zone.vallons", "zone.vallons", fire, d) != null
+            && Book.Value.Troubles.All(e => e == fire || !WorldEventSchedule.Touches("zone.vallons", "zone.vallons", e, d * 1440L, d * 1440L + 1440))
+            && !Book.Value.Festivals.Any(f => f.OnDay(d)));
+        Assert.Equal(OccasionRules.Trouble, Open(day, 60, Hero(), Utc(2027, 7, 12)).OccasionMark(Noce, day));
+        Assert.True(Open(day, 60, Hero(), Utc(2027, 1, 20)).OccasionMark(Noce, day) < OccasionRules.Trouble);
+        Assert.True(Open(day, 60, Hero()).OccasionMark(Noce, day) < OccasionRules.Trouble);   // sans date : pas d'incendie
+    }
+
+    /// <summary>
+    /// Relecture indépendante de la PR #433 : un fait appris le jour même (le verdict de Mâchefer ouvre la revanche, Brisaille vaincu la ferme) ne
+    /// déplace pas la noce, ni en jeu, ni après un rechargement ; vrai de chaque jour, choisi ou non.
+    /// </summary>
+    [Fact]
+    public void Un_fait_appris_le_jour_meme_ne_deplace_pas_la_noce()
+    {
+        string[][] learned = { new[] { "fact.v323.machefer.verdict" }, new[] { "fact.v323.machefer.verdict", "fact.rare.brisaille.vaincu" } };
+        for (long day = 7; day < 40; day++)
+        {
+            WorldSession w = Open(day, 11 * 60, Hero(6), Calm);
+            (long? at, string? fest) = (w.OccasionDay(Noce), w.Festival?.Id);
+            foreach (string[] facts in learned)
+            {
+                foreach (string f in facts) w.Narrative!.LearnQueued(f);
+                w.Step();
+                Assert.Equal((at, fest), (w.OccasionDay(Noce), w.Festival?.Id));
+                WorldSession r = Reopen(w, Calm);
+                Assert.True(r.Narrative!.Knows(facts[0]));
+                Assert.Equal((at, fest), (r.OccasionDay(Noce), r.Festival?.Id));
+            }
+        }
+    }
+
+    /// <summary>Relecture indépendante de la PR #433 : pas de cérémonie tant qu'une attaque ou un incendie est en cours ; possible avant et après.</summary>
+    [Theory]
+    [InlineData("attaque_hameau", "2027-05-20")]
+    [InlineData("incendie_champ", "2027-07-12")]
+    public void Pas_de_ceremonie_pendant_une_attaque_ou_un_incendie(string id, string date)
+    {
+        // Une noce d'essai dont la cérémonie peut commencer de 10 h à 23 h 59, tombée ce jour-là (verdict du jour donné, comme porté d'une session à l'autre).
+        long utc = DateTimeOffset.Parse(date + "T12:00:00Z").ToUnixTimeSeconds();
+        JsonObject root = Root();
+        Last(root, "festivals")["occasion"]!["ceremony"] = new JsonObject { ["from"] = "10:00", ["to"] = "23:59" };
+        StoryBook story = Read(root).Story!;
+        var trouble = story.Troubles.Single(e => e.Id == id);
+        EventOccurrence o = Enumerable.Range(20, 200).Select(d => WorldEventSchedule.OnDay("zone.vallons", "zone.vallons", trouble, d)).First(x => x != null)!;
+        var hero = Hero(6).WithXp(V11TestData.Progression.XpToLevel[11]);
+        WorldSession On(long minute)
+        {
+            WorldSession w = Open(o.Day, (int)(minute - o.Day * 1440), hero, utc, story);
+            w.CarryOccasionDays(new WorldSession.OccasionDays(o.Day, 3, new long[] { 6 }, new long?[] { o.Day }));
+            w.Step();
+            Assert.Equal(Noce, w.Festival!.Id);
+            return w;
+        }
+        static bool Underway(WorldSession w) => w.FieldFireNow != null || w.WorldEvents.Any(v => v.Event.Kind == EdS.Data.Zones.WorldEventKind.Raid && v.Phase == WorldEventPhase.Running);
+        WorldSession game = On(o.StartAt - 2);
+        Assert.False(Underway(game));
+        Assert.True(game.CeremonyOpen(Noce));   // annoncé seulement
+        for (int i = 0; i < 1200 && !Underway(game); i++) game.Step();
+        Assert.True(Underway(game));
+        Assert.Equal(Noce, game.Festival!.Id);
+        Assert.False(game.CeremonyOpen(Noce));
+        WorldSession after = On(Math.Min(o.EndAt + 5, o.Day * 1440 + 1430));
+        Assert.Equal(!Underway(after), after.CeremonyOpen(Noce));
+    }
+
+    /// <summary>Relecture indépendante de la PR #433 : la mariée, dont la place change aux vœux, garde la sienne tant que son dialogue est ouvert.</summary>
+    [Fact]
+    public void Dialogue_ouvert_avec_la_mariee_elle_garde_sa_place_puis_en_change()
+    {
+        WorldSession w = Open(FirstDay(6, Calm), 15 * 60, Hero(6), Calm);
+        Assert.Equal(DialogueRefusal.None, w.Talk(Bride, out _));
+        Choose(w, 2);
+        Choose(w, 0);
+        Assert.True(w.Narrative!.Knows(Done));
+        for (int i = 0; i < 20; i++) w.Step();
+        Assert.Equal(("attente", (-18.0, -14.0)), (w.NpcActivity(Npc(Bride)), At(w, Bride)));
+        Choose(w, 3);
+        Assert.Equal(("bal", (-20.0, -12.0)), (w.NpcActivity(Npc(Bride)), At(w, Bride)));
+        WorldSession r = Reopen(w, Calm);
+        Assert.Equal(("bal", (-20.0, -12.0)), (r.NpcActivity(Npc(Bride)), At(r, Bride)));
     }
 
     [Fact]

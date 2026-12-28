@@ -3464,8 +3464,9 @@ grande fête pendant un jour du monde. Tout est général : un second mariage ne
 - Règle pure (`OccasionRules.Next`), sans tirage. À partir du lendemain, les jours vont par **blocs de 28**. Dans un bloc, un jour convient s'il n'a :
   1. ni Nuit Rouge, ni veille, de minuit à l'aube du lendemain (dates réelles projetées) ; ni marché ; ni fête qui ne dure que ce jour du monde (une
      fête annuelle sans date réelle : elle serait perdue pour l'année). **Jamais oublié** ;
-  2. ni attaque, ni incendie du personnage (événements `raid` et `fire` de la zone, de l'annonce à la fin, faits compris : la revanche de la bande
-     seulement après le verdict) ;
+  2. ni attaque, ni incendie au calendrier (événements `raid` et `fire` de la zone, de l'annonce à la fin ; un incendie seulement à ses saisons, à
+     une date réelle connue). Le personnage n'y change rien : une attaque que ses faits ou son niveau lui épargnent gêne aussi le jour. C'est
+     voulu : un fait appris ou un niveau gagné le matin même ne fait ni disparaître ni surgir la noce, même après un rechargement ;
   3. ni averse, ni orage aux heures `clear`.
 - Si aucun jour du bloc ne convient, on oublie la règle 3, puis la règle 2 ; jamais la 1 (bloc suivant).
 - Un bloc est jugé en entier, d'où que l'on regarde : **le jour annoncé ne change pas parce qu'on s'en approche**.
@@ -3478,7 +3479,7 @@ grande fête pendant un jour du monde. Tout est général : un second mariage ne
 - Elle passe **avant toute autre fête**, toute la journée : à ses heures elle bat son plein, en dehors la place est calme. La grande fête reprend le
   lendemain, son édition, ses jours et sa monnaie intacts (`FeastDay` ne change pas).
 - **Condition `ceremony`** : la fête bat son plein, pas encore célébrée, à ses heures de cérémonie, le personnage dehors (zone de l'histoire), hors
-  combat, hors Nuit Rouge, aucun boss du monde annoncé ou présent. Elle ne garde que le début : une cérémonie commencée va au bout.
+  combat, hors Nuit Rouge, aucun boss du monde annoncé ou présent, aucune attaque ni incendie en cours. Elle ne garde que le début : une cérémonie commencée va au bout.
 - **Effet `celebrate`** : le fait `done` est appris et le jour devient celui de la célébration ; la fête finit à son heure et ne revient plus.
   Interrompue avant, la cérémonie reprend au début, sans rien payer deux fois (la réponse demande `notFact` de ce fait).
 - La Nuit Rouge, le refuge pendant une attaque et la troupe passent toujours avant la place d'un invité.
@@ -3494,7 +3495,7 @@ grande fête pendant un jour du monde. Tout est général : un second mariage ne
 - **Sauvegarde inchangée (version 48)** : seuls les jours retenus sont gardés, dans `story.festivals` (clés « fête » et « fête.piste »), avec le fait
   `done`. Tout le reste se recalcule ; une partie rechargée au même instant a la même fête.
 - Le jour est jugé **une fois par jour du monde** et suit le personnage par les portes (`CarryOccasionDays`, comme le verdict de la nuit) : l'heure
-  resynchronisée par l'hôte ne fait ni commencer ni cesser une fête en pleine journée. Il est rejugé si un jour retenu ou un fait d'événement change.
+  resynchronisée par l'hôte ne fait ni commencer ni cesser une fête en pleine journée. Il est rejugé si un jour retenu change ou si la date réelle devient connue.
 - Si la date réelle a sauté entre deux parties et que la Nuit Rouge tombe ce jour-là, la fête est remise. Sans date : pas de Nuit Rouge, et le
   calendrier du jeu.
 

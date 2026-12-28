@@ -10,7 +10,7 @@ namespace EdS.World
     /// <summary>
     /// V3.25.2 (« un grand mariage au village », décisions de Damien du 28 décembre 2026) : le jour d'une fête d'occasion, règle pure. Les jours
     /// possibles vont par blocs de <see cref="Window"/> jours depuis le lendemain du jour où elle est demandée. Dans un bloc, un jour convient
-    /// s'il n'a ni Nuit Rouge, ni veille, ni marché, ni fête d'un seul jour (<see cref="Never"/>, jamais oublié), ni attaque ni incendie
+    /// s'il n'a ni Nuit Rouge, ni veille, ni marché, ni fête d'un seul jour (<see cref="Never"/>, jamais oublié), ni attaque ni incendie au calendrier
     /// (<see cref="Trouble"/>), ni averse ni orage à ses heures (<see cref="Rain"/>). Si aucun jour du bloc ne convient, le temps est oublié, puis
     /// les événements. Un bloc est jugé en entier, quel que soit le jour d'où l'on regarde : le jour annoncé ne change pas parce qu'on s'en approche.
     /// </summary>
@@ -87,8 +87,8 @@ namespace EdS.World
 
         /// <summary>
         /// Jour du monde de la fête d'occasion <paramref name="festival"/> : celui où elle a été célébrée, sinon le prochain qui convient (aujourd'hui
-        /// compris) ; null si elle n'est pas demandée. Jugé une fois par jour du monde, puis de nouveau si un jour retenu ou un fait qui règle les
-        /// événements change, ou quand la date réelle devient connue.
+        /// compris) ; null si elle n'est pas demandée. Jugé une fois par jour du monde, puis de nouveau seulement si un jour retenu change ou quand la
+        /// date réelle devient connue : ni un fait appris, ni un niveau gagné dans la journée ne le déplacent, même après un rechargement.
         /// </summary>
         /// <exception cref="ArgumentException">Pas une fête d'occasion.</exception>
         public long? OccasionDay(string festival)
@@ -114,9 +114,7 @@ namespace EdS.World
         {
             IReadOnlyList<Festival> all = n.Book.Occasions;
             long today = Zone.Time.Day;
-            // Ce dont dépend le jugement : la date réelle et la lune connues ou non, les événements qui ont lieu pour le personnage.
-            int known = (CivilUtcSeconds is null ? 0 : 1) | (MoonHere ? 2 : 0);
-            for (int i = 0; i < n.Book.Troubles.Count && i < 28; i++) if (EventAllowed(n.Book.Troubles[i])) known |= 4 << i;
+            int known = (CivilUtcSeconds is null ? 0 : 1) | (MoonHere ? 2 : 0);   // la date réelle et la lune connues ou non
             if (_occasionDays is OccasionDays c && c.Today == today && c.Known == known && c.Kept.Length == all.Count)
             {
                 bool same = true;
@@ -165,8 +163,11 @@ namespace EdS.World
             CivilDate? civil = CivilDateOfDay(day);
             foreach (Festival f in n.Book.Festivals)
                 if ((f.Weekday != null || !f.HasDate || civil is null) && f.OnDay(day)) return OccasionRules.Never;
+            // Relecture indépendante de la PR #433 : le calendrier seul compte, pas le personnage : une attaque que ses faits ou son niveau lui
+            // épargnent gêne aussi le jour. Sinon, un fait appris le matin même ferait disparaître ou surgir la noce. Un incendie n'a lieu qu'à ses
+            // saisons, à une date réelle connue (FireSeasonOn).
             foreach (WorldEventDefinition e in n.Book.Troubles)
-                if (EventAllowed(e) && WorldEventSchedule.Touches(zone, zone, e, from, to)) return OccasionRules.Trouble;
+                if (WorldEventSchedule.Touches(zone, zone, e, from, to, x => e.Kind != WorldEventKind.Fire || FireSeasonOn(e, x.Day))) return OccasionRules.Trouble;
             if (o.ClearFrom is int dry && o.ClearTo is int end)
                 for (int m = dry; ; m = Math.Min(end, m + WorldWeather.DryStep))
                 {
@@ -178,14 +179,15 @@ namespace EdS.World
 
         /// <summary>
         /// La cérémonie de la fête d'occasion <paramref name="festival"/> peut commencer (condition <c>ceremony</c>) : la fête bat son plein et n'est
-        /// pas célébrée, à ses heures de cérémonie, dehors, hors combat, hors Nuit Rouge, sans boss du monde annoncé ou présent. Une cérémonie
-        /// commencée va au bout : son dialogue ouvert ne redemande rien.
+        /// pas célébrée, à ses heures de cérémonie, dehors, hors combat, hors Nuit Rouge, sans boss du monde annoncé ou présent, sans attaque ni
+        /// incendie en cours. Une cérémonie commencée va au bout : son dialogue ouvert ne redemande rien.
         /// </summary>
         public bool CeremonyOpen(string festival)
         {
             if (!(Narrative is Narrative n) || !(OccasionToday is Festival f) || f.Id != festival || n.Knows(f.Occasion!.Done)) return false;
             int minute = Zone.Time.Minute;
             if (minute < f.Occasion.CeremonyFrom || minute >= f.Occasion.CeremonyTo || !InStoryZone || RedNightHere || InCombat) return false;
+            if (_fire != null || _events?.RaidUnderway == true) return false;   // relecture indépendante de la PR #433
             return _worldBosses is null || _worldBosses.Bosses.All(b => WorldBossNow(b.Id) is null);
         }
 

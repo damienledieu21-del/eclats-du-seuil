@@ -128,7 +128,8 @@ namespace EdS.Data.Story
 
         /// <summary>
         /// V3.25.2 (histoire en schéma 21) : circonstance temporaire : la cérémonie de la fête d'occasion <c>id</c> peut commencer maintenant : la
-        /// fête bat son plein, pas encore célébrée, à ses heures de cérémonie, dehors, hors combat, sans boss du monde annoncé ou présent.
+        /// fête bat son plein, pas encore célébrée, à ses heures de cérémonie, dehors, hors combat, sans boss du monde annoncé ou présent,
+        /// sans attaque ni incendie en cours.
         /// </summary>
         Ceremony = 31,
     }
