@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.43.0-provisoire",
+  "contentVersion": "0.44.0-provisoire",
   "data": {
     "slots": [
       {
@@ -1773,6 +1773,14 @@
       {
         "id": "item.v323.lettre_au_sceau",
         "name": "Lettre au sceau à trois éclats",
+        "icon": "quete",
+        "type": "material",
+        "rarity": "common",
+        "stack": 1
+      },
+      {
+        "id": "item.v325.lettre_cachetee",
+        "name": "Lettre cachetée de Bérenger",
         "icon": "quete",
         "type": "material",
         "rarity": "common",

@@ -14,7 +14,7 @@ internal static class V257TestData
     private static bool New(JsonNode? x)
     {
         string json = x!.ToJsonString();
-        return json.Contains("v257", StringComparison.Ordinal) || json.Contains("v323", StringComparison.Ordinal) || json.Contains("v3242", StringComparison.Ordinal)
+        return json.Contains("v257", StringComparison.Ordinal) || json.Contains("v323", StringComparison.Ordinal) || json.Contains("v3242", StringComparison.Ordinal) || json.Contains("v325", StringComparison.Ordinal)
             || json.Contains("\"if\":\"season\"", StringComparison.Ordinal) || json.Contains("\"if\":\"moon\"", StringComparison.Ordinal)
             || json.Contains("\"if\":\"corruptionAtLeast\"", StringComparison.Ordinal) || json.Contains("\"if\":\"corruptionBelow\"", StringComparison.Ordinal);
     }
@@ -51,7 +51,7 @@ internal static class V257TestData
 
     public static void WithoutQuetesIn(JsonNode data)
     {
-        RemoveAll(data["quests"]!.AsArray(), q => ((string)q!["id"]!).StartsWith("quest.v257.", StringComparison.Ordinal)
+        RemoveAll(data["quests"]!.AsArray(), q => ((string)q!["id"]!).StartsWith("quest.v257.", StringComparison.Ordinal) || ((string)q!["id"]!).StartsWith("quest.v325.", StringComparison.Ordinal)
             || ((string)q!["id"]!).StartsWith("quest.v323.", StringComparison.Ordinal) || ((string)q!["id"]!).StartsWith("quest.v32327.", StringComparison.Ordinal) || ((string)q!["id"]!).StartsWith("quest.v3242.", StringComparison.Ordinal));
         // V3.24.2 : le guetteur de la tour du hameau reste (le chantier le nomme) ; ses répliques « v3242 » partent avec les autres.
         // V3.23 : Mâchefer dans la geôle (PNJ présent sous conditions, histoire en schéma 18) et son dialogue.
@@ -60,12 +60,12 @@ internal static class V257TestData
         // V3.24.7 : la lune (histoire en schéma 19) : le colporteur de l'Envers reste (son étal le nomme), sans sa présence sous condition de
         // lune (schéma 18 et 19) ; les répliques de la lune partent avec les autres (New).
         foreach (JsonNode? n in data["npcs"]!.AsArray().Where(n => (string)n!["id"]! == "npc.colporteur_envers")) n!.AsObject().Remove("present");
-        RemoveAll(data["discoveries"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("discovery.v257.", StringComparison.Ordinal)
+        RemoveAll(data["discoveries"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("discovery.v257.", StringComparison.Ordinal) || ((string)x!["id"]!).StartsWith("discovery.v325.", StringComparison.Ordinal)
             || ((string)x!["id"]!).StartsWith("discovery.v323.", StringComparison.Ordinal) || ((string)x!["id"]!).StartsWith("discovery.v3242.", StringComparison.Ordinal));
         foreach (JsonNode? dialogue in data["dialogues"]!.AsArray())
         {
             RemoveAll(dialogue!["entries"]!.AsArray(), New);
-            RemoveAll(dialogue["nodes"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("v257_", StringComparison.Ordinal)
+            RemoveAll(dialogue["nodes"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("v257_", StringComparison.Ordinal) || ((string)n!["id"]!).StartsWith("v325_", StringComparison.Ordinal)
                 || ((string)n!["id"]!).StartsWith("v323_", StringComparison.Ordinal) || ((string)n!["id"]!).StartsWith("v32327_", StringComparison.Ordinal) || ((string)n!["id"]!).StartsWith("v3242_", StringComparison.Ordinal));
             foreach (JsonNode? n in dialogue["nodes"]!.AsArray())
             {

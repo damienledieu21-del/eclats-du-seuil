@@ -3451,3 +3451,30 @@ sceau : à la chapelle, la pierre de l'Héroïque, au milieu des cierges, ne pre
   quête ou non, en plein combat (un ennemi engagé, ou calme à moins de 5 m), le seau de l'incendie à la main, et pendant une course héroïque
   **dans son donjon** (dehors, il répond : la course peut rester lancée longtemps, et ce silence n'est pas une de ses règles). S'il a une quête
   pour le héros, l'indication et la touche disent pourquoi il se tait (`TroopSilenceText`), quand rien d'autre n'est à portée. Un compagnon qui attend à son poste, hors de la troupe active, est un PNJ comme les autres.
+
+## La lettre de trente ans (V3.25.1)
+
+Première quête du [grand mariage](PLAN_MARIAGE.md) (décisions de Damien du 28 décembre 2026), `quest.v325.lettre_de_trente_ans`, secondaire.
+Données et textes seulement : aucun format ne change.
+
+- **Conditions** : « La tour et le camp » finie, premier contrat fait (`fact.ch1.contrat.berenger`), aveu de Dame Brunehilde entendu
+  (`fact.ch1.maitresse.berenger`), et sort de Mâchefer réglé : `fact.v323.machefer.verdict` ou `fact.ch4.chef.abattu`. Les conditions se
+  cumulent : ce « ou » fait deux entrées chez Aubin. Rang G suffisant.
+- **Étapes** : `remettre` (le choix), `capitaine`, `brunehilde`, `nuit_capitaine`, `nuit_brunehilde`, `demande`. Chacune attend un fait. Le choix
+  apprend d'avance les faits du chemin qui ne sert pas : ses étapes se franchissent seules, et le journal comme l'étoile de la carte montrent
+  toujours la bonne personne.
+- **Le choix** : `fact.v325.brunehilde.d_abord` (elle fera la demande) ou `fact.v325.capitaine.d_abord` (il la refera). Il ne change ni la
+  réponse, ni ce qu'on gagne.
+- **La nuit d'attente** : celui qui a lu en second ne donne sa réponse que la nuit (condition `phase`, de 22 h à 5 h), et la demande ne se fait
+  qu'à l'heure de la chope (20 h 30 à 21 h 30) : c'est donc toujours un autre soir.
+- **La demande** : dans le dialogue du capitaine, à sa table de l'auberge. Le fait `fact.v325.demande` est appris en donnant la parole à celui
+  qui répond : interrompue avant, la scène reprend au début. La quête 2 pourra s'ouvrir sur `questDone`.
+- **Dame Brunehilde n'est pas montrée à l'auberge** : aucun format actuel ne change la place d'un PNJ selon un fait. Elle est racontée dans le
+  texte ; à la guilde, à cette heure, elle dit qu'elle ferme son registre et qu'elle arrive. La V3.25.2 (places selon un fait) permettra de la
+  montrer.
+- **Autres quêtes** : une entrée de plus chez le capitaine (30 sur 32) et chez Dame Brunehilde, après tout ce qui se rend ou se décide, avant
+  les attentes et les offres ; celles-ci restent à une réponse (« Autre chose à me demander ? », la prime du Grand Borgne).
+- **Gains** : 900 points d'expérience, 20 de réputation auprès des villageois et de la garde, un point de confiance de chacun, et le texte de la
+  lettre dans les découvertes. Aucune puissance, aucune pièce.
+- **Lieux d'essai** : `lettre` (devant Aubin, à 19 h 30), `lettre-elle` et `lettre-lui` (à l'auberge, juste avant la demande). Tests :
+  `V3251LettreTests`.

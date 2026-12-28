@@ -196,7 +196,7 @@ public sealed class V3247LuneTests : IDisposable
     public void Histoire_schema_20_condition_moon()
     {
         StoryBook story = V11TestData.Book(V11TestData.Zone());
-        Assert.Equal((20, "0.56.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
+        Assert.Equal((20, "0.57.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
         Npc peddler = story.Npc("npc.colporteur_envers");
         Assert.Equal(new[] { (ConditionKind.Moon, "red") }, peddler.Present.Select(c => (c.Kind, c.Id)));
         Assert.Equal("Vesprin, colporteur de l'Envers", V11TestData.Texts.Get(peddler.Name));
