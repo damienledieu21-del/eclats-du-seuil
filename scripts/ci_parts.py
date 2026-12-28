@@ -137,10 +137,12 @@ def controle(parts, configuration: str, dossier: Path, listing: str):
         # Théorie dont les données ne sont pas énumérables : listée sous le seul nom de sa méthode, un résultat par cas, tous dans
         # la même part (c'est un seul cas de test pour le filtre).
         for method in [m for m in expected if m not in names]:
-            cases = {name: part for part, name, key in results if key == method and name.startswith(method + "(")}
-            if expected[method] == 1 and cases and len(set(cases.values())) == 1:
+            # Toutes les occurrences sont gardées : un cas exécuté deux fois ne doit pas être écrasé.
+            cases = [(name, part) for part, name, key in results if key == method and name.startswith(method + "(")]
+            distinct = {name for name, _ in cases}
+            if expected[method] == 1 and cases and len({part for _, part in cases}) == 1 and len(distinct) == len(cases):
                 del expected[method]
-                for name in cases:
+                for name in distinct:
                     del names[name]
         missing, extra = expected - names, names - expected
         if missing or extra:

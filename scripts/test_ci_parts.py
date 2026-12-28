@@ -95,6 +95,12 @@ class ControlTests(unittest.TestCase):
         counts, _ = self.run_control(["N.C.t", "N.C.y"])
         self.assertEqual(2, counts["a"])
 
+    def test_theorie_non_enumerable_executee_dans_deux_parts_refusee(self):
+        self.part("a", ["N.C.t(1)", "N.C.t(2)"])
+        self.part("b", ["N.C.t(1)", "N.C.t(2)"])
+        with self.assertRaisesRegex(cp.Refused, "en trop"):
+            self.run_control(["N.C.t"])
+
 
 if __name__ == "__main__":
     unittest.main()
