@@ -161,6 +161,40 @@ public sealed class DonneesDuJeuConstruitTests
     }
 
     [Fact]
+    public void Un_principal_demesure_est_garde_a_part_sans_etre_charge_en_memoire()
+    {
+        // Revue Codex de la PR #430 : refusé par le lecteur borné (32 Mio), il était pourtant chargé entier pour la copie.
+        string temp = Temp(), path = Path.Combine(temp, "vallons.json"), kept = path + SaveStore.DamagedSuffix;
+        try
+        {
+            SaveStore.Write(path, Sample(100));
+            SaveStore.Write(path, Sample(200));
+            long size = 3 * EdS.Data.Json.SaveJsonReader.MaxBytes;
+            using (FileStream stream = File.Create(path)) stream.SetLength(size);
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Assert.True(SaveStore.Read(path).FromBackup);   // copie gardée
+            Assert.True(SaveStore.Read(path).FromBackup);   // même contenu : comparé, pas recopié
+            Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < size / 4);
+            Assert.Equal(size, new FileInfo(kept).Length);
+            Assert.False(File.Exists(kept + ".2"));
+
+            // Même taille, dernier octet différent : une deuxième copie.
+            using (FileStream stream = File.OpenWrite(path))
+            {
+                stream.Position = size - 1;
+                stream.WriteByte(1);
+            }
+            Assert.True(SaveStore.Read(path).FromBackup);
+            Assert.Equal(size, new FileInfo(kept + ".2").Length);
+        }
+        finally
+        {
+            if (Directory.Exists(temp)) Directory.Delete(temp, true);
+        }
+    }
+
+    [Fact]
     public void Un_identifiant_inconnu_dans_la_sauvegarde_accuse_la_sauvegarde()
     {
         string temp = Temp(), save = Path.Combine(temp, "vallons.json"), root = Lot93UnityPackageTests.Root;

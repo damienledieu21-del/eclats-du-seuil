@@ -106,10 +106,12 @@ namespace EdS.World
             return all;
         }
 
-        /// <summary>Copie à part la sauvegarde abîmée <paramref name="file"/>, sauf si la même y est déjà ; une copie impossible remonte.</summary>
+        /// <summary>
+        /// Copie à part la sauvegarde abîmée <paramref name="file"/>, sauf si la même y est déjà ; une copie impossible remonte. Le fichier peut
+        /// être démesuré (refusé par le lecteur borné) : il n'est jamais chargé entier en mémoire.
+        /// </summary>
         private static void KeepDamaged(string file)
         {
-            byte[] content = File.ReadAllBytes(file);
             for (int number = 1; ; number++)
             {
                 string copy = Numbered(file, DamagedSuffix, number);
@@ -118,8 +120,36 @@ namespace EdS.World
                     File.Copy(file, copy);
                     return;
                 }
-                if (content.AsSpan().SequenceEqual(File.ReadAllBytes(copy))) return;
+                if (SameContent(file, copy)) return;
             }
+        }
+
+        /// <summary>Mêmes octets ? La taille d'abord, puis bloc par bloc.</summary>
+        private static bool SameContent(string first, string second)
+        {
+            using (FileStream a = File.OpenRead(first))
+            using (FileStream b = File.OpenRead(second))
+            {
+                if (a.Length != b.Length) return false;
+                var left = new byte[CompareBlock];
+                var right = new byte[CompareBlock];
+                while (true)
+                {
+                    int read = Fill(a, left);
+                    if (Fill(b, right) != read || !left.AsSpan(0, read).SequenceEqual(right.AsSpan(0, read))) return false;
+                    if (read == 0) return true;
+                }
+            }
+        }
+
+        private const int CompareBlock = 64 * 1024;
+
+        /// <summary>Remplit <paramref name="block"/> autant que le flux le permet ; rend le nombre d'octets lus.</summary>
+        private static int Fill(Stream stream, byte[] block)
+        {
+            int total = 0, read;
+            while (total < block.Length && (read = stream.Read(block, total, block.Length - total)) > 0) total += read;
+            return total;
         }
 
         /// <summary>Écrit <paramref name="save"/> dans <paramref name="path"/> (texte canonique), de façon atomique.</summary>
