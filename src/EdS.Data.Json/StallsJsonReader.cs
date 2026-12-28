@@ -28,6 +28,28 @@ namespace EdS.Data.Json
             return StallsValidator.Validate(ReadDocument(JsonInput.Utf8(json, report), report), zones, references, report);
         }
 
+        /// <summary>
+        /// V3.25.3 : faits que les grandes commandes du fichier <paramref name="path"/> font apprendre (pièce là, pièce de ta main, village), pour
+        /// la validation de l'histoire, lue avant elles (<see cref="RebuildJsonReader.DeclaredFacts"/>) ; vide sans fichier. Rien n'est validé ici.
+        /// </summary>
+        public static IReadOnlyList<string> DeclaredFacts(string path)
+        {
+            if (!System.IO.File.Exists(path)) return Array.Empty<string>();
+            var report = new ValidationReport();
+            StallsDocument d = ReadDocument(JsonInput.ReadFile(path, report), report);
+            var facts = new List<string>();
+            foreach (StallGrandOrderData? o in d.Data?.Grand ?? new List<StallGrandOrderData?>())
+            {
+                foreach (StallGrandPartData? x in o?.Parts ?? new List<StallGrandPartData?>())
+                {
+                    if (x?.Fact != null) facts.Add(x.Fact);
+                    if (x?.Hand != null) facts.Add(x.Hand);
+                }
+                if (o?.Village?.Fact != null) facts.Add(o.Village.Fact);
+            }
+            return facts;
+        }
+
         internal static StallsDocument ReadDocument(byte[]? json, ValidationReport report)
         {
             var document = new StallsDocument();
@@ -59,6 +81,8 @@ namespace EdS.Data.Json
                                 n => $"{n} commandes croisées, au plus {StallsValidator.MaxCrossOrders}.", (e, ip) => ReadCross(input, e, ip)),
                         })) d.Cross = c;
                     },
+                    ["grand"] = (v, p) => d.Grand = input.ReadLimitedList(v, p, StallsValidator.MaxGrandOrders,   // V3.25.3 (version 5)
+                        n => $"{n} grandes commandes, au plus {StallsValidator.MaxGrandOrders}.", (e, ip) => ReadGrand(input, e, ip)),
                 });
                 document.Data = ok ? d : null;
             });
@@ -180,6 +204,49 @@ namespace EdS.Data.Json
                     n => $"{n} saisons, au plus {StallsValidator.MaxSeasons}.", (e, ip) => input.Text(e, ip)),
                 ["facts"] = (v, p) => x.Facts = input.ReadLimitedList(v, p, StallsValidator.MaxOrderFacts,
                     n => $"{n} faits, au plus {StallsValidator.MaxOrderFacts}.", (e, ip) => input.Text(e, ip)),
+                ["pausedBy"] = (v, p) => x.PausedBy = input.Text(v, p),   // V3.25.3 (version 5)
+            }) ? x : null;
+        }
+
+        /// <summary>V3.25.3 (version 5) : une grande commande.</summary>
+        private static StallGrandOrderData? ReadGrand(JsonInput input, JsonElement element, string path)
+        {
+            var x = new StallGrandOrderData();
+            List<string?>? Facts(JsonElement v, string p) => input.ReadLimitedList(v, p, StallsValidator.MaxOrderFacts,
+                n => $"{n} faits, au plus {StallsValidator.MaxOrderFacts}.", (e, ip) => input.Text(e, ip));
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["id"] = (v, p) => x.Id = input.Text(v, p),
+                ["from"] = (v, p) => x.From = input.Text(v, p),
+                ["facts"] = (v, p) => x.Facts = Facts(v, p),
+                ["notFacts"] = (v, p) => x.NotFacts = Facts(v, p),
+                ["village"] = (v, p) =>
+                {
+                    var g = new StallGrandVillageData();
+                    if (input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+                    {
+                        ["festival"] = (y, yp) => g.Festival = input.Text(y, yp),
+                        ["lane"] = (y, yp) => g.Lane = input.Text(y, yp),
+                        ["days"] = (y, yp) => g.Days = input.Int32(y, yp),
+                        ["fact"] = (y, yp) => g.Fact = input.Text(y, yp),
+                    })) x.Village = g;
+                },
+                ["parts"] = (v, p) => x.Parts = input.ReadLimitedList(v, p, StallsValidator.MaxCrossParts,
+                    n => $"{n} parts, au plus {StallsValidator.MaxCrossParts}.", (e, ip) =>
+                    {
+                        var part = new StallGrandPartData();
+                        return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["stall"] = (y, yp) => part.Stall = input.Text(y, yp),
+                            ["item"] = (y, yp) => part.Item = input.Text(y, yp),
+                            ["count"] = (y, yp) => part.Count = input.Int32(y, yp),
+                            ["needed"] = (y, yp) => part.Needed = input.Boolean(y, yp),
+                            ["reward"] = (y, yp) => part.Reward = input.Int64(y, yp),
+                            ["reputation"] = (y, yp) => part.Reputation = input.Int32(y, yp),
+                            ["fact"] = (y, yp) => part.Fact = input.Text(y, yp),
+                            ["hand"] = (y, yp) => part.Hand = input.Text(y, yp),
+                        }) ? part : null;
+                    }),
             }) ? x : null;
         }
 
@@ -197,6 +264,7 @@ namespace EdS.Data.Json
                 ["reward"] = (v, p) => x.Reward = input.Int64(v, p),
                 ["reputation"] = (v, p) => x.Reputation = input.Int32(v, p),
                 ["weight"] = (v, p) => x.Weight = input.Int32(v, p),
+                ["pausedBy"] = (v, p) => x.PausedBy = input.Text(v, p),   // V3.25.3 (version 5)
                 ["festival"] = (v, p) => x.Festival = input.Text(v, p),
                 ["activity"] = (v, p) => x.Activity = input.Text(v, p),
                 ["seasons"] = (v, p) => x.Seasons = input.ReadLimitedList(v, p, StallsValidator.MaxSeasons,

@@ -41,6 +41,40 @@ namespace EdS.Data.Stalls
 
         /// <summary>V3.24.6d (version 4) : commandes croisées entre métiers.</summary>
         public StallCrossData? Cross { get; set; }
+
+        /// <summary>V3.25.3 (version 5) : grandes commandes, ouvertes par des faits et livrées pièce par pièce.</summary>
+        public List<StallGrandOrderData?>? Grand { get; set; }
+    }
+
+    /// <summary>V3.25.3 (version 5) : une grande commande telle que lue.</summary>
+    public sealed class StallGrandOrderData
+    {
+        public string? Id { get; set; }
+        public string? From { get; set; }
+        public List<string?>? Facts { get; set; }
+        public List<string?>? NotFacts { get; set; }
+        public StallGrandVillageData? Village { get; set; }
+        public List<StallGrandPartData?>? Parts { get; set; }
+    }
+
+    public sealed class StallGrandVillageData
+    {
+        public string? Festival { get; set; }
+        public string? Lane { get; set; }
+        public int? Days { get; set; }
+        public string? Fact { get; set; }
+    }
+
+    public sealed class StallGrandPartData
+    {
+        public string? Stall { get; set; }
+        public string? Item { get; set; }
+        public int? Count { get; set; }
+        public bool? Needed { get; set; }
+        public long? Reward { get; set; }
+        public int? Reputation { get; set; }
+        public string? Fact { get; set; }
+        public string? Hand { get; set; }
     }
 
     /// <summary>V3.24.6d (version 4) : commandes croisées : chance par jour et liste.</summary>
@@ -61,6 +95,9 @@ namespace EdS.Data.Stalls
         public int? Weight { get; set; }
         public List<string?>? Seasons { get; set; }
         public List<string?>? Facts { get; set; }
+
+        /// <summary>V3.25.3 (version 5) : grande commande pendant laquelle celle-ci ne se propose pas.</summary>
+        public string? PausedBy { get; set; }
     }
 
     public sealed class StallCrossPartData
@@ -152,6 +189,9 @@ namespace EdS.Data.Stalls
 
         /// <summary>V3.24.6c (version 3) : faits que le personnage doit tous connaître (une maison reconstruite…).</summary>
         public List<string?>? Facts { get; set; }
+
+        /// <summary>V3.25.3 (version 5) : grande commande pendant laquelle celle-ci ne se propose pas.</summary>
+        public string? PausedBy { get; set; }
     }
 
     // --- Catalogue validé --------------------------------------------------------------------------------------------------------
@@ -268,9 +308,13 @@ namespace EdS.Data.Stalls
         /// <summary>V3.24.6c : faits voulus pour que la commande s'offre (vide : aucun).</summary>
         public IReadOnlyList<string> Facts { get; }
 
+        /// <summary>V3.25.3 : grande commande pendant laquelle celle-ci ne se propose pas (d'autres fiancés attendent), ou null.</summary>
+        public string? PausedBy { get; }
+
         internal StallOrder(string id, string from, string item, int count, ItemQuality quality, int days, long reward, int reputation, int weight,
-            string? festival, string? activity, IEnumerable<string> seasons, IEnumerable<string>? facts = null)
+            string? festival, string? activity, IEnumerable<string> seasons, IEnumerable<string>? facts = null, string? pausedBy = null)
         {
+            PausedBy = pausedBy;
             Id = id;
             From = from;
             Item = item;
@@ -424,9 +468,13 @@ namespace EdS.Data.Stalls
         public IReadOnlyList<string> Seasons { get; }
         public IReadOnlyList<string> Facts { get; }
 
+        /// <summary>V3.25.3 : grande commande pendant laquelle celle-ci ne se propose pas, ou null.</summary>
+        public string? PausedBy { get; }
+
         internal StallCrossOrder(string id, string from, IEnumerable<StallCrossPart> parts, int days, long reward, int reputation, int weight,
-            IEnumerable<string> seasons, IEnumerable<string> facts)
+            IEnumerable<string> seasons, IEnumerable<string> facts, string? pausedBy = null)
         {
+            PausedBy = pausedBy;
             Id = id;
             From = from;
             Parts = Frozen.List(parts, nameof(parts));
@@ -446,6 +494,74 @@ namespace EdS.Data.Stalls
             for (int i = 0; i < Facts.Count; i++) if (knows is null || !knows(Facts[i])) return false;
             for (int i = 0; i < Parts.Count; i++) if (!rented(Parts[i].Stall)) return false;
             return true;
+        }
+    }
+
+    /// <summary>
+    /// V3.25.3 : une part d'une grande commande : l'échoppe, sa pièce et combien ; <see cref="Needed"/> : nécessaire (le village l'apporte si
+    /// elle manque) ou qui embellit. De ta main : <see cref="Reward"/> cuivre, <see cref="Reputation"/> dans l'échoppe si elle est louée, les
+    /// faits <see cref="Fact"/> (la pièce est là) et <see cref="Hand"/> (de ta main). Par l'artisan : son prix à l'étal, <see cref="Fact"/> seul.
+    /// </summary>
+    public sealed class StallGrandPart
+    {
+        public string Stall { get; }
+        public string Item { get; }
+        public int Count { get; }
+        public bool Needed { get; }
+        public long Reward { get; }
+        public int Reputation { get; }
+        public string Fact { get; }
+        public string Hand { get; }
+
+        /// <summary>Prix demandé par l'artisan pour toute la part (prix d'étal, palier neutre).</summary>
+        public long Price { get; }
+
+        internal StallGrandPart(string stall, string item, int count, bool needed, long reward, int reputation, string fact, string hand, long price)
+        {
+            Stall = stall;
+            Item = item;
+            Count = count;
+            Needed = needed;
+            Reward = reward;
+            Reputation = reputation;
+            Fact = fact;
+            Hand = hand;
+            Price = price;
+        }
+    }
+
+    /// <summary>
+    /// V3.25.3 (« un grand mariage au village », décisions de Damien du 28 décembre 2026) : une grande commande : ouverte par des faits
+    /// (<see cref="When"/>), sans délai, livrée pièce par pièce, une seule fois chacune, à n'importe quelle échoppe louée ou non. Le village
+    /// apporte les pièces nécessaires qui manquent <see cref="VillageDays"/> jours du monde après le jour retenu <see cref="VillageKey"/>
+    /// (histoire en version 21, effet <c>appoint</c>), et apprend alors <see cref="VillageFact"/> : elle ne bloque jamais l'histoire.
+    /// </summary>
+    public sealed class StallGrandOrder
+    {
+        public string Id { get; }
+        public string From { get; }
+        public FactGate When { get; }
+        public string VillageKey { get; }
+        public int VillageDays { get; }
+        public string VillageFact { get; }
+        public IReadOnlyList<StallGrandPart> Parts { get; }
+
+        internal StallGrandOrder(string id, string from, FactGate when, string villageKey, int villageDays, string villageFact, IEnumerable<StallGrandPart> parts)
+        {
+            Id = id;
+            From = from;
+            When = when;
+            VillageKey = villageKey;
+            VillageDays = villageDays;
+            VillageFact = villageFact;
+            Parts = Frozen.List(parts, nameof(parts));
+        }
+
+        /// <summary>La part de l'échoppe <paramref name="stall"/> (une au plus), ou null.</summary>
+        public StallGrandPart? Part(string? stall)
+        {
+            for (int i = 0; i < Parts.Count; i++) if (Parts[i].Stall == stall) return Parts[i];
+            return null;
         }
     }
 
@@ -479,9 +595,20 @@ namespace EdS.Data.Stalls
             return null;
         }
 
-        internal StallsBook(int schemaVersion, string contentVersion, int superior, int masterwork, IEnumerable<ArtisanStall> stalls, string? provost = null,
-            int crossPercent = 0, IEnumerable<StallCrossOrder>? crossOrders = null)
+        /// <summary>V3.25.3 : grandes commandes, dans l'ordre du fichier.</summary>
+        public IReadOnlyList<StallGrandOrder> GrandOrders { get; }
+
+        /// <summary>V3.25.3 : la grande commande <paramref name="id"/>, ou null.</summary>
+        public StallGrandOrder? GrandOrder(string? id)
         {
+            for (int i = 0; i < GrandOrders.Count; i++) if (GrandOrders[i].Id == id) return GrandOrders[i];
+            return null;
+        }
+
+        internal StallsBook(int schemaVersion, string contentVersion, int superior, int masterwork, IEnumerable<ArtisanStall> stalls, string? provost = null,
+            int crossPercent = 0, IEnumerable<StallCrossOrder>? crossOrders = null, IEnumerable<StallGrandOrder>? grandOrders = null)
+        {
+            GrandOrders = Frozen.List(grandOrders ?? Array.Empty<StallGrandOrder>(), nameof(grandOrders));
             CrossPercent = crossPercent;
             CrossOrders = Frozen.List(crossOrders ?? Array.Empty<StallCrossOrder>(), nameof(crossOrders));
             SchemaVersion = schemaVersion;
@@ -553,17 +680,25 @@ namespace EdS.Data.Stalls
     /// l'histoire ou le monde peut faire apprendre (<c>fact.rebuild.&lt;lieu&gt;.done</c> : une maison reconstruite).
     /// V3.24.6d (version 4 ; les versions 1 à 3 sont encore lues) : <c>goods[].freshPercent</c> (prix d'un poisson du jour) et <c>cross</c>
     /// (commandes croisées, avec un prévôt : au moins deux parts d'échoppes différentes, une récompense plus grosse que leurs pièces vendues).
+    /// V3.25.3 (version 5 ; les versions 1 à 4 sont encore lues) : <c>grand</c> (grandes commandes, avec un prévôt : une part par échoppe, au
+    /// moins une nécessaire, chacune payée plus que son prix d'étal, le jour retenu dont part le délai du village) et <c>pausedBy</c> sur une
+    /// commande ou une commande croisée.
     /// </summary>
     public static class StallsValidator
     {
         public const string Kind = "stalls";
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
 
         /// <summary>V3.24.6b : version du prévôt du marché ; V3.24.6c : version des faits d'une commande.</summary>
         public const int ProvostSince = 2, OrderFactsSince = 3;
 
         /// <summary>V3.24.6d : version de la fraîcheur et des commandes croisées.</summary>
         public const int CrossSince = 4;
+
+        /// <summary>V3.25.3 : version des grandes commandes et de <c>pausedBy</c>.</summary>
+        public const int GrandSince = 5;
+
+        public const int MaxGrandOrders = 4, MaxVillageDays = 28;
 
         /// <summary>V3.24.6d : métier dont les prises de la pêche sont les pièces de ta main.</summary>
         public const string FishingProfession = "peche";
@@ -610,6 +745,8 @@ namespace EdS.Data.Stalls
                 else if (refs.Story != null && !refs.Story.HasNpc(d.Provost)) r.Add("$.data.provost", ValidationCode.UnknownReference, $"prévôt « {d.Provost} » inconnu de l'histoire.");
             }
             var known = new HashSet<string>(zones.Select(z => z.Id), StringComparer.Ordinal);
+            // V3.25.3 : identifiants des grandes commandes, que « pausedBy » peut citer.
+            var grandIds = new HashSet<string>((d.Grand ?? new List<StallGrandOrderData?>()).Where(g => g?.Id != null).Select(g => g!.Id!), StringComparer.Ordinal);
 
             int superior = 0, masterwork = 0;
             if (d.Quality is null) Missing(r, "$.data.quality", "prix des qualités");
@@ -633,7 +770,7 @@ namespace EdS.Data.Stalls
                 {
                     string p = $"$.data.stalls[{i}]";
                     if (!(d.Stalls[i] is ArtisanStallData x)) { Missing(r, p, "échoppe"); continue; }
-                    if (Stall(r, x, p, version, known, refs, ids, professions, sold) is ArtisanStall s) stalls.Add(s);
+                    if (Stall(r, x, p, version, known, refs, ids, professions, sold, grandIds) is ArtisanStall s) stalls.Add(s);
                 }
             }
 
@@ -647,12 +784,21 @@ namespace EdS.Data.Stalls
                 else
                 {
                     crossPercent = Count(r, d.Cross.Percent, p + ".percent", "chance d'une commande croisée par jour", 0, 100);
-                    crossOrders = CrossOrders(r, d.Cross.Orders, p + ".orders", version, stalls, d.Stalls, refs);
+                    crossOrders = CrossOrders(r, d.Cross.Orders, p + ".orders", version, stalls, d.Stalls, refs, grandIds);
                 }
             }
 
+            var grandOrders = new List<StallGrandOrder>();
+            if (d.Grand != null)
+            {
+                const string p = "$.data.grand";
+                if (version < GrandSince) r.Add(p, ValidationCode.UnknownField, $"champ inconnu en version {version} (grandes commandes : version {GrandSince}).");
+                else if (d.Provost is null) r.Add(p, ValidationCode.InvalidValue, "une grande commande demande un prévôt du marché (provost), à qui ses pièces se remettent.");
+                else grandOrders = GrandOrders(r, d.Grand, p, version, stalls, d.Stalls, refs);
+            }
+
             if (!r.IsValid) return new StallsLoadResult(r, null);
-            return new StallsLoadResult(r, new StallsBook(version, document.ContentVersion!, superior, masterwork, stalls, d.Provost, crossPercent, crossOrders));
+            return new StallsLoadResult(r, new StallsBook(version, document.ContentVersion!, superior, masterwork, stalls, d.Provost, crossPercent, crossOrders, grandOrders));
         }
 
         /// <summary>
@@ -661,7 +807,7 @@ namespace EdS.Data.Stalls
         /// tiennent toujours : au plus 7 parts de 20 pièces à 100 000 cuivre et 300 %.
         /// </summary>
         private static List<StallCrossOrder> CrossOrders(ValidationReport r, List<StallCrossOrderData?>? list, string path, int version, List<ArtisanStall> stalls,
-            List<ArtisanStallData?>? raw, StallsReferences refs)
+            List<ArtisanStallData?>? raw, StallsReferences refs, HashSet<string> grandIds)
         {
             var orders = new List<StallCrossOrder>();
             if (list is null) { Missing(r, path, "commandes croisées"); return orders; }
@@ -714,7 +860,113 @@ namespace EdS.Data.Stalls
                 int weight = Count(r, o.Weight, p + ".weight", "poids parmi les commandes croisées", 1, MaxWeight);
                 List<string> seasons = OrderSeasons(r, o.Seasons, p + ".seasons");
                 List<string> facts = OrderFacts(r, o.Facts, p + ".facts", version, refs);
-                if (r.Errors.Count == errors) orders.Add(new StallCrossOrder(o.Id!, o.From!, parts, days, reward, reputation, weight, seasons, facts));
+                PausedBy(r, o.PausedBy, p + ".pausedBy", version, grandIds);
+                if (r.Errors.Count == errors) orders.Add(new StallCrossOrder(o.Id!, o.From!, parts, days, reward, reputation, weight, seasons, facts, o.PausedBy));
+            }
+            return orders;
+        }
+
+        /// <summary>V3.25.3 (version 5) : la grande commande qui met une commande en pause (absente : aucune).</summary>
+        private static void PausedBy(ValidationReport r, string? id, string path, int version, HashSet<string> grandIds)
+        {
+            if (id is null) return;
+            if (version < GrandSince) r.Add(path, ValidationCode.UnknownField, $"champ inconnu en version {version} (pause pendant une grande commande : version {GrandSince}).");
+            else if (!grandIds.Contains(id)) r.Add(path, ValidationCode.UnknownReference, $"grande commande « {id} » absente du catalogue.");
+        }
+
+        /// <summary>
+        /// V3.25.3 (version 5) : grandes commandes. Une part par échoppe, une de ses pièces ; au moins une nécessaire ; de ta main, elle rapporte
+        /// plus que son prix d'étal. Ses faits sont à elle (appris par le monde, un seul usage chacun) et ne l'ouvrent ni ne la ferment. Le jour
+        /// dont part le délai du village est un jour que l'histoire retient (<see cref="StoryBook.HasContestKey"/>).
+        /// </summary>
+        private static List<StallGrandOrder> GrandOrders(ValidationReport r, List<StallGrandOrderData?> list, string path, int version, List<ArtisanStall> stalls,
+            List<ArtisanStallData?>? raw, StallsReferences refs)
+        {
+            var orders = new List<StallGrandOrder>();
+            if (list.Count < 1 || list.Count > MaxGrandOrders) { r.Add(path, ValidationCode.OutOfRange, $"de 1 à {MaxGrandOrders} grandes commandes (absent : aucune)."); return orders; }
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            var taught = new HashSet<string>(StringComparer.Ordinal);
+            void Taught(string? fact, string fp, string what)
+            {
+                if (fact is null) Missing(r, fp, what);
+                else if (!StoryValidator.IsFactId(fact) || fact.StartsWith(StoryValidator.MetFactPrefix, StringComparison.Ordinal))
+                    r.Add(fp, ValidationCode.InvalidValue, $"fait « {fact} » mal formé ou réservé : « fact.… ».");
+                else if (!taught.Add(fact)) r.Add(fp, ValidationCode.DuplicateId, $"fait « {fact} » déjà appris par une grande commande plus haut.");
+            }
+            for (int i = 0; i < list.Count; i++)
+            {
+                string p = $"{path}[{i}]";
+                if (!(list[i] is StallGrandOrderData o)) { Missing(r, p, "grande commande"); continue; }
+                int errors = r.Errors.Count;
+                if (o.Id is null) Missing(r, p + ".id", "identifiant");
+                else if (!SavedRebuild.IsLocalId(o.Id)) r.Add(p + ".id", ValidationCode.InvalidValue, $"identifiant « {o.Id} » invalide.");
+                else if (!ids.Add(o.Id)) r.Add(p + ".id", ValidationCode.DuplicateId, $"grande commande « {o.Id} » déjà donnée plus haut.");
+                Text(r, refs.Texts, o.From, p + ".from", "qui passe la commande");
+                var parts = new List<StallGrandPart>();
+                if (o.Parts is null) Missing(r, p + ".parts", "parts des métiers");
+                else if (o.Parts.Count < MinCrossParts || o.Parts.Count > MaxCrossParts) r.Add(p + ".parts", ValidationCode.OutOfRange, $"de {MinCrossParts} à {MaxCrossParts} parts.");
+                else
+                {
+                    var seen = new HashSet<string>(StringComparer.Ordinal);
+                    for (int k = 0; k < o.Parts.Count; k++)
+                    {
+                        string pp = $"{p}.parts[{k}]";
+                        if (!(o.Parts[k] is StallGrandPartData x)) { Missing(r, pp, "part"); continue; }
+                        int before = r.Errors.Count;
+                        ArtisanStall? stall = x.Stall is null ? null : stalls.FirstOrDefault(s => s.Id == x.Stall);
+                        if (x.Stall is null) Missing(r, pp + ".stall", "échoppe");
+                        else if (!seen.Add(x.Stall)) r.Add(pp + ".stall", ValidationCode.DuplicateId, $"l'échoppe « {x.Stall} » a déjà sa part plus haut.");
+                        else if (stall is null && (raw is null || !raw.Any(s => s?.Id == x.Stall)))
+                            r.Add(pp + ".stall", ValidationCode.UnknownReference, $"échoppe « {x.Stall} » absente du catalogue.");
+                        int count = Count(r, x.Count, pp + ".count", "quantité", 1, MaxOrderCount);
+                        if (x.Needed is null) Missing(r, pp + ".needed", "nécessaire (true) ou qui embellit (false)");
+                        long reward = Amount(r, x.Reward, pp + ".reward", "récompense d'une part de ta main", 1, MaxReward);
+                        int reputation = Count(r, x.Reputation, pp + ".reputation", "réputation de métier", 0, MaxOrderReputation);
+                        Taught(x.Fact, pp + ".fact", "fait appris quand la pièce est là");
+                        Taught(x.Hand, pp + ".hand", "fait appris quand elle est de ta main");
+                        long price = 0;
+                        if (x.Item is null) Missing(r, pp + ".item", "objet");
+                        else if (stall != null)
+                        {
+                            if (!(stall.Good(x.Item) is StallGood good)) r.Add(pp + ".item", ValidationCode.UnknownReference, $"« {x.Item} » n'est pas une pièce de l'échoppe « {x.Stall} ».");
+                            else
+                            {
+                                price = checked(good.Price * Math.Max(1, count));
+                                long worth = checked(good.Price * good.FreshPercent / 100 * Math.Max(1, count));
+                                if (reward > 0 && reward <= worth)
+                                    r.Add(pp + ".reward", ValidationCode.InvalidValue, $"récompense de {reward} cuivre pour des pièces qui en valent {worth} à l'étal : une grande commande rapporte plus.");
+                            }
+                        }
+                        if (r.Errors.Count == before && stall != null)
+                            parts.Add(new StallGrandPart(stall.Id, x.Item!, count, x.Needed!.Value, reward, reputation, x.Fact!, x.Hand!, price));
+                    }
+                    if (o.Parts.All(x => x?.Needed == false)) r.Add(p + ".parts", ValidationCode.InvalidValue, "au moins une part nécessaire (needed).");
+                }
+                string key = string.Empty;
+                int days = 0;
+                if (o.Village is null) Missing(r, p + ".village", "quand le village apporte les pièces nécessaires qui manquent");
+                else
+                {
+                    string vp = p + ".village";
+                    if (o.Village.Festival is null) Missing(r, vp + ".festival", "fête dont l'histoire retient le jour");
+                    else if (!FestivalId.IsMatch(o.Village.Festival)) r.Add(vp + ".festival", ValidationCode.InvalidValue, $"fête « {o.Village.Festival} » mal formée : « festival.… ».");
+                    else if (o.Village.Lane != null && !StoryValidator.LaneName.IsMatch(o.Village.Lane)) r.Add(vp + ".lane", ValidationCode.InvalidValue, "piste : [a-z0-9_], de 1 à 32 caractères.");
+                    else
+                    {
+                        key = o.Village.Lane is null ? o.Village.Festival : o.Village.Festival + "." + o.Village.Lane;
+                        if (refs.Story != null && !(refs.Story.HasOccasion(o.Village.Festival) && refs.Story.HasContestKey(key)))
+                            r.Add(vp + ".festival", ValidationCode.UnknownReference, $"jour « {key} » que l'histoire ne retient jamais (effet appoint d'une fête d'occasion).");
+                    }
+                    days = Count(r, o.Village.Days, vp + ".days", "jours du monde avant que le village complète", 1, MaxVillageDays);
+                    Taught(o.Village.Fact, vp + ".fact", "fait appris quand le village complète");
+                }
+                if (o.Facts is null) Missing(r, p + ".facts", "faits qui l'ouvrent");
+                List<string> facts = OrderFacts(r, o.Facts, p + ".facts", version, refs), notFacts = OrderFacts(r, o.NotFacts, p + ".notFacts", version, refs);
+                for (int k = 0; k < notFacts.Count; k++)
+                    if (facts.Contains(notFacts[k])) r.Add($"{p}.notFacts[{k}]", ValidationCode.InvalidValue, $"fait « {notFacts[k]} » voulu et exclu : la commande ne s'ouvrirait jamais.");
+                foreach (string f in facts.Concat(notFacts))
+                    if (taught.Contains(f)) r.Add(p + (facts.Contains(f) ? ".facts" : ".notFacts"), ValidationCode.InvalidValue, $"fait « {f} » appris par une grande commande : il n'en ouvre ni n'en ferme.");
+                if (r.Errors.Count == errors) orders.Add(new StallGrandOrder(o.Id!, o.From!, new FactGate(facts, notFacts), key, days, o.Village!.Fact!, parts));
             }
             return orders;
         }
@@ -736,7 +988,7 @@ namespace EdS.Data.Stalls
         }
 
         private static ArtisanStall? Stall(ValidationReport r, ArtisanStallData x, string p, int version, HashSet<string> known, StallsReferences refs,
-            HashSet<string> ids, HashSet<string> professions, Dictionary<string, string> sold)
+            HashSet<string> ids, HashSet<string> professions, Dictionary<string, string> sold, HashSet<string> grandIds)
         {
             int errors = r.Errors.Count;
             if (x.Id is null) Missing(r, p + ".id", "identifiant");
@@ -772,7 +1024,7 @@ namespace EdS.Data.Stalls
             StallDemand? demand = Demand(r, x.Demand, p + ".demand");
             List<StallGood> goods = Goods(r, x.Goods, p + ".goods", version, x.Id, x.Profession, refs, sold);
             int orderPercent = Count(r, x.OrderPercent, p + ".orderPercent", "chance d'une commande par jour", 0, 100);
-            List<StallOrder> orders = Orders(r, x.Orders, p + ".orders", version, goods, refs);
+            List<StallOrder> orders = Orders(r, x.Orders, p + ".orders", version, goods, refs, grandIds);
             if (r.Errors.Count != errors || !(at is GroundVector a) || !(facing is GroundVector f) || demand is null) return null;
             return new ArtisanStall(x.Id!, x.Profession!, x.Name!, x.Zone!, a, f, rent, x.Clerk!, clerkDaily, cap, open!.Value, close!.Value, sale, villagers,
                 tiers, demand, goods, orderPercent, orders);
@@ -878,7 +1130,8 @@ namespace EdS.Data.Stalls
             (profession == FishingProfession && fishing != null && fishing.Fish.Any(f => f.Item == item)) ||
             crafting.Recipes.Any(x => x.Profession == profession && x.Output.Item == item) || crafting.Nodes.Any(n => n.Profession == profession && n.Item == item);
 
-        private static List<StallOrder> Orders(ValidationReport r, List<StallOrderData?>? list, string path, int version, List<StallGood> goods, StallsReferences refs)
+        private static List<StallOrder> Orders(ValidationReport r, List<StallOrderData?>? list, string path, int version, List<StallGood> goods, StallsReferences refs,
+            HashSet<string> grandIds)
         {
             var orders = new List<StallOrder>();
             if (list is null) return orders;
@@ -924,8 +1177,9 @@ namespace EdS.Data.Stalls
                 }
                 List<string> seasons = OrderSeasons(r, o.Seasons, p + ".seasons");
                 List<string> facts = OrderFacts(r, o.Facts, p + ".facts", version, refs);
+                PausedBy(r, o.PausedBy, p + ".pausedBy", version, grandIds);
                 if (r.Errors.Count == errors)
-                    orders.Add(new StallOrder(o.Id!, o.From!, o.Item!, count, quality, days, reward, reputation, weight, o.Festival, o.Activity, seasons, facts));
+                    orders.Add(new StallOrder(o.Id!, o.From!, o.Item!, count, quality, days, reward, reputation, weight, o.Festival, o.Activity, seasons, facts, o.PausedBy));
             }
             return orders;
         }

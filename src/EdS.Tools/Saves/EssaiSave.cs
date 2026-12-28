@@ -639,7 +639,9 @@ namespace EdS.Tools.Saves
                 StoryLoadResult story = StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(dataDirectory), texts, zones.Zones[0], items,
                     zones.Zones.Skip(1).ToList(), progression.LevelCap, RebuildJsonReader.DeclaredFacts(RebuildJsonReader.PathIn(dataDirectory))
                         .Concat(RaresJsonReader.DeclaredFacts(RaresJsonReader.PathIn(dataDirectory)))
-                        .Concat(ArenaJsonReader.DeclaredFacts(ArenaJsonReader.PathIn(dataDirectory))).ToList());
+                        .Concat(ArenaJsonReader.DeclaredFacts(ArenaJsonReader.PathIn(dataDirectory)))
+                    .Concat(StallsJsonReader.DeclaredFacts(StallsJsonReader.PathIn(dataDirectory)))   // V3.25.3 : les pièces d'une grande commande
+                    .ToList());
                 StoryBook book = story.Story ?? throw new InvalidDataException("Histoire refusée : " + story.Report);
                 return new Loaded
                 {

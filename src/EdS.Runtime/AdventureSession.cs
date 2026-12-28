@@ -454,7 +454,9 @@ namespace EdS.Runtime
             StoryLoadResult story = StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(dataDirectory), catalogTexts, definition, catalog,
                 zones.Zones.Skip(1).ToList(), progression.LevelCap, RebuildJsonReader.DeclaredFacts(rebuildsPath)
                     // V3.22 : les faits des rares nommées et de l'arène (premières victoires) peuvent servir de conditions à l'histoire.
-                    .Concat(RaresJsonReader.DeclaredFacts(RaresJsonReader.PathIn(dataDirectory))).Concat(ArenaJsonReader.DeclaredFacts(ArenaJsonReader.PathIn(dataDirectory))).ToList());
+                    .Concat(RaresJsonReader.DeclaredFacts(RaresJsonReader.PathIn(dataDirectory))).Concat(ArenaJsonReader.DeclaredFacts(ArenaJsonReader.PathIn(dataDirectory)))
+                    .Concat(StallsJsonReader.DeclaredFacts(StallsJsonReader.PathIn(dataDirectory)))   // V3.25.3 : les pièces d'une grande commande
+                    .ToList());
             // V3.23.27 (métiers, version 5) : les nœuds des donjons sont vérifiés dans l'aire de leur zone reliée.
             CraftingLoadResult crafting = CraftingJsonReader.ReadFile(CraftingJsonReader.PathIn(dataDirectory), catalogTexts, definition, catalog, zones.Zones.Skip(1).ToList());
             StoryBook storyBook = Need(story.Story, "histoire", () => story.Report);

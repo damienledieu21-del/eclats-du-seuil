@@ -1695,6 +1695,7 @@ namespace EdS.World
             StepChronicle();
             // V3.24.6 : échoppes d'artisan (clients du jour, commis en ton absence, commande perdue).
             StepStalls();
+            StepGrandOrders();   // V3.25.3 : le village complète une grande commande
             return gains.Count == 0 && loot.Count == 0 && population.Count == 0 && story.Count == 0 && boss.Count == 0 && rewards.Count == 0 && !defeated && wear is null
                 && expired.Count == 0 && worldEvents.Count == 0
                 ? SessionStep.Empty : new SessionStep(gains, loot, population, story, boss, rewards, defeated, wear, expired, worldEvents);

@@ -1004,6 +1004,14 @@ autres échoppes (V3.24.6b, c et d) n'ajoutent que des données et des textes.
 - **Sauvegarde, version 48** (chaînée après la 47 des Échos) : dans `character.stalls`, `made[].fresh` et `made[].day` (combien de pièces prises
   le jour `day` ; les deux ou aucun), `rented.<échoppe>.slots[].day` (jour de la prise d'une case fraîche) et `cross` (`order` facultatif `{id, due}`,
   `taken`, `done` facultatif). Une version 47 ou antérieure est lue telle quelle et réécrite en 48 ; ces champs y sont refusés au chemin précis.
+- **V3.25.3 (grande commande des sept métiers)** : `stalls.json` lisible en **version 5** (versions 1 à 4 encore lues ; les données livrées
+  restent en 4) : `grand` facultatif dans `data` (1 à 4, avec un prévôt) : `id`, `from`, `facts` (obligatoires, tous connus) et `notFacts`
+  facultatifs, `village` (`festival`, `lane` facultatif : le jour retenu par l'effet `appoint` de l'histoire ; `days` 1 à 28 ; `fact`),
+  `parts[]` (2 à 7, une par échoppe, au moins une `needed`) : `stall`, `item`, `count`, `needed`, `reward` (plus que le prix d'étal),
+  `reputation`, `fact` et `hand`. Un fait n'est appris que par une part, et n'ouvre ni ne ferme une grande commande ;
+  `StallsJsonReader.DeclaredFacts` les donne à l'histoire, lue avant. `pausedBy` facultatif sur une commande ou une commande croisée : la grande
+  commande pendant laquelle elle ne se propose pas. Refusés en versions 1 à 4 au chemin précis. Sauvegarde inchangée (v48). Textes de l'interface
+  `text.v3253.*` ajoutés, numéro du contenu à monter avec la quête ([MONDE.md](MONDE.md#grande-commande-des-sept-métiers-v3253)).
 - **Collections, version 5** (1 à 4 encore lues) : grandeur `masterStalls` (échoppes au palier maximal de leur métier) ; contenu 0.15.0 (haut fait
   `exploit.v3246d_maitre_artisan`, titre `title.v3246d.maitre_artisan`). Maison 0.7.0 (l'enseigne), histoire 0.54.0 (4 PNJ), métiers 0.24.0
   (5 recettes), objets 0.43.0 (6 objets), marchands 0.35.0, textes 0.81.0.

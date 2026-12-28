@@ -59,6 +59,13 @@ namespace EdS.Game
                 if (!a.StallRentByProvost && Hud.Button(new Rect(x + 30, y + 290, 320, 50), a.StallRentButton, true)) a.RentStall();
             }
             else Rented(a, x, y, w, h);
+            // V3.25.3 : ce que la grande commande attend de cette échoppe, louée ou non (de ta main, sinon par l'artisan).
+            string grand = a.StallGrandText;
+            if (grand != null)
+            {
+                Hud.SmallFit(new Rect(x + 30, y + h - 122, w - 340, 48), Hud.Plain(grand), 2);
+                if (Hud.Button(new Rect(x + w - 300, y + h - 122, 270, 44), a.StallGrandButton, true)) a.GiveStallGrandPart();
+            }
             if (Hud.Button(new Rect(x + w - 190, y + h - 66, 160, 44), a.Text("text.v3246.stall.close"), true))
             {
                 a.CloseStall();

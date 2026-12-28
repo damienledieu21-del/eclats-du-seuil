@@ -128,7 +128,7 @@ public class V3246bForgeOfficineTests
     public void Formats_versions_et_prevot_au_chemin_precis()
     {
         // Catalogue des échoppes en version 2 : le prévôt du marché ; la version 1 reste lue (sans prévôt : on loue à l'étal).
-        Assert.Equal((4, 2, 1), (StallsValidator.CurrentSchemaVersion, StallsValidator.ProvostSince, StallsValidator.FirstSchemaVersion));   // V3.24.6c : version 3 (faits d'une commande)
+        Assert.Equal((5, 2, 1), (StallsValidator.CurrentSchemaVersion, StallsValidator.ProvostSince, StallsValidator.FirstSchemaVersion));   // V3.24.6c : version 3 (faits d'une commande)
         StallsBook book = Book.Value;
         Assert.Equal((4, "0.4.0-provisoire", Provost), (book.SchemaVersion, book.ContentVersion, book.Provost));
         StallsBook v1 = V3246EchoppesTests.BookV1.Value;

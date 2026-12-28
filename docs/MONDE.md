@@ -3502,3 +3502,25 @@ grande fête pendant un jour du monde. Tout est général : un second mariage ne
 
 - Après un saut de date, un jour déjà annoncé peut changer (plus tôt ou plus tard) : le texte d'annonce doit lire `OccasionDay`, pas le retenir.
 - Un vrai jour de fête ne change pas les clients des étals d'artisan (leur tirage lit les fêtes du calendrier).
+
+## Grande commande des sept métiers (V3.25.3)
+
+Le cœur de la préparation des noces (décisions de Damien du 28 décembre 2026). Format : [DONNEES.md](DONNEES.md) (échoppes, version 5). **Rien n'est
+encore livré dans `stalls.json`** : la commande des noces vient avec la quête (V3.25.4). Seuls les textes de l'interface sont déjà là.
+
+- **Ouverte par des faits** (`facts`, `notFacts`), sans délai ni tirage. Une part par échoppe, **nécessaire** ou qui **embellit**.
+- Chaque part se remet **une seule fois**, au prévôt du marché ou à l'étal de son échoppe, **louée ou non** :
+  - **de ta main** (à l'étal si l'échoppe est louée, puis au sac) : cuivre, réputation de métier si l'échoppe est louée, faits `fact` et `hand` ;
+  - **par l'artisan** : tu paies le prix d'étal (palier neutre), sans récompense ; fait `fact` seul.
+- **Le village complète** : `days` jours du monde après le jour retenu par l'histoire, les pièces nécessaires qui manquent arrivent, où que soit le
+  joueur ; `village.fact` dit que la fête sera plus modeste. Aucune échoppe n'est obligatoire et l'histoire ne se bloque jamais. Un jour jamais
+  retenu (sauvegarde retouchée) compte comme passé.
+- Des pièces achetées ou trouvées ne sont pas « de ta main » : acheter pour redonner ne rapporte rien.
+- **Pause** (`pausedBy`) : une commande ou une commande croisée ne se propose pas pendant que la grande commande est ouverte ; celle déjà prise se
+  livre toujours. Le plan parlait de `notFacts` : un fait ne s'oublie jamais, la commande aurait disparu pour toujours au lieu d'attendre.
+- **À l'écran** : « [Grande commande] … » chez le prévôt ouvre les parts qui manquent, par pages (toujours six réponses au plus : une question du
+  prévôt s'efface si besoin) ; la fenêtre de l'étal montre ce qui est attendu de cette échoppe, avec son bouton. Le bouton donne tes pièces si elles
+  sont prêtes, sinon il commande à l'artisan (le prix est écrit dessus).
+- **Sauvegarde inchangée (version 48)** : tout l'état est dans les faits de l'histoire et le jour retenu dans `story.festivals`.
+
+Limite connue : la place de la ligne dans la fenêtre de l'étal n'a pas été vue à l'écran (compilée seulement).

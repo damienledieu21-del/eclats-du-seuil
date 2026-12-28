@@ -88,6 +88,9 @@ namespace EdS.World
         /// parole de lui, hors combat), pas à l'étal.
         /// </summary>
         SeeProvost = 22,
+
+        /// <summary>V3.25.3 : cette part de la grande commande est déjà là.</summary>
+        AlreadyThere = 23,
     }
 
     /// <summary>V3.24.6 : sorte d'une nouvelle de l'échoppe.</summary>
@@ -110,6 +113,9 @@ namespace EdS.World
 
         /// <summary>V3.24.6d : la commande croisée en cours n'a pas été livrée à temps : elle est perdue (<see cref="StallNotice.Stall"/> vide).</summary>
         CrossExpired = 5,
+
+        /// <summary>V3.25.3 : le village a apporté les <see cref="StallNotice.Count"/> pièces nécessaires qui manquaient à la grande commande <see cref="StallNotice.Order"/>.</summary>
+        VillageBrought = 6,
     }
 
     /// <summary>V3.24.6 : une nouvelle de l'échoppe (vente, vente du commis, commande perdue, palier).</summary>
@@ -266,7 +272,7 @@ namespace EdS.World
         public StallOrder? StallOffer(ArtisanStall stall)
         {
             if (!(_character.Stalls.Of(stall.Id) is SavedStall s) || s.Order != null || s.Taken == WorldDay) return null;
-            return StallRules.Offer(stall, stall.Zone, WorldDay, Season, f => FeastDay(f) is (long edition, long _) ? edition : (long?)null, s.Feasts, HasFact);
+            return StallRules.Offer(stall, stall.Zone, WorldDay, Season, f => FeastDay(f) is (long edition, long _) ? edition : (long?)null, s.Feasts, HasFact, GrandPauses);
         }
 
         private void SetStall(SavedStall stall) => _character = _character.WithStalls(_character.Stalls.With(stall));
@@ -646,10 +652,12 @@ namespace EdS.World
         /// <summary>V3.24.6d : pièces de ta main prêtes pour la part <paramref name="part"/> d'une commande croisée (étal de son échoppe, puis sac).</summary>
         public int CrossPiecesAt(StallCrossPart part) => PiecesFor((part ?? throw new ArgumentNullException(nameof(part))).Stall, part.Item, ItemQuality.Normal);
 
-        private int PiecesFor(string stall, string item, ItemQuality quality)
+        /// <param name="rented">L'échoppe doit être louée (sinon 0) ; faux, V3.25.3 : le sac seul suffit.</param>
+        private int PiecesFor(string stall, string item, ItemQuality quality, bool rented = true)
         {
-            if (!(_character.Stalls.Of(stall) is SavedStall s)) return 0;
-            long total = s.Slots.Where(x => x.Item == item && x.Quality >= quality).Sum(x => (long)x.Count);
+            SavedStall? s = _character.Stalls.Of(stall);
+            if (s is null && rented) return 0;
+            long total = s is null ? 0 : s.Slots.Where(x => x.Item == item && x.Quality >= quality).Sum(x => (long)x.Count);
             for (int i = 0; i < Inventory.Stacks.Count; i++)
             {
                 ItemStack x = Inventory.Stacks[i];
@@ -679,10 +687,10 @@ namespace EdS.World
         /// d'abord (V3.24.6d : les moins fraîches avant celles du jour), puis le sac <paramref name="trial"/> (signées de ta main, puis sans marque,
         /// au plus tes pièces faites <paramref name="made"/>). Faux : il en manque (les copies ne servent plus, rien n'a changé).
         /// </summary>
-        private bool HandOver(SavedStall state, string item, ItemQuality quality, int count, Inventory trial, ref SavedStalls made, out List<SavedStallSlot> slots)
+        private bool HandOver(SavedStall? state, string item, ItemQuality quality, int count, Inventory trial, ref SavedStalls made, out List<SavedStallSlot> slots)
         {
             int left = count;
-            slots = state.Slots.ToList();
+            slots = state is null ? new List<SavedStallSlot>() : state.Slots.ToList();   // V3.25.3 : échoppe pas louée : le sac seul
             foreach (bool fresh in new[] { false, true })
                 for (int i = 0; i < slots.Count && left > 0;)
                 {
@@ -772,7 +780,7 @@ namespace EdS.World
             if (!(_stallsBook is StallsBook book) || book.Provost is null || book.CrossOrders.Count == 0) return null;
             SavedCrossOrders cross = _character.Stalls.Cross;
             if (cross.Order != null || cross.Taken == WorldDay) return null;
-            return StallRules.CrossOffer(book, _storyZone ?? Zone.Id, WorldDay, Season, id => _character.Stalls.Of(id) != null, HasFact);
+            return StallRules.CrossOffer(book, _storyZone ?? Zone.Id, WorldDay, Season, id => _character.Stalls.Of(id) != null, HasFact, GrandPauses);
         }
 
         /// <summary>Prend la commande croisée du jour auprès du prévôt (une en cours au plus). Refus : rien ne change.</summary>
