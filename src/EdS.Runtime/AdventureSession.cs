@@ -2970,7 +2970,8 @@ namespace EdS.Runtime
                             // échoppes ; le sol montait de 0,8 m à côté de la boulangerie et enterrait son panier : seuls les pains dépassaient.
                             // Chaque étal a son replat, comme les PNJ et les ateliers.
                             .Concat(_stallsBook is null ? Enumerable.Empty<(double, double)>()
-                                : _stallsBook.Stalls.Where(s => s.Zone == _zone.Id).Select(s => (Meters(s.At.X), Meters(s.At.Z)))));
+                                : _stallsBook.Stalls.Where(s => s.Zone == _zone.Id).Select(s => (Meters(s.At.X), Meters(s.At.Z)))),
+                        _stallsBook is null ? null : new StallGround(_stallsBook.Stalls.Where(s => s.Zone == _zone.Id)));
 
         private static double Meters(Fixed f) => f.Raw / 10000.0;
 

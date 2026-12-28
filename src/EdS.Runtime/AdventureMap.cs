@@ -361,6 +361,9 @@ namespace EdS.Runtime
         /// <summary>V2.52b : les secrets de la zone à dessiner (coffres, stèles), dans l'ordre du fichier ; vide sans eux.</summary>
         public IReadOnlyList<MapSecret> Secrets { get; }
 
+        /// <summary>Essai du 28 décembre 2026 : l'emprise des étals d'artisan de la zone (aucune plante semée n'y pousse).</summary>
+        public StallGround Stalls { get; }
+
         /// <summary>
         /// Sous-lot V2.28b (3) : espace d'où la carte est tirée (celui de la session, ou l'aire entière d'une zone à plusieurs secteurs) ;
         /// le décor (<c>SpaceView</c>) est construit sur lui, pas sur l'espace du secteur où est le personnage.
@@ -371,8 +374,9 @@ namespace EdS.Runtime
             IEnumerable<(double X, double Z)>? clearings = null, IEnumerable<MapDoor>? doors = null, bool indoor = false,
             IEnumerable<(string Id, double X, double Z)>? speakers = null, IEnumerable<SpaceObstacle>? gates = null, RegionGrid? region = null,
             bool underground = false, bool envers = false, IEnumerable<MapSecret>? secrets = null,
-            IEnumerable<(double X, double Z)>? reliefClearings = null)
+            IEnumerable<(double X, double Z)>? reliefClearings = null, StallGround? stalls = null)
         {
+            Stalls = stalls ?? StallGround.None;
             Secrets = (secrets ?? Array.Empty<MapSecret>()).ToList();
             Envers = envers && !indoor;
             Region = region;

@@ -77,6 +77,23 @@ namespace EdS.Editor
                 faded.SetOverrideTag("RenderType", "Transparent");
                 faded.renderQueue = 3000;
                 AssetDatabase.CreateAsset(faded, Folder + "/" + TemplateName + "Fondu.mat");
+                // Essai du 28 décembre 2026 : même risque pour les lueurs allumées en jouant (fenêtres, lanternes, braises : « _EMISSION ») et pour les
+                // voiles additifs (rais de lumière, Échos, scènes). Rien de plus à compiler si un matériau du projet les emploie déjà.
+                var glow = new Material(shader);
+                glow.EnableKeyword("_EMISSION");
+                glow.SetColor("_EmissionColor", Color.white);
+                AssetDatabase.CreateAsset(glow, Folder + "/" + TemplateName + "Lueur.mat");
+                Shader veil = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                if (veil != null)
+                {
+                    var additive = new Material(veil);
+                    additive.SetFloat("_Surface", 1f);
+                    additive.SetFloat("_ZWrite", 0f);
+                    additive.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    additive.SetOverrideTag("RenderType", "Transparent");
+                    additive.renderQueue = 3000;
+                    AssetDatabase.CreateAsset(additive, Folder + "/" + TemplateName + "Voile.mat");
+                }
             }
             Shader text = Shader.Find(TextShader);
             if (text != null)

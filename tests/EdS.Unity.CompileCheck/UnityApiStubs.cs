@@ -286,7 +286,9 @@ namespace UnityEngine.Rendering
     public enum ReflectionProbeTimeSlicingMode { AllFacesAtOnce, IndividualFaces, NoTimeSlicing }
     public enum ReflectionProbeClearFlags { Skybox = 1, SolidColor = 2 }
     public enum ShadowCastingMode { Off, On, TwoSided, ShadowsOnly }
-    public static class GraphicsSettings { public static RenderPipelineAsset currentRenderPipeline => null; public static RenderPipelineAsset defaultRenderPipeline { get; set; } }
+    public struct ShaderKeyword { public ShaderKeyword(string name) { } }
+    public struct ShaderKeywordSet { public bool IsEnabled(ShaderKeyword keyword) => false; }
+    public static class GraphicsSettings { public static UnityEngine.Object GetGraphicsSettings() => null; public static RenderPipelineAsset currentRenderPipeline => null; public static RenderPipelineAsset defaultRenderPipeline { get; set; } }
 }
 namespace UnityEngine.Rendering.Universal
 {
@@ -379,6 +381,11 @@ namespace UnityEngine.SceneManagement
     public struct Scene { public string path => ""; public bool isDirty => false; public UnityEngine.GameObject[] GetRootGameObjects() => null; }
     public static class SceneManager { public static Scene GetActiveScene() => default; public static int sceneCount => 0; }
 }
+namespace UnityEditor.Rendering
+{
+    public struct ShaderSnippetData { public string passName => ""; }
+    public struct ShaderCompilerData { public UnityEngine.Rendering.ShaderKeywordSet shaderKeywordSet => default; }
+}
 namespace UnityEditor.Build.Reporting
 {
     public sealed class BuildReport { public BuildSummary summary => default; }
@@ -390,6 +397,7 @@ namespace UnityEditor.Build
     public interface IOrderedCallback { int callbackOrder { get; } }
     public interface IPreprocessBuildWithReport : IOrderedCallback { void OnPreprocessBuild(UnityEditor.Build.Reporting.BuildReport report); }
     public interface IPostprocessBuildWithReport : IOrderedCallback { void OnPostprocessBuild(UnityEditor.Build.Reporting.BuildReport report); }
+    public interface IPreprocessShaders : IOrderedCallback { void OnProcessShader(UnityEngine.Shader shader, UnityEditor.Rendering.ShaderSnippetData snippet, System.Collections.Generic.IList<UnityEditor.Rendering.ShaderCompilerData> data); }
     public class BuildFailedException : Exception { public BuildFailedException(string message) : base(message) { } }
 }
 namespace UnityEditor.Build
