@@ -151,7 +151,7 @@ namespace EdS.Game
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ParticleSystem.MainModule main = system.main;
             main.loop = true;
-            main.playOnAwake = false;
+            main.playOnAwake = true;   // une cheminée éteinte puis rallumée, un décor caché puis montré : la fumée repart
             main.duration = 5f;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = Mathf.Max(4, Mathf.RoundToInt((Application.isMobilePlatform ? 16f : 40f * DeviceQuality.Scene.Particles) * strength));   // V2.63 : PC modeste 24

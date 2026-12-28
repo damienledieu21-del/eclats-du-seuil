@@ -2645,7 +2645,7 @@ Défauts et corrections : [ESSAI_JOUE_2026-12-28.md](ESSAI_JOUE_2026-12-28.md).
 qu'aucune scène ni aucun matériau du projet n'emploie, et l'éditeur, lui, les montre toujours.
 
 - **Brume** (`EdsBuildFog`, règles `BuildFog`) : avant chaque construction, « Fog Modes » passe sur « Custom » (`GraphicsSettings`, fichier non suivi) avec les
-  modes posés par les scripts ; un test refuse un `FogMode` du jeu oublié. Après, la Console dit les variantes gardées ; s'il en manque, une erreur
-  et une fenêtre. « Réglage en place, shaders repris de la construction d'avant » : rien n'a été recompilé, c'est normal.
+  modes posés par les scripts ; un test refuse un `FogMode` du jeu oublié. Après, la Console dit les variantes gardées ; s'il en manque, un
+  avertissement (une fenêtre seulement si le réglage n'a pas pu être posé). « Réglage en place, shaders repris de la construction d'avant » : rien n'a été recompilé, c'est normal.
 - **Mots-clés de matériaux** (`EdsBuildShaders`) : un modèle par combinaison posée en jouant (`EdsCouleurFondu`, `EdsCouleurLueur`, `EdsCouleurVoile`).
 - **Étals** (`StallGround`, `AdventureMap.Stalls`) : aucune plante semée dans leur emprise.

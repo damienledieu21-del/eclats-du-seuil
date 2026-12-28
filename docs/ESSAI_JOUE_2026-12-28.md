@@ -8,7 +8,7 @@ construction dans Unity et le rendu, que personne n'a encore relancés.
 
 | # | Défaut | Cause | Correction |
 |---|---|---|---|
-| 1 | **Aucune brume dans le jeu construit** (visible dans l'éditeur). | Réglage « Fog Modes » jamais posé, donc « Automatic » : Unity ne garde que la brume des scènes construites. `Jeu.unity` est vide, sa brume est posée en jouant : ses variantes étaient retirées. | `EdsBuildFog` passe le réglage sur « Custom » (linéaire et exponentiel) avant chaque construction, puis compte les variantes gardées ; s'il en manque, une erreur et une fenêtre le disent. |
+| 1 | **Aucune brume dans le jeu construit** (visible dans l'éditeur). | Réglage « Fog Modes » jamais posé, donc « Automatic » : Unity ne garde que la brume des scènes construites. `Jeu.unity` est vide, sa brume est posée en jouant : ses variantes étaient retirées. | `EdsBuildFog` passe le réglage sur « Custom » (linéaire et exponentiel) avant chaque construction, puis compte les variantes gardées. Réglage impossible : une fenêtre ; variantes absentes : un avertissement en Console. |
 | 2 | **Nuit Rouge** : neige brun sable. | Teinte trop terne après la correction du rouge tomate. | Teinte entre les deux, un peu froide : environ (94, 34, 39) à l'écran d'après la loi tirée des deux captures. |
 | 3 | **Fumée presque noire** au-dessus du fournil. | Ni incendie ni événement : la fumée éclairée du Particle Pack, déjà écartée de la forge en V1.10, restait aux cheminées. | La fumée grise du jeu à toutes les cheminées. |
 | 4 | **Fougère dans l'étal de la forge**. | Les étals ne sont pas des obstacles : le semis des plantes ne les connaissait pas. | `StallGround` : aucune plante semée à moins de 1,6 m d'un étal ou de son décor. |
@@ -28,6 +28,12 @@ construction dans Unity et le rendu, que personne n'a encore relancés.
 - La brume revient partout dans le jeu construit, donc aussi au loin par temps clair (de 315 à 900 m sur PC modeste), comme dans l'éditeur.
 - L'herbe en brins pousse encore sous les étals ; seules les plantes semées (fougères, buissons) sont écartées.
 
+## Relecture par un agent indépendant (PR #432)
+
+Ce n'est pas une revue Codex. Trois remarques traitées : la fumée d'un four froid à l'arrivée repart quand il chauffe ; seules les passes à brume sont comptées,
+et ce compte n'ouvre plus de fenêtre ; le modèle des lueurs garde son mot-clé.
+
 ## À regarder au prochain essai
 
-La brume à 5 h au lac ; le loin par temps clair ; l'orage ; une grotte, l'Envers et « Noir complet » ; la Nuit Rouge ; la fumée du fournil de jour et de nuit.
+La brume à 5 h au lac ; le loin par temps clair ; l'orage ; une grotte, l'Envers et « Noir complet » ; la Nuit Rouge ; la fumée du fournil de jour et de nuit, et quand le four s'éteint puis
+se rallume.

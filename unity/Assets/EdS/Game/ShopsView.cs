@@ -295,7 +295,10 @@ namespace EdS.Game
                 bool lit = c.Lit;
                 if (c.Pack != null)
                 {
-                    if (c.Pack.activeSelf != lit) c.Pack.SetActive(lit);
+                    if (c.Pack.activeSelf == lit) continue;
+                    c.Pack.SetActive(lit);
+                    // Relecture indépendante de la PR #432 : un four froid à l'arrivée éteint la fumée ; elle doit repartir quand il chauffe.
+                    if (lit) foreach (ParticleSystem smoke in c.Pack.GetComponentsInChildren<ParticleSystem>()) smoke.Play();
                     continue;
                 }
                 Smoke(c, lit, deltaTime);

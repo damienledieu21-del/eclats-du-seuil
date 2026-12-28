@@ -14,18 +14,18 @@ namespace EdS.Game.Editor
     /// Essai du 28 décembre 2026 (« aucune brume dans le jeu construit », alors que l'éditeur la montre) : le réglage « Fog Modes » du projet reste par
     /// défaut sur « Automatic », Unity ne garde alors que la brume allumée dans les scènes construites, et <c>Jeu.unity</c> est vide (la brume est posée
     /// en jouant par <c>StyleWorld</c>). Avant chaque construction, il passe sur « Custom » avec les modes du jeu (<see cref="BuildFog.Modes"/>) : aucune
-    /// image n'est réimportée. Pendant la construction, les variantes gardées sont relevées ; après, une erreur dit celles qui manquent.
+    /// image n'est réimportée. Pendant la construction, les variantes gardées sont relevées ; après, un avertissement dit
+    /// celles qui semblent manquer.
     /// </summary>
     public sealed class EdsBuildFog : IPreprocessBuildWithReport, IPostprocessBuildWithReport, IPreprocessShaders
     {
         private static readonly Dictionary<string, ISet<string>> Kept = new Dictionary<string, ISet<string>>();
         private static readonly ShaderKeyword[] Words = BuildFog.Keywords.Select(k => new ShaderKeyword(k)).ToArray();
-        private static bool _set;
 
         /// <summary>Après le tri d'URP : on compte ce qui reste vraiment.</summary>
         public int callbackOrder => 10000;
 
-        /// <summary>Ce qui manquait à la dernière construction (null : rien).</summary>
+        /// <summary>Le réglage n'a pas pu être posé à la dernière construction (null : il l'est).</summary>
         internal static string Problem { get; private set; }
 
         /// <summary>Garde les variantes de brume du jeu ; faux si cette version de Unity n'a pas ces réglages.</summary>
@@ -58,14 +58,14 @@ namespace EdS.Game.Editor
         public void OnPreprocessBuild(BuildReport report)
         {
             Kept.Clear();
-            Problem = null;
-            _set = Prepare();   // déjà fait avant la construction par les menus et le bouton Build ; ici pour une construction par script
-            if (!_set) Debug.LogError("Éclats du Seuil : " + BuildFog.Problem(false, Kept));
+            bool set = Prepare();   // déjà fait avant la construction par les menus et le bouton Build ; ici pour une construction par script
+            Problem = BuildFog.Problem(set);
+            if (Problem != null) Debug.LogError("Éclats du Seuil : " + Problem);
         }
 
         public void OnProcessShader(Shader shader, ShaderSnippetData snippet, IList<ShaderCompilerData> data)
         {
-            if (shader == null || !BuildFog.Watched.Contains(shader.name)) return;
+            if (shader == null || data.Count == 0 || !BuildFog.Carries(shader.name, snippet.passName)) return;
             if (!Kept.TryGetValue(shader.name, out ISet<string> kept)) Kept[shader.name] = kept = new HashSet<string>();
             for (int i = 0; i < data.Count && kept.Count < Words.Length; i++)
                 for (int k = 0; k < Words.Length; k++)
@@ -74,8 +74,9 @@ namespace EdS.Game.Editor
 
         public void OnPostprocessBuild(BuildReport report)
         {
-            Problem = BuildFog.Problem(_set, Kept);
-            if (Problem != null) Debug.LogError("Éclats du Seuil : " + Problem);
+            if (Problem != null) return;   // déjà dit
+            string lacking = BuildFog.Lacking(Kept);
+            if (lacking != null) Debug.LogWarning("Éclats du Seuil : " + lacking);
             else Debug.Log("Éclats du Seuil : brume du jeu construit : " + (Kept.Count > 0 ? "variantes gardées dans " + string.Join(", ", Kept.Keys.OrderBy(k => k)) + "."
                 : "réglage en place, shaders repris de la construction d'avant."));
         }

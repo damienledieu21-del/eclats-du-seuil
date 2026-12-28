@@ -22,11 +22,18 @@ public sealed class Essai2812Tests
         Assert.Equal(new[] { "Exponential", "Linear" }, used);
         Assert.Equal(new[] { "m_FogKeepLinear", "m_FogKeepExp" }, BuildFog.Modes.Where(m => m.Keep).Select(m => m.Property));
         Assert.Equal(new[] { "FOG_LINEAR", "FOG_EXP" }, BuildFog.Keywords);
-        foreach (string own in BuildFog.Watched.Where(w => w.StartsWith("EdS/", StringComparison.Ordinal)))
-            Assert.Contains("#pragma multi_compile_fog", Script(own.Substring(4) + ".shader", "Game"), StringComparison.Ordinal);
+        // Les passes regardées des shaders du jeu existent sous ce nom et ont la brume ; les autres (profondeur) ne sont pas comptées.
+        foreach ((string own, string pass) in BuildFog.Watched.Where(w => w.Shader.StartsWith("EdS/", StringComparison.Ordinal)))
+        {
+            string[] passes = Script(own.Substring(4) + ".shader", "Game").Split("            Name \"").Skip(1).ToArray();
+            Assert.Contains("#pragma multi_compile_fog", Assert.Single(passes, p => p.StartsWith(pass + "\"", StringComparison.Ordinal)), StringComparison.Ordinal);
+            foreach (string other in passes.Select(p => p.Substring(0, p.IndexOf('"'))).Where(n => n != pass)) Assert.False(BuildFog.Carries(own, other), other);
+        }
+        Assert.True(BuildFog.Carries("Universal Render Pipeline/Lit", "ForwardLit"));
+        Assert.False(BuildFog.Carries("Universal Render Pipeline/Lit", "ShadowCaster") || BuildFog.Carries("EdS/Crue", "Crue") || BuildFog.Carries(null, null));
         string fog = Script("EdsBuildFog.cs", "Editor");
         Assert.Contains("mode.intValue = BuildFog.Custom;", fog, StringComparison.Ordinal);
-        Assert.Contains("_set = Prepare();", fog, StringComparison.Ordinal);
+        Assert.Contains("BuildFog.Carries(shader.name, snippet.passName)", fog, StringComparison.Ordinal);
         string prepare = Script("EdsStyle.Construction.cs", "Editor");
         int at = prepare.IndexOf("EdsBuildFog.Prepare();", StringComparison.Ordinal);
         Assert.True(at > 0 && at < prepare.IndexOf("if (!AssetDatabase.IsValidFolder(Root))", StringComparison.Ordinal), "avant toute sortie anticipée");
@@ -37,17 +44,18 @@ public sealed class Essai2812Tests
     public void Une_brume_absente_de_la_construction_est_dite()
     {
         var kept = new Dictionary<string, ISet<string>>();
-        Assert.Contains("Fog Modes", BuildFog.Problem(false, kept), StringComparison.Ordinal);
-        Assert.Null(BuildFog.Problem(true, kept));   // rien de recompilé : la construction d'avant est reprise
+        Assert.Null(BuildFog.Problem(true));
+        Assert.Contains("Fog Modes", BuildFog.Problem(false), StringComparison.Ordinal);
+        Assert.Null(BuildFog.Lacking(kept));   // rien de recompilé : la construction d'avant est reprise
         kept["EdS/Neige"] = new HashSet<string> { "FOG_LINEAR", "FOG_EXP" };
-        Assert.Null(BuildFog.Problem(true, kept));
+        Assert.Null(BuildFog.Lacking(kept));
         kept["EdS/Herbe"] = new HashSet<string> { "FOG_LINEAR" };
         kept["Universal Render Pipeline/Lit"] = new HashSet<string>();
-        string problem = BuildFog.Problem(true, kept)!;
+        string problem = BuildFog.Lacking(kept)!;
         Assert.Contains("EdS/Herbe (FOG_EXP)", problem, StringComparison.Ordinal);
         Assert.Contains("Universal Render Pipeline/Lit (FOG_LINEAR, FOG_EXP)", problem, StringComparison.Ordinal);
         Assert.DoesNotContain("Neige", problem, StringComparison.Ordinal);
-        Assert.Throws<ArgumentNullException>(() => BuildFog.Problem(true, null!));
+        Assert.Throws<ArgumentNullException>(() => BuildFog.Lacking(null!));
     }
 
     [Fact]
@@ -63,6 +71,14 @@ public sealed class Essai2812Tests
         string shops = Script("ShopsView.cs", "Game");
         Assert.Contains("chimney.Pack = Effects.Smoke(_root.transform, chimney.Top, chimney.Strength);", shops, StringComparison.Ordinal);
         Assert.DoesNotContain("StyleVfx.ForgeSmoke", shops, StringComparison.Ordinal);
+        // Relecture indépendante de la PR #432 : four froid à l'arrivée, puis allumé : la fumée éteinte par SetActive doit repartir. (Unity ne tourne pas
+        // ici : le test lit l'ordre des gestes, il ne voit pas la fumée.)
+        int off = shops.IndexOf("c.Pack.SetActive(lit);", StringComparison.Ordinal), play = shops.IndexOf("smoke.Play();", StringComparison.Ordinal);
+        Assert.True(off > 0 && play > off && play < shops.IndexOf("Smoke(c, lit, deltaTime);", StringComparison.Ordinal));
+        string effects = Script("Effects.cs", "Game"), smoke = effects.Substring(effects.IndexOf("public static GameObject Smoke(", StringComparison.Ordinal));
+        smoke = smoke.Substring(0, smoke.IndexOf("return go;", StringComparison.Ordinal));
+        Assert.Contains("main.playOnAwake = true;", smoke, StringComparison.Ordinal);
+        Assert.DoesNotContain("playOnAwake = false", smoke, StringComparison.Ordinal);
     }
 
     [Fact]

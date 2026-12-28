@@ -23,23 +23,34 @@ namespace EdS.Runtime
         /// <summary>Mots-clés de shader que ces modes demandent.</summary>
         public static IReadOnlyList<string> Keywords { get; } = new[] { "FOG_LINEAR", "FOG_EXP" };
 
-        /// <summary>Shaders regardés pendant la construction : le décor, le sol, la neige, l'herbe.</summary>
-        public static IReadOnlyList<string> Watched { get; } =
-            new[] { "Universal Render Pipeline/Lit", "Universal Render Pipeline/Terrain/Lit", "EdS/Neige", "EdS/Herbe" };
+        /// <summary>
+        /// Shaders regardés pendant la construction (le décor, le sol, la neige, l'herbe) et leur passe à brume. Relecture indépendante de la PR #432 : les
+        /// passes d'ombre et de profondeur n'ont jamais de brume ; seules, elles auraient fait croire qu'il en manque.
+        /// </summary>
+        public static IReadOnlyList<(string Shader, string Pass)> Watched { get; } = new[]
+        {
+            ("Universal Render Pipeline/Lit", "ForwardLit"), ("Universal Render Pipeline/Terrain/Lit", "ForwardLit"), ("EdS/Neige", "Neige"), ("EdS/Herbe", "Herbe"),
+        };
+
+        /// <summary>La passe <paramref name="pass"/> de <paramref name="shader"/> doit-elle garder la brume ?</summary>
+        public static bool Carries(string? shader, string? pass) => Watched.Any(w => w.Shader == shader && w.Pass == pass);
+
+        /// <summary>Ce qui empêchera sûrement la brume, ou null : le réglage n'a pas pu être posé (<paramref name="set"/> faux).</summary>
+        public static string? Problem(bool set) => set ? null
+            : "le réglage de la brume n'a pas pu être posé : le jeu construit n'aura sans doute pas de brume. Dans Unity : Edit → Project Settings → "
+                + "Graphics → Fog Modes → Custom, cocher Linear et Exponential, puis reconstruire.";
 
         /// <summary>
-        /// Ce qui ne va pas après une construction, ou null. <paramref name="set"/> : les réglages sont posés ; <paramref name="kept"/> : pour chaque
-        /// shader regardé que la construction a compilé, les mots-clés de brume gardés (vide quand Unity a tout repris de la construction d'avant).
+        /// Les variantes de brume qui semblent manquer, ou null. <paramref name="kept"/> : pour chaque shader dont la passe à brume a été compilée, les mots-clés
+        /// gardés (vide quand Unity a tout repris de la construction d'avant). Un indice, pas une preuve : dit dans la Console seulement.
         /// </summary>
-        public static string? Problem(bool set, IReadOnlyDictionary<string, ISet<string>> kept)
+        public static string? Lacking(IReadOnlyDictionary<string, ISet<string>> kept)
         {
             if (kept is null) throw new ArgumentNullException(nameof(kept));
-            if (!set)
-                return "le réglage de la brume n'a pas pu être posé : le jeu construit n'aura sans doute pas de brume. Dans Unity : Edit → Project Settings → "
-                    + "Graphics → Fog Modes → Custom, cocher Linear et Exponential, puis reconstruire.";
             List<string> lacking = kept.OrderBy(k => k.Key, StringComparer.Ordinal).Where(k => Keywords.Any(w => !k.Value.Contains(w)))
                 .Select(k => k.Key + " (" + string.Join(", ", Keywords.Where(w => !k.Value.Contains(w))) + ")").ToList();
-            return lacking.Count == 0 ? null : "le jeu construit n'a pas toute sa brume, il manque des variantes à : " + string.Join(" ; ", lacking) + ".";
+            return lacking.Count == 0 ? null : "le jeu construit n'a peut-être pas toute sa brume ; variantes absentes : " + string.Join(" ; ", lacking)
+                + ". Regarder la brume dans le jeu construit.";
         }
     }
 }

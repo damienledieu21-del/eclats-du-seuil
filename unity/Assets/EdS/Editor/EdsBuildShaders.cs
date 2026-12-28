@@ -80,6 +80,7 @@ namespace EdS.Editor
                 // Essai du 28 décembre 2026 : même risque pour les lueurs allumées en jouant (fenêtres, lanternes, braises : « _EMISSION ») et pour les
                 // voiles additifs (rais de lumière, Échos, scènes). Rien de plus à compiler si un matériau du projet les emploie déjà.
                 var glow = new Material(shader);
+                glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;   // « noire » par défaut : URP pourrait lui retirer son mot-clé
                 glow.EnableKeyword("_EMISSION");
                 glow.SetColor("_EmissionColor", Color.white);
                 AssetDatabase.CreateAsset(glow, Folder + "/" + TemplateName + "Lueur.mat");
