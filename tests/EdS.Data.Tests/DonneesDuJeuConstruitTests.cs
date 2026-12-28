@@ -1,4 +1,6 @@
 using EdS.Runtime;
+using EdS.Data.Saves;
+using EdS.World;
 
 namespace EdS.Data.Tests;
 
@@ -69,10 +71,10 @@ public sealed class DonneesDuJeuConstruitTests
             byte[] before = File.ReadAllBytes(save);
 
             // Une sauvegarde que ce programme ne lit pas (plus neuve) : refus, rien d'écrit ni de déplacé.
-            File.WriteAllText(save, "{\"schemaVersion\": 9999}");
+            File.WriteAllText(save, "{ tronqué");
             byte[] unreadable = File.ReadAllBytes(save);
             AdventureSession refused = AdventureSession.LoadAt(data, scenarios, save, 1_800_000_000);
-            var error = Assert.Throws<InvalidDataException>(() => AdventureRefusal.RequireReadableSave(refused.SaveProblem));
+            var error = Assert.Throws<InvalidDataException>(() => AdventureRefusal.RequireReadableSave(refused.SaveProblem, refused.SaveFromNewer));
             Assert.Equal(AdventureRefusal.SaveUnreadable, AdventureRefusal.Sentence(error));
             Assert.Equal(unreadable, File.ReadAllBytes(save));
             Assert.Equal(new[] { save }, Directory.GetFiles(Path.GetDirectoryName(save)!));
@@ -93,31 +95,150 @@ public sealed class DonneesDuJeuConstruitTests
         }
     }
 
+    private static string Newer => "{\"schemaVersion\": " + (EdS.Data.Saves.SaveValidator.CurrentSchemaVersion + 1) + ", \"nouveau\": 1}";
+
+    private static WorldSave Sample(long tick) => new("zone.vallons", tick, 1, new[] { "zone.vallons/1/quest/loup1" });
+
+    [Fact]
+    public void Une_sauvegarde_plus_neuve_abimee_ou_illisible_n_est_jamais_perdue()
+    {
+        string temp = Temp(), path = Path.Combine(temp, "vallons.json"), backup = SaveStore.BackupPath(path);
+        try
+        {
+            SaveStore.Write(path, Sample(100));
+            SaveStore.Write(path, Sample(200));
+            byte[] older = File.ReadAllBytes(backup);
+
+            // Principal plus neuf, copie lisible : refus, la copie n'est pas reprise, rien d'écrit.
+            File.WriteAllText(path, Newer);
+            SaveReadResult read = SaveStore.Read(path);
+            Assert.True(read.FromNewer);
+            Assert.Null(read.Save);
+            Assert.Equal(AdventureRefusal.NewerSave, AdventureRefusal.Sentence(
+                Assert.Throws<InvalidDataException>(() => AdventureRefusal.RequireReadableSave(read.Problem, read.FromNewer))));
+            Assert.Equal(Newer, File.ReadAllText(path));
+            Assert.Equal(older, File.ReadAllBytes(backup));
+            Assert.Equal(2, Directory.GetFiles(temp).Length);
+
+            // Principal abîmé, copie lisible : reprise, le principal gardé à part (une seule fois pour le même contenu), même après une écriture.
+            File.WriteAllText(path, "{ tronqué");
+            Assert.True(SaveStore.Read(path).FromBackup);
+            Assert.True(SaveStore.Read(path).FromBackup);
+            SaveStore.Write(path, Sample(300));
+            Assert.Equal("{ tronqué", File.ReadAllText(path + SaveStore.DamagedSuffix));
+            Assert.False(File.Exists(path + SaveStore.DamagedSuffix + ".2"));
+            File.WriteAllText(path, "{ autre");
+            Assert.True(SaveStore.Read(path).FromBackup);
+            Assert.Equal("{ autre", File.ReadAllText(path + SaveStore.DamagedSuffix + ".2"));
+
+            // Les deux illisibles : un motif, rien d'écrit ni de déplacé.
+            File.WriteAllText(path, "{ a");
+            File.WriteAllText(backup, "{ b");
+            int files = Directory.GetFiles(temp).Length;
+            SaveReadResult broken = SaveStore.Read(path);
+            Assert.True(broken.Unreadable);
+            Assert.False(broken.FromNewer);
+            Assert.Equal("{ a", File.ReadAllText(path));
+            Assert.Equal("{ b", File.ReadAllText(backup));
+            Assert.Equal(files, Directory.GetFiles(temp).Length);
+
+            // « Nouvelle partie » puis échec : tout revient ; une place reprise n'est pas écrasée.
+            var moved = SaveStore.SetAsideKeeping(path);
+            Assert.False(File.Exists(path));
+            Assert.True(SaveStore.TryRestore(moved));
+            Assert.Equal("{ a", File.ReadAllText(path));
+            Assert.Equal("{ b", File.ReadAllText(backup));
+            moved = SaveStore.SetAsideKeeping(path);
+            File.WriteAllText(path, "nouvelle");
+            Assert.False(SaveStore.TryRestore(moved));
+            Assert.Equal("nouvelle", File.ReadAllText(path));
+            Assert.Equal("{ a", File.ReadAllText(moved[0].Value));
+        }
+        finally
+        {
+            if (Directory.Exists(temp)) Directory.Delete(temp, true);
+        }
+    }
+
+    [Fact]
+    public void Un_identifiant_inconnu_dans_la_sauvegarde_accuse_la_sauvegarde()
+    {
+        string temp = Temp(), save = Path.Combine(temp, "vallons.json"), root = Lot93UnityPackageTests.Root;
+        string data = Path.Combine(root, "data", "v0"), scenarios = Path.Combine(root, "scenarios");
+        try
+        {
+            AdventureSession.LoadAt(data, scenarios, save, 1_800_000_000).Save();
+            string text = File.ReadAllText(save);
+            Assert.Contains("item.", text, StringComparison.Ordinal);
+            File.WriteAllText(save, System.Text.RegularExpressions.Regex.Replace(text, "item\\.[a-z0-9_]+", "item.venu_de_demain"));
+            byte[] before = File.ReadAllBytes(save);
+            Exception? refusal = Record.Exception(() => AdventureSession.LoadAt(data, scenarios, save, 1_800_000_000));
+            Assert.NotNull(refusal);
+            Assert.True(AdventureRefusal.SaveInCause(refusal!), refusal!.ToString());
+            Assert.Equal(AdventureRefusal.SaveUnreadable, AdventureRefusal.Sentence(refusal));
+            Assert.Equal(before, File.ReadAllBytes(save));
+            Assert.Single(Directory.GetFiles(temp));
+        }
+        finally
+        {
+            if (Directory.Exists(temp)) Directory.Delete(temp, true);
+        }
+    }
+
+    [Fact]
+    public void Le_menu_de_refus_propose_une_nouvelle_partie_pour_la_sauvegarde_seulement()
+    {
+        var data = new RefusalMenu(false);
+        Assert.Equal(new[] { RefusalAction.Retry, RefusalAction.Quit }, new[] { data.ItemAt(0), data.ItemAt(1) });
+        Assert.Equal(2, data.Count);
+
+        var menu = new RefusalMenu(true);
+        Assert.Equal(3, menu.Count);
+        menu.Move(1);
+        Assert.Equal(RefusalAction.None, menu.Activate());
+        Assert.True(menu.Confirming);
+        Assert.Equal(RefusalAction.Back, menu.ItemAt(menu.Selected));   // par défaut : ne rien effacer
+        menu.Back();
+        Assert.False(menu.Confirming);
+        Assert.Equal(RefusalAction.NewGame, menu.ItemAt(menu.Selected));
+        menu.Activate();
+        menu.Move(1);
+        Assert.Equal(RefusalAction.NewGame, menu.Activate());
+        menu.Move(-1);
+        Assert.Equal(RefusalAction.Quit, menu.Activate());
+    }
+
     [Fact]
     public void Une_phrase_simple_par_sorte_d_erreur()
     {
         Assert.Equal(AdventureRefusal.FileBlocked, AdventureRefusal.Sentence(new IOException("x")));
         Assert.Equal(AdventureRefusal.Unexpected, AdventureRefusal.Sentence(new InvalidOperationException("x")));
         Assert.Equal(AdventureRefusal.SaveUnreadable, AdventureRefusal.Sentence(new InvalidDataException("Sauvegarde refusée (maison du joueur) : x")));
-        AdventureRefusal.RequireReadableSave(null);
+        AdventureRefusal.RequireReadableSave(null, false);
     }
 
     [Fact]
     public void Le_jeu_montre_le_refus_et_jamais_l_arene()
     {
-        Assert.Contains("done(BundledData.ChooseRoot(Application.isEditor, repoRoot, bundled), null);", Game("GameFiles.cs"), StringComparison.Ordinal);
+        Assert.Contains("string chosen = BundledData.ChooseRoot(Application.isEditor, repoRoot, bundled);", Game("GameFiles.cs"), StringComparison.Ordinal);
         string game = Game("EdsGame.cs");
         // Aucun chemin d'échec de l'aventure ne charge la scène d'entraînement.
         Assert.DoesNotContain("Load(0, null);\n                Say(", game, StringComparison.Ordinal);
         Assert.DoesNotContain("Aventure indisponible", game, StringComparison.Ordinal);
-        Assert.Contains("AdventureRefusal.RequireReadableSave(_adventure.SaveProblem);", game, StringComparison.Ordinal);
-        Assert.Contains("if (_refusal != null) return;", game, StringComparison.Ordinal);
+        Assert.Contains("AdventureRefusal.RequireReadableSave(_adventure.SaveProblem, _adventure.SaveFromNewer);", game, StringComparison.Ordinal);
+        Assert.Contains("if (_refusal != null)   // écran de refus", game, StringComparison.Ordinal);
         Assert.Contains("DrawRefusal();", game, StringComparison.Ordinal);
         Assert.Contains("StartCoroutine(RetryAdventure());", game, StringComparison.Ordinal);
         Assert.Contains("Application.Quit();", game, StringComparison.Ordinal);
-        int refuse = game.IndexOf("private void RefuseAdventure(string sentence, string detail)", StringComparison.Ordinal);
+        Assert.Contains("done(chosen, null);", Game("GameFiles.cs"), StringComparison.Ordinal);
+        Assert.Contains("if (!Overlay) ReadRefusalKeys();", game, StringComparison.Ordinal);
+        Assert.Contains("!SaveStore.TryRestore(_setAside)", game, StringComparison.Ordinal);
+        Assert.Contains("_music?.Destroy();", game, StringComparison.Ordinal);
+        Assert.Contains("existing == index && BundledData.IsComplete(target)", Game("GameFiles.cs"), StringComparison.Ordinal);
+        Assert.Contains("Debug.LogWarning(\"Données emportées incomplètes (manque : \"", Game("GameFiles.cs"), StringComparison.Ordinal);
+        int refuse = game.IndexOf("private void RefuseAdventure(string sentence, string detail, bool saveInCause = false)", StringComparison.Ordinal);
         string body = game.Substring(refuse, game.IndexOf("private IEnumerator RetryAdventure()", refuse, StringComparison.Ordinal) - refuse);
         Assert.Contains("_adventure = null;", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("Save", body.Replace("(<see cref=\"SaveAdventure\"/>)", ""), StringComparison.Ordinal);
+        Assert.DoesNotContain("SaveAdventure", body, StringComparison.Ordinal);
     }
 }

@@ -31,19 +31,23 @@ namespace EdS.Runtime
         /// Les données emportées sous <paramref name="folder"/> sont-elles complètes : la liste (<see cref="IndexFile"/>) est là, lisible et non
         /// vide, et chacun de ses fichiers aussi. La liste est écrite en dernier (<see cref="CopyTo"/>) : une copie interrompue est incomplète.
         /// </summary>
-        public static bool IsComplete(string folder)
+        public static bool IsComplete(string folder) => FirstMissing(folder) is null;
+
+        /// <summary>Premier fichier qui manque aux données emportées (la liste elle-même si elle est absente, vide ou invalide), ou null.</summary>
+        public static string? FirstMissing(string folder)
         {
             if (folder is null) throw new ArgumentNullException(nameof(folder));
             string index = Path.Combine(folder, IndexFile);
-            if (!File.Exists(index)) return false;
+            if (!File.Exists(index)) return IndexFile;
             try
             {
                 IReadOnlyList<string> files = ParseIndex(File.ReadAllText(index));
-                return files.Count > 0 && files.All(f => File.Exists(Path.Combine(folder, f.Replace('/', Path.DirectorySeparatorChar))));
+                if (files.Count == 0) return IndexFile;
+                return files.FirstOrDefault(f => !File.Exists(Path.Combine(folder, f.Replace('/', Path.DirectorySeparatorChar))));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is FormatException)
             {
-                return false;
+                return IndexFile;
             }
         }
 

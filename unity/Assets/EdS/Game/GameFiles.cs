@@ -33,7 +33,10 @@ namespace EdS.Game
             if (Application.platform != RuntimePlatform.Android)
             {
                 // Essai du 28 décembre 2026 : un jeu construit prend ses données emportées, pas celles du dépôt voisin (peut-être plus neuves que lui).
-                done(BundledData.ChooseRoot(Application.isEditor, repoRoot, bundled), null);
+                string chosen = BundledData.ChooseRoot(Application.isEditor, repoRoot, bundled);
+                if (!Application.isEditor && BundledData.FirstMissing(bundled) is string missing)
+                    Debug.LogWarning("Données emportées incomplètes (manque : " + missing + " dans " + bundled + ") : lecture de " + chosen + ".");
+                done(chosen, null);
                 yield break;
             }
             string target = Path.Combine(Application.persistentDataPath, Folder);
@@ -49,7 +52,7 @@ namespace EdS.Game
             string copied = Path.Combine(target, Index);
             string existing = null;
             Try(() => existing = File.Exists(copied) ? File.ReadAllText(copied) : null);   // illisible : la copie est refaite
-            if (existing == index)
+            if (existing == index && BundledData.IsComplete(target))   // « Réessayer » refait une copie abîmée
             {
                 done(target, null);
                 yield break;

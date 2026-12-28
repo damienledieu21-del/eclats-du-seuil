@@ -527,7 +527,7 @@ namespace EdS.Game
         private IEnumerator ReopenAdventure(bool releaseLeft = false)
         {
             // Relecture indépendante de la PR #330 : une erreur ne laisse jamais le jeu « en préparation » (l'écran titre attendrait
-            // toujours) : elle est montrée, et l'entraînement s'ouvre comme pour une aventure indisponible.
+            // toujours) : l'écran de refus la montre.
             if (releaseLeft && PerfTrial.Release) yield return ReleaseLeftAdventure();   // V3.10 (chantier des performances, défaut 6) : après « Quitter l'aventure » seulement
             System.Threading.Tasks.Task<(AdventureSession, MapWarmup.Prepared)> reading = null;
             try
@@ -571,21 +571,50 @@ namespace EdS.Game
         /// </summary>
         private string _refusal;
 
+        /// <summary>Seconde ligne de l'écran de refus (ce qu'est devenue la sauvegarde) et son menu.</summary>
+        private string _refusalNote;
+
+        private RefusalMenu _refusalMenu;
+
+        /// <summary>Sauvegarde mise de côté par « Nouvelle partie », tant que la nouvelle partie n'est pas ouverte ; null sinon.</summary>
+        private IReadOnlyList<KeyValuePair<string, string>> _setAside;
+
         private void RefuseAdventure(Exception e)
         {
             Debug.LogException(e);
-            RefuseAdventure(AdventureRefusal.Sentence(e), null);
+            RefuseAdventure(AdventureRefusal.Sentence(e), null, AdventureRefusal.SaveInCause(e));
         }
 
         /// <summary>Montre l'écran de refus. Rien n'est écrit : sans aventure, aucune sauvegarde ne part (<see cref="SaveAdventure"/>).</summary>
-        private void RefuseAdventure(string sentence, string detail)
+        private void RefuseAdventure(string sentence, string detail, bool saveInCause = false)
         {
             if (detail != null) Debug.LogError(detail);
             _adventure = null;
             _preloaded = null;
             _prepared = null;
             _combat = null;
+            // Une aventure à moitié ouverte ne laisse ni sa musique, ni sa météo, ni ses repères.
+            _music?.Destroy();
+            _music = null;
+            _weatherFx?.Destroy();
+            _weatherFx = null;
+            _markers?.Destroy();
+            _markers = null;
+            DropMarkersAside();
+            _shownZone = null;
+            StyleWorld.SetWeather(null);
+            StyleWorld.SetFeast(FeastMood.None);
+            HumanBodies.Feast = 0;
             _refusal = sentence;
+            _refusalMenu = new RefusalMenu(saveInCause);
+            _refusalNote = AdventureRefusal.Untouched;
+            // La nouvelle partie ne s'est pas ouverte : l'ancienne revient à sa place, sinon on dit où elle est.
+            if (_setAside != null && _setAside.Count > 0 && !SaveStore.TryRestore(_setAside))
+            {
+                _refusalNote = AdventureRefusal.KeptAt(_setAside[0].Value);
+                Debug.LogWarning(_refusalNote);
+            }
+            _setAside = null;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
@@ -613,15 +642,42 @@ namespace EdS.Game
             yield return ReopenAdventure();
         }
 
+        /// <summary>Clavier de l'écran de refus, comme l'écran titre (flèches, Entrée, Échap, qui est aussi le Retour d'Android).</summary>
+        private void ReadRefusalKeys()
+        {
+            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.LeftArrow)) _refusalMenu.Move(-1);
+            else if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.RightArrow)) _refusalMenu.Move(1);
+            else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)) DoRefusal(_refusalMenu.Activate());
+            else if (Input.GetKeyDown(KeyCode.Escape)) _refusalMenu.Back();
+        }
+
+        private void DoRefusal(RefusalAction action)
+        {
+            if (action == RefusalAction.Retry) StartCoroutine(RetryAdventure());
+            else if (action == RefusalAction.Quit) Application.Quit();
+            else if (action == RefusalAction.NewGame)
+            {
+                if (BackupSave()) StartCoroutine(RetryAdventure());   // plus de sauvegarde à sa place : une nouvelle partie
+                else _refusalNote = AdventureRefusal.NotSetAside;
+            }
+        }
+
         private void DrawRefusal()
         {
             float x = Hud.Width / 2f - 420f, y = Hud.VirtualHeight / 2f - 140f;
             Hud.Fill(new Rect(0f, 0f, Hud.Width, Hud.VirtualHeight), new Color(0.05f, 0.05f, 0.08f, 1f));
             Hud.Centered(new Rect(x, y, 840f, 40f), AdventureRefusal.Title, new Color(1f, 0.847f, 0.541f));
             Hud.Centered(new Rect(x, y + 80f, 840f, 40f), _refusal, Color.white);
-            Hud.Centered(new Rect(x, y + 130f, 840f, 40f), AdventureRefusal.Untouched, Color.white);
-            if (Hud.Button(new Rect(x + 200f, y + 220f, 200f, 56f), AdventureRefusal.Retry, true)) StartCoroutine(RetryAdventure());
-            else if (Hud.Button(new Rect(x + 440f, y + 220f, 200f, 56f), AdventureRefusal.Quit, true)) Application.Quit();
+            Hud.Centered(new Rect(x, y + 130f, 840f, 40f), _refusalMenu.Confirming ? "Effacer la sauvegarde ?" : _refusalNote, Color.white);
+            for (int i = 0; i < _refusalMenu.Count; i++)
+            {
+                string label = RefusalMenu.Label(_refusalMenu.ItemAt(i));
+                if (i == _refusalMenu.Selected) label = "›  " + label + "  ‹";
+                if (!Hud.Button(new Rect(x + 220f, y + 200f + i * 68f, 400f, 56f), label, true)) continue;
+                _refusalMenu.Hover(i);
+                DoRefusal(_refusalMenu.Activate());
+                return;   // la liste des rangées a pu changer
+            }
         }
 
         /// <summary>
@@ -669,7 +725,7 @@ namespace EdS.Game
                 _adventure = _preloaded ?? AdventureSession.LoadAt(Path.Combine(_repoRoot, "data", "v0"), Path.Combine(_repoRoot, "scenarios"), SavePath,
                     DateTimeOffset.UtcNow.ToUnixTimeSeconds());   // V3.23.11 : la date réelle dès le chargement
                 _preloaded = null;
-                AdventureRefusal.RequireReadableSave(_adventure.SaveProblem);   // jamais une nouvelle partie par-dessus une sauvegarde illisible
+                AdventureRefusal.RequireReadableSave(_adventure.SaveProblem, _adventure.SaveFromNewer);   // jamais une nouvelle partie par-dessus une sauvegarde illisible
                 FrameProbe.Lap("démarrage : partie lue");
                 _ownedMountKnown = false;   // relecture de la PR #184 : pas d'annonce du cheval au chargement
                 _mealsSeen = 0;   // V2.56.1 (relecture indépendante) : une session neuve part de zéro repas, sans faux repas
@@ -759,6 +815,7 @@ namespace EdS.Game
                 else OpenCreator();
             }
             // sous-lot V2.16 : à la création du héros, il choisit son aspect (Annuler : l'aspect par défaut)
+            _setAside = null;   // ouverte : l'ancienne partie reste à l'abri
         }
 
         private HeroCreatorView _creator;
@@ -2398,12 +2455,12 @@ namespace EdS.Game
             }
         }
 
-        /// <summary>V2.55 : met la sauvegarde de côté (<c>vallons.json.ancienne</c>, remplacée à chaque fois) avant une nouvelle partie.</summary>
+        /// <summary>V2.55 : met la sauvegarde de côté (<c>vallons.json.ancienne</c>, puis <c>.ancienne.2</c>… : jamais écrasée) avant une nouvelle partie.</summary>
         private bool BackupSave()
         {
             try
             {
-                SaveStore.SetAside(SavePath);   // la sauvegarde ET sa copie de secours (.bak), sans quoi l'ancienne progression reviendrait
+                _setAside = SaveStore.SetAsideKeeping(SavePath);   // la sauvegarde ET sa copie de secours (.bak), sans quoi l'ancienne progression reviendrait
                 return true;
             }
             catch (Exception e)
@@ -2437,7 +2494,11 @@ namespace EdS.Game
 
             LockInput(Overlay);   // V2.54 : sous le logo, aucun clic de l'interface ne passe
             if (!_ready || _startupError != null) return;   // sous-lot 11.8 : données en préparation, ou démarrage impossible
-            if (_refusal != null) return;   // écran de refus : ni commandes, ni monde, ni arène
+            if (_refusal != null)   // écran de refus : ni commandes, ni monde, ni arène
+            {
+                if (!Overlay) ReadRefusalKeys();
+                return;
+            }
             // Essai réaliste : les curseurs du catalogue réglés pendant le jeu. Sous-lot V2.1 : à chaque image, la lumière de l'heure du monde
             // (nuit bleue, lanternes, aube et crépuscule) dans l'aventure ; le plein jour ailleurs (entraînement, réseau).
             // Relecture de la PR #99 : la lumière n'est recalculée que quand la minute du monde change (7,5 s de jeu), ou à chaque image dans
