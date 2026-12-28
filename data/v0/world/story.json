@@ -14330,6 +14330,10 @@
                     "if": "questAt",
                     "id": "quest.v325.lettre_de_trente_ans",
                     "step": "capitaine"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
                   }
                 ],
                 "text": "text.v325.brunehilde.lettre.va_lui_dire"
@@ -14340,6 +14344,10 @@
                     "if": "questAt",
                     "id": "quest.v325.lettre_de_trente_ans",
                     "step": "nuit_capitaine"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
                   }
                 ],
                 "text": "text.v325.brunehilde.nuit.de_lui"
@@ -14354,6 +14362,10 @@
                   {
                     "if": "phase",
                     "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
                   }
                 ],
                 "text": "text.v325.brunehilde.nuit"
@@ -14364,6 +14376,10 @@
                     "if": "questAt",
                     "id": "quest.v325.lettre_de_trente_ans",
                     "step": "nuit_brunehilde"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
                   }
                 ],
                 "text": "text.v325.brunehilde.nuit.avant"
@@ -14379,6 +14395,10 @@
                     "if": "activity",
                     "id": "npc.capitaine",
                     "step": "chope"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
                   }
                 ],
                 "text": "text.v325.brunehilde.demande.chope"
@@ -14389,6 +14409,10 @@
                     "if": "questAt",
                     "id": "quest.v325.lettre_de_trente_ans",
                     "step": "demande"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
                   }
                 ],
                 "text": "text.v325.brunehilde.demande.avant"
@@ -14714,6 +14738,10 @@
                     "if": "questAt",
                     "id": "quest.v325.lettre_de_trente_ans",
                     "step": "remettre"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.intendant_guilde"
                   }
                 ],
                 "text": "text.v325.aubin.attente.remettre"
@@ -27707,6 +27735,10 @@
                     "if": "questAt",
                     "id": "quest.v325.lettre_de_trente_ans",
                     "step": "brunehilde"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
                   }
                 ],
                 "text": "text.v325.capitaine.lettre.a_porter"
@@ -27721,6 +27753,10 @@
                   {
                     "if": "phase",
                     "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
                   }
                 ],
                 "text": "text.v325.capitaine.nuit"
@@ -27731,6 +27767,10 @@
                     "if": "questAt",
                     "id": "quest.v325.lettre_de_trente_ans",
                     "step": "nuit_capitaine"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
                   }
                 ],
                 "text": "text.v325.capitaine.nuit.avant"
@@ -27741,6 +27781,10 @@
                     "if": "questAt",
                     "id": "quest.v325.lettre_de_trente_ans",
                     "step": "nuit_brunehilde"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
                   }
                 ],
                 "text": "text.v325.capitaine.nuit.d_elle"
@@ -27756,6 +27800,10 @@
                     "if": "activity",
                     "id": "npc.capitaine",
                     "step": "chope"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
                   }
                 ],
                 "text": "text.v325.capitaine.demande.chope"
@@ -27766,6 +27814,10 @@
                     "if": "questAt",
                     "id": "quest.v325.lettre_de_trente_ans",
                     "step": "demande"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
                   }
                 ],
                 "text": "text.v325.capitaine.demande.avant"

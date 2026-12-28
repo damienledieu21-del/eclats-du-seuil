@@ -238,7 +238,8 @@ public sealed class V3247LuneTests : IDisposable
                 foreach (JsonNode? node in dialogue!["nodes"]!.AsArray())
                     if (node!["lines"] is JsonArray lines)
                         foreach (JsonNode? line in lines.ToList())
-                            if (line!["conditions"]!.AsArray().Any(c => (string?)c!["if"] == "moon")) lines.Remove(line);
+                            if (line!["conditions"]!.AsArray().Any(c => (string?)c!["if"] == "moon")
+                                || ((string)line["text"]!).StartsWith("text.v325.", StringComparison.Ordinal)) lines.Remove(line);   // V3.25.1 : la lettre de trente ans, venue après
             return s;
         }
         StoryLoadResult v19 = Read(WithoutMoon(19));
