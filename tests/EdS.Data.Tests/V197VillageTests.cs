@@ -181,7 +181,7 @@ public class V197VillageTests
         StoryLoadResult read = Read(root);
         Assert.True(read.IsValid, read.Report.ToString());
         Assert.Equal(6, read.Story!.SchemaVersion);
-        root["schemaVersion"] = 21;   // V3.24.7 : la version 20 ; V3.24.6b : la version 19 ; V3.23 : la version 18 ; V2.57 : la version 17 ; pistes de concours : la version 16 ;   // concours de pâtisserie : la version 15 ; fêtes aux vraies dates : la version 14 est la version courante ; V2.10 : la version 13 est la version courante ; V2.7 : la version 12 ; V2.2 : la version 8 est la version courante ; V2.3 : la version 9 ; V2.3.1 : la version 10 ; V2.6.1 : la version 11
+        root["schemaVersion"] = 22;   // V3.25.2 : la version 21 ; V3.24.7 : la version 20 ; V3.24.6b : la version 19 ; V3.23 : la version 18 ; V2.57 : la version 17 ; pistes de concours : la version 16 ;   // concours de pâtisserie : la version 15 ; fêtes aux vraies dates : la version 14 est la version courante ; V2.10 : la version 13 est la version courante ; V2.7 : la version 12 ; V2.2 : la version 8 est la version courante ; V2.3 : la version 9 ; V2.3.1 : la version 10 ; V2.6.1 : la version 11
         Assert.Contains(Read(root).Report.Errors, e => e.Path == "$.schemaVersion" && e.Code == ValidationCode.UnsupportedSchemaVersion);
     }
 
