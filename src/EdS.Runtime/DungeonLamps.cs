@@ -75,7 +75,7 @@ namespace EdS.Runtime
     /// </summary>
     public static class DungeonLamps
     {
-        private static readonly (double R, double G, double B) Fire = (1.0, 0.62, 0.30), Oil = (1.0, 0.70, 0.38), Wax = (1.0, 0.74, 0.45), Seuil = (0.70, 0.45, 1.0), Ice = (0.45, 0.78, 1.0),
+        private static readonly (double R, double G, double B) Fire = (1.0, 0.70, 0.45), Oil = (1.0, 0.74, 0.50), Wax = (1.0, 0.78, 0.56), Seuil = (0.70, 0.45, 1.0), Ice = (0.45, 0.78, 1.0),
             Algae = (0.25, 0.85, 0.72);
 
         /// <summary>Écart (m) entre deux lampes ajoutées au mur, et leur nombre au plus ; 0 : aucune.</summary>
@@ -105,7 +105,7 @@ namespace EdS.Runtime
             void Lamp(DungeonLampKind kind, double height, (double R, double G, double B) color, double range, double power) =>
                 lamps.Add(new DungeonLamp(b.Id, kind, b.X, height, b.Z, color, range, power));
             if (MineLooks.PieceFor(b.Id) == MinePiece.Prop) { Lamp(DungeonLampKind.Lantern, 2.4, Oil, 11, 7); return; }
-            if (MineLooks.PieceFor(b.Id) == MinePiece.Crystals) { Lamp(DungeonLampKind.Crystal, 1.3, Seuil, 13, 8); return; }
+            if (MineLooks.PieceFor(b.Id) == MinePiece.Crystals) { Lamp(DungeonLampKind.Crystal, 1.3, Seuil, 17, 13); return; }
             if (CaveLooks.PieceFor(b.Id) == CavePiece.Crystals) { Lamp(DungeonLampKind.Crystal, 0.9, Ice, 11, 6); return; }
             switch (CryptLooks.PieceFor(b.Id))
             {
@@ -122,7 +122,7 @@ namespace EdS.Runtime
             if (DrownedLooks.PieceFor(b.Id) == DrownedPiece.Algae) { Lamp(DungeonLampKind.Glow, 0.5, Algae, 9, 3); return; }
             switch (GalleryLooks.PieceFor(b.Id))
             {
-                case GalleryPiece.GiantShard: Lamp(DungeonLampKind.Crystal, 2.2, Seuil, 13, 9); return;
+                case GalleryPiece.GiantShard: Lamp(DungeonLampKind.Crystal, 2.2, Seuil, 15, 12); return;
                 case GalleryPiece.Crystals: Lamp(DungeonLampKind.Crystal, 0.8, Seuil, 9, 4); return;
                 case GalleryPiece.Altar: Lamp(DungeonLampKind.Crystal, 1.8, Seuil, 14, 10); return;
                 case GalleryPiece.Chasm:
@@ -141,7 +141,7 @@ namespace EdS.Runtime
                 (double, double, double) sky = plan.Theme == DungeonTheme.Cave ? (0.72, 0.86, 1.0) : (0.86, 0.92, 1.0);
                 // Au fond de la bouche, un peu en hauteur : le jour descend dans la salle.
                 double back = d.ToEdge + 1.2;
-                lamps.Add(new DungeonLamp(d.Door.Id, DungeonLampKind.Day, d.X + d.OutX * back, 2.6, d.Z + d.OutZ * back, sky, 22, 26));
+                lamps.Add(new DungeonLamp(d.Door.Id, DungeonLampKind.Day, d.X + d.OutX * back, 2.6, d.Z + d.OutZ * back, sky, 22, 17));
                 return;
             }
             if (d.Door.Kind == DoorKind.Rift) lamps.Add(new DungeonLamp(d.Door.Id, DungeonLampKind.Glow, d.X + d.OutX * (d.ToEdge - 0.6), 1.6, d.Z + d.OutZ * (d.ToEdge - 0.6), Seuil, 11, 7));
@@ -214,7 +214,7 @@ namespace EdS.Runtime
                 case DungeonTheme.Cave when rank % 2 == 0: return new DungeonLamp("cristaux_mur_" + rank, DungeonLampKind.Crystal, x + nx * 0.5, 1.2, z + nz * 0.5, Ice, 10, 4.5, true, nx, nz);
                 case DungeonTheme.Cave: return new DungeonLamp("torche_mur_" + rank, DungeonLampKind.Torch, fx, 2.2, fz, Fire, 13, 8, true, nx, nz);
                 case DungeonTheme.Gallery: return new DungeonLamp("fissure_" + rank, DungeonLampKind.Glow, x + nx * 0.5, 1.4, z + nz * 0.5, Seuil, 11, 5.5, true, nx, nz);
-                default: return new DungeonLamp("algues_mur_" + rank, DungeonLampKind.Glow, x + nx * 0.5, 1.0, z + nz * 0.5, Algae, 11, 4.5, true, nx, nz);
+                default: return new DungeonLamp("algues_mur_" + rank, DungeonLampKind.Glow, x + nx * 0.5, 1.0, z + nz * 0.5, Algae, 11, 3.6, true, nx, nz);
             }
         }
 
