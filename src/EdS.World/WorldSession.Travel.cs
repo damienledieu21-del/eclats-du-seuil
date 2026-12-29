@@ -108,7 +108,8 @@ namespace EdS.World
 
         /// <summary>
         /// Sous-lot V2.7 (réponse de Damien du 7 novembre 2026) : le couvre-feu tombe : la faction du couvre-feu hait le personnage, il est
-        /// dans son lieu à l'un de ses moments, présent, vivant et hors combat ; le point sûr où il est reconduit, sinon null.
+        /// dans son lieu à l'un de ses moments, présent, vivant et hors combat ; le point sûr où il est reconduit, sinon null. V3.25.4 : jamais
+        /// pendant la trêve d'une fête d'occasion (<see cref="FeastTruce"/>).
         /// </summary>
         public string? CurfewSafePoint
         {
@@ -116,7 +117,7 @@ namespace EdS.World
             {
                 if (!(Narrative is Narrative n) || !(n.Book.Reputation.Curfew is ReputationCurfew c) || !InStoryZone || _defeated) return null;
                 if (n.StandingIndex(c.Faction) != 0 || !c.Phases.Contains(Narrative.PhaseId(Zone.Time.Phase))) return null;
-                if (!((INarrativeWorld)this).InPlace(c.Place) || InCombat) return null;
+                if (!((INarrativeWorld)this).InPlace(c.Place) || InCombat || FeastTruce) return null;
                 return c.SafePoint;
             }
         }

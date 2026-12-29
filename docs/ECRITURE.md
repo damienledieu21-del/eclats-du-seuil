@@ -221,7 +221,7 @@ Celui-qui-Attend : toujours sans visage ni nom. L'Envers lui sert d'antichambre 
 
 ## 3 nonies ter. Des noces au Bourg (V3.25.4)
 
-Clés `text.v3254.*`, proposées par Claude, à relire par Damien. Personne ne fait de discours : une phrase, un geste, puis on passe à la suite.
+Clés `text.v3254.*`, validées par Damien le 29 décembre 2026. Personne ne fait de discours : une phrase, un geste, puis on passe à la suite.
 
 **Bérenger** : se prépare toujours au pire, jamais au meilleur ; « c'est le froid », quand il tremble. Trois chemises, un gué, une lanterne. **Brunehilde** : une
 robe, et ses bottes de travail dessous ; cache l'émotion derrière un ordre. **Frère Anselme** : l'Aube est patiente, lui a froid ; perd ses listes. **Aldric** : a

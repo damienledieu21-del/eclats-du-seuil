@@ -368,6 +368,9 @@ namespace EdS.World
 
         /// <summary>V3.25.2 (schéma 21) : la cérémonie de la fête d'occasion <paramref name="festival"/> peut commencer maintenant.</summary>
         bool CeremonyOpen(string festival);
+
+        /// <summary>V3.25.4 : trêve d'une fête d'occasion : qui hait le personnage lui parle quand même.</summary>
+        bool FeastTruce { get; }
     }
 
     /// <summary>
@@ -666,8 +669,13 @@ namespace EdS.World
                 ChangeReputation(c.Faction, checked((long)c.Value * count), Reputations.Fence, _queued);
         }
 
-        /// <summary>Sous-lot V2.7 : le PNJ <paramref name="npc"/> est d'une faction qui ne parle plus à qui elle hait, et elle hait le personnage.</summary>
-        public bool IsShunnedBy(string npc) =>
+        /// <summary>
+        /// Sous-lot V2.7 : le PNJ <paramref name="npc"/> est d'une faction qui ne parle plus à qui elle hait, et elle hait le personnage. V3.25.4 :
+        /// pas pendant la trêve d'une fête d'occasion (<see cref="WorldSession.FeastTruce"/>).
+        /// </summary>
+        public bool IsShunnedBy(string npc) => HatedBy(npc) && !_world.FeastTruce;
+
+        private bool HatedBy(string npc) =>
             npc != null && _book.HasNpc(npc) && _book.Npc(npc).Faction is string f && _book.Reputation.Shun.Contains(f) && StandingIndex(f) == 0;
         public bool Knows(string fact) => _facts.Contains(fact);
 
@@ -789,7 +797,9 @@ namespace EdS.World
             // Réponses du 31 octobre 2026 : la livraison n'est plus automatique ; c'est une réponse du dialogue.
             Spoke(npc);
             Dialogue d = _book.Dialogue(n.Dialogue);
-            DialogueEntry? entry = d.Entries.FirstOrDefault(e => All(e.Conditions));
+            // V3.25.4 : la trêve d'une fête ouvre la conversation, pas les quêtes secondaires nouvelles (décision du 8 novembre 2026).
+            bool truce = _world.FeastTruce && HatedBy(npc);
+            DialogueEntry? entry = d.Entries.FirstOrDefault(e => All(e.Conditions) && !(truce && OffersSideQuest(e)));
             if (entry is null)
             {
                 // Rien à dire, mais des objets à lui livrer : le dialogue s'ouvre sur les seules réponses de livraison.
@@ -810,6 +820,10 @@ namespace EdS.World
             view = View(npc, _open.Value.Node);
             return DialogueRefusal.None;
         }
+
+        /// <summary>V3.25.4 : cette entrée suppose une quête secondaire pas encore commencée : elle la propose.</summary>
+        private bool OffersSideQuest(DialogueEntry entry) => entry.Conditions.Any(c =>
+            c.Kind == ConditionKind.QuestNotStarted && _book.HasQuest(c.Id) && _book.Quest(c.Id).Category == QuestCategory.Side);
 
         /// <summary>
         /// Choisit la réponse de rang <paramref name="index"/> (parmi les réponses proposées) : ses effets s'appliquent en entier ou pas du tout,
