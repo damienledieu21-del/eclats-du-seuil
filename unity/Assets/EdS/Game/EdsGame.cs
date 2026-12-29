@@ -1317,6 +1317,7 @@ namespace EdS.Game
             // V2.96 (essai joué du 2 décembre 2026, défaut 29 : « carte presque vide ») : les cartes peintes ne sont plus oubliées à chaque
             // porte (MapImages en garde deux aires entières) ; celle de la zone se peint dès qu'elle est montrée, prête quand la grande carte
             // s'ouvre (avant : à la première ouverture, des minutes sur le PC de l'essai, sous un parchemin uni).
+            PaintedMap.Season(MapSeason.Of(_adventure.SeasonOutside));   // V3.27.1 : la saison d'abord : la carte se peint une seule fois
             PaintedMap.For(_adventure.RegionMap);
             FrameProbe.Lap("zone : carte demandée");
             // Sous-lot V1.1 : un voyage rapide passe aussi par un fondu au noir.
@@ -2027,6 +2028,7 @@ namespace EdS.Game
             if (_arena.Player != null) _markers.Face(_arena.Player.position, Time.deltaTime, _camera.Filming ? (Vector3?)null : _camera.Camera.transform.position);   // V2.99 : et la caméra ; V3.25.7 : pendant un plan, personne ne s'efface
             _camera.Indoors = a.Indoors;   // essai réaliste 9 : dans une pièce, la caméra reste dans la maison
             if (_seasonView == null) _seasonView = new SeasonView();
+            PaintedMap.Season(MapSeason.Of(a.SeasonOutside));   // V3.27.1 : la petite et la grande carte suivent la saison
             _seasonView.Sync(a, Time.deltaTime);   // saisons : l'hôte fournit la date, puis teinte, neige et glace pour le rendu
             if (_moon == null) _moon = new MoonView();   // V3.24.7 : la lune fendue, la veille et la Nuit Rouge
             _moon.Sync(a.MoonShown, _camera.Camera, a.Indoors || a.InEnvers, Time.deltaTime);

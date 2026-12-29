@@ -53,23 +53,38 @@ namespace EdS.Game
                     // V3.10 (chantier des performances, défaut 6) : la carte se peint en priorité basse (LowPriority) : le rendu passe avant.
                     // V3.11.2 (défaut 8 de l'essai joué du 9 décembre 2026) : sur un seul fil, celui qui est en priorité basse (les fils du
                     // partage gardaient la priorité normale) ; Painting compte les calculs en cours, pour le relevé des saccades.
-                    _images = new MapImages((map, width, height, cancel) => System.Threading.Tasks.Task.Run(() =>
+                    _images = new MapImages((map, width, height, cancel) =>
                     {
-                        bool whole = version != null && ReferenceEquals(map.Whole, map);
-                        string key = whole ? MapImageCache.Key(map, width, height, version) : null;
-                        if (whole && MapImageCache.TryLoad(cache, key, width * height * 4, out byte[] kept)) return kept;
-                        System.Threading.Interlocked.Increment(ref _painting);
-                        try
+                        MapSeason season = _season;   // V3.27.1 : celle de la demande, lue sur le fil du jeu
+                        return System.Threading.Tasks.Task.Run(() =>
                         {
-                            byte[] pixels = LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));
-                            if (whole && !cancel.IsCancellationRequested) MapImageCache.Save(cache, key, pixels);
-                            return pixels;
-                        }
-                        finally
-                        {
-                            System.Threading.Interlocked.Decrement(ref _painting);
-                        }
-                    }, cancel),
+                            byte[] Seasoned(byte[] painted)
+                            {
+                                // V3.27.1 : la teinte vient après la peinture et après le cache, qui gardent l'image sans saison : un centième de seconde.
+                                if (map.Region != null && season.ByHeight)
+                                {
+                                    GroundRelief relief = GroundRelief.For(map.Whole);
+                                    season.Apply(painted, map, width, height, MapPainter.Margin, (x, z) => relief.Height(x, z));
+                                }
+                                else season.Apply(painted, map, width, height, MapPainter.Margin);
+                                return painted;
+                            }
+                            bool whole = version != null && ReferenceEquals(map.Whole, map);
+                            string key = whole ? MapImageCache.Key(map, width, height, version) : null;
+                            if (whole && MapImageCache.TryLoad(cache, key, width * height * 4, out byte[] kept)) return Seasoned(kept);
+                            System.Threading.Interlocked.Increment(ref _painting);
+                            try
+                            {
+                                byte[] pixels = LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));
+                                if (whole && !cancel.IsCancellationRequested) MapImageCache.Save(cache, key, pixels);
+                                return Seasoned(pixels);
+                            }
+                            finally
+                            {
+                                System.Threading.Interlocked.Decrement(ref _painting);
+                            }
+                        }, cancel);
+                    },
                         DeviceQuality.Tier == DeviceTier.Phone || DeviceQuality.Tier == DeviceTier.Modest ? 1024 : 2048);   // V2.80
                     _images.Evicted += e =>
                     {
@@ -80,11 +95,25 @@ namespace EdS.Game
             }
         }
 
+        private static MapSeason _season;
+
+        /// <summary>
+        /// V3.27.1 (essai joué du 29 décembre 2026 : la petite carte vert vif sous la neige) : la saison du dehors. Les images ne sont refaites que si elle change
+        /// (une saison, un cran de neige) ; celles d'avant restent montrées jusque-là.
+        /// </summary>
+        public static void Season(MapSeason season)
+        {
+            if (season.Equals(_season)) return;
+            _season = season;
+            _images?.Restyle();
+        }
+
         /// <summary>Texture de l'image <paramref name="e"/>, faite une fois ses pixels prêts (puis les pixels sont libérés).</summary>
         private static Texture2D Texture(MapImages.Entry e)
         {
             if (e == null) return null;
-            if (e.Tag is Texture2D done) return done;
+            var before = e.Tag as Texture2D;
+            if (before != null && e.Pixels == null) return before;   // V3.27.1 : ou celle d'avant, le temps que la nouvelle saison se teinte
             if (e.Error != null && !e.ErrorReported)
             {
                 e.ErrorReported = true;   // V2.80 : le calcul de la carte a échoué ; sans cela, la carte restait noire sans un mot
@@ -98,6 +127,7 @@ namespace EdS.Game
             texture.Apply(false, true);   // relecture des Vallons agrandis : pas de copie de l'image gardée en mémoire
             Debug.Log("Carte peinte prête : " + e.Width + " x " + e.Height + " (à " + Time.realtimeSinceStartup.ToString("0") + " s)");
             e.Release(texture);
+            if (before != null) UnityEngine.Object.Destroy(before);
             return texture;
         }
 
