@@ -2660,3 +2660,37 @@ qu'aucune scène ni aucun matériau du projet n'emploie, et l'éditeur, lui, les
   avertissement (une fenêtre seulement si le réglage n'a pas pu être posé). « Réglage en place, shaders repris de la construction d'avant » : rien n'a été recompilé, c'est normal.
 - **Mots-clés de matériaux** (`EdsBuildShaders`) : un modèle par combinaison posée en jouant (`EdsCouleurFondu`, `EdsCouleurLueur`, `EdsCouleurVoile`).
 - **Étals** (`StallGround`, `AdventureMap.Stalls`) : aucune plante semée dans leur emprise.
+
+## L'interface qui s'efface (V3.26.1)
+
+Décision de Damien du 29 décembre 2026, 1 h 14 : « un HUD qui s'efface ». Affichage seulement. Règle pure `EdS.Runtime/HudPresence.cs` (testée par
+`V3261InterfaceDiscreteTests`) ; `EdsGame.Situation` lit l'état de l'image, `HudView.ApplyPresence` pose les opacités (`CanvasGroup`).
+
+| Élément | On le voit | Il s'efface (en 0,8 s) |
+|---|---|---|
+| Vie et endurance | l'une des deux n'est pas pleine, mort | 3 s après le retour au plein |
+| Compétences | recharge, touche de compétence (même refusée), souris dessus ; toujours au doigt | 4 s après |
+| Garde et altérations | garde, parade, altération en cours | 3 s après |
+| Résonance et Charges | la valeur change | 3 s après |
+| Compagnon | menu ouvert, compagnon blessé ou à terre, nouvel ordre ; toujours au doigt | 4 s après |
+| Boussole et heure | toujours ; entières à la tombée de la nuit et au lever du jour | 5 s : 92 %, sans bande ni directions intermédiaires |
+| Petite carte | toujours | 4 s : 70 % ; étoile, lieu à trouver et boss du monde à 100 % |
+| Nom du lieu, zone, fête, marché | en entrant dans un lieu, à la tombée de la nuit ; toujours si la Nuit Rouge est en cours ou annoncée | 6 s après |
+| Quête suivie | titre toujours ; étape entière à une nouvelle étape ou avancée | 9 s : le panneau se replie sur le titre |
+| Noms au-dessus des têtes | à moins de 3,5 m, ou regardés à moins de 12 m ; PNJ utile à la quête toujours | fondu jusqu'à 6 m et 16 m ; un nom gêné par un autre se tait |
+| Titre du héros | comme les noms de tous | 4 s après |
+
+- **Tout revient à la première image**, à la même place : ennemi engagé à moins de 45 m, ennemi calme à moins de 22 m (6 m pour un mannequin ou un
+  piège), Alt tenu (il rend déjà le curseur, son rôle ne change pas), pause, réglage « toujours visible ». L'entraînement et le réseau gardent tout.
+- **Dialogue, étal, livre** : les barres s'effacent en 0,3 s si elles ne servent pas ; le temps de lecture de la quête, du lieu et de la boussole attend
+  la fin du dialogue. Le mode photo cache tout, comme avant.
+- **Jamais effacés** (ils ne passent pas par la règle) : bords rouges de la vie basse, cible, coup annoncé, barre des ennemis, état du monde (crue,
+  événement), annonces, indication « F : … », avis de défaite, course héroïque, niveau gagné. Objets et réputation : leurs annonces, inchangées.
+- **Réglage** : pause, « Interface : discrète / toujours visible », `PlayerPrefs` `eds.interface.toujours`, jamais dans la sauvegarde du personnage.
+- **Lisibilité** : en espace linéaire, un fond à 0,86 tombait à 2,7 de contraste pour l'or sur la neige ; `HudPlates.PanelAlpha` = 0,96 donne 4,5 au
+  moins pour les textes parchemin, or et aube, même sur du blanc pur (`HudContrast`). La boussole au repos garde 3 au moins, grâce au contour du texte.
+- **Limites** : rien n'a été vu dans Unity. Le jeu n'a pas d'état « arme sortie » : garde, parade et recharges en tiennent lieu. Un nom qui
+  passerait sur la place d'un panneau effacé reste caché, comme avant. L'aide (H) reste affichée tant qu'on ne la ferme pas.
+
+À regarder : la place du Bourg après 15 s de marche ; le retour de l'interface à l'approche d'un loup ; le pli de la quête ; les noms dans la foule du
+marché ; la boussole et le titre de la quête sur la neige de jour ; le panneau de la pause, plus haut d'une ligne (PC et téléphone).

@@ -142,7 +142,7 @@ public sealed class V32320NomsTests
     {
         string hud = Script("Game", "HudView.cs");
         const string rule = "if (!WorldLabels.OnScreen(screen.x, screen.y, screen.z, Screen.width, Screen.height)) return;";
-        foreach (string method in new[] { "public void Overhead(Vector3 screen, OtherState other, bool isTarget)", "public void Label(Vector3 screen, string text, Color color, bool speech = false)" })
+        foreach (string method in new[] { "public void Overhead(Vector3 screen, OtherState other, bool isTarget, float opacity = 1f)", "public void Label(Vector3 screen, string text, Color color, bool speech = false)" })
         {
             int at = hud.IndexOf(method, StringComparison.Ordinal);
             Assert.True(at >= 0, method);
