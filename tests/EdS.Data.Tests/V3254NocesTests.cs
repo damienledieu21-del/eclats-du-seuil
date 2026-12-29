@@ -626,6 +626,36 @@ public sealed class V3254NocesTests : IDisposable
         Assert.Equal("demande", Talk(At(Day.Value, 15 * 60, known, npc: Aldric), Aldric).Node);   // sans haine : comme à toute fête
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #436 : même par « Autre chose », qui passe des noces aux offres, ni réponse, ni réplique, ni quête secondaire nouvelle
+    /// chez le capitaine pour qui la garde hait ; sans haine, « Sous les pavés » s'y propose comme avant.
+    /// </summary>
+    [Fact]
+    public void Treve_sans_quete_secondaire_nouvelle_derriere_une_reponse()
+    {
+        const string other = "text.v3238.autre", sewers = "quest.v257.sous_les_paves", offer = "text.v3238.capitaine.v257_egouts_offre";
+        SavedCharacter hero = Hated(false, 20);
+        SavedStory s = hero.Story;
+        hero = hero.WithStory(new SavedStory(s.Facts, s.Quests.Where(q => q.Key != sewers).ToDictionary(q => q.Key, q => q.Value), guild: s.Guild,
+            reputation: s.Reputation, festivals: s.Festivals));
+        SavedCharacter known = hero.WithStory(new SavedStory(hero.Story.Facts, hero.Story.Quests, guild: s.Guild, festivals: s.Festivals));
+        foreach ((SavedCharacter who, bool hated) in new[] { (hero, true), (known, false) })
+        {
+            WorldSession w = At(Day.Value, 15 * 60, who, npc: Him);
+            Narrative n = w.Narrative!;
+            DialogueView view = Talk(w, Him);
+            Assert.Equal("v3254_noces", view.Node);
+            var events = new List<StoryEvent>();
+            Assert.Equal(DialogueRefusal.None, n.Choose(view.Options.Single(o => o.Text == other).Index, events, out DialogueView? list));
+            Assert.Equal(("v3238_autre", !hated), (list!.Node, list.Options.Any(o => o.Text == offer)));
+            Assert.Equal(hated ? "text.v3238.capitaine.rien" : "text.v3238.capitaine.autre", list.Text);
+            Assert.Contains(list.Options, o => o.Text == "text.v3238.autre.fin");   // jamais sans issue
+            int hidden = Story.Dialogue("dialogue.capitaine").Node("v3238_autre").Choices.ToList().FindIndex(c => c.Text == offer);
+            Assert.Equal(hated ? DialogueRefusal.NoSuchChoice : DialogueRefusal.None, n.Choose(hidden, events, out _));
+            Assert.False(n.IsActive(sewers));
+        }
+    }
+
     // --- Après la fête, sans avoir dit au revoir ----------------------------------------------------------------------------------------------
 
     [Theory]
