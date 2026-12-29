@@ -297,6 +297,7 @@ namespace EdS.Game
             _shieldGuard = MakeMaterial(new Color(0.65f, 0.7f, 0.78f));
             _shieldParry = MakeMaterial(new Color(1f, 0.82f, 0.25f));
             _shieldBroken = MakeMaterial(new Color(0.75f, 0.15f, 0.12f));
+            Reactions = new HitReactions(_root.transform);   // V3.27.0
         }
 
         /// <summary>
@@ -377,6 +378,7 @@ namespace EdS.Game
                 _glide.Reset();
                 _crowdView?.Clear();
             }
+            Reactions.Clear();   // V3.27.0 : avant que les corps partent
             foreach (GameObject body in _bodies.Values) Object.Destroy(body);
             _bodies.Clear();
             _steppedAside.Clear();   // V3.25.7 : corps refaits : plus personne à l'écart d'avant
@@ -485,6 +487,7 @@ namespace EdS.Game
                 yield return step;   // V3.02 (6/n) : par morceaux
             FrameProbe.Lap("zone : cases du sol");   // V2.90 : relevé des chargements de zone
             _obstacles = CombatDisplay.SightObstacles(combat.Space);   // sous-lot 11.9 : la vue (obstacles bas exclus)
+            _walls = CombatDisplay.Obstacles(combat.Space);   // V3.27.0
             _defaultGround.SetActive(_space == null);
             _from.Clear();
             _to.Clear();
@@ -843,6 +846,65 @@ namespace EdS.Game
         public void Hurt(string id, bool guarded)
         {
             if (id != null && _looks.TryGetValue(id, out StyleBody look)) look.Hurt(guarded);
+        }
+
+        /// <summary>V3.27.0 : ce que les corps font des coups (pause, penché, recul, éclair, chute).</summary>
+        public HitReactions Reactions { get; private set; }
+
+        /// <summary>Tout le décor qui arrête la marche (rivière et murets compris) : un corps reculé n'y entre pas.</summary>
+        private IReadOnlyList<ConvexPolygon> _walls;
+
+        /// <summary>Le modèle montré du combattant <paramref name="id"/>, celui qui peut bouger dans son corps ; null : une forme simple, qui reste droite.</summary>
+        private Transform Model(string id, out StyleBody look, out WildlifeLook wild)
+        {
+            look = null;
+            wild = null;
+            if (id == null || !_bodies.TryGetValue(id, out GameObject body) || !body.activeSelf) return null;
+            if (_looks.TryGetValue(id, out look)) return look.Look;
+            if (_wild.TryGetValue(id, out wild)) return wild.Root;
+            return _aurochs.TryGetValue(id, out GameObject bull) && bull != null ? bull.transform : null;
+        }
+
+        /// <summary>V3.27.0 : l'animation de ce combattant se fige <paramref name="seconds"/> secondes (rien d'autre ne s'arrête).</summary>
+        public void Hold(string id, double seconds)
+        {
+            Transform model = Model(id, out StyleBody look, out WildlifeLook wild);
+            if (model != null) Reactions.Pause(id, look, wild, model, Height(id), seconds);
+        }
+
+        /// <summary>
+        /// V3.27.0 : le combattant encaisse un coup dirigé vers <paramref name="push"/> : penché, puis reculé d'au plus <paramref name="metres"/>,
+        /// moins s'il a un mur dans le dos ; il revient à sa place, que le moteur seul décide.
+        /// </summary>
+        public void Fling(string id, Vector3 push, double degrees, double metres)
+        {
+            Transform model = Model(id, out StyleBody look, out WildlifeLook wild);
+            if (model == null) return;
+            Transform body = _bodies[id].transform;
+            Vector3 at = body.position;
+            Reactions.Fling(id, look, wild, model, Height(id), push, degrees,
+                ImpactRules.Room(at.x, at.z, push.x, push.z, metres, 0.5f * body.localScale.x, _walls));
+        }
+
+        /// <summary>V3.27.0 : le coup de grâce : il tombe du côté où le coup le pousse. Un écho se défait en braises : rien ne tombe.</summary>
+        public void Slay(string id, Vector3 push)
+        {
+            Transform model = Model(id, out StyleBody look, out WildlifeLook wild);
+            if (model != null && !_ghosts.Has(id)) Reactions.Fall(id, look, wild, model, Height(id), push);
+        }
+
+        /// <summary>V3.27.0 : la matière frappée s'éclaire un instant ; un écho brille par son contour.</summary>
+        public void Flare(string id, MatterLook matter, float level)
+        {
+            if (_ghosts.Has(id)) _ghosts.Flash(id, level);
+            else if (Model(id, out StyleBody look, out WildlifeLook wild) is Transform model) Reactions.Light(id, look, wild, model, Height(id), matter, level);
+        }
+
+        /// <summary>V3.27.0 : garde et pointe de l'arme du héros, dans le monde ; faux sans main reconnue.</summary>
+        public bool Blade(out Vector3 grip, out Vector3 tip)
+        {
+            grip = tip = default;
+            return _gear != null && _gear.Blade(out grip, out tip);
         }
 
         /// <summary>Essai réaliste 7 : pieds d'un combattant affiché (sur le tablier du pont s'il y est), ou null.</summary>
@@ -1312,6 +1374,7 @@ namespace EdS.Game
 
         public void Sync(ICombatClient combat, PlayerState player, string allyId)
         {
+            Reactions.Begin(Time.deltaTime);   // V3.27.0 : les poses des coups de l'image d'avant sont retirées avant tout placement
             CombatantView me = player.View;
             bool broken = me.States.Contains("guardBreak");
             // Revue Codex de la PR #32 (20e tour) : le joueur absent (avant son arrivée, après son départ) est caché, bouclier compris.

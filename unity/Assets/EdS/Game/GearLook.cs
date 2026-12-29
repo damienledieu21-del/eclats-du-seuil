@@ -127,6 +127,23 @@ namespace EdS.Game
         }
 
         /// <summary>
+        /// V3.27.0 : garde et pointe de l'arme dans le monde, pour sa traînée : le long de l'arme posée dans la main (manche dressé), sinon, celle
+        /// du modèle, dans le prolongement du bras. Faux sans main droite reconnue.
+        /// </summary>
+        internal bool Blade(out Vector3 grip, out Vector3 tip)
+        {
+            grip = tip = default;
+            if (!_styled || _hand == null) return false;
+            grip = _hand.position;
+            Vector3 along = Vector3.zero;
+            for (int i = 0; i < _shapes.Count && along.sqrMagnitude < 0.01f; i++)
+                if (_shapes[i] != null && _shapes[i].transform.parent == _hand) along = _shapes[i].transform.rotation * Vector3.up;
+            if (along.sqrMagnitude < 0.01f && _hand.parent != null) along = (grip - _hand.parent.position).normalized;
+            tip = grip + along * (float)Wave5.WeaponLength(_shown != null ? _shown.Weapon : WeaponLook.Sword);
+            return along.sqrMagnitude > 0.01f;
+        }
+
+        /// <summary>
         /// V3.24.4 : couleur de l'apparence héroïque de la pièce en train d'être posée (arme, bouclier, cape), ou null : la teinte de sa rareté.
         /// Donnée par <see cref="Show"/> pièce par pièce.
         /// </summary>

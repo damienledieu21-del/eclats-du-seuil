@@ -54,6 +54,7 @@ namespace EdS.Game
             public float Shards;
             public float Clock;
             public float Solidity;
+            public float Flash;   // V3.27.0 : éclat d'un coup reçu (1 : à l'impact)
         }
 
         /// <summary>V3.23.26 : une silhouette figée d'un Écho de la brume : un maillage cuit par rendu, sa pose, son âge.</summary>
@@ -118,6 +119,12 @@ namespace EdS.Game
 
         /// <summary>Le combattant <paramref name="id"/> est-il habillé en écho fantôme ?</summary>
         public bool Has(string id) => id != null && _ghosts.ContainsKey(id);
+
+        /// <summary>V3.27.0 : l'écho frappé brille un instant plus fort (son bloc de propriétés est déjà le sien : aucun de plus).</summary>
+        public void Flash(string id, float level)
+        {
+            if (id != null && _ghosts.TryGetValue(id, out Ghost g)) g.Flash = Mathf.Max(g.Flash, level);
+        }
 
         /// <summary>
         /// Habille <paramref name="body"/> (tous ses rendus, modèle compris) en écho de sorte <paramref name="kind"/> ; faux sans le shader
@@ -235,7 +242,8 @@ namespace EdS.Game
             float jump = g.Repeats != null && !dead ? (float)EchoLooks.Jump(g.Kind, g.Seed, g.Clock) : 0f;
             g.Solidity = solidity;
             if (jump != 0f) solidity *= 0.3f;
-            float glow = (float)EchoLooks.Glow(scarStage, night);
+            float glow = (float)EchoLooks.Glow(scarStage, night) * (1f + 1.5f * g.Flash);
+            if (g.Flash > 0f) g.Flash = Mathf.Max(0f, g.Flash - deltaTime / Mathf.Max(0.02f, (float)HitTrial.Table[ImpactValue.FlashSeconds]));
             // Relecture de la PR #115 : le bloc n'est renvoyé que si une valeur a bougé (un écho formé, immobile, de jour : rien par image).
             if (Mathf.Abs(dissolve - g.SentDissolve) > Epsilon || Mathf.Abs(solidity - g.SentSolidity) > Epsilon || Mathf.Abs(glow - g.SentGlow) > Epsilon
                 || (dissolve != g.SentDissolve && (dissolve == 0f || dissolve == 1f)))

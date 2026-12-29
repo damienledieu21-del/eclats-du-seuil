@@ -1128,6 +1128,15 @@ namespace EdS.Game
             return Sound(sound);
         }
 
+        /// <summary>V3.27.0 : nombre de variantes du son <paramref name="sound"/> (0 : aucun fichier).</summary>
+        public int SoundCount(StyleSound sound)
+        {
+            if (SoundSets != null)
+                foreach (SoundSet set in SoundSets)
+                    if (set != null && set.Kind == sound && set.Clips != null && set.Clips.Length > 0) return set.Clips.Length;
+            return Sound(sound) != null ? 1 : 0;
+        }
+
         /// <summary>Essai réaliste 7 : la musique <paramref name="kind"/>, ou null.</summary>
         public AudioClip MusicClip(StyleMusic kind)
         {

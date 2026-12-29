@@ -9,15 +9,15 @@ namespace EdS.Game
     /// Unity ») : les effets visuels des combats, en 3D. Un système de particules par texture (textures CC0 du « Particle Pack » de
     /// Kenney, <c>Resources/EdsInterface/Particules</c>), créé une fois, sans émission continue : chaque effet y lance quelques particules
     /// (<see cref="ParticleSystem.Emit(ParticleSystem.EmitParams, int)"/>), qui vivent moins d'une seconde et demie. Léger pour le
-    /// téléphone : douze systèmes en tout, quelques centaines de particules au plus, aucun éclairage. Sans le shader « EdS/Particule »
+    /// téléphone : quatorze systèmes en tout, quelques centaines de particules au plus, aucun éclairage. Sans le shader « EdS/Particule »
     /// (projet non préparé), aucun effet : le jeu ne change pas. Affichage seulement : rien ne revient vers le moteur.
     /// </summary>
-    public sealed class Effects
+    public sealed partial class Effects
     {
         /// <summary>Nom du matériau modèle emporté dans le jeu construit (<c>EdsBuildShaders</c>).</summary>
         public const string MaterialName = "EdsParticule";
 
-        private enum Kind { Spark, Flash, Glow, Ring, Smoke, Dust, Mote, Emblem, Star, Slash, Swirl, Beam, Pull }
+        private enum Kind { Spark, Flash, Glow, Ring, Smoke, Dust, Mote, Emblem, Star, Slash, Swirl, Beam, Pull, Chip }
 
         private readonly Dictionary<Kind, ParticleSystem> _systems = new Dictionary<Kind, ParticleSystem>();
         private readonly System.Random _random = new System.Random(20261028);
@@ -47,6 +47,8 @@ namespace EdS.Game
             // Sous-lot V2.9.1 (relecture de la PR #115) : les lueurs aspirées par les failles ont leur système, pour ne pas prendre les lueurs
             // des coups (48) : 128 sur ordinateur, 64 sur téléphone.
             Make(root, template, Kind.Pull, "lueur", true, ParticleSystemRenderMode.Billboard, Grow(0.8f, 1.2f), 0f, Application.isMobilePlatform ? 64 : 128);
+            // V3.27.0 : débris mats des coups (os, pierre, bois…) : un petit éclat dessiné par le code, sans fichier.
+            MakeSystem(root, template, Kind.Chip, ChipImage(), "debris", false, ParticleSystemRenderMode.Billboard, Shrink(), 2.2f, Application.isMobilePlatform ? 48 : 96);
         }
 
         /// <summary>Les effets du jeu, ou null si le shader des particules manque (rien ne s'affiche alors).</summary>
@@ -83,19 +85,9 @@ namespace EdS.Game
             StyleCatalog catalog = StyleCatalog.Loaded;
             VfxLook look = catalog != null ? catalog.Effect(kind) : null;
             if (look == null) return false;
-            GameObject fx = Object.Instantiate(look.Prefab, at, Quaternion.Euler(0f, yaw + look.Yaw, 0f), _root);
             float k = look.Scale * scale;
-            if (Mathf.Abs(k - 1f) > 0.01f)
-            {
-                fx.transform.localScale = fx.transform.localScale * k;
-                foreach (ParticleSystem system in fx.GetComponentsInChildren<ParticleSystem>())
-                {
-                    ParticleSystem.MainModule main = system.main;
-                    main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-                }
-            }
             // Relecture indépendante : les auras en boucle cessent d'émettre à la fin de leur durée et s'éteignent, sans disparaître d'un coup.
-            fx.AddComponent<PackEffect>().Begin(look.Life);
+            Pooled(kind, look, Mathf.Abs(k - 1f) > 0.01f).Begin(at, yaw + look.Yaw, k, look.Life);
             return true;
         }
 
@@ -216,23 +208,6 @@ namespace EdS.Game
         }
 
         private static Material _smoke;
-
-        /// <summary>Coup reçu : gerbe d'étincelles, éclair, gouttes sombres ; <paramref name="strength"/> de 0 à 1 (part de vie perdue).</summary>
-        public void Hit(Vector3 feet, float height, float strength, bool critical)
-        {
-            Vector3 at = Chest(feet, height);
-            float k = Mathf.Clamp01(strength);
-            // Essai réaliste 8 : l'impact du pack s'il y est (un peu de sang du jeu en plus).
-            if (Pack(critical ? StyleVfx.Crit : StyleVfx.Hit, at, 0f, 0.8f + 0.4f * k))
-            {
-                Burst(Kind.Star, at, 3 + (int)(5 * k), 0.8f, 2.2f, 0.06f, 0.14f, 0.3f, 0.6f, Blood, 0.6f);
-                return;
-            }
-            Burst(Kind.Spark, at, 8 + (int)(14 * k), 3.5f, 7.5f, 0.05f, 0.09f, 0.22f, 0.42f, Hot, 1.2f);
-            Burst(Kind.Flash, at, 1, 0f, 0f, 0.9f + 0.8f * k, 1.3f + k, 0.1f, 0.14f, critical ? Gold : Hot, 0f);
-            Burst(Kind.Star, at, 3 + (int)(5 * k), 0.8f, 2.2f, 0.06f, 0.14f, 0.3f, 0.6f, Blood, 0.6f);
-            if (critical) Burst(Kind.Ring, Floor(feet), 1, 0f, 0f, 2.2f, 2.6f, 0.3f, 0.3f, Gold, 0f);
-        }
 
         /// <summary>Coup gardé : étincelles froides qui jaillissent du bouclier, petit éclair turquoise.</summary>
         public void Blocked(Vector3 feet, float height)
@@ -391,8 +366,13 @@ namespace EdS.Game
             AnimationCurve size, float gravity, int max)
         {
             Texture2D image = UiKit.Texture("EdsInterface/Particules/" + texture);
-            if (image == null) return;
-            var go = new GameObject("Effet " + texture);
+            if (image != null) MakeSystem(root, template, kind, image, texture, additive, mode, size, gravity, max);
+        }
+
+        private void MakeSystem(Transform root, Material template, Kind kind, Texture2D image, string name, bool additive, ParticleSystemRenderMode mode,
+            AnimationCurve size, float gravity, int max)
+        {
+            var go = new GameObject("Effet " + name);
             go.transform.SetParent(root, false);
             ParticleSystem system = go.AddComponent<ParticleSystem>();
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);

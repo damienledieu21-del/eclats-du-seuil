@@ -17,7 +17,9 @@ namespace EdS.Runtime
             SettingsTitle = "text.ui.hud.settings.title", CameraClick = "text.ui.hud.settings.camera_click", CameraFree = "text.ui.hud.settings.camera_free",
             InvertOn = "text.ui.hud.settings.invert_on", InvertOff = "text.ui.hud.settings.invert_off", Sensitivity = "text.ui.hud.settings.sensitivity",
             Creator = "text.ui.hud.settings.creator", QuitAdventure = "text.ui.hud.settings.quit_adventure", Minus = "text.ui.hud.settings.minus", Plus = "text.ui.hud.settings.plus",
-            InterfaceDiscreet = "text.ui.hud.settings.interface_discreet", InterfaceAlways = "text.ui.hud.settings.interface_always";   // V3.26.1
+            InterfaceDiscreet = "text.ui.hud.settings.interface_discreet", InterfaceAlways = "text.ui.hud.settings.interface_always",   // V3.26.1
+            ImpactsFull = "text.ui.hud.settings.impacts_full", ImpactsSoft = "text.ui.hud.settings.impacts_soft",
+            ImpactsNone = "text.ui.hud.settings.impacts_none";   // V3.27.0
 
         /// <summary>Huit directions de la boussole, dans le sens des aiguilles d'une montre depuis le nord (0°, 45°, …).</summary>
         public static readonly string[] Compass =
@@ -97,6 +99,7 @@ namespace EdS.Runtime
                 Health, Endurance, EnduranceShort, Infinite, GuardBroken, ParryOpen, GuardUp, ParryIn, GuardIdle, Unblockable, Seconds, Level,
                 UltimateKey, SettingsTitle, CameraClick, CameraFree, InvertOn, InvertOff, Sensitivity, Creator, Minus, Plus,
                 InterfaceDiscreet, InterfaceAlways,   // V3.26.1
+                ImpactsFull, ImpactsSoft, ImpactsNone,   // V3.27.0
             };
             keys.AddRange(Compass);
             keys.AddRange(CompanionActions);   // compagnons

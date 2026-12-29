@@ -25,6 +25,8 @@ namespace EdS.Game
         /// </summary>
         private readonly Dictionary<(StyleMotion, string, int), string> _picked = new Dictionary<(StyleMotion, string, int), string>();
         private bool _fallen;
+        private float _fallAge, _tempo = 1f;
+        private Quaternion _fallBase;
         private string _playing;
 
         /// <summary>Sous-lot V2.15 (relecture de la PR #133) : le clip joué est-il une marche ? Calculé quand il change, lu par <see cref="Pace"/>.</summary>
@@ -199,7 +201,22 @@ namespace EdS.Game
         /// Demande l'animation d'attaque pendant un court instant (compétence lancée par le joueur) : la durée de l'animation, entre 0,6 et
         /// 1,2 seconde (essai réaliste : le coup d'épée de Mixamo dure 1,5 seconde, on n'en garde que le geste).
         /// </summary>
-        public void Strike() => Act(StyleMotion.Attack, null, 0, 0.6f, 1.2f);
+        public void Strike() => Act(StyleMotion.Attack, null, 0, 0.6f, 1.2f, true);
+
+        /// <summary>V3.27.0 : le modèle, enfant du corps ; <see cref="HitReactions"/> le penche et le recule sans toucher au corps.</summary>
+        internal Transform Look => _look;
+
+        /// <summary>V3.27.0 : allure de l'animation (micro-pause d'un coup, puis rattrapage) ; 1 : normale.</summary>
+        internal void Tempo(float tempo)
+        {
+            _tempo = tempo;
+            if (_animation != null) _animation.SetTempo(tempo);
+        }
+
+        /// <summary>V3.27.0 : sans animation de mort, il se couche sur le flanc par le code, de ce côté (1 ou -1 : celui où le dernier coup le pousse).</summary>
+        internal bool FallsByCode => _animation == null || Pick(StyleMotion.Death) == null;
+
+        internal float FallSide { get; set; } = 1f;
 
         /// <summary>
         /// Essai réaliste 7 (demande de Damien du 28 octobre 2026 : « coups variés ») : le geste de la compétence
@@ -209,7 +226,7 @@ namespace EdS.Game
         public void Strike(string skillId, bool ultimate)
         {
             (StyleMotion motion, string prefer, int variant) = StyleRules.SkillAnimation(skillId ?? "", ultimate);
-            Act(motion, prefer, variant, 0.6f, 1.4f);
+            Act(motion, prefer, variant, 0.6f, 1.4f, motion == StyleMotion.Attack);
         }
 
         /// <summary>
@@ -232,7 +249,8 @@ namespace EdS.Game
             Act(guarded ? StyleMotion.GuardHit : StyleMotion.Hurt, null, 0, 0.3f, 0.7f);
         }
 
-        private void Act(StyleMotion motion, string prefer, int variant, float shortest, float longest)
+        /// <param name="contact">V3.27.0 : l'armé est sauté, l'arme touche au moment où le coup porte (<see cref="ImpactRules.StrikeStart"/>).</param>
+        private void Act(StyleMotion motion, string prefer, int variant, float shortest, float longest, bool contact = false)
         {
             if (_fallen) return;
             if (_procedural)
@@ -255,12 +273,13 @@ namespace EdS.Game
             }
             if (clip == null) return;
             bool known = _animation.Has(clip);
-            _actionUntil = Time.time + (known ? Mathf.Clamp(_animation.Length(clip), shortest, longest) : shortest);
+            float start = contact && known ? (float)ImpactRules.StrikeStart(HitTrial.Table, _animation.Length(clip)) : 0f;
+            _actionUntil = Time.time + (known ? Mathf.Clamp(_animation.Length(clip) - start, shortest, longest) : shortest);
             _actionMotion = motion;
             _actionClip = clip;
             // Deux coups de suite : le geste recommence. Relecture de l'essai 7 : toujours depuis le début, même redemandé pendant son fondu
             // de sortie (il ne repart pas de sa dernière image).
-            if (known) _animation.SetTime(clip, 0f);
+            if (known) _animation.SetTime(clip, start);
         }
 
         /// <summary>Animation pour cette demande (<see cref="StyleRules.Clip(IEnumerable{string}, StyleMotion, string, int)"/>), retenue.</summary>
@@ -296,10 +315,17 @@ namespace EdS.Game
             // Un modèle sans animation de mort (le loup et le cochon des packs) se couche sur le flanc, immobile.
             if (dead && (_animation == null || Pick(StyleMotion.Death) == null))
             {
-                if (_fallen) return;
-                _fallen = true;
-                if (_animation != null) _animation.Stop();
-                _look.localRotation = _look.localRotation * Quaternion.Euler(0f, 0f, 90f);
+                float over = (float)HitTrial.Table[ImpactValue.FallSeconds];
+                if (!_fallen)
+                {
+                    _fallen = true;
+                    if (_animation != null) _animation.Stop();
+                    _fallBase = _look.localRotation;
+                    _fallAge = _started ? 0f : over * 2f;   // V3.27.0 : déjà mort quand il apparaît : couché tout de suite
+                }
+                else if (_fallAge >= over * 2f) return;
+                else _fallAge += deltaTime * _tempo;
+                _look.localRotation = _fallBase * Quaternion.Euler(0f, 0f, FallSide * (float)ImpactRules.FallDegrees(_fallAge, over));
                 return;
             }
             if (_animation == null && !_procedural) return;
@@ -617,7 +643,7 @@ namespace EdS.Game
         private void Procedural(bool dead, float deltaTime, string wander)
         {
             if (dead || _look == null) return;
-            _clock += deltaTime;
+            _clock += deltaTime * _tempo;
             (double bob, double pitch, double roll, double yaw) = BeastCalls.StaticGait(_speed, _clock, wander);
             float forward = 0f;
             if (Time.time < _actionUntil)
