@@ -95,6 +95,20 @@ class ControlTests(unittest.TestCase):
         counts, _ = self.run_control(["N.C.t", "N.C.y"])
         self.assertEqual(2, counts["a"])
 
+    def test_theorie_non_enumerable_aux_noms_abreges_identiques_acceptee(self):
+        self.part("a", ["N.C.t(long...)", "N.C.t(long...)", "N.C.t(2)"])
+        self.part("b", ["N.C.y"])
+        counts, _ = self.run_control(["N.C.t", "N.C.y"])
+        self.assertEqual(3, counts["a"])
+
+    def test_theorie_non_enumerable_executee_deux_fois_dans_une_part_refusee(self):
+        self.part("a", ["N.C.t(1)", "N.C.t(2)"])
+        folder = self.root / "parts" / "trx-release-a"
+        (folder / "bis.trx").write_bytes((folder / "r.trx").read_bytes())
+        self.part("b", ["N.C.y"])
+        with self.assertRaisesRegex(cp.Refused, "en trop"):
+            self.run_control(["N.C.t", "N.C.y"])
+
     def test_theorie_non_enumerable_executee_dans_deux_parts_refusee(self):
         self.part("a", ["N.C.t(1)", "N.C.t(2)"])
         self.part("b", ["N.C.t(1)", "N.C.t(2)"])

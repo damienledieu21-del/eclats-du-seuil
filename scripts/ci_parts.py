@@ -114,14 +114,14 @@ def controle(parts, configuration: str, dossier: Path, listing: str):
     presents = {d.name for d in dossier.iterdir()}
     if presents != set(attendus):
         raise Refused(f"parts attendues {sorted(attendus)}, présentes {sorted(presents)}.")
-    executed = collections.defaultdict(list)   # assemblage -> [(part, nom affiché, méthode)]
+    executed = collections.defaultdict(list)   # assemblage -> [(n° du fichier TRX, nom affiché, méthode)]
     roots = collections.defaultdict(list)
     counts = {}
     for folder, part in attendus.items():
         counts[part] = 0
         for path, root, results in lire_part(dossier / folder, configuration):
             roots[path].append(root)
-            executed[path].extend((part, name, key) for name, key in results)
+            executed[path].extend((len(roots[path]), name, key) for name, key in results)
             counts[part] += len(results)
         if counts[part] == 0:
             raise Refused(f"aucun test exécuté dans la part « {part} ».")
@@ -134,16 +134,14 @@ def controle(parts, configuration: str, dossier: Path, listing: str):
         results = executed.get(path, [])
         names = collections.Counter(name for _, name, _ in results)
         expected = collections.Counter(listed.get(path, {}))
-        # Théorie dont les données ne sont pas énumérables : listée sous le seul nom de sa méthode, un résultat par cas, tous dans
-        # la même part (c'est un seul cas de test pour le filtre).
+        # Théorie dont les données ne sont pas énumérables : listée sous le seul nom de sa méthode, un résultat par cas. C'est un seul
+        # cas de test pour le filtre, donc tous ses résultats viennent d'un seul fichier TRX (une seule exécution) ; deux fichiers
+        # prouvent une double exécution. Les noms affichés ne prouvent rien : xUnit abrège les longs, deux cas peuvent s'y confondre.
         for method in [m for m in expected if m not in names]:
-            # Toutes les occurrences sont gardées : un cas exécuté deux fois ne doit pas être écrasé.
-            cases = [(name, part) for part, name, key in results if key == method and name.startswith(method + "(")]
-            distinct = {name for name, _ in cases}
-            if expected[method] == 1 and cases and len({part for _, part in cases}) == 1 and len(distinct) == len(cases):
+            cases = [(file, name) for file, name, key in results if key == method and name.startswith(method + "(")]
+            if expected[method] == 1 and len({file for file, _ in cases}) == 1:
                 del expected[method]
-                for name in distinct:
-                    del names[name]
+                names -= collections.Counter(name for _, name in cases)
         missing, extra = expected - names, names - expected
         if missing or extra:
             exemple = next(iter(missing or extra))
