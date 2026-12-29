@@ -109,7 +109,7 @@ dotnet test --no-build -c Release --filter "<classes ou catégories touchées>" 
 ```
 
 - Si `dotnet` manque : voir la section « Vérification » de CLAUDE.md.
-- La vérification complète (toutes les étapes de `ci.yml`, catégories, scénario de référence, `test_ci_provenance.py`) est faite par la **CI** sur chaque commit poussé ; la structure exacte des travaux (Release, Debug, parallélisme) : voir `ci.yml`.
+- La vérification complète (toutes les étapes de `ci.yml`, catégories, scénario de référence, `test_ci_provenance.py`) est faite par la **CI** sur chaque commit poussé ; la structure exacte des travaux (Release, Debug, parallélisme) : voir `ci.yml` ; la répartition des tests entre les machines : `scripts/ci_parts.py`.
 - Check à exiger : **`build-test` vert** sur la tête de la PR, plus une revue Codex sans remarque sur cette même tête. Une CI en échec se corrige par un nouveau commit.
 - `gh pr` ne marche pas en session cloud : utiliser `gh api` (REST), par exemple `gh api repos/{owner}/{repo}/commits/{sha}/check-runs`.
 - Message de commit : `Lot 8.2 (n/m) : …`. Rapport de PR : SHA, ce qui est fait, tests (chiffres), limites, questions pour Damien.
