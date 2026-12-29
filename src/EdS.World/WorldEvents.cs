@@ -498,8 +498,8 @@ namespace EdS.World
             return null;
         }
 
-        /// <summary>V3.25.2 : une attaque a commencé et n'est pas réglée (ni repoussée, ni finie, ses créatures parties).</summary>
-        public bool RaidUnderway => _runs.Values.Any(r => r is { Started: true, Refused: false } && r.Occurrence.Event.Kind == WorldEventKind.Raid && !Settled(r));
+        /// <summary>V3.25.2 : une attaque est en cours : commencée, ni repoussée, ni arrivée à sa fin (des bandits qui traînent après ne comptent plus).</summary>
+        public bool RaidUnderway => _runs.Values.Any(r => r is { Started: true, Closed: false, Ending: false, Refused: false } && r.Occurrence.Event.Kind == WorldEventKind.Raid);
 
         private static bool Settled(Run r) => r.Closed || (r.Ending && r.Slots.All(s => s.Dead || s.Gone));
 

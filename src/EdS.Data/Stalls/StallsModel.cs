@@ -794,7 +794,7 @@ namespace EdS.Data.Stalls
                 const string p = "$.data.grand";
                 if (version < GrandSince) r.Add(p, ValidationCode.UnknownField, $"champ inconnu en version {version} (grandes commandes : version {GrandSince}).");
                 else if (d.Provost is null) r.Add(p, ValidationCode.InvalidValue, "une grande commande demande un prévôt du marché (provost), à qui ses pièces se remettent.");
-                else grandOrders = GrandOrders(r, d.Grand, p, version, stalls, d.Stalls, refs);
+                else grandOrders = GrandOrders(r, d.Grand, p, version, stalls, d.Stalls, refs, Pausing(d));
             }
 
             if (!r.IsValid) return new StallsLoadResult(r, null);
@@ -874,13 +874,21 @@ namespace EdS.Data.Stalls
             else if (!grandIds.Contains(id)) r.Add(path, ValidationCode.UnknownReference, $"grande commande « {id} » absente du catalogue.");
         }
 
+        /// <summary>V3.25.3 : grandes commandes qu'une commande ou une commande croisée cite (<c>pausedBy</c>).</summary>
+        private static HashSet<string> Pausing(StallsData d) => new HashSet<string>(
+            (d.Cross?.Orders ?? new List<StallCrossOrderData?>()).Select(o => o?.PausedBy)
+                .Concat((d.Stalls ?? new List<ArtisanStallData?>()).SelectMany(s => s?.Orders ?? new List<StallOrderData?>()).Select(o => o?.PausedBy))
+                .Where(id => id != null).Select(id => id!), StringComparer.Ordinal);
+
         /// <summary>
         /// V3.25.3 (version 5) : grandes commandes. Une part par échoppe, une de ses pièces ; au moins une nécessaire ; de ta main, elle rapporte
         /// plus que son prix d'étal. Ses faits sont à elle (appris par le monde, un seul usage chacun) et ne l'ouvrent ni ne la ferment. Le jour
-        /// dont part le délai du village est un jour que l'histoire retient (<see cref="StoryBook.HasContestKey"/>).
+        /// dont part le délai du village est un jour que l'histoire retient (<see cref="StoryBook.HasContestKey"/>), en apprenant un des faits qui
+        /// l'ouvrent (<see cref="StoryBook.AppointedWith"/>) : ouverte, le village finit toujours par la compléter. Citée par un <c>pausedBy</c>, elle
+        /// a des <c>notFacts</c> qui la ferment : sinon l'autre commande attendrait pour toujours.
         /// </summary>
         private static List<StallGrandOrder> GrandOrders(ValidationReport r, List<StallGrandOrderData?> list, string path, int version, List<ArtisanStall> stalls,
-            List<ArtisanStallData?>? raw, StallsReferences refs)
+            List<ArtisanStallData?>? raw, StallsReferences refs, HashSet<string> pausing)
         {
             var orders = new List<StallGrandOrder>();
             if (list.Count < 1 || list.Count > MaxGrandOrders) { r.Add(path, ValidationCode.OutOfRange, $"de 1 à {MaxGrandOrders} grandes commandes (absent : aucune)."); return orders; }
@@ -962,6 +970,10 @@ namespace EdS.Data.Stalls
                 }
                 if (o.Facts is null) Missing(r, p + ".facts", "faits qui l'ouvrent");
                 List<string> facts = OrderFacts(r, o.Facts, p + ".facts", version, refs), notFacts = OrderFacts(r, o.NotFacts, p + ".notFacts", version, refs);
+                if (o.NotFacts is null && o.Id != null && pausing.Contains(o.Id))
+                    r.Add(p + ".notFacts", ValidationCode.MissingField, $"« {o.Id} » met une autre commande en pause (pausedBy) : des faits qui la ferment (notFacts), sinon la pause ne finirait jamais.");
+                if (refs.Story != null && facts.Count > 0 && key.Length > 0 && refs.Story.HasContestKey(key) && !facts.Any(f => refs.Story.AppointedWith(f, key)))
+                    r.Add(p + ".facts", ValidationCode.InvalidValue, $"aucun de ces faits n'est appris en retenant le jour « {key} » (setFact et appoint dans la même réponse) : le village pourrait ne jamais compléter.");
                 for (int k = 0; k < notFacts.Count; k++)
                     if (facts.Contains(notFacts[k])) r.Add($"{p}.notFacts[{k}]", ValidationCode.InvalidValue, $"fait « {notFacts[k]} » voulu et exclu : la commande ne s'ouvrirait jamais.");
                 foreach (string f in facts.Concat(notFacts))

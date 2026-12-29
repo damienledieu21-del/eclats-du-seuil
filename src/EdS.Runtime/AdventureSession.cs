@@ -773,7 +773,7 @@ namespace EdS.Runtime
             // cadence de la sauvegarde automatique (pas à chaque tick), pour qu'une reprise après un arrêt brutal ne rende pas un temps ancien.
             bool boons = !MustContinue && (World.BoonAt(BoonKind.Meal) != null || World.BoonAt(BoonKind.Elixir) != null || World.BoonAt(BoonKind.Weapon) != null);
             AnnounceStranded();   // sous-lot V2.28b (2b) : un refus survenu hors d'un tick est dit aussi
-            if (Dialogue is null) _provostPage = ProvostPage.Main;   // V3.24.6d : dialogue refermé (en s'éloignant) : le prévôt reprend au début
+            if (Dialogue is null) (_provostPage, _provostFirst) = (ProvostPage.Main, 0);   // V3.24.6d : dialogue refermé (en s'éloignant) : le prévôt reprend au début
             // Sous-lot F7 : réconfort d'un plat de fête, hors combat (monde) ; revue Codex de la PR #223 : relu avant chaque tick du lot.
             Combat.ComfortSource = () => World.ComfortWanted;
             Combat.SnowSource = () => World.SnowWanted;   // sous-lot V2.44.2 : la neige ralentit hors des chemins, hors combat
@@ -2081,7 +2081,7 @@ namespace EdS.Runtime
 
         public void CloseDialogue()
         {
-            _provostPage = ProvostPage.Main;
+            (_provostPage, _provostFirst) = (ProvostPage.Main, 0);
             World.Narrative?.Close();
         }
 

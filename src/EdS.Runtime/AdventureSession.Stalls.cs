@@ -188,8 +188,7 @@ namespace EdS.Runtime
                 if (!(Dialogue is DialogueView d) || !(_stallsBook is StallsBook book) || book.Provost is null || d.Npc != book.Provost || d.Options.Count == 0) return null;
                 var list = new List<(string Label, Func<DialogueRefusal> Do)>();
                 List<ArtisanStall> free = book.Stalls.Where(s => World.StallsState.Of(s.Id) is null).ToList(), mine = book.Stalls.Where(s => World.StallsState.Of(s.Id) != null).ToList();
-                StallGrandOrder? grand = World.GrandOrder;
-                List<StallGrandPart> awaited = grand is null ? new List<StallGrandPart>() : grand.Parts.Where(p => !World.GrandDelivered(p)).ToList();
+                IReadOnlyList<(StallGrandOrder Order, StallGrandPart Part)> awaited = World.GrandAwaited();
                 // Une ligne par échoppe à louer, au registre, ou qui a sa part dans la grande commande (V3.25.3).
                 List<(string Label, Func<DialogueRefusal> Do)> shown = _provostPage switch
                 {
@@ -197,22 +196,28 @@ namespace EdS.Runtime
                         (Func<DialogueRefusal>)(() => Did(() => RentAtProvost(s))))).ToList(),
                     ProvostPage.Ledger => mine.Select(s => (string.Format(CultureInfo.InvariantCulture, Text("text.v3246b.provost.ledger_answer"), Text(s.Name)),
                         (Func<DialogueRefusal>)(() => Did(() => Say("text.v3246b.provost.ledger", Text(s.Name), StallStanding(s)))))).ToList(),
-                    ProvostPage.Grand => awaited.Select(p => (GrandAnswer(p), (Func<DialogueRefusal>)(() => Did(() => GiveGrandPart(p))))).ToList(),
+                    ProvostPage.Grand => awaited.Select(x => (GrandAnswer(x.Part), (Func<DialogueRefusal>)(() => Did(() => GiveGrandPart(x.Order, x.Part))))).ToList(),
                     _ => new List<(string, Func<DialogueRefusal>)>(),
                 };
                 DialogueOption bye = d.Options[d.Options.Count - 1];   // « Au revoir » : toujours la dernière réponse d'un nœud du prévôt
                 if (shown.Count > 0)
                 {
-                    int room = MaxProvostAnswers - 2, per = shown.Count <= room ? room : room - 1, first = _provostFirst < shown.Count ? _provostFirst : 0;
+                    int room = MaxProvostAnswers - 2, per = shown.Count <= room ? room : room - 1;
+                    int first = shown.Count > per && _provostFirst < shown.Count ? _provostFirst : 0;   // tout tient sur une page : depuis le début
                     list.AddRange(shown.Skip(first).Take(per));
                     if (shown.Count > per) list.Add((Text("text.v3246d.provost.more"), () => Turn(_provostPage, first + per < shown.Count ? first + per : 0)));
                     list.Add((Text("text.v3246d.provost.back"), () => Turn(ProvostPage.Main, 0)));
                 }
                 else
                 {
-                    if (awaited.Count > 0)   // V3.25.3 : la grande commande d'abord
-                        list.Add((string.Format(CultureInfo.InvariantCulture, Text("text.v3253.grand.menu"), Text(grand!.From), grand.Parts.Count - awaited.Count, grand.Parts.Count),
+                    foreach (DialogueOption o in d.Options.Take(d.Options.Count - 1)) list.Add((Text(o.Text), () => ChooseOption(o)));
+                    if (awaited.Count > 0)   // V3.25.3 : les grandes commandes ouvertes à qui il manque une part, une seule ligne
+                    {
+                        List<StallGrandOrder> lacking = awaited.Select(x => x.Order).Distinct().ToList();
+                        int parts = lacking.Sum(o => o.Parts.Count);
+                        list.Add((string.Format(CultureInfo.InvariantCulture, Text("text.v3253.grand.menu"), string.Join(" ; ", lacking.Select(o => Text(o.From))), parts - awaited.Count, parts),
                             () => Turn(ProvostPage.Grand, 0)));
+                    }
                     // Décision 10 de Damien : la commande croisée, celle en cours (livrer) ou celle du jour (prendre).
                     if (World.CrossOrder is StallCrossOrder running)
                         list.Add((string.Format(CultureInfo.InvariantCulture, Text("text.v3246d.cross.deliver_answer"), Text(running.From),
@@ -223,11 +228,15 @@ namespace EdS.Runtime
                             () => Did(() => TakeCrossOrder())));
                     if (free.Count > 0) list.Add((Text("text.v3246d.provost.rent_menu"), () => Turn(ProvostPage.Rent, 0)));
                     if (mine.Count > 0) list.Add((Text("text.v3246d.provost.ledger_menu"), () => Turn(ProvostPage.Ledger, 0)));
-                    // Ses questions, avant tout le reste ; jamais plus de six réponses : la dernière question laisse sa place à la grande commande.
-                    list.InsertRange(0, d.Options.Take(Math.Min(d.Options.Count - 1, MaxProvostAnswers - 1 - list.Count))
-                        .Select(o => (Text(o.Text), (Func<DialogueRefusal>)(() => ChooseOption(o)))));
+                    // V3.25.3 : jamais plus de six réponses : au-delà, le principal aussi va par pages (« La suite… »), rien ne disparaît.
+                    if (list.Count > MaxProvostAnswers - 1)
+                    {
+                        int all = list.Count, per = MaxProvostAnswers - 2, first = _provostPage == ProvostPage.Main && _provostFirst < all ? _provostFirst : 0;
+                        list = list.Skip(first).Take(per).ToList();
+                        list.Add((Text("text.v3246d.provost.more"), () => Turn(ProvostPage.Main, first + per < all ? first + per : 0)));
+                    }
                 }
-                list.Add((Text(bye.Text), () => { _provostPage = ProvostPage.Main; return ChooseOption(bye); }));
+                list.Add((Text(bye.Text), () => { Turn(ProvostPage.Main, 0); return ChooseOption(bye); }));
                 return list;
             }
         }
@@ -287,30 +296,38 @@ namespace EdS.Runtime
 
         private string GrandKind(StallGrandPart p) => Text(p.Needed ? "text.v3253.grand.needed" : "text.v3253.grand.extra");
 
-        /// <summary>La part de l'échoppe ouverte attendue par la grande commande, ou null (aucune, ou déjà là).</summary>
-        private StallGrandPart? StallGrandPartHere =>
-            OpenStallDef is ArtisanStall s && World.GrandOrder?.Part(s.Id) is StallGrandPart p && !World.GrandDelivered(p) ? p : null;
+        /// <summary>La part de l'échoppe ouverte attendue par une grande commande (la première du catalogue), ou null (aucune, ou déjà là).</summary>
+        private (StallGrandOrder Order, StallGrandPart Part)? StallGrandPartHere
+        {
+            get
+            {
+                if (OpenStallDef is ArtisanStall s)
+                    foreach ((StallGrandOrder Order, StallGrandPart Part) x in World.GrandAwaited()) if (x.Part.Stall == s.Id) return x;
+                return null;
+            }
+        }
 
         /// <summary>Fenêtre de l'échoppe, louée ou non : ce que la grande commande attend d'elle, ou null.</summary>
-        public string? StallGrandText => StallGrandPartHere is StallGrandPart p
-            ? string.Format(CultureInfo.InvariantCulture, Text("text.v3253.grand.stall"), Text(World.GrandOrder!.From), ItemName(p.Item), p.Count, GrandKind(p), World.GrandPiecesAt(p))
+        public string? StallGrandText => StallGrandPartHere is (StallGrandOrder o, StallGrandPart p)
+            ? string.Format(CultureInfo.InvariantCulture, Text("text.v3253.grand.stall"), Text(o.From), ItemName(p.Item), p.Count, GrandKind(p), World.GrandPiecesAt(p))
             : null;
 
         /// <summary>« Donner (500) » si tes pièces sont prêtes, sinon « À l'artisan (320) ».</summary>
-        public string StallGrandButton => !(StallGrandPartHere is StallGrandPart p) ? string.Empty
+        public string StallGrandButton => !(StallGrandPartHere is (_, StallGrandPart p)) ? string.Empty
             : World.GrandPiecesAt(p) >= p.Count ? string.Format(CultureInfo.InvariantCulture, Text("text.v3253.grand.give"), p.Reward)
             : string.Format(CultureInfo.InvariantCulture, Text("text.v3253.grand.buy"), p.Price);
 
         /// <summary>Le bouton de la grande commande, dans la fenêtre de l'échoppe.</summary>
-        public bool GiveStallGrandPart() => StallGrandPartHere is StallGrandPart p && GiveGrandPart(p);
+        public bool GiveStallGrandPart() => StallGrandPartHere is (StallGrandOrder o, StallGrandPart p) && GiveGrandPart(o, p);
 
-        /// <summary>Remet la part <paramref name="part"/> : de ta main si tes pièces sont prêtes, sinon par l'artisan ; le motif s'affiche si c'est refusé.</summary>
-        public bool GiveGrandPart(StallGrandPart part)
+        /// <summary>Remet la part <paramref name="part"/> à la grande commande <paramref name="order"/> : de ta main si tes pièces sont prêtes, sinon par l'artisan ; le motif s'affiche si c'est refusé.</summary>
+        public bool GiveGrandPart(StallGrandOrder order, StallGrandPart part)
         {
+            if (order is null) throw new ArgumentNullException(nameof(order));
             if (part is null) throw new ArgumentNullException(nameof(part));
             bool hand = World.GrandPiecesAt(part) >= part.Count;
             long copper;
-            StallRefusal refusal = hand ? World.DeliverGrandPart(part.Stall, out copper) : World.BuyGrandPart(part.Stall, out copper);
+            StallRefusal refusal = hand ? World.DeliverGrandPart(order.Id, part.Stall, out copper) : World.BuyGrandPart(order.Id, part.Stall, out copper);
             bool ok = StallDone(refusal, hand ? "text.v3253.grand.given" : "text.v3253.grand.bought", ItemName(part.Item), part.Count, copper);
             StallMessages(World);
             return ok;

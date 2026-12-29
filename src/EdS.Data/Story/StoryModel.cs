@@ -844,6 +844,18 @@ namespace EdS.Data.Story
         /// <summary>Sous-lot V2.10 : <paramref name="npc"/> est invité à au moins une fête.</summary>
         public bool IsGuest(string npc) => Festivals.Any(f => f.Guest(npc) != null);
 
+        /// <summary>
+        /// V3.25.3 : apprendre <paramref name="fact"/> retient toujours le jour <paramref name="key"/> : au moins une réponse l'apprend, chacune de
+        /// celles qui l'apprennent a l'effet <c>appoint</c> de cette clé, et ni une quête, ni une récompense, ni le monde ne l'apprend autrement.
+        /// </summary>
+        public bool AppointedWith(string fact, string key)
+        {
+            static bool Teaches(IReadOnlyList<StoryEffect> effects, string f) => effects.Any(e => e.Kind == EffectKind.SetFact && e.Id == f);
+            if (WorldFacts.Contains(fact) || Quests.Any(q => Teaches(q.Effects, fact) || q.Steps.Any(s => Teaches(s.Effects, fact)))) return false;
+            List<DialogueChoice> by = Dialogues.SelectMany(d => d.Nodes).SelectMany(n => n.Choices).Where(c => Teaches(c.Effects, fact)).ToList();
+            return by.Count > 0 && by.All(c => c.Effects.Any(e => e.Kind == EffectKind.Appoint && e.ContestKey == key));
+        }
+
         /// <summary>V3.25.2 : <paramref name="id"/> est une fête d'occasion.</summary>
         public bool HasOccasion(string id) => Occasions.Any(f => f.Id == id);
 

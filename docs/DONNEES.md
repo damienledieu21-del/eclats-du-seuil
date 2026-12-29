@@ -1009,7 +1009,9 @@ autres échoppes (V3.24.6b, c et d) n'ajoutent que des données et des textes.
   facultatifs, `village` (`festival`, `lane` facultatif : le jour retenu par l'effet `appoint` de l'histoire ; `days` 1 à 28 ; `fact`),
   `parts[]` (2 à 7, une par échoppe, au moins une `needed`) : `stall`, `item`, `count`, `needed`, `reward` (plus que le prix d'étal),
   `reputation`, `fact` et `hand`. Un fait n'est appris que par une part, et n'ouvre ni ne ferme une grande commande ;
-  `StallsJsonReader.DeclaredFacts` les donne à l'histoire, lue avant. `pausedBy` facultatif sur une commande ou une commande croisée : la grande
+  `StallsJsonReader.DeclaredFacts` les donne à l'histoire, lue avant. **À savoir pour la V3.25.4** : un des `facts` s'apprend toujours dans une
+  réponse qui retient aussi le jour du village (`setFact` et `appoint` de la même clé ensemble), sinon refus au chemin `….facts` ; et une grande
+  commande citée par un `pausedBy` a des `notFacts` qui la ferment, sinon refus au chemin `….notFacts`. `pausedBy` facultatif sur une commande ou une commande croisée : la grande
   commande pendant laquelle elle ne se propose pas. Refusés en versions 1 à 4 au chemin précis. Sauvegarde inchangée (v48). Textes de l'interface
   `text.v3253.*` ajoutés, numéro du contenu à monter avec la quête ([MONDE.md](MONDE.md#grande-commande-des-sept-métiers-v3253)).
 - **Collections, version 5** (1 à 4 encore lues) : grandeur `masterStalls` (échoppes au palier maximal de leur métier) ; contenu 0.15.0 (haut fait

@@ -17,15 +17,16 @@ namespace EdS.World
     /// </summary>
     public sealed partial class WorldSession
     {
-        /// <summary>La grande commande ouverte (la première du catalogue dont les faits conviennent), ou null.</summary>
-        public StallGrandOrder? GrandOrder
+        /// <summary>Les grandes commandes ouvertes (leurs faits conviennent), dans l'ordre du catalogue, complètes comprises.</summary>
+        public IReadOnlyList<StallGrandOrder> GrandOrders =>
+            _stallsBook is StallsBook book && Narrative != null && book.GrandOrders.Count > 0 ? book.GrandOrders.Where(GrandOpen).ToList() : (IReadOnlyList<StallGrandOrder>)Array.Empty<StallGrandOrder>();
+
+        /// <summary>Les parts qui manquent encore, de toutes les grandes commandes ouvertes, dans l'ordre du catalogue.</summary>
+        public IReadOnlyList<(StallGrandOrder Order, StallGrandPart Part)> GrandAwaited()
         {
-            get
-            {
-                if (!(_stallsBook is StallsBook book) || Narrative is null) return null;
-                for (int i = 0; i < book.GrandOrders.Count; i++) if (GrandOpen(book.GrandOrders[i])) return book.GrandOrders[i];
-                return null;
-            }
+            IReadOnlyList<StallGrandOrder> open = GrandOrders;
+            return open.Count == 0 ? Array.Empty<(StallGrandOrder, StallGrandPart)>()
+                : open.SelectMany(o => o.Parts.Where(p => !GrandDelivered(p)).Select(p => (o, p))).ToList();
         }
 
         private bool GrandOpen(StallGrandOrder order) => Narrative != null && order.When.Allows(Knowing);
@@ -44,24 +45,24 @@ namespace EdS.World
             PiecesFor((part ?? throw new ArgumentNullException(nameof(part))).Stall, part.Item, ItemQuality.Normal, false);
 
         /// <summary>
-        /// Jour du monde où le village apporte les pièces nécessaires qui manquent à <paramref name="order"/>. Un jour jamais retenu (sauvegarde
-        /// retouchée) ne bloque rien : le jour 0, donc tout de suite.
+        /// Jour du monde où le village apporte les pièces nécessaires qui manquent à <paramref name="order"/> ; null tant que l'histoire n'a pas retenu
+        /// le jour dont part le délai (le validateur demande qu'elle le retienne en ouvrant la commande).
         /// </summary>
-        public long GrandVillageDay(StallGrandOrder order)
+        public long? GrandVillageDay(StallGrandOrder order)
         {
             if (order is null) throw new ArgumentNullException(nameof(order));
             long held = Narrative?.ContestDay(order.VillageKey) ?? -1;
-            return held < 0 ? 0 : checked(held + order.VillageDays);
+            return held < 0 ? (long?)null : checked(held + order.VillageDays);
         }
 
         /// <summary>
-        /// Remet la part de l'échoppe <paramref name="stall"/> avec des pièces de ta main (<see cref="GrandPiecesAt"/>) : cuivre, réputation de métier
+        /// Remet la part de l'échoppe <paramref name="stall"/> à la grande commande <paramref name="order"/>, avec des pièces de ta main (<see cref="GrandPiecesAt"/>) : cuivre, réputation de métier
         /// si l'échoppe est louée, et les faits de la part. Refus : rien ne change.
         /// </summary>
-        public StallRefusal DeliverGrandPart(string stall, out long reward)
+        public StallRefusal DeliverGrandPart(string order, string stall, out long reward)
         {
             reward = 0;
-            StallRefusal refusal = NeedGrand(stall, out StallGrandPart? part);
+            StallRefusal refusal = NeedGrand(order, stall, out StallGrandPart? part);
             if (refusal != StallRefusal.None) return refusal;
             SavedStall? state = _character.Stalls.Of(stall);
             if (state != null && state.Day != WorldDay) return StallRefusal.Closed;   // journée de l'échoppe pas encore à jour (avant le premier tick)
@@ -82,13 +83,13 @@ namespace EdS.World
         }
 
         /// <summary>
-        /// Commande la part de l'échoppe <paramref name="stall"/> à son artisan : tu paies le prix d'étal (<see cref="StallGrandPart.Price"/>), sans
+        /// Commande à son artisan la part de l'échoppe <paramref name="stall"/> de la grande commande <paramref name="order"/> : tu paies le prix d'étal (<see cref="StallGrandPart.Price"/>), sans
         /// récompense ; seul le fait de la pièce est appris. Refus : rien ne change.
         /// </summary>
-        public StallRefusal BuyGrandPart(string stall, out long paid)
+        public StallRefusal BuyGrandPart(string order, string stall, out long paid)
         {
             paid = 0;
-            StallRefusal refusal = NeedGrand(stall, out StallGrandPart? part);
+            StallRefusal refusal = NeedGrand(order, stall, out StallGrandPart? part);
             if (refusal != StallRefusal.None) return refusal;
             if (_character.Money < part!.Price) return StallRefusal.NotEnoughMoney;
             _character = _character.WithMoney(_character.Money - part.Price);
@@ -97,14 +98,14 @@ namespace EdS.World
             return StallRefusal.None;
         }
 
-        /// <summary>La grande commande ouverte attend la part de cette échoppe, et le prévôt ou l'étal est à portée, hors combat.</summary>
-        private StallRefusal NeedGrand(string stall, out StallGrandPart? part)
+        /// <summary>Cette grande commande est ouverte et attend la part de cette échoppe, et le prévôt ou l'étal est à portée, hors combat.</summary>
+        private StallRefusal NeedGrand(string order, string stall, out StallGrandPart? part)
         {
             part = null;
             if (!(_stallsBook is StallsBook book)) return StallRefusal.NoStalls;
             if (!(book.Stall(stall) is ArtisanStall def)) return StallRefusal.Unknown;
             if (!ProvostInReach() && !HoldsStall(def)) return StallRefusal.TooFar;
-            part = GrandOrder?.Part(stall);
+            part = book.GrandOrder(order) is StallGrandOrder o && GrandOpen(o) ? o.Part(stall) : null;
             return part is null ? StallRefusal.NoOrder : GrandDelivered(part) ? StallRefusal.AlreadyThere : StallRefusal.None;
         }
 
@@ -117,7 +118,7 @@ namespace EdS.World
             if (!(_stallsBook is StallsBook book) || book.GrandOrders.Count == 0 || Narrative is null) return;
             foreach (StallGrandOrder order in book.GrandOrders)
             {
-                if (!GrandOpen(order) || WorldDay < GrandVillageDay(order)) continue;
+                if (!GrandOpen(order) || !(GrandVillageDay(order) is long day) || WorldDay < day) continue;
                 List<StallGrandPart> lacking = order.Parts.Where(p => p.Needed && !GrandDelivered(p)).ToList();
                 if (lacking.Count == 0) continue;
                 foreach (StallGrandPart p in lacking) Narrative.LearnQueued(p.Fact);

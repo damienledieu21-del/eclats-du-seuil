@@ -123,27 +123,53 @@ public sealed class V3252FeteOccasionTests
     // ---- Règle du jour -----------------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Regle_pure_blocs_oublis_et_bornes()
+    public void Regle_pure_trois_jours_possibles_puis_le_moins_gene()
     {
-        static int Judge(long d, params long[] fair) => fair.Contains(d) ? OccasionRules.Fair : OccasionRules.Never;
-        Assert.Equal(14, OccasionRules.Next(10, 10, d => Judge(d, 14, 20)));   // jamais avant le lendemain
-        Assert.Equal(11, OccasionRules.Next(10, 10, _ => 0));
-        Assert.Equal(14, OccasionRules.Next(10, 14, d => Judge(d, 14, 20)));   // aujourd'hui compris
-        Assert.Equal(20, OccasionRules.Next(10, 15, d => Judge(d, 14, 20)));   // reporté
-        Assert.Equal(40, OccasionRules.Next(10, 21, d => Judge(d, 14, 20, 40)));   // bloc suivant
-        Assert.Equal(20, OccasionRules.Next(10, 10, d => Judge(d, 14, 20), d => d == 14));   // pris par une autre
-        // Le temps oublié d'abord, puis les événements ; jamais la Nuit Rouge ni le marché.
-        Assert.Equal(13, OccasionRules.Next(10, 10, d => d == 12 ? OccasionRules.Trouble : d == 13 ? OccasionRules.Rain : OccasionRules.Never));
-        Assert.Equal(12, OccasionRules.Next(10, 10, d => d == 12 ? OccasionRules.Trouble : OccasionRules.Never));
-        Assert.Null(OccasionRules.Next(10, 10, _ => OccasionRules.Never));
-        // Le jour annoncé ne change pas en approchant : même si un jour plus calme vient dans les 28 jours suivants.
-        int Late(long d) => d == 38 ? OccasionRules.Rain : d == 41 ? OccasionRules.Fair : OccasionRules.Never;
-        Assert.All(Enumerable.Range(10, 29), today => Assert.Equal(38, OccasionRules.Next(10, today, Late)));
-        Assert.Equal(41, OccasionRules.Next(10, 39, Late));
-        // Absent mille jours : calculé de même, sans rejouer les jours passés.
+        const int F = OccasionRules.Fair, R = OccasionRules.Rain, T = OccasionRules.Trouble, N = OccasionRules.Never;
+        Assert.Equal((3, 0, 1, 2, 3), (OccasionRules.Tries, F, R, T, N));
+        static long? Next(long today, params int[] marks) => OccasionRules.Next(10, today, d => d - 11 < marks.Length ? marks[d - 11] : N);   // marks[0] : le jour 11
+        Assert.Equal(11, Next(10, F));   // jamais avant le lendemain
+        Assert.Equal(13, Next(10, R, T, F, F));   // un jour idéal parmi les trois premiers possibles
+        Assert.Equal(11, Next(10, R, T, R, F));   // aucun : le moins gêné, le premier ; le quatrième, idéal, n'est pas attendu
+        Assert.Equal(12, Next(10, T, R, T, F));   // l'orage plutôt que l'attaque
+        Assert.Equal(11, Next(10, T, T, T, F));
+        Assert.Equal(16, Next(10, N, R, N, N, T, F, F));   // les jours exclus ne comptent pas parmi les trois
+        Assert.Equal(12, Next(10, N, T, N, N, T, N, T, F));
+        Assert.Null(Next(10, N, N, N));
+        // Le jour annoncé ne change pas en approchant, même si un jour idéal entre dans les trois suivants ; manqué, on cherche dès le lendemain.
+        Assert.All(new long[] { 10, 11, 12 }, today => Assert.Equal(12, Next(today, T, R, T, F)));
+        Assert.Equal(14, Next(13, T, R, T, F));
+        Assert.Equal(20, OccasionRules.Next(10, 10, d => d == 14 || d == 20 ? F : N, d => d == 14));   // pris par une autre
+        // Absent mille jours : calculé de même, sans rejouer tous les jours passés.
         int calls = 0;
-        Assert.Equal(1000, OccasionRules.Next(0, 1000, d => { calls++; return 0; }));
-        Assert.Equal(OccasionRules.Window, calls);
+        Assert.Equal(1000, OccasionRules.Next(0, 1000, _ => { calls++; return F; }));
+        Assert.InRange(calls, 1, OccasionRules.Lookback + 1);
+    }
+
+    /// <summary>
+    /// Référence indépendante, avec mémoire : jour après jour, on garde le jour annoncé jusqu'à ce qu'il passe, puis on compare les trois jours possibles
+    /// suivants. La règle sans mémoire donne le même jour, vue de n'importe quand (rechargement, absence), sur des calendriers au hasard.
+    /// </summary>
+    [Fact]
+    public void Propriete_sans_memoire_egale_a_la_recherche_jour_apres_jour()
+    {
+        var random = new Random(3252);
+        for (int run = 0; run < 300; run++)
+        {
+            int[] marks = Enumerable.Range(0, 400).Select(_ => random.Next(100) is int x && x < 35 ? OccasionRules.Never : x < 60 ? OccasionRules.Trouble : x < 75 ? OccasionRules.Rain : OccasionRules.Fair).ToArray();
+            int red = random.Next(20, 200);
+            for (int d = red; d < red + 12; d++) marks[d] = OccasionRules.Never;   // une Nuit Rouge et sa veille
+            long appointed = random.Next(0, 30), announced = -1;
+            for (long today = appointed + 1; today < 260; today++)
+            {
+                if (announced < today)
+                {
+                    long[] three = Enumerable.Range((int)today, 100).Where(d => marks[d] < OccasionRules.Never).Take(3).Select(d => (long)d).ToArray();
+                    announced = three.OrderBy(d => marks[d]).ThenBy(d => d).First();
+                }
+                Assert.Equal(announced, OccasionRules.Next(appointed, today, d => marks[d]));
+            }
+        }
     }
 
     /// <summary>Sur deux ans de jours du monde et plusieurs dates réelles : le jour choisi est le premier qui convient, jamais une Nuit Rouge, une veille ou un marché.</summary>
@@ -157,7 +183,7 @@ public sealed class V3252FeteOccasionTests
         long? utc = date is null ? null : DateTimeOffset.Parse(date + "T12:00:00Z").ToUnixTimeSeconds();
         WorldSession w = Open(3, 12 * 60, Hero(2), utc);
         var clock = new WorldClock(50);
-        long now = w.Zone.WorldTick, total = 0;
+        long now = w.Zone.WorldTick, total = 0, longest = 0;
         int[] marks = Enumerable.Range(0, 300).Select(d => w.OccasionMark(Noce, d)).ToArray();
         Assert.Contains(OccasionRules.Rain, marks);
         Assert.Contains(OccasionRules.Trouble, marks);
@@ -165,7 +191,10 @@ public sealed class V3252FeteOccasionTests
         {
             long at = OccasionRules.Next(d - 1, d, x => marks[x])!.Value;
             total += at - d + 1;
-            Assert.InRange(at, d, d + OccasionRules.Window);
+            longest = Math.Max(longest, at - d + 1);
+            // Le moins gêné des trois premiers jours possibles.
+            int[] three = Enumerable.Range(d, 60).Where(x => marks[x] < OccasionRules.Never).Take(OccasionRules.Tries).ToArray();
+            Assert.Equal(three.OrderBy(x => marks[x]).ThenBy(x => x).First(), at);
             Assert.True(marks[at] < OccasionRules.Never);
             Assert.DoesNotContain(WorldCalendar.WeekdayOf(at), new[] { 2, 5 });
             if (marks[at] == OccasionRules.Fair)
@@ -181,8 +210,9 @@ public sealed class V3252FeteOccasionTests
                     Assert.False(LunarCalendar.IsRedNight(real) || LunarCalendar.IsOmen(real), $"jour {at}, minute {m}");
                 }
         }
-        // Attente moyenne : quelques jours du monde (3 h réelles chacun), jamais des semaines.
-        Assert.InRange(total / 196.0, 1.0, 8.0);
+        // Attente mesurée (jours du monde, 3 h réelles chacun) : 2,3 à 2,6 en moyenne ; au plus 7 sans Nuit Rouge, 16 avec elle et sa veille.
+        Assert.InRange(total / 196.0, 1.0, 3.0);
+        Assert.InRange(longest, 1, utc is null ? 7 : 16);
     }
 
     // ---- En jeu ------------------------------------------------------------------------------------------------------------------
@@ -384,14 +414,27 @@ public sealed class V3252FeteOccasionTests
         long raid = Enumerable.Range(6, 200).First(d => WorldEventSchedule.OnDay("zone.vallons", "zone.vallons", Book.Value.Troubles.First(e => e.Id == "attaque_hameau"), d) != null
             && w.OccasionMark(Noce, d) != OccasionRules.Never);
         Assert.Equal(OccasionRules.Trouble, w.OccasionMark(Noce, raid));
-        // Le jour choisi est le premier du bloc au plus petit degré de gêne : un jour gêné n'est pris que si aucun autre ne convient.
-        foreach (long appointed in new long[] { 6, 40, 90 })
+        // Décision de Damien du 29 décembre 2026 : sans jour idéal parmi les trois premiers possibles, l'attaque ou l'orage est accepté, jamais le reste.
+        var accepted = new HashSet<int>();
+        for (long appointed = 6; appointed < 90; appointed++)
         {
-            WorldSession v = Open(appointed, 12 * 60, Hero(appointed), Calm);
-            int[] marks = Enumerable.Range((int)appointed + 1, OccasionRules.Window).Select(d => v.OccasionMark(Noce, d)).ToArray();
-            Assert.Equal(appointed + 1 + Array.IndexOf(marks, marks.Min()), v.OccasionDay(Noce));
+            long at = w.OccasionMark(Noce, appointed) >= 0 ? OccasionRules.Next(appointed, appointed, d => w.OccasionMark(Noce, d))!.Value : 0;
+            accepted.Add(w.OccasionMark(Noce, at));
+        }
+        Assert.Equal(new[] { OccasionRules.Fair, OccasionRules.Rain, OccasionRules.Trouble }, accepted.OrderBy(x => x));
+        // Un jour d'orage ou d'attaque choisi se joue comme un autre : la fête bat son plein, la cérémonie s'ouvre.
+        foreach (int mark in new[] { OccasionRules.Rain, OccasionRules.Trouble })
+        {
+            long appointed = Enumerable.Range(6, 84).First(a => w.OccasionMark(Noce, OccasionRules.Next(a, a, d => w.OccasionMark(Noce, d))!.Value) == mark);
+            long at = Open(appointed, 12 * 60, Hero(appointed), Calm).OccasionDay(Noce)!.Value;
+            WorldSession v = Open(at, 19 * 60, Hero(appointed), Calm);
+            Assert.Equal(Noce, v.Festival?.Id);
+            Assert.Equal(!Underway(v), v.CeremonyOpen(Noce));
         }
     }
+
+    private static bool Underway(WorldSession w) =>
+        w.FieldFireNow != null || w.WorldEvents.Any(v => v.Event.Kind == EdS.Data.Zones.WorldEventKind.Raid && v.Phase == WorldEventPhase.Running);
 
     /// <summary>Relecture indépendante de la PR #433 : l'incendie ne compte qu'à sa saison, à une date réelle connue.</summary>
     [Fact]
@@ -452,7 +495,6 @@ public sealed class V3252FeteOccasionTests
             Assert.Equal(Noce, w.Festival!.Id);
             return w;
         }
-        static bool Underway(WorldSession w) => w.FieldFireNow != null || w.WorldEvents.Any(v => v.Event.Kind == EdS.Data.Zones.WorldEventKind.Raid && v.Phase == WorldEventPhase.Running);
         WorldSession game = On(o.StartAt - 2);
         Assert.False(Underway(game));
         Assert.True(game.CeremonyOpen(Noce));   // annoncé seulement
@@ -460,8 +502,18 @@ public sealed class V3252FeteOccasionTests
         Assert.True(Underway(game));
         Assert.Equal(Noce, game.Festival!.Id);
         Assert.False(game.CeremonyOpen(Noce));
-        WorldSession after = On(Math.Min(o.EndAt + 5, o.Day * 1440 + 1430));
-        Assert.Equal(!Underway(after), after.CeremonyOpen(Noce));
+        Assert.Equal((-1L, 6L), (game.Narrative!.ContestDay(Accord), game.Narrative.ContestDay(Noce)));   // rien de perdu : elle attend
+        if (o.EndAt + 5 < o.Day * 1440 + 1439)
+        {
+            // Fini avant la nuit (l'incendie) : la cérémonie s'ouvre le jour même.
+            WorldSession after = On(o.EndAt + 5);
+            Assert.False(Underway(after));
+            Assert.True(after.CeremonyOpen(Noce));
+        }
+        // Sinon, ou si le joueur ne vient plus : le lendemain, la noce a un nouveau jour, et la cérémonie s'y ouvre.
+        long again = Open(o.Day + 1, 12 * 60, Hero(6), utc, story).OccasionDay(Noce)!.Value;
+        Assert.True(again > o.Day);
+        Assert.Contains(Enumerable.Range(10, 13), h => Open(again, h * 60, Hero(6), utc, story).CeremonyOpen(Noce));
     }
 
     /// <summary>Relecture indépendante de la PR #433 : la mariée, dont la place change aux vœux, garde la sienne tant que son dialogue est ouvert.</summary>

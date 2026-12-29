@@ -8,44 +8,62 @@ using EdS.Domain.Time;
 namespace EdS.World
 {
     /// <summary>
-    /// V3.25.2 (« un grand mariage au village », décisions de Damien du 28 décembre 2026) : le jour d'une fête d'occasion, règle pure. Les jours
-    /// possibles vont par blocs de <see cref="Window"/> jours depuis le lendemain du jour où elle est demandée. Dans un bloc, un jour convient
-    /// s'il n'a ni Nuit Rouge, ni veille, ni marché, ni fête d'un seul jour (<see cref="Never"/>, jamais oublié), ni attaque ni incendie au calendrier
-    /// (<see cref="Trouble"/>), ni averse ni orage à ses heures (<see cref="Rain"/>). Si aucun jour du bloc ne convient, le temps est oublié, puis
-    /// les événements. Un bloc est jugé en entier, quel que soit le jour d'où l'on regarde : le jour annoncé ne change pas parce qu'on s'en approche.
+    /// V3.25.2 (« un grand mariage au village », décisions de Damien du 28 décembre 2026) : le jour d'une fête d'occasion, règle pure. Un jour est
+    /// <b>possible</b> s'il n'a ni Nuit Rouge, ni veille, ni marché, ni fête d'un seul jour (<see cref="Never"/>, jamais oublié) ; <b>idéal</b> s'il n'a
+    /// non plus ni attaque ni incendie au calendrier (<see cref="Trouble"/>), ni averse ni orage à ses heures (<see cref="Rain"/>).
+    /// V3.25.3 (décision de Damien du 29 décembre 2026, 0 h 52) : à partir du lendemain de la demande, le premier jour idéal des
+    /// <see cref="Tries"/> premiers jours possibles ; aucun : le moins gêné de ces jours-là (l'averse ou l'orage plutôt que l'attaque, puis le
+    /// premier). Manquée, la fête cherche de même dès le lendemain. Le jour annoncé ne change pas parce qu'on s'en approche.
     /// </summary>
     public static class OccasionRules
     {
-        /// <summary>Jours d'un bloc : la recherche d'un jour sans rien oublier s'arrête là.</summary>
-        public const int Window = 28;
+        /// <summary>Jours possibles comparés avant d'accepter l'orage ou l'attaque.</summary>
+        public const int Tries = 3;
 
-        /// <summary>Blocs examinés au plus (tous les jours d'un bloc touchés par une Nuit Rouge : impossible au rythme livré).</summary>
-        public const int MaxWindows = 4;
+        /// <summary>Jours examinés au plus pour trouver un jour possible (une Nuit Rouge et sa veille en touchent une douzaine).</summary>
+        public const int Horizon = 112;
+
+        /// <summary>Jours passés d'où la recherche a pu partir et viser encore aujourd'hui ou après (davantage qu'une Nuit Rouge et sa veille).</summary>
+        public const int Lookback = 28;
 
         /// <summary>Ce qui gêne un jour, du plus léger au plus grave ; <see cref="Fair"/> : rien.</summary>
         public const int Fair = 0, Rain = 1, Trouble = 2, Never = 3;
 
         /// <summary>
-        /// Premier jour qui convient à partir de <paramref name="today"/> (compris) pour une fête demandée le jour <paramref name="appointed"/>, ou
-        /// null. <paramref name="judge"/> : ce qui gêne un jour ; <paramref name="taken"/> : jour déjà pris par une autre fête d'occasion.
+        /// Jour de la fête demandée le jour <paramref name="appointed"/>, vu d'<paramref name="today"/> (compris), ou null. <paramref name="judge"/> :
+        /// ce qui gêne un jour ; <paramref name="taken"/> : jour déjà pris par une autre fête d'occasion (pas possible).
         /// </summary>
+        /// <remarks>
+        /// Sans mémoire : le plus proche des jours que choisissent, chacun parmi ses trois premiers jours possibles, tous les départs depuis le
+        /// lendemain de la demande. Un départ plus tardif ne choisit jamais un jour plus proche que celui d'un départ d'avant encore à venir (les deux
+        /// comparent alors les mêmes jours) : c'est donc bien le jour annoncé, jusqu'à ce qu'il passe.
+        /// </remarks>
         public static long? Next(long appointed, long today, Func<long, int> judge, Func<long, bool>? taken = null)
         {
             if (judge is null) throw new ArgumentNullException(nameof(judge));
             if (appointed < 0) throw new ArgumentOutOfRangeException(nameof(appointed));
-            long first = checked(appointed + 1);
-            long block = today <= first ? 0 : (today - first) / Window;
-            for (int guard = 0; guard < MaxWindows; guard++, block++)
+            long first = checked(appointed + 1), start = Math.Max(first, today);
+            var marks = new Dictionary<long, int>();
+            int Mark(long day) => marks.TryGetValue(day, out int m) ? m : marks[day] = taken != null && taken(day) ? Never : judge(day);
+            long? best = null;
+            for (long from = Math.Max(first, start - Lookback); from <= start; from++)
+                if (Choose(from, Mark) is long day && day >= start && (best is null || day < best.Value)) best = day;
+            return best;
+        }
+
+        /// <summary>Le moins gêné des <see cref="Tries"/> premiers jours possibles dès <paramref name="from"/>, le premier à égalité ; null : aucun.</summary>
+        private static long? Choose(long from, Func<long, int> mark)
+        {
+            long? best = null;
+            for (int i = 0, found = 0; i < Horizon && found < Tries; i++)
             {
-                long from = checked(first + block * Window);
-                var marks = new int[Window];
-                int allowed = Never;
-                for (int i = 0; i < Window; i++) allowed = Math.Min(allowed, marks[i] = judge(from + i));
-                if (allowed >= Never) continue;
-                for (int i = 0; i < Window; i++)
-                    if (from + i >= today && marks[i] <= allowed && !(taken != null && taken(from + i))) return from + i;
+                int m = mark(checked(from + i));
+                if (m >= Never) continue;
+                if (m == Fair) return from + i;
+                found++;
+                if (best is null || m < mark(best.Value)) best = from + i;
             }
-            return null;
+            return best;
         }
     }
 
@@ -181,6 +199,7 @@ namespace EdS.World
         /// La cérémonie de la fête d'occasion <paramref name="festival"/> peut commencer (condition <c>ceremony</c>) : la fête bat son plein et n'est
         /// pas célébrée, à ses heures de cérémonie, dehors, hors combat, hors Nuit Rouge, sans boss du monde annoncé ou présent, sans attaque ni
         /// incendie en cours. Une cérémonie commencée va au bout : son dialogue ouvert ne redemande rien.
+        /// Une attaque ou un incendie en cours ne fait qu'attendre, sans pénalité : elle s'ouvre dès qu'il finit, sinon la fête revient au prochain jour choisi.
         /// </summary>
         public bool CeremonyOpen(string festival)
         {
