@@ -2074,7 +2074,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
   - Construire le jeu pour ce PC ; Régler le projet pour ce PC ; Préparer l'essai de style ; Préparer et lancer l'essai ; Lancer l'essai (déjà préparé) ; Vérifier l'essai ; Sauvegarder le dossier des ressources ;
   - Créer la scène de démarrage ; Configurer le rendu URP ; Préparer l'interface (TextMeshPro) ; Appliquer l'icône de l'application ; Importer les personnages MakeHuman ; Textures intégrées des modèles (Sketchfab) ; Textures des bâtiments (netteté en qualité Basse) ; Textures : chargement progressif (lancement plus court) ; Shaders : relever en jouant (lancement plus court) ; Poses calmes des villageois (sans tout préparer) ;
   - **Mesures** → Construire le jeu de mesure (Profiler), Analyser le relevé du lancement (Profiler), Rapport du catalogue (tailles par famille) ;
-  - **Essais** → vingt sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière » ; V3.26.3 : « Façades » ; V3.26.5 : « Sol » ; V3.27.0 : « Impacts ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
+  - **Essais** → vingt et un sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière » ; V3.26.3 : « Façades » ; V3.26.5 : « Sol » ; V3.27.0 : « Impacts » ; V3.28.1 : « Dessous ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
 
 | Sous-menu de « Essais » | Ancien début du nom | Entrées |
 |---|---|---|
@@ -2091,6 +2091,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
 | Façades | (nouveau, V3.26.3) | affichage seul, mode Jeu : Sans le détail de près ; Détail renforcé ; Toutes les fenêtres allumées (la nuit) ; Réglages du jeu |
 | Sol | (nouveau, V3.26.5) | affichage seul, mode Jeu : Sol trempé, sans pluie ; Relief renforcé ; Sans usure ni bords irréguliers ; Réglages du jeu |
 | Impacts | (nouveau, V3.27.0) | affichage seul, mode Jeu, une bête à moins de 30 m : Toutes les sortes, une par seconde ; Les sept matières, une par seconde ; Coup léger ; Coup lourd ; Coup critique ; Coup de grâce ; Reçu de la droite ; Reçu dans le dos ; Gardé ; Garde brisée ; Parade parfaite ; Réglages du jeu |
+| Dessous | (nouveau, V3.28.1) | mode Jeu dans l'éditeur, héros dans les Vallons, **sauvegarde d'essai** : Photos |
 | Saisons | Essai des saisons : | Printemps ; Été ; Automne ; Hiver ; Saison du monde (ne plus forcer) |
 | Animaux | Essai des animaux : | L'aube des cerfs ; Le crépuscule des lièvres ; La brume (loups gris et échos) |
 | Bêtes qui se promènent | Essai des bêtes qui se promènent : | Le matin (harde, meute, sangliers) ; Le crépuscule (lièvres) |
@@ -2899,3 +2900,17 @@ moulin ; la place un jour de marché ou de noces, en marchant, puis Alt tenu ; u
 
 **Limites** : rien n'a été vu dans Unity ; la nouvelle ligne du shader (`FacadeVitrine`) n'y a pas été compilée. Les vitrines n'ont pas de verre. Les bâtiments hors
 des quinze (carrière, étals, puits, ruines, kit du Bourg) n'ont pas été examinés.
+
+## Les objets et l'ambiance des dessous (V3.28.1)
+
+Pourquoi, quoi, coûts et limites : [DESSOUS_OBJETS.md](DESSOUS_OBJETS.md). Affichage et son seulement ; rien à préparer, aucun modèle ni image à réimporter : Unity ne
+compile que trois shaders (`EdS/Objet`, `EdS/EauDessous`, `EdS/Lueurs`), et les matériaux se font en jouant.
+
+- **Photos avant et après** : mode Jeu, une **sauvegarde d'essai**, le héros dehors dans les Vallons, puis « Essais → Dessous → Photos » (ou
+  `EdS.Game.DungeonTour.Take("apres")`). Le héros passe vraiment les portes et la partie s'enregistre comme d'habitude. Environ 7 minutes ; images dans
+  `Logs/Vitrine/<étiquette>/`, mêmes places, mêmes réglages et mêmes noms que la tournée du 29 décembre 2026.
+- **Régler en direct** : `EdS.Game.DungeonTuning.Set("fond", 0.8)`, `"dessous"`, `"dessus"`, `"lueurs"` ; `Reset()`.
+- **Sans un shader** (compilation refusée) : le kit garde son ancienne matière, l'eau celle de la rivière, les anneaux leur disque ; ni flamme ni brume. Jamais de rose.
+
+**À regarder d'abord** : un wagonnet et une tombe à 2 m (grain, dessus pas blanc) ; le bassin de la grotte et celui de la citerne (l'eau touche la margelle, ne dépasse
+pas) ; un levier que l'on tire ; une dalle à pointes remarquée au moment du coup ; une torche de la crypte à 3 m ; les anneaux d'une porte sur la neige et sous terre.

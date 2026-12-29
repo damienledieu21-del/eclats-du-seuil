@@ -94,6 +94,9 @@ namespace EdS.Game
             if (DungeonPlan.ThemeOf(space.Obstacles) == DungeonTheme.None) return;
             foreach (Light light in _root.GetComponentsInChildren<Light>(true))
                 if (light.type == LightType.Point && light.name.StartsWith("Lumière ", System.StringComparison.Ordinal)) light.enabled = false;
+            // L'enveloppe (V3.28.0) a déjà ses lampes dans ses couleurs : les vraies lumières proches du héros ne la touchent pas.
+            foreach (Renderer shell in _root.GetComponentsInChildren<Renderer>(true))
+                if (shell.sharedMaterial != null && shell.sharedMaterial.shader != null && shell.sharedMaterial.shader.name == "EdS/Dessous") shell.gameObject.layer = DungeonMood.ShellLayer;
         }
 
         private void SettleWaters()

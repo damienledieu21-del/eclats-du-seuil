@@ -204,7 +204,7 @@ public sealed class V2501bNoyeesUnityTests
         int scale = sewer.IndexOf("pose.transform.localScale", StringComparison.Ordinal), yaw = sewer.IndexOf("look.transform.localRotation", StringComparison.Ordinal);
         Assert.True(scale > 0 && yaw > scale, "l'échelle vient avant le lacet");
         // L'eau : celle du jeu (StyleWorld.Water, « EdS/Eau »), jamais un shader nouveau ; elle suit la marée.
-        Assert.Contains("_water, false)", drowned);
+        Assert.Contains("DungeonWater(o.Id, DrownedLooks.ModelFor(piece), points, false)", drowned);
         Assert.DoesNotContain("Shader.Find", drowned);
         Assert.Contains("_arena.Tide(a.World.Tide == EdS.World.TideLevel.High);", game);
         Assert.Contains("if (a.TideHint is string tide) return tide;", game);

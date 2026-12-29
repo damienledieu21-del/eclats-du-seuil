@@ -1,5 +1,5 @@
 // V3.28.1 : flammes, halos, braises, poussières, gouttes et jour des dessous (« EdS/Lueurs »), tous dans un seul maillage : le processeur ne calcule rien, la carte
-// fait tout bouger d'après l'heure et un tirage par élément. Lu tel quel par l'aperçu hors de Unity (scripts/atelier/dessous/apercu.py).
+// fait tout bouger d'après l'heure et un tirage par élément. Lu tel quel par l'aperçu hors de Unity (scripts/atelier/dessous_objets/apercu.py).
 #ifndef EDS_LUEURS_INCLUDED
 #define EDS_LUEURS_INCLUDED
 

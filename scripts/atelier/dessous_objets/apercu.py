@@ -1,8 +1,8 @@
 """V3.28.1 : aperçu hors de Unity des objets des dessous, avec les formules mêmes du shader (Objet.hlsl, lu tel quel).
 
     dotnet run --project src/EdS.Cli -c Release -- dessous-objets <objets.json>
-    <blender python> -I scripts/atelier/dessous/maillages.py unity/Assets/EdS/Modeles/Resources <maillages> [modèle ...]
-    python3 -I scripts/atelier/dessous/apercu.py <objets.json> <maillages> <sortie> planches|kit|vue:<nom> ...
+    <blender python> -I scripts/atelier/dessous_objets/maillages.py unity/Assets/EdS/Modeles/Resources <maillages> [modèle ...]
+    python3 -I scripts/atelier/dessous_objets/apercu.py <objets.json> <maillages> <sortie> planches|kit|vue:<nom> ...
 
 OpenGL logiciel (moderngl, Mesa), numpy, Pillow. Le sol, le mur, la brume et la courbe de l'image sont simplifiés : la planche juge les formes, la matière et la
 part de lumière, pas le rendu final de Unity. « kit » montre chaque modèle deux fois : comme avant (« Lit » d'URP, image au quart, remplissage d'aplomb), puis

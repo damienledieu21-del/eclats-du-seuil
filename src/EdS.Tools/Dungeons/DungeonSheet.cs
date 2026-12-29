@@ -9,7 +9,7 @@ namespace EdS.Tools.Dungeons
 {
     /// <summary>
     /// V3.28.1 : outil <c>eds dessous-objets</c>. Écrit les maillages des objets des dessous tels que le jeu les montre (<see cref="DungeonShapes"/>,
-    /// <see cref="DungeonDetails"/>), pour la planche de contrôle hors de Unity (<c>scripts/atelier/dessous/apercu.py</c>). Sortie déterministe.
+    /// <see cref="DungeonDetails"/>), pour la planche de contrôle hors de Unity (<c>scripts/atelier/dessous_objets/apercu.py</c>). Sortie déterministe.
     /// </summary>
     public static class DungeonSheet
     {

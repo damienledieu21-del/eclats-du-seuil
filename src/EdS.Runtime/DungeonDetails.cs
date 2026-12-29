@@ -84,30 +84,30 @@ namespace EdS.Runtime
         /// <summary>Place prise par un détail (m) : demi-largeur le long du mur, profondeur depuis le mur, hauteur.</summary>
         public static (double Half, double Depth, double Height) Size(DungeonDetail kind) => kind switch
         {
-            DungeonDetail.Pickaxe => (0.34, 0.36, 0.95),
+            DungeonDetail.Pickaxe => (0.40, 0.36, 0.95),
             DungeonDetail.Shovel => (0.2, 0.36, 1.2),
-            DungeonDetail.Rope => (0.24, 0.46, 0.2),
+            DungeonDetail.Rope => (0.26, 0.5, 0.2),
             DungeonDetail.Helmet => (0.18, 0.4, 0.22),
-            DungeonDetail.Sack => (0.42, 0.46, 0.58),
+            DungeonDetail.Sack => (0.5, 0.46, 0.58),
             DungeonDetail.OreBasket => (0.25, 0.46, 0.46),
-            DungeonDetail.Planks => (0.75, 0.34, 0.26),
-            DungeonDetail.Keg => (0.24, 0.46, 0.6),
-            DungeonDetail.Mushrooms => (0.34, 0.4, 0.3),
-            DungeonDetail.Pebbles => (0.5, 0.7, 0.115),
-            DungeonDetail.Bones => (0.42, 0.6, 0.115),
+            DungeonDetail.Planks => (0.75, 0.4, 0.12),
+            DungeonDetail.Keg => (0.28, 0.46, 0.6),
+            DungeonDetail.Mushrooms => (0.37, 0.46, 0.31),
+            DungeonDetail.Pebbles => (0.54, 0.74, 0.115),
+            DungeonDetail.Bones => (0.45, 0.7, 0.115),
             DungeonDetail.Skulls => (0.32, 0.44, 0.32),
             DungeonDetail.Candles => (0.26, 0.42, 0.24),
             DungeonDetail.Urn => (0.22, 0.44, 0.58),
-            DungeonDetail.BrokenUrn => (0.36, 0.46, 0.32),
+            DungeonDetail.BrokenUrn => (0.42, 0.48, 0.32),
             DungeonDetail.Books => (0.26, 0.42, 0.2),
-            DungeonDetail.Bottles => (0.3, 0.36, 0.34),
+            DungeonDetail.Bottles => (0.3, 0.38, 0.34),
             DungeonDetail.SmallCrate => (0.3, 0.46, 0.4),
             DungeonDetail.Pipe => (0.62, 0.3, 0.26),
-            DungeonDetail.Shards => (0.34, 0.44, 0.62),
+            DungeonDetail.Shards => (0.47, 0.44, 0.5),
             DungeonDetail.RuneStone => (0.26, 0.34, 0.72),
-            DungeonDetail.Feathers => (0.3, 0.7, 0.06),
+            DungeonDetail.Feathers => (0.4, 0.76, 0.07),
             DungeonDetail.Net => (0.55, 0.46, 0.5),
-            DungeonDetail.Shells => (0.5, 0.9, 0.09),
+            DungeonDetail.Shells => (0.54, 0.9, 0.09),
             DungeonDetail.Driftwood => (0.6, 0.4, 0.24),
             _ => (0.75, 0.75, 1.9),   // toile d'araignée : tendue en travers d'un coin de murs
         };
@@ -135,10 +135,11 @@ namespace EdS.Runtime
                 foreach ((double x, double z, double yaw) in new[] { (plan.X0, plan.Z0, 45.0), (plan.X1, plan.Z0, -45.0), (plan.X1, plan.Z1, -135.0), (plan.X0, plan.Z1, 135.0) })
                     if (Clear(x, z, 0.3) && plan.Boxes.All(b => b.Distance(x, z) > 1.1)) placed.Add(new PlacedDetail(DungeonDetail.Cobweb, x, z, yaw, serial++));
 
-            // Le long d'un mur : une place tous les 2,2 à 4,8 m, parfois deux objets voisins ; un mur après l'autre, chacun à son tour, pour ne rien
+            // Le long d'un mur : une place tous les 1,7 à 4 m, parfois deux objets voisins ; un mur après l'autre, chacun à son tour, pour ne rien
             // laisser nu quand la quantité est comptée.
             var walls = plan.Edges.Where(e => e.Length > 1.4).ToList();
             var at = walls.Select(e => 0.7 + 1.6 * StallMesh.Hash(e.Ax * 1.7 + e.Az * 3.1 + e.Nx + 2 * e.Nz)).ToArray();
+            var last = new DungeonDetail?[walls.Count];   // jamais deux fois de suite le même le long d'un mur
             for (bool more = true; more && placed.Count < most;)
             {
                 more = false;
@@ -149,11 +150,13 @@ namespace EdS.Runtime
                     more = true;
                     (double x, double z) = e.At(at[w]);
                     double roll = StallMesh.Hash(x * 5.3 + z * 9.7 + e.Nx * 3);
-                    at[w] += (2.2 + 2.6 * StallMesh.Hash(roll * 91.7)) / Math.Max(0.35, share);
+                    at[w] += (1.7 + 2.3 * StallMesh.Hash(roll * 91.7)) / Math.Max(0.35, share);
                     DungeonDetail wanted = kinds[(int)(StallMesh.Hash(roll * 37.1 + 0.3) * kinds.Count) % kinds.Count];
-                    if (!Try(wanted, e, x, z)) continue;
-                    // Une fois sur trois, un second objet tout contre le premier.
-                    if (StallMesh.Hash(roll * 53.9) > 0.36) continue;
+                    if (wanted == last[w]) wanted = kinds[(int)(StallMesh.Hash(roll * 17.9 + 0.6) * kinds.Count) % kinds.Count];
+                    if (wanted == last[w] || !Try(wanted, e, x, z)) continue;
+                    last[w] = wanted;
+                    // Une fois sur deux, un second objet tout contre le premier.
+                    if (StallMesh.Hash(roll * 53.9) > 0.5) continue;
                     DungeonDetail beside = kinds[(int)(StallMesh.Hash(roll * 71.3 + 0.7) * kinds.Count) % kinds.Count];
                     if (beside == wanted) continue;
                     double gap = Size(wanted).Half + Size(beside).Half + 0.04;
@@ -246,10 +249,10 @@ namespace EdS.Runtime
                     m.Pop();
                     break;
                 case DungeonDetail.Rope:
-                    m.Push(0, 0, 0.23, H(1) * 360);
+                    m.Push(0, 0, 0.24, H(1) * 360);
                     for (int i = 0; i < 5; i++)
                     {
-                        double r = 0.155 + 0.025 * H(i + 2) - (i == 4 ? 0.035 : 0), y = 0.02 + i * 0.03, ox = 0.02 * (H(i + 9) - 0.5);
+                        double r = 0.148 + 0.025 * H(i + 2) - (i == 4 ? 0.035 : 0), y = 0.02 + i * 0.03, ox = 0.02 * (H(i + 9) - 0.5);
                         m.Ring("corde", ox, y, 0.02 * (H(i + 5) - 0.5), r, 0.017, 18, 5);
                     }
                     m.Rod("corde", 6, 5, t => new P(0.15 + 0.04 * Math.Sin(t * 3), 0.14 * (1 - t) + 0.015, -0.02 - 0.16 * t), _ => (0.016, 0.016), up);
@@ -267,7 +270,7 @@ namespace EdS.Runtime
                     for (int i = 0; i < 2 + (int)(H(1) * 1.99); i++)
                     {
                         double x = i == 2 ? 0.02 : (i - 0.5) * 0.38, y = i == 2 ? 0.26 : 0, s = 0.9 + 0.2 * H(i);
-                        m.Push(x, y, 0.23, H(i + 3) * 60, i == 2 ? 68 : -6, 0, s);
+                        m.Push(i == 2 ? -0.2 : x, i == 2 ? 0.36 : y, 0.23, i == 2 ? 86 : H(i + 3) * 40, i == 2 ? 78 : -4, 0, s);
                         m.Surface("lin", 12, 7, (u, v) =>
                         {
                             double a = (u >= 1 ? 0 : u) * 2 * Math.PI, swell = Math.Pow(Math.Sin(Math.PI * Math.Min(1, 0.12 + v * 0.8)), 0.6);
@@ -293,7 +296,7 @@ namespace EdS.Runtime
                 case DungeonDetail.Planks:
                     for (int i = 0; i < 5; i++)
                     {
-                        m.Push(0.06 * (H(i) - 0.5), (i < 3 ? 0 : 0.055) + 0.002, 0.08 + (i % 3) * 0.1 + (i >= 3 ? 0.05 : 0), (H(i + 4) - 0.5) * 9);
+                        m.Push(0.06 * (H(i) - 0.5), (i < 3 ? 0 : 0.055) + 0.002, 0.1 + (i % 3) * 0.1 + (i >= 3 ? 0.05 : 0), (H(i + 4) - 0.5) * 7);
                         m.Beveled(i % 2 == 0 ? "poutre" : "bois_sombre", 0, 0, 0, 1.3 - 0.25 * H(i + 7), 0.05, 0.088, 0.006);
                         m.Pop();
                     }
@@ -318,7 +321,7 @@ namespace EdS.Runtime
                     int n = 6 + (int)(H(1) * 5);
                     for (int i = 0; i < n; i++)
                     {
-                        double x = (H(i + 20) - 0.5) * 0.56, z = 0.05 + 0.3 * H(i + 40), k = 0.55 + 0.75 * H(i + 60), h = (0.07 + 0.13 * H(i + 80)) * k, cap = 0.052 * k;
+                        double x = (H(i + 20) - 0.5) * 0.56, z = 0.08 + 0.29 * H(i + 40), k = 0.55 + 0.75 * H(i + 60), h = (0.07 + 0.13 * H(i + 80)) * k, cap = 0.052 * k;
                         m.Push(x, 0, z, H(i) * 360, 9 * H(i + 3));
                         m.Rod("creme", 2, 5, t => new P(0.01 * Math.Sin(t * 3), h * t, 0), t => (0.013 * k * (1.2 - 0.4 * t), 0.013 * k * (1.2 - 0.4 * t)), new P(1, 0, 0));
                         m.Shine = 0.2;
@@ -331,14 +334,14 @@ namespace EdS.Runtime
                 case DungeonDetail.Pebbles:
                     for (int i = 0; i < 13; i++)
                     {
-                        double z = 0.03 + 0.62 * Sq(H(i + 20)), k = (0.022 + 0.05 * H(i + 3)) * (1 - 0.5 * z);
+                        double z = 0.075 + 0.6 * Sq(H(i + 20)), k = (0.022 + 0.05 * H(i + 3)) * (1 - 0.5 * z);
                         m.Rock(H(i + 9) > 0.55 ? "pierre" : "pierre_sombre", (H(i + 40) - 0.5) * 0.92, k * 0.45, z, k * 1.15, k * 0.8, k, i + variant * 3, 0.24, 6, 0);
                     }
                     break;
                 case DungeonDetail.Bones:
                     for (int i = 0; i < 6; i++)
                     {
-                        m.Push((H(i) - 0.5) * 0.6, 0.018, 0.08 + 0.45 * H(i + 10), H(i + 20) * 180);
+                        m.Push((H(i) - 0.5) * 0.6, 0.018, 0.15 + 0.4 * H(i + 10), H(i + 20) * 180);
                         Bone(m, 0.13 + 0.12 * H(i + 30));
                         m.Pop();
                     }
@@ -375,16 +378,18 @@ namespace EdS.Runtime
                     m.Pop();
                     break;
                 case DungeonDetail.BrokenUrn:
-                    m.Push(-0.06, 0.13, 0.2, 20 + 50 * H(1), 98);
+                    m.Push(-0.14, 0.165, 0.2, 72 + 26 * H(1), 94);
                     m.Lathe("terre_cuite", 13, false, (0, -0.02), (0.08, -0.02), (0.135, 0.08), (0.145, 0.17), (0.1, 0.27), (0.092, 0.27), (0.132, 0.17), (0.12, 0.09), (0, 0.0));
                     m.Pop();
                     for (int i = 0; i < 6; i++)
                     {
-                        m.Push((H(i) - 0.35) * 0.5, 0.012, 0.08 + 0.33 * H(i + 5), H(i + 9) * 360, 0, 12 * (H(i + 2) - 0.5));
+                        m.Push((H(i) - 0.35) * 0.5, 0.012, 0.09 + 0.3 * H(i + 5), H(i + 9) * 360, 0, 12 * (H(i + 2) - 0.5));
                         m.Plate("terre_cuite", 0.012, (-0.045, -0.02), (0.03, -0.04), (0.055, 0.02), (-0.01, 0.05));
                         m.Pop();
                     }
+                    m.Push(0.2, 0, 0.21);
                     m.Lathe("charbon", 9, false, (0.13, 0.001), (0.07, 0.022), (0, 0.03));   // les cendres
+                    m.Pop();
                     break;
                 case DungeonDetail.Books:
                     for (int i = 0; i < 3; i++)
@@ -407,8 +412,8 @@ namespace EdS.Runtime
                     {
                         bool down = i == 3;
                         string glass = i % 2 == 0 ? "verre_vert" : i == 1 ? "verre_ambre" : "verre_gris";
-                        m.Push((i - 1.5) * 0.14, down ? 0.042 : 0, 0.11 + 0.14 * H(i), H(i + 5) * 360, down ? 90 : 0);
                         double s = 0.85 + 0.3 * H(i + 2);
+                        m.Push(down ? -0.14 : (i - 1) * 0.16, down ? 0.042 * s : 0, down ? 0.3 : 0.08 + 0.1 * H(i), down ? 84 + 12 * H(8) : H(i + 5) * 360, down ? 90 : 0);
                         m.Lathe(glass, 10, false, (0, 0), (0.038 * s, 0), (0.042 * s, 0.01), (0.042 * s, 0.13 * s), (0.016, 0.19 * s), (0.015, 0.25 * s), (0.02, 0.255 * s), (0.02, 0.268 * s), (0, 0.268 * s));
                         if (H(i + 8) > 0.4) m.Lathe("liege", 7, true, (0.013, 0.262 * s), (0.013, 0.29 * s), (0, 0.29 * s));
                         m.Pop();
@@ -459,7 +464,7 @@ namespace EdS.Runtime
                 case DungeonDetail.Feathers:
                     for (int i = 0; i < 5; i++)
                     {
-                        m.Push((H(i) - 0.5) * 0.5, 0.012 + 0.006 * i, 0.08 + 0.5 * H(i + 6), H(i + 12) * 360);
+                        m.Push((H(i) - 0.5) * 0.5, 0.012 + 0.006 * i, 0.15 + 0.46 * H(i + 6), H(i + 12) * 360);
                         double l = 0.13 + 0.09 * H(i + 3);
                         m.Surface(i % 2 == 0 ? "charbon" : "lin", 2, 6, (u, v) => new P((u - 0.5) * 0.05 * Math.Sin(Math.PI * Math.Min(1, 0.1 + v)), 0.018 * Math.Sin(v * Math.PI) + 0.006 * Math.Abs(u - 0.5), (v - 0.5) * l), false);
                         m.Stick("os", new P(0, 0.002, -l * 0.62), new P(0, 0.003, l * 0.4), 0.0025, 0.001, 4);
@@ -504,17 +509,17 @@ namespace EdS.Runtime
         {
             m.Rod("os", 4, 6, t => new P(0, 0, (t - 0.5) * length), t => (0.009 + 0.012 * Math.Pow(Math.Abs(2 * t - 1), 4), 0.009 + 0.006 * Math.Pow(Math.Abs(2 * t - 1), 4)), new P(0, 1, 0));
             foreach (int s in new[] { -1, 1 })
-                foreach (int k in new[] { -1, 1 }) m.Ball("os", k * 0.011, 0, s * length * 0.5, 0.013, 0.012, 0.014, 6);
+                foreach (int k in new[] { -1, 1 }) m.Ball("os", k * 0.011, 0, s * length * 0.5, 0.013, 0.012, 0.014, 5);
         }
 
         /// <summary>Un crâne posé sur sa mâchoire, face à +z.</summary>
         private static void Skull(StallMesh m)
         {
-            m.Ball("os", 0, 0.092, -0.012, 0.064, 0.062, 0.082, 12);
+            m.Ball("os", 0, 0.092, -0.012, 0.064, 0.062, 0.082, 10);
             m.Beveled("os", 0, 0.012, 0.045, 0.074, 0.06, 0.05, 0.014, 0.95);
             foreach (int s in new[] { -1, 1 })
             {
-                m.Ball("noir", s * 0.026, 0.083, 0.056, 0.0165, 0.0165, 0.014, 7);
+                m.Ball("noir", s * 0.026, 0.083, 0.056, 0.0165, 0.0165, 0.014, 5);
                 m.Ball("os", s * 0.045, 0.062, 0.04, 0.018, 0.012, 0.026, 6);
             }
             m.Push(0, 0.058, 0.0705);

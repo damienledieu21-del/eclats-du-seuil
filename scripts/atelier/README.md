@@ -215,3 +215,5 @@ v/bin/python -I facades/boucher_trous.py $B                    # ajoute les face
 `ajouts.py` dit combien de faces l'atelier avait livrées (`LIVRES`), quel bois déjà cuit reprennent les faces ajoutées et où sont les cases de la vitrine ;
 `maillages.py` et `masques.py` s'en servent : les masques ne dépendent pas des faces ajoutées. Ensuite, relancer `maillages.py` et `masques.py`. Dans `trous.py`, un
 objet mince aux deux faces confondues (les ciseaux de l'enseigne) peut rester un peu rouge sans être un trou.
+
+Le dossier `dessous_objets/` (V3.28.1) montre hors de Unity les objets et l'ambiance des dessous, avec les formules mêmes des shaders : voir l'en-tête de `apercu.py`.

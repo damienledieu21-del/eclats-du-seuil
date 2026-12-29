@@ -18,6 +18,12 @@ namespace EdS.Game
         /// <summary>Côté (m) d'un carré de détails : un dessin par carré visible.</summary>
         private const double Cell = 24;
 
+        /// <summary>
+        /// Couche (« Water », fournie par Unity, que le jeu n'emploie pas) des murs, du sol et des voûtes de l'enveloppe : la lumière des lampes y est déjà cuite, les
+        /// vraies lumières d'ici ne les éclairent pas une seconde fois ; la lanterne du héros et les sorts, si.
+        /// </summary>
+        internal const int ShellLayer = 4;
+
         private static readonly int GrainId = Shader.PropertyToID("_EdsObjet"), DirtId = Shader.PropertyToID("_EdsObjetSale"), FillId = Shader.PropertyToID("_EdsObjetFond"),
             LampsId = Shader.PropertyToID("_EdsLampes"), TintsId = Shader.PropertyToID("_EdsLampesTeinte"), CountId = Shader.PropertyToID("_EdsLampesNombre"), GlintsId = Shader.PropertyToID("_EdsLueurs");
 
@@ -88,6 +94,7 @@ namespace EdS.Game
                 go.transform.SetParent(_root.transform, false);
                 Light light = go.AddComponent<Light>();
                 light.type = LightType.Point;
+                light.cullingMask = ~(1 << ShellLayer);
                 light.shadows = LightShadows.None;   // une ombre de lampe, ce sont six vues de plus par image : non
                 light.enabled = false;
                 _lights[i] = light;

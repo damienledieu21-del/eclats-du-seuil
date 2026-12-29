@@ -1,5 +1,5 @@
 // V3.28.1 : calculs des objets des dessous (« EdS/Objet ») : grain de près, usure des arêtes, crasse au pied, poussière mince dessus, humidité, cristaux qui
-// luisent, lumière des lampes. Lu tel quel par l'aperçu hors de Unity (scripts/atelier/dessous/apercu.py) : rien ici ne dépend d'URP.
+// luisent, lumière des lampes. Lu tel quel par l'aperçu hors de Unity (scripts/atelier/dessous_objets/apercu.py) : rien ici ne dépend d'URP.
 #ifndef EDS_OBJET_INCLUDED
 #define EDS_OBJET_INCLUDED
 

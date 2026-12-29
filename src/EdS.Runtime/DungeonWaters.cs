@@ -24,7 +24,7 @@ namespace EdS.Runtime
     /// </summary>
     public static class DungeonWaters
     {
-        /// <summary>Niveau de l'eau dans le modèle (part de sa hauteur) et contour intérieur, relevés sur les modèles par scripts/atelier/dessous/bassins.py.</summary>
+        /// <summary>Niveau de l'eau dans le modèle (part de sa hauteur) et contour intérieur, relevés sur les modèles par scripts/atelier/dessous_objets/bassins.py.</summary>
         private static readonly Dictionary<string, (double Level, double[] Inside)> Basins = new Dictionary<string, (double, double[])>(StringComparer.Ordinal)
         {
             ["bassin_grotte"] = (0.45, new[] { 0.59, 0.60, 0.59, 0.57, 0.58, 0.60, 0.63, 0.64, 0.63, 0.64, 0.65, 0.70, 0.66, 0.64, 0.70, 0.70, 0.71, 0.70, 0.70, 0.68, 0.69, 0.65, 0.65, 0.66, 0.61, 0.58, 0.59, 0.55, 0.55, 0.57, 0.59, 0.60 }),

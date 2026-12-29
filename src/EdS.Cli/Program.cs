@@ -50,7 +50,7 @@ switch (args[0])
         return EdS.Tools.Map.RegionMap.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "etals":   // essai du 22 décembre 2026 : maillages des étals d'artisan, pour leur planche de contrôle hors Unity
         return EdS.Tools.Stalls.StallSheet.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
-    case "dessous-objets":   // V3.28.1 : maillages des objets des dessous, pour leur planche de contrôle hors de Unity (scripts/atelier/dessous/apercu.py)
+    case "dessous-objets":   // V3.28.1 : maillages des objets des dessous, pour leur planche de contrôle hors de Unity (scripts/atelier/dessous_objets/apercu.py)
         return EdS.Tools.Dungeons.DungeonSheet.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "apercu-crue":   // essai du 22 décembre 2026 : la vallée en crue, pour la voir hors de Unity (scripts/apercu_rendu.py)
         return EdS.Tools.Map.FloodPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);

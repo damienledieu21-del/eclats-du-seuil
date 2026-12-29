@@ -1,4 +1,4 @@
-// V3.28.1 : calculs de l'eau des dessous (« EdS/EauDessous »). Lu tel quel par l'aperçu hors de Unity (scripts/atelier/dessous/apercu.py), après Objet.hlsl
+// V3.28.1 : calculs de l'eau des dessous (« EdS/EauDessous »). Lu tel quel par l'aperçu hors de Unity (scripts/atelier/dessous_objets/apercu.py), après Objet.hlsl
 // (les lampes du lieu).
 #ifndef EDS_EAU_DESSOUS_INCLUDED
 #define EDS_EAU_DESSOUS_INCLUDED
