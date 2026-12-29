@@ -76,17 +76,18 @@ namespace EdS.Runtime
             IReadOnlyList<(double X, double Z)> Points(SpaceObstacle o) => o.Points.Select(p => (p.X.Raw / 10000.0, p.Z.Raw / 10000.0)).ToList();
             var walls = map.Obstacles.Where(o => IsWall(TownRules.BuildingFor(o.Id))).Select(Points).ToList();
             var others = map.Obstacles.Where(o => TownRules.BuildingFor(o.Id) == StyleBuilding.Stall || TownRules.BuildingFor(o.Id) == StyleBuilding.Well).Select(Points).ToList();
-            return Build(map.Roads, walls, others, map.ReliefClearings);
+            return Build(map.Roads, walls, others, map.ReliefClearings, map.Doors.Select(d => (d.X, d.Z)).ToList());
         }
 
         private static bool IsWall(StyleBuilding b) => b == StyleBuilding.House || b == StyleBuilding.Inn || b == StyleBuilding.Chapel || b == StyleBuilding.Barn || b == StyleBuilding.Tower;
 
         /// <summary>
         /// Le plan de <paramref name="roads"/>, des murs <paramref name="walls"/> et des autres obstacles <paramref name="others"/> (polygones), et des places
-        /// <paramref name="goals"/> où l'on va. Null sans rue pavée.
+        /// <paramref name="goals"/> où l'on va ; rien n'est semé devant les portes <paramref name="doors"/>. Null sans rue pavée.
         /// </summary>
         public static GroundPlan? Build(IReadOnlyList<StyleRoad> roads, IReadOnlyList<IReadOnlyList<(double X, double Z)>> walls,
-            IReadOnlyList<IReadOnlyList<(double X, double Z)>> others, IReadOnlyList<(double X, double Z)> goals)
+            IReadOnlyList<IReadOnlyList<(double X, double Z)>> others, IReadOnlyList<(double X, double Z)> goals,
+            IReadOnlyList<(double X, double Z)>? doors = null)
         {
             if (roads is null) throw new ArgumentNullException(nameof(roads));
             if (walls is null) throw new ArgumentNullException(nameof(walls));
@@ -117,7 +118,7 @@ namespace EdS.Runtime
                 }
             });
             var plan = new GroundPlan(x0, z0, size, pixels, Array.Empty<GroundSpot>());
-            return new GroundPlan(x0, z0, size, pixels, SpotsOf(plan, paved, near, blocks));
+            return new GroundPlan(x0, z0, size, pixels, SpotsOf(plan, paved, near, blocks, doors));
         }
 
         private static byte Byte(double v) => (byte)Math.Max(0, Math.Min(255, Math.Round(v * 255)));
@@ -349,7 +350,15 @@ namespace EdS.Runtime
         /// <summary>Au plus autant de touffes et de groupes de cailloux.</summary>
         public const int MostSpots = 1400;
 
-        private static IReadOnlyList<GroundSpot> SpotsOf(GroundPlan plan, IReadOnlyList<StyleRoad> paved, Shapes walls, Shapes blocks)
+        /// <summary>Rien ne pousse et aucun caillou ne traîne à moins de cette distance (m) d'une porte.</summary>
+        public const double DoorReach = 1.2;
+
+        /// <summary>Ce qui décide du plan, en texte : le relief (obstacles, routes, places dégagées de toujours) et les portes, pas l'heure.</summary>
+        public static string KeyOf(AdventureMap map) =>
+            map.ReliefSignature + string.Concat(map.Doors.Select(d => FormattableString.Invariant($"+{d.X},{d.Z}")));
+
+        private static IReadOnlyList<GroundSpot> SpotsOf(GroundPlan plan, IReadOnlyList<StyleRoad> paved, Shapes walls, Shapes blocks,
+            IReadOnlyList<(double X, double Z)>? doors)
         {
             var spots = new List<GroundSpot>();
             uint seed = 0x6D2B79F5;
@@ -360,11 +369,12 @@ namespace EdS.Runtime
                 seed ^= seed << 5;
                 return (seed >> 8) / 16777216.0;
             }
+            bool AtDoor(double x, double z) => doors != null && doors.Any(d => (d.X - x) * (d.X - x) + (d.Z - z) * (d.Z - z) < DoorReach * DoorReach);
             void Try(double x, double z, double chance, double big, double stones)
             {
                 double roll = Next(), yaw = Next() * 360, size = Next(), kind = Next();
                 double walked = plan.At(x, z, 1), patch = StyleRules.Noise(x * 0.8 + 3.7, z * 0.8 + 11.9);
-                if (spots.Count >= MostSpots || roll > chance * (0.25 + 1.5 * patch) || walked > 0.34 || blocks.Distance(x, z, 1) < 0.05) return;
+                if (spots.Count >= MostSpots || roll > chance * (0.25 + 1.5 * patch) || walked > 0.34 || blocks.Distance(x, z, 1) < 0.05 || AtDoor(x, z)) return;
                 bool stone = kind < stones;
                 spots.Add(new GroundSpot(x, z, yaw, stone ? 0.7 + 0.7 * size : big * (0.55 + 0.6 * size), stone));
             }

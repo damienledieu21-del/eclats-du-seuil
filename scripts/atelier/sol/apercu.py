@@ -104,7 +104,7 @@ void main() {
   vec4 couches = texture(melange, lieu / fenetre.z);
   vec3 pre = texture(photoPre, lieu / 5.0).rgb / textureLod(photoPre, vec2(0.5), 20.0).rgb;
   vec3 terre = texture(photoTerre, lieu / 5.0).rgb, chemin = texture(photoTerre, lieu / 4.0 + 0.3).rgb * vec3(1.15, 1.1, 1.0);
-  SolPoint s = SolCalcul(w.xz, w.xz - planCoin, couches, 0.0, terre, vec3(0.2), pre, chemin, terre, vec2(0.0), distance(w, oeil), neigeSol);
+  SolPoint s = SolCalcul(w.xz, w.xz - planCoin, couches, 0.0, terre, vec3(0.2), pre, chemin, terre, vec2(0.0), distance(w, oeil), neigeSol, 1.0);
   vec3 geo = normalize(g), n = normalize(geo + vec3(-s.pente.x, 0.0, -s.pente.y)), v = normalize(oeil - w);
   if (s.eau > 0.0) { vec2 r = SolRides(w.xz - planCoin, distance(w, oeil)) * s.eau; n = normalize(n + vec3(r.x, 0.0, r.y)); }
   vec3 r = reflect(-v, n); r.y = abs(r.y);

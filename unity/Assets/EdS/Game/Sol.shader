@@ -156,7 +156,8 @@ Shader "EdS/Sol"
                 half tient = smoothstep(0.42h, 0.72h, sol.y) * (half)max(smoothstep(-0.30, -0.12, input.positionWS.y), 1.0 - smoothstep(-1.15, -1.02, input.positionWS.y));
                 half neige = max(_EdsSnow, colSnow) * tient;
 
-                SolPoint s = SolCalcul(input.positionWS.xz, input.lieu.zw, couches, champ, _TerrePhoto, _RochePhoto, _HerbePhoto, _CheminPhoto, _ChampPhoto, pente, loin, neige);
+                SolPoint s = SolCalcul(input.positionWS.xz, input.lieu.zw, couches, champ, _TerrePhoto, _RochePhoto, _HerbePhoto, _CheminPhoto, _ChampPhoto, pente, loin, neige,
+                    smoothstep(0.955h, 0.99h, sol.y));
                 half3 normale = normalize(sol + half3(-s.pente.x, 0.0h, -s.pente.y));
                 half3 vue = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 UNITY_BRANCH

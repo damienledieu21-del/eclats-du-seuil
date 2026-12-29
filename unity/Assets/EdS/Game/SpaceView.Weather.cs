@@ -41,7 +41,8 @@ namespace EdS.Game
             if (_puddleMaterial.HasProperty("_Smoothness")) _puddleMaterial.SetFloat("_Smoothness", (float)_puddleLook.Smoothness);
             if (_puddleMaterial.HasProperty("_Metallic")) _puddleMaterial.SetFloat("_Metallic", 0f);
             TintPuddles();
-            if (GroundSkin.On && _terrain != null) return;   // V3.26.5 : les flaques sont dans le sol
+            // V3.26.5 : les flaques sont dans le sol ; si le plan de la place a manqué, les pavés posés le couvrent et gardent leurs flaques.
+            if (GroundSkin.On && _terrain != null && (_paved || !_roads.Any(r => r.Paved))) return;
             bool Free(double x, double z) => !_shapes.Any(o => x > o.MinX - 0.6 && x < o.MaxX + 0.6 && z > o.MinZ - 0.6 && z < o.MaxZ + 0.6);
             int max = Application.isMobilePlatform || DeviceQuality.Light ? MaxPuddles / 2 : MaxPuddles;
             foreach (Puddle p in WeatherCycle.Puddles(_roads, Free, max))

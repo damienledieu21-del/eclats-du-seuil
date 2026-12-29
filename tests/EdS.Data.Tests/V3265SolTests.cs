@@ -128,6 +128,11 @@ public class V3265SolTests
         }
         Assert.Equal(1, GroundLooks.SpotStep(PerfRules.Scene(DeviceTier.Full).Grass));
         Assert.Equal(2, GroundLooks.SpotStep(PerfRules.Scene(DeviceTier.Modest).Grass));
+        // Relecture : rien devant les portes, et le plan ne se refait pas quand l'heure déplace les PNJ.
+        foreach (MapDoor d in Vallons.Value.Doors)
+            Assert.DoesNotContain(Plan.Value.Spots, p => (p.X - d.X) * (p.X - d.X) + (p.Z - d.Z) * (p.Z - d.Z) < GroundPlan.DoorReach * GroundPlan.DoorReach);
+        Assert.StartsWith(Vallons.Value.ReliefSignature, GroundPlan.KeyOf(Vallons.Value), StringComparison.Ordinal);
+        Assert.Contains("GroundPlan.KeyOf(whole)", Script("GroundSkin.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

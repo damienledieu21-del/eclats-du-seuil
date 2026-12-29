@@ -92,9 +92,11 @@ namespace EdS.Game
             bool paved = false;
             foreach (StyleRoad road in map.Roads) paved |= road.Paved;
             if (!paved) return null;
-            if (Plans.TryGetValue(whole.Signature, out Task<GroundPlan> plan)) return plan;
+            // Pas l'empreinte entière : elle suit les places dégagées des PNJ, qui changent avec l'heure et ne comptent pas dans le plan.
+            string key = GroundPlan.KeyOf(whole);
+            if (Plans.TryGetValue(key, out Task<GroundPlan> plan)) return plan;
             if (Plans.Count >= 4) Plans.Clear();   // deux zones et leurs reflets : au-delà, tout est refait à la demande
-            return Plans[whole.Signature] = Task.Run(() => GroundPlan.For(whole));
+            return Plans[key] = Task.Run(() => GroundPlan.For(whole));
         }
 
         // --- Matières -------------------------------------------------------------------------------------------------------------------------------

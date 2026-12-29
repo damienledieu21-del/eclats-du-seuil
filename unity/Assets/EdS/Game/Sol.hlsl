@@ -53,7 +53,7 @@ half SolHaut(half part, half dessus, half dessous, half doux)
 // `couches` : terre, roche, herbe, chemin (peinture du sol) ; `champ` : terre labourée ; `photo...` : les images du catalogue, déjà lues.
 // `monde` : le point du monde (grandes taches seulement : trop loin de l'origine pour un détail fin) ; `place` : m depuis le coin du plan ; `loin` : m à la caméra.
 SolPoint SolCalcul(float2 monde, float2 place, half4 couches, half champ, half3 terre, half3 roche, half3 pre, half3 chemin, half3 labour,
-    half2 penteSol, float loin, half neige)
+    half2 penteSol, float loin, half neige, half plat)
 {
     SolPoint s;
     // Les pentes de lecture, prises avant tout branchement (une image lue dans un branchement les demande toutes faites).
@@ -146,7 +146,7 @@ SolPoint SolCalcul(float2 monde, float2 place, half4 couches, half champ, half3 
         // Cuvettes : de grandes formes molles, au même endroit à chaque pluie ; le passage en creuse, l'herbe boit.
         half cuve = moyen.b * 0.18h + moyen.g * 0.42h + petit.r * 0.28h + 0.12h * petit.g;
         half niveau = (0.25h + 0.185h * mouille + 0.045h * passage) * _EdsSolForces.w - 0.16h * vert - 0.4h * dur;
-        s.eau = smoothstep(0.0h, 0.022h, niveau - cuve - hauteur * 0.030h) * saturate(mouille * 3.0h);
+        s.eau = smoothstep(0.0h, 0.022h, niveau - cuve - hauteur * 0.030h) * saturate(mouille * 3.0h) * plat;   // l'eau ne tient pas sur une pente
         teinte *= 1.0h - 0.50h * s.eau;
     }
 
