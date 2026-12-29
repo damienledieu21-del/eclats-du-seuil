@@ -219,6 +219,16 @@ Celui-qui-Attend : toujours sans visage ni nom. L'Envers lui sert d'antichambre 
 
 **Aubin, l'intendant de la guilde** : recompte tout deux fois, préfère les choses qui ne répondent pas ; tutoie. *Cache* : il a honte que la lettre ait dormi dans ses registres.
 
+## 3 nonies ter. Des noces au Bourg (V3.25.4)
+
+Clés `text.v3254.*`, proposées par Claude, à relire par Damien. Personne ne fait de discours : une phrase, un geste, puis on passe à la suite.
+
+**Bérenger** : se prépare toujours au pire, jamais au meilleur ; « c'est le froid », quand il tremble. Trois chemises, un gué, une lanterne. **Brunehilde** : une
+robe, et ses bottes de travail dessous ; cache l'émotion derrière un ordre. **Frère Anselme** : l'Aube est patiente, lui a froid ; perd ses listes. **Aldric** : a
+peur de tout ce qui se perd ; ses « trois pas » reviennent, en avant cette fois. **Thibaut** : ne sourit plus, puis un peu ; Hubert et Basile avaient parié sur le
+mariage, et Basile a gagné. **Hubert et Basile** : deux places vides, deux gobelets pleins, aucun discours. **Mahaut** : reste sur la marche, d'où l'on ne voit pas
+la route du lac. **Colombe** allume les bougies sans trembler : seule Maëlle le remarque (elle a peur du feu, rien de plus n'est dit).
+
 ## 3 decies. Le procès de Mâchefer (V3.23)
 
 **Ancel, dit Mâchefer, dans la cage de la garde** (même fiche qu'au chapitre 4, après sa capture). Il parle enfin, mais seulement à « celui qui l'a pris » : il marchande sa vie (la cache de la bande et la lettre des Rassembleurs contre la route plutôt que la corde). Toujours ricaneur, plus las que brutal ; tient à sa parole comme à la seule chose qui lui reste. *Sait* : l'homme d'Ambre qui dit « nous », la première pièce gardée (jamais dépensée : « on ne dépense pas la première pièce d'un marché qui pue »). *Tics* : « Je ne suis que le chien » ; compte les barreaux la nuit. Absent de la cage après le verdict (exil ou carrière d'Ambre). Le capitaine, Thibaut et maître Josse en parlent selon le verdict ; le reflet de Mâchefer, dans l'Envers, recompte un butin où manque toujours la première pièce. Textes : `text.v323.machefer.*`, proposés par Claude, à relire par Damien.

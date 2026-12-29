@@ -188,7 +188,7 @@ public class V195Chapitre5Tests
             "discovery.pierre_gravee_foret", "discovery.pierre_gravee_plaine", "discovery.lecture_des_pierres" })
             Assert.Contains(book.Discoveries, x => x.Id == d);
         // Sœur Albe : douze entrées (les quatre des anciennes étapes sont parties) ; le chapitre 5 passe par des réponses de ses nœuds.
-        Assert.Equal(24, book.Dialogue("dialogue.albe").Entries.Count);   // V3.23.27 : sa rencontre de compagne ; V2.57 : la voix du moulin (quatre) ; V2.6.1 : la quête des cicatrices (six) ; V2.6 : les échos rôdeurs
+        Assert.Equal(26, book.Dialogue("dialogue.albe").Entries.Count);   // V3.25.4 : les noces (deux)   // V3.23.27 : sa rencontre de compagne ; V2.57 : la voix du moulin (quatre) ; V2.6.1 : la quête des cicatrices (six) ; V2.6 : les échos rôdeurs
         // V2.57 : sauf l'offre de la voix du moulin, après le chapitre 5 (32 entrées au plus depuis la version 11).
         Assert.DoesNotContain(book.Dialogue("dialogue.albe").Entries, e => e.Conditions.Any(c => c.Id == Main) && !e.Node.StartsWith("v257_", StringComparison.Ordinal));
         Assert.All(book.Dialogues, d => Assert.True(d.Entries.Count <= StoryValidator.MaxEntries, d.Id));

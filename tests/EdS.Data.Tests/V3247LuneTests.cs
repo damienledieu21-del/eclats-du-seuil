@@ -196,7 +196,7 @@ public sealed class V3247LuneTests : IDisposable
     public void Histoire_schema_20_condition_moon()
     {
         StoryBook story = V11TestData.Book(V11TestData.Zone());
-        Assert.Equal((20, "0.57.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
+        Assert.Equal((21, "0.58.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
         Npc peddler = story.Npc("npc.colporteur_envers");
         Assert.Equal(new[] { (ConditionKind.Moon, "red") }, peddler.Present.Select(c => (c.Kind, c.Id)));
         Assert.Equal("Vesprin, colporteur de l'Envers", V11TestData.Texts.Get(peddler.Name));
@@ -213,7 +213,7 @@ public sealed class V3247LuneTests : IDisposable
         Assert.Equal((21, 19, 18, 12, 8), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema19, StoryValidator.Schema18, StoryValidator.MaxLines,
             StoryValidator.MaxLinesBefore20));
         JsonObject Story() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
-        StoryLoadResult Read(JsonObject s) => StoryJsonReader.ReadStory(s.ToJsonString(), V11TestData.Texts, V11TestData.Zone(), V11TestData.ItemsCatalog, V16TestData.Interiors);
+        StoryLoadResult Read(JsonObject s) => StoryJsonReader.ReadStory(s.ToJsonString(), V11TestData.Texts, V11TestData.Zone(), V11TestData.ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
         foreach (int version in new[] { 18, 19 })
         {
             JsonObject before = Story();
@@ -228,6 +228,7 @@ public sealed class V3247LuneTests : IDisposable
         JsonObject WithoutMoon(int version)
         {
             JsonObject s = Story();
+            V257TestData.WithoutNoces(s);   // V3.25.4 : ce qui demande la version 21
             s["schemaVersion"] = version;
             JsonObject data = s["data"]!.AsObject();
             JsonArray people = data["npcs"]!.AsArray();

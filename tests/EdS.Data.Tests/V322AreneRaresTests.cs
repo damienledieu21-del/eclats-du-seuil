@@ -38,7 +38,7 @@ public sealed class V322AreneRaresTests
     private static IReadOnlyList<ZoneDefinition> Linked { get; } = new[] { GrandeCarteLieux.Vallons.Value }.Concat(V16TestData.Interiors).ToList();
 
     private static StoryBook StoryOf(ZoneDefinition zone) =>
-        StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone, ItemsCatalog, V16TestData.Interiors).Story!;
+        StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts).Story!;
 
     private static GuildBook GuildOf(ZoneDefinition zone) =>
         GuildJsonReader.ReadFile(GuildJsonReader.PathIn(DataDirectory), Texts, StoryOf(zone), zone, new[] { zone }.Concat(V16TestData.Interiors).ToList(), ItemsCatalog, ShippedMerchants).Book!;

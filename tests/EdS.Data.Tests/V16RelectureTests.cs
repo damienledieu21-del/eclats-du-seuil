@@ -24,7 +24,7 @@ public class V16RelectureTests
 
     private static JsonObject StoryJson() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
-    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors);
+    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     private static ZoneDefinition Inside(string id) => V16TestData.Interiors.Single(z => z.Id == id);
 

@@ -272,14 +272,14 @@ public sealed class V22MeteoTests : IDisposable
 
     private static JsonObject StoryJson() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
-    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Shipped.Value, ItemsCatalog, V16TestData.Interiors);
+    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Shipped.Value, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     [Fact]
     public void Histoire_livree_en_schema_8_avec_les_repliques_du_temps()
     {
         StoryBook book = Book(Shipped.Value);
         // Sous-lot V2.3 : schéma 9 (emplois du temps), contenu 0.15.0.
-        Assert.Equal((20, StoryValidator.CurrentSchemaVersion, "0.57.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((21, StoryValidator.CurrentSchemaVersion, "0.58.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
         JsonObject root = StoryJson();
         int weatherEntries = 0;
         var speakers = new HashSet<string>();

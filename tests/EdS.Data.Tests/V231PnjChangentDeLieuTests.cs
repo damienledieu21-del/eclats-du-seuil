@@ -45,6 +45,7 @@ public sealed class V231PnjChangentDeLieuTests : IDisposable
         "npc.odile",   // lot C (décision de Damien du 17 novembre 2026) : l'après-midi dans la salle du moulin
         "npc.voyageur_convoyeur", "npc.voyageuse_pelerine",   // 17 novembre 2026 (vers 2 h) : voyageurs de passage, la nuit dans les chambres
         "npc.serveuse", "npc.palefrenier",   // réponses de Damien du 17 novembre 2026 : Perrine et Huguet, en cuisine aux repas
+        "npc.maitresse_guilde",   // V3.25.4 : à l'auberge pendant la demande de « La lettre de trente ans », puis à la table du capitaine
     };
 
     /// <summary>
@@ -88,7 +89,7 @@ public sealed class V231PnjChangentDeLieuTests : IDisposable
 
     private static JsonObject StoryJson() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
-    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons, ItemsCatalog, V16TestData.Interiors);
+    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     private static int NpcIndex(JsonObject root, string npc) =>
         root["data"]!["npcs"]!.AsArray().Select((n, i) => ((string)n!["id"]!, i)).Single(x => x.Item1 == npc).i;
@@ -111,10 +112,10 @@ public sealed class V231PnjChangentDeLieuTests : IDisposable
     public void Histoire_livree_en_schema_10_avec_les_PNJ_qui_changent_de_lieu()
     {
         StoryBook book = Shipped.Value;
-        Assert.Equal((20, 21, 9, "0.57.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, StoryValidator.Schema9, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((21, 21, 9, "0.58.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, StoryValidator.Schema9, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(Roamers.OrderBy(x => x, StringComparer.Ordinal), book.Npcs.Where(n => n.Roams).Select(n => n.Id).OrderBy(x => x, StringComparer.Ordinal));
         // La salle de l'auberge se remplit : neuf visiteurs, plus Mathurin qui y vit.
-        Assert.Equal(new[] { "npc.maelle", "npc.armurier", "npc.epiciere", "npc.aubergiste", "npc.pretre", "npc.intendant_guilde", "npc.boulanger", "npc.renart", "npc.fermier", "npc.capitaine",
+        Assert.Equal(new[] { "npc.maelle", "npc.armurier", "npc.epiciere", "npc.aubergiste", "npc.pretre", "npc.maitresse_guilde", "npc.intendant_guilde", "npc.boulanger", "npc.renart", "npc.fermier", "npc.capitaine",
                 "npc.voyageur_convoyeur", "npc.voyageuse_pelerine", "npc.serveuse", "npc.palefrenier" },
             book.VisitorsOf("zone.auberge").Select(n => n.Id));
         // Rosalie sort (chapelle, puits, place) ; Mathurin fume sur la terrasse ; Frère Anselme fait sa tournée.

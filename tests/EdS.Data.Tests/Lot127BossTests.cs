@@ -78,7 +78,7 @@ public class Lot127BossTests
         PlayerCharacters.Create("bastion", "class.bastion", Progression).WithItems(items, new Dictionary<string, string>()).WithStory(story ?? SavedStory.Empty);
 
     private static WorldSession Play(ZoneDefinition zone, WorldSave save) =>
-        new(save, zone, ShippedData, Progression, Items, StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone, Items, V16TestData.Interiors).Story!);
+        new(save, zone, ShippedData, Progression, Items, StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone, Items, V16TestData.Interiors, null, V16TestData.WorldFacts).Story!);
 
     /// <summary>Frappe la forme en cours du chef jusqu'à sa dernière chute (ou la fin du budget).</summary>
     private static List<SessionStep> Fight(WorldSession session, int ticks = 3000)

@@ -472,7 +472,7 @@ public class V1Reponses2Tests
         missing["data"]!["populations"]![index]!["night"]!["sign"] = "text.zone.loup_blanc.absent";
         ZoneLoadResult zone = ZoneJsonReader.Read(missing.ToJsonString(), ScenariosDirectory, ShippedData, ItemsCatalog);
         Assert.True(zone.IsValid, zone.Report.ToString());
-        StoryLoadResult story = StoryJsonReader.ReadStory(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)), Texts, zone.Zone!, ItemsCatalog, V16TestData.Interiors);
+        StoryLoadResult story = StoryJsonReader.ReadStory(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)), Texts, zone.Zone!, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
         Assert.False(story.IsValid);
         Assert.Contains(story.Report.Errors, e => e.Path == $"zone.vallons:{path}.sign" && e.Code == ValidationCode.UnknownReference);
     }
@@ -539,7 +539,7 @@ public class V1Reponses2GuildeTests
         JsonObject root = JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
         foreach (JsonNode? n in root["data"]!["npcs"]!.AsArray())
             if ((string)n!["id"]! == Mistress) V23TestData.Move(n!, new JsonArray(0, -1.6));
-        StoryLoadResult r = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons.Value, ItemsCatalog, V16TestData.Interiors);
+        StoryLoadResult r = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons.Value, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
         Assert.True(r.IsValid, r.Report.ToString());
         return r.Story!;
     });

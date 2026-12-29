@@ -51,7 +51,7 @@ public class FetesMoteurTests
     public void Les_douze_fetes_mettent_le_monde_en_fete()
     {
         StoryBook story = Story.Value;
-        Assert.Equal("0.57.0-provisoire", story.ContentVersion);   // V2.40 : passerelle des Ronces   // V3.22 : rares nommées et arène du camp
+        Assert.Equal("0.58.0-provisoire", story.ContentVersion);   // V2.40 : passerelle des Ronces   // V3.22 : rares nommées et arène du camp
         FeastBook b = Feasts.Value;
         Assert.All(b.Feasts, f =>
         {
@@ -66,7 +66,7 @@ public class FetesMoteurTests
         });
         Assert.Equal(9 * 3 + 4 + 4 + 3, b.Feasts.Sum(f => f.Activities.Count));   // Semailles et Moissons en ont 4, la Veillée 3, les neuf autres 3
         // Une fête par jour du calendrier du jeu au plus, comme avant.
-        Assert.Equal(14, story.Festivals.Count);
+        Assert.Equal(15, story.Festivals.Count);   // V3.25.4 : et les noces du Bourg, une fête d'occasion
         Assert.Equal("npc.forain", b.Merchant);
         Assert.Equal(new[] { "festival.moissons", "festival.veillee", "festival.foire", "festival.marche", "festival.marche_mercredi" },
             story.Npc("npc.colporteur").Festivals);   // le colporteur garde ses fêtes d'avant   // les 12 fêtes et les deux marchés

@@ -3471,9 +3471,10 @@ Données et textes seulement : aucun format ne change.
   le midi d'après (décision de Damien du 29 décembre 2026).
 - **La demande** : dans le dialogue du capitaine, à sa table de l'auberge. Le fait `fact.v325.demande` est appris en donnant la parole à celui
   qui répond : interrompue avant, la scène reprend au début. La quête 2 pourra s'ouvrir sur `questDone`.
-- **Dame Brunehilde n'est pas montrée à l'auberge** : aucun format actuel ne change la place d'un PNJ selon un fait. Elle est racontée dans le
-  texte ; à la guilde, à cette heure, elle dit qu'elle ferme son registre et qu'elle arrive. La V3.25.2 (places selon un fait) permettra de la
-  montrer.
+- **Dame Brunehilde se voit à l'auberge depuis la V3.25.4** (journées selon des faits) : à la dernière étape, elle ferme son registre à la guilde,
+  puis se tient à la porte de l'auberge de 12 h 50 à 14 h et de 20 h 50 à 21 h 30 ; la réponse donnée, elle reste à la table du capitaine à ces
+  repas, jusqu'à l'accord de frère Anselme. La demande reste possible dès l'arrivée du capitaine. Aucun texte validé n'a changé ; deux
+  répliques nouvelles.
 - **Autres quêtes** : une entrée de plus chez le capitaine (30 sur 32) et chez Dame Brunehilde, après tout ce qui se rend ou se décide, avant
   les attentes et les offres ; celles-ci restent à une réponse (« Autre chose à me demander ? », la prime du Grand Borgne).
 - **Gains** : 900 points d'expérience, 20 de réputation auprès des villageois et de la garde, un point de confiance de chacun, et le texte de la
@@ -3484,8 +3485,8 @@ Données et textes seulement : aucun format ne change.
 ## Fêtes d'occasion, places et journées selon des faits (V3.25.2)
 
 Le cœur du [grand mariage au village](FEUILLE_DE_ROUTE.md) (décisions de Damien du 28 décembre 2026) : le mariage attend le joueur, et passe avant une
-grande fête pendant un jour du monde. Tout est général : un second mariage ne demanderait que des données. **Rien n'est encore livré dans
-`story.json`** (la quête et la cérémonie viennent en V3.25.4) ; format : [DONNEES.md](DONNEES.md) (histoire, version 21).
+grande fête pendant un jour du monde. Tout est général : un second mariage ne demanderait que des données. Livré dans
+`story.json` avec la quête et la cérémonie (V3.25.4, plus bas) ; format : [DONNEES.md](DONNEES.md) (histoire, version 21).
 
 ### Le jour
 
@@ -3543,8 +3544,8 @@ grande fête pendant un jour du monde. Tout est général : un second mariage ne
 
 ## Grande commande des sept métiers (V3.25.3)
 
-Le cœur de la préparation des noces (décisions de Damien du 28 décembre 2026). Format : [DONNEES.md](DONNEES.md) (échoppes, version 5). **Rien n'est
-encore livré dans `stalls.json`** : la commande des noces vient avec la quête (V3.25.4). Seuls les textes de l'interface sont déjà là.
+Le cœur de la préparation des noces (décisions de Damien du 28 décembre 2026). Format : [DONNEES.md](DONNEES.md) (échoppes, version 5). La commande
+des noces est livrée avec la quête (V3.25.4, plus bas).
 
 - **Ouverte par des faits** (`facts`, `notFacts`), sans délai ni tirage. Une part par échoppe, **nécessaire** ou qui **embellit**.
 - Chaque part se remet **une seule fois**, au prévôt du marché ou à l'étal de son échoppe, **louée ou non** :
@@ -3562,3 +3563,43 @@ encore livré dans `stalls.json`** : la commande des noces vient avec la quête 
 - **Sauvegarde inchangée (version 48)** : tout l'état est dans les faits de l'histoire et le jour retenu dans `story.festivals`.
 
 Limite connue : la place de la ligne dans la fenêtre de l'étal n'a pas été vue à l'écran (compilée seulement).
+
+## Des noces au Bourg (V3.25.4)
+
+Seconde quête du [grand mariage](PLAN_MARIAGE.md) (décisions de Damien du 28 décembre 2026), `quest.v325.noces_au_bourg`, secondaire, ouverte par
+« La lettre de trente ans » finie. Textes `text.v3254.*`, proposés par Claude, **à relire par Damien**. Les règles sont celles des V3.25.2 et
+V3.25.3 ; ici, des données, le jour écrit dans le journal et l'étoile de la carte.
+
+- **Offre** : par Dame Brunehilde, ou directement par frère Anselme (le capitaine dit d'aller le voir).
+- **Étapes** : `anselme`, `temoin`, `aldric` ou `thibaut`, `gateau`, `alliances`, `bancs`, `annoncer`, `jour`, `fete`. Chacune attend un fait et se
+  franchit seule s'il est déjà là : tout se fait **dans l'ordre qu'on veut** entre l'accord et l'annonce. Choisir un témoin apprend le fait de
+  l'autre : le journal ne montre que le bon.
+- **L'accord** retient le jour (`festival.noces_du_bourg.accord`) et ouvre la grande commande `noces` : pièce montée, 2 alliances, 2 bancs
+  (nécessaires, 1 200 cuivre de sa main, 740 à l'artisan) ; 2 fers, 2 élixirs, 6 poissons fumés, 1 lingot (870 ; 582). Deux jours après, le
+  bourg apporte ce qui manque. Les trois commandes de mariage et la commande croisée des noces attendent (`pausedBy`).
+- **L'annonce** demande les trois pièces et le témoin prévenu, et retient la fête (`appoint`). Le journal dit « C'est dans 2 jours. »,
+  « C'est demain. », « C'est aujourd'hui. », ou qu'un autre jour sera choisi, lu à chaque fois dans `WorldSession.OccasionDay`.
+- **Le jour** : seize invités sur la place dès 10 h (28 places selon les faits). La cérémonie s'ouvre chez frère Anselme, sur le parvis, de 14 h
+  à 20 h. Onze réponses, un choix de cortège et un mot (ému, drôle, solennel) ; `celebrate` et le mot s'apprennent **ensemble**, à l'avant-dernière :
+  interrompue avant, elle reprend au début, sans rien perdre.
+- **Ce qui change les vœux** : à qui la lettre a été remise, le témoin, les alliances de sa main, la pluie, la corde rendue à la chapelle
+  (sinon Lison tape sur une marmite).
+- **La fête**, jusqu'à minuit : un toast (Mathurin), la pièce montée (Firmin), le bal (Rosalie ouvre la danse avec elle, Lison ou Maëlle), relever
+  Aldric au buffet. Chacun une fois, facultatif, un point de confiance. Les invités réagissent aux fers, aux élixirs, aux poissons, aux lanternes, et
+  Dame Brunehilde aux sept pièces de sa main.
+- **Le dernier mot**, au capitaine ou à elle, finit la quête : pendant la fête **ou n'importe quel jour d'après**. Ils se souviennent du mot de la cérémonie.
+- **Gains** : 1 500 points d'expérience en tout, 30 de réputation auprès des villageois, 20 auprès de la garde, un point de confiance des mariés.
+
+**Personne ne peut la rater ni la bloquer** (tests `V3254NocesTests`) : pièces absentes, bourse vide, joueur absent plusieurs fois, incendie à l'heure
+des vœux, attaque du soir, Nuit Rouge, partie rechargée à chaque étape et à chaque réplique, réputation au plus bas, autres quêtes en cours. Haï de la garde,
+le héros peut finir la quête, mais Aldric et Thibaut ne lui parlent pas à la fête, et le couvre-feu le reconduit à 22 h (règles d'avant).
+
+**Pendant la noce, une quête en cours ou une offre d'un invité passe avant sa réplique de fête**, comme à toute fête ; jamais avant ce qui fait avancer
+la noce. Gaspard, dont le dialogue est plein (32 entrées), n'a que deux répliques à son accueil. Chez le capitaine, 31 entrées sur 32.
+
+**Lieux d'essai** : `noces-offre`, `noces-anselme`, `noces-temoin`, `noces-aldric`, `noces-thibaut`, `noces-prevot`, `noces-pret`, `noces-matin`, `noces-voeux`,
+`noces-voeux-lui` (l'autre chemin), `noces-fete`, `noces-adieu`.
+
+**Limites** : rien n'a été vu dans Unity ; aucun décor de noce (V3.25.5) : les textes parlent d'un banquet, de bancs et de lanternes que l'on ne
+voit pas encore ; ni horaires d'après, ni banc, ni Chronique, ni titre (V3.25.6) ; le héros n'est pas prévenu si une course héroïque court pendant
+la cérémonie (aucune condition de l'histoire ne le sait) ; si l'essai tombe une vraie Nuit Rouge, les lieux du jour des noces la remettent.

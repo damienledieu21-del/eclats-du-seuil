@@ -26,7 +26,7 @@ public class V27ReputationTests
 
     private static JsonObject StoryJson() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
-    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors);
+    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     private static SavedCharacter With(SavedCharacter hero, IReadOnlyDictionary<string, int> reputation, IEnumerable<string>? facts = null,
         IReadOnlyDictionary<string, QuestProgress>? quests = null) =>
@@ -69,7 +69,7 @@ public class V27ReputationTests
     {
         Assert.Equal((21, 11), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema11));
         Assert.Equal((48, 15, 14), (SaveValidator.CurrentSchemaVersion, SaveValidator.ReputationSince, SaveValidator.ScarsSince));   // V3.22 : rares nommées et arène du camp
-        Assert.Equal((20, "0.57.0-provisoire"), (Story.Value.SchemaVersion, Story.Value.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((21, "0.58.0-provisoire"), (Story.Value.SchemaVersion, Story.Value.ContentVersion));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { "villagers", "guard", "rangers", "bandits" }, Reputations.Factions);
         Assert.Equal(7, Reputations.Tiers.Count);
         // Ni le moteur, ni le journal, ni les scénarios.

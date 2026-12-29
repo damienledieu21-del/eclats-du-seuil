@@ -111,6 +111,8 @@ namespace EdS.Tools.Saves
                 Cross = "noces_du_bourg",
                 Others = new[] { ("forge_armurerie", 700), ("officine", 700), ("menuiserie", 700), ("lapidaire", 700), ("poissonnerie", 700), ("comptoir", 700) },
             },
+            // V3.25.4 : la grande commande des noces, aucune échoppe louée : deux pièces de ta main, la troisième à commander à l'artisan.
+            new StallEssai(WeddingProvostPlace, "boulangerie", 0, new[] { ("item.alliance_au_cristal", 2), ("item.meuble_banc", 2) }, null, null, null, null, false),
             // Le prévôt : la boulangerie louée à l'étal par une partie d'avant lui (le repli), vide ; les autres étals à louer auprès de lui.
             new StallEssai(ProvostPlace, StallOfPlace, 120, Array.Empty<(string, int)>(), null, null, null, null),
         };

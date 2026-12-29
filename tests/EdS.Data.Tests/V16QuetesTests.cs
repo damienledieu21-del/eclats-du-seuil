@@ -25,7 +25,7 @@ public class V16QuetesTests
     private static JsonObject StoryJson() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
     private static StoryLoadResult Read(JsonObject root, IReadOnlyList<ZoneDefinition>? interiors = null) =>
-        StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, interiors ?? V16TestData.Interiors);
+        StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, interiors ?? V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     private static StoryBook Shipped => Read(StoryJson()).Story!;
 
@@ -76,7 +76,7 @@ public class V16QuetesTests
     public void Histoire_livree_en_schema_3()
     {
         StoryBook book = Shipped;
-        Assert.Equal(StoryValidator.Schema20, book.SchemaVersion);   // V1.7 : schéma 4 (guilde) ; V1.9.3b : schéma 5 (craftQuality) ; formes du schéma 3 inchangées
+        Assert.Equal(StoryValidator.CurrentSchemaVersion, book.SchemaVersion);   // V3.25.4 : schéma 21   // V1.7 : schéma 4 (guilde) ; V1.9.3b : schéma 5 (craftQuality) ; formes du schéma 3 inchangées
         Assert.Equal(QuestCategory.Main, book.Quest("quest.traces_sous_le_moulin").Category);
         Assert.Equal(QuestCategory.Side, book.Quest(Peaux).Category);
         Assert.Equal(new[] { ("item.potion_de_soin", 3), ("item.remede_de_l_aube", 1) }, book.Quest(Peaux).RewardChoices.Select(c => (c.Item, c.Count)));
@@ -101,7 +101,9 @@ public class V16QuetesTests
         root["schemaVersion"] = 2;
         Assert.Equal(("$.schemaVersion", ValidationCode.UnsupportedSchemaVersion), (Assert.Single(Read(root).Report.Errors).Path, Read(root).Report.Errors[0].Code));
         // Sans les intérieurs, leurs PNJ vivent dans une zone inconnue.
-        StoryLoadResult alone = Read(StoryJson(), Array.Empty<ZoneDefinition>());
+        JsonObject homes = StoryJson();
+        V257TestData.WithoutNoces(homes);   // V3.25.4 : sans les journées selon des faits de Dame Brunehilde, à l'auberge elles aussi
+        StoryLoadResult alone = Read(homes, Array.Empty<ZoneDefinition>());
         Assert.Equal(new[] { "$.data.npcs[6].zone", "$.data.npcs[7].zone", "$.data.npcs[8].zone", "$.data.npcs[9].zone", "$.data.npcs[10].zone", "$.data.npcs[11].zone", "$.data.npcs[14].zone",
                 "$.data.npcs[20].zone",   // 17 novembre 2026 : Achille vit chez lui
                 "$.data.npcs[27].zone", "$.data.npcs[30].zone", "$.data.npcs[31].zone",
@@ -153,8 +155,9 @@ public class V16QuetesTests
             r => r["data"]!["dialogues"]![7]!["nodes"]![0]!["choices"]![0]!["effects"]![0]!["id"] = "npc.pretre");
         // Sous-lot V1.9.5 : l'entrée du loup blanc passe devant (l'offre de la bête blanche est la sixième).
         // V2.57 : les deux entrées du sacristain passent devant (l'offre de la bête blanche est la huitième).
-        yield return Case("$.data.dialogues[7].entries[7].conditions[1].value", ValidationCode.MissingField,
-            r => r["data"]!["dialogues"]![7]!["entries"]![7]!["conditions"]![1]!.AsObject().Remove("value"));
+        // V3.25.4 : les six entrées des noces passent devant (l'offre de la bête blanche est la quatorzième).
+        yield return Case("$.data.dialogues[7].entries[13].conditions[1].value", ValidationCode.MissingField,
+            r => r["data"]!["dialogues"]![7]!["entries"]![13]!["conditions"]![1]!.AsObject().Remove("value"));
         // PNJ des intérieurs.
         yield return Case("$.data.npcs[6].zone", ValidationCode.UnknownReference, r => Npc(r, "npc.aubergiste")["zone"] = "zone.cave");
         yield return Case("$.data.npcs[6].zone", ValidationCode.InvalidValue, r => Npc(r, "npc.aubergiste")["zone"] = "zone.vallons");

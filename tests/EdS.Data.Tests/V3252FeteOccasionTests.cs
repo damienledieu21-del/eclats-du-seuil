@@ -48,7 +48,7 @@ public sealed class V3252FeteOccasionTests
         Assert.True(Book.Value.HasContestKey(Noce) && Book.Value.HasContestKey(Accord) && Book.Value.CanLearn(Done));
         Assert.All(Enumerable.Range(0, 112), day => Assert.False(f.OnDay(day)));
         Assert.Equal(new[] { "attaque_hameau", "incendie_champ", "revanche_de_la_bande" }, Book.Value.Troubles.Select(e => e.Id).OrderBy(x => x));
-        Assert.Empty(V11TestData.Book(V3252TestData.Zone.Value).Occasions);   // rien dans les données livrées
+        Assert.Equal("festival.noces_du_bourg", Assert.Single(V11TestData.Book(V3252TestData.Zone.Value).Occasions).Id);   // V3.25.4 : livrée avec la quête
         // Chaque nouveauté demande la version 21, au chemin précis.
         JsonObject root = Root();
         root["schemaVersion"] = 20;
@@ -65,6 +65,7 @@ public sealed class V3252FeteOccasionTests
     public void Places_selon_des_faits_refusees_avant_la_version_21()
     {
         JsonObject root = JsonNode.Parse(File.ReadAllText(EdS.Data.Json.StoryJsonReader.StoryPathIn(ScenarioTestData.DataDirectory)))!.AsObject();
+        V257TestData.WithoutNoces(root);
         root["data"]!["festivals"]![0]!["guests"]![0]!["facts"] = new JsonArray("fact.met.pretre");
         root["schemaVersion"] = 20;
         Assert.Equal("$.data.festivals[0].guests[0].facts", First(Read(root)));

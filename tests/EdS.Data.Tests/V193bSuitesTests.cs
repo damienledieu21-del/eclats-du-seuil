@@ -47,7 +47,7 @@ public class V193bSuitesTests
     private static JsonObject StoryJson() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
     private static StoryLoadResult ReadStory(JsonObject root) =>
-        StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons.Value, ItemsCatalog, V16TestData.Interiors);
+        StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons.Value, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     private static int ApprentieIndex(JsonObject root) =>
         root["data"]!["quests"]!.AsArray().Select((q, i) => (q, i)).Single(x => x.q!["id"]!.GetValue<string>() == Apprentie).i;
@@ -66,7 +66,7 @@ public class V193bSuitesTests
     public void Histoire_en_schema_5_l_apprentie_finit_par_une_epee_de_qualite_superieure()
     {
         StoryBook book = Story.Value;
-        Assert.Equal((21, 20), (StoryValidator.CurrentSchemaVersion, book.SchemaVersion));   // V3.24.7 : schéma 20 (lune) ; V3.24.6b : schéma 19 ;   // V2.7 : schéma 12 (réputation) ; V2.6.1 : schéma 11 ; V2.3.1 : schéma 10   // V2.3 : schéma 9 ; V1.9.6 : schéma 6 (practice, scènes) ; V1.9.7 : 7 (skipQuest) ; craftQuality inchangé
+        Assert.Equal((21, 21), (StoryValidator.CurrentSchemaVersion, book.SchemaVersion));   // V3.24.7 : schéma 20 (lune) ; V3.24.6b : schéma 19 ;   // V2.7 : schéma 12 (réputation) ; V2.6.1 : schéma 11 ; V2.3.1 : schéma 10   // V2.3 : schéma 9 ; V1.9.6 : schéma 6 (practice, scènes) ; V1.9.7 : 7 (skipQuest) ; craftQuality inchangé
         Assert.Equal(new[] { "colombe", "minerai", "forger", "montrer", "epee" }, book.Quest(Apprentie).Steps.Select(s => s.Id));
         Objective o = book.Quest(Apprentie).Steps[^1].Objective;
         Assert.Equal((ObjectiveKind.CraftQuality, "item.epee_de_garde", ItemQuality.Superior, 1L), (o.Kind, o.Id, o.Quality, o.Value));
@@ -419,7 +419,7 @@ public class V193bSuitesTests
     {
         Dialogue albe = Story.Value.Dialogue("dialogue.albe");
         // Sous-lot V1.9.5 : douze entrées (les quatre des anciennes étapes de la mission sont parties : parties converties à la lecture).
-        Assert.Equal(24, albe.Entries.Count);   // V3.23.27 : sa rencontre de compagne ; V2.57 : la voix du moulin (quatre) ; V2.6.1 : la quête des cicatrices (six) ; V2.6 : les échos rôdeurs
+        Assert.Equal(26, albe.Entries.Count);   // V3.25.4 : les noces (deux)   // V3.23.27 : sa rencontre de compagne ; V2.57 : la voix du moulin (quatre) ; V2.6.1 : la quête des cicatrices (six) ; V2.6 : les échos rôdeurs
         Assert.Equal(new[] { "ch2_accueil", "ch2_en_cours", "ch2_apres", "ch2_herbes_attente" },
             albe.Nodes.Where(n => n.Choices.Any(c => c.Next == "ch3_lettre")).Select(n => n.Id));
         // Le mot d'après le chapitre 2 garde ses réponses d'avant, dans l'ordre ; la lettre vient après.

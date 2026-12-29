@@ -56,19 +56,19 @@ public class V210MarchandsFetesTests
 
     private static JsonObject StoryJson() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
-    private static StoryLoadResult ReadStory(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors);
+    private static StoryLoadResult ReadStory(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     // --- Formats ---------------------------------------------------------------------------------------------------------
 
     [Fact]
     public void Formats_du_sous_lot_et_anciennes_versions_lues()
     {
-        Assert.Equal((21, 12, 20), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema12, Story.Value.SchemaVersion));   // concours de pâtisserie : schéma 15 ; fêtes aux vraies dates : 14
+        Assert.Equal((21, 12, 21), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema12, Story.Value.SchemaVersion));   // concours de pâtisserie : schéma 15 ; fêtes aux vraies dates : 14
         Assert.Equal((7, 4, "0.35.0-provisoire"), (MerchantValidator.CurrentSchemaVersion, MerchantValidator.Schema4, ShippedMerchants.ContentVersion));   // sous-lot V2.14 : schéma 6   // V3.22 : rares nommées et arène du camp
         Assert.Equal((48, 16), (SaveValidator.CurrentSchemaVersion, SaveValidator.StockSince));   // V3.22 : rares nommées et arène du camp
         Assert.Equal(new[] { "festival.moissons", "festival.veillee", "festival.foire", "festival.marche", "festival.marche_mercredi",
             "festival.lanternes", "festival.liens", "festival.carnaval", "festival.artisans", "festival.feux_du_seuil", "festival.grand_tournoi",
-            "festival.etoiles_filantes", "festival.nuit_des_echos", "festival.givre" }, Story.Value.Festivals.Select(f => f.Id));   // V2.14 : le marché du mercredi ; fêtes aux vraies dates : les neuf fêtes du calendrier seulement
+            "festival.etoiles_filantes", "festival.nuit_des_echos", "festival.givre", "festival.noces_du_bourg" }, Story.Value.Festivals.Select(f => f.Id));   // V2.14 : le marché du mercredi ; fêtes aux vraies dates : les neuf fêtes du calendrier seulement
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "story.schema.json"))
             .IsValid(JsonDocument.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory))).RootElement));
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "merchants.schema.json"))
@@ -378,7 +378,7 @@ public class V210MarchandsFetesTests
         foreach (JsonNode? dialogue in StoryJson()["data"]!["dialogues"]!.AsArray())
         {
             var kinds = dialogue!["entries"]!.AsArray().Select(e => (e!["conditions"]?.AsArray() ?? new JsonArray()).Select(c => (string?)c!["if"]).ToList()).ToList();
-            int firstDone = kinds.FindIndex(k => k.Contains("questDone"));
+            int firstDone = kinds.FindIndex(k => k.Contains("questDone") && !k.Contains("questNotStarted"));   // V3.25.4 : une offre qui suppose une quête finie n'en est pas une
             int lastFestival = kinds.FindLastIndex(k => k.Contains("festival"));
             Assert.True(firstDone < 0 || lastFestival < firstDone, $"{dialogue["id"]} : entrée questDone {firstDone} avant la fête {lastFestival}");
         }
@@ -419,7 +419,7 @@ public class V210MarchandsFetesTests
             Edit(StoryJsonReader.StoryPathIn(data), root => root["data"]!["festivals"]!.AsArray()
                 .Single(f => (string?)f!["id"] == "festival.veillee")!["guests"]!.AsArray()
                 .Add(new JsonObject { ["npc"] = "npc.archiviste", ["position"] = new JsonArray(-1098.0, -41.0), ["activity"] = "veillee" }));
-            StoryBook book = StoryJsonReader.ReadStory(File.ReadAllText(StoryJsonReader.StoryPathIn(data)), Texts, Zone(), ItemsCatalog, V16TestData.Interiors).Story!;
+            StoryBook book = StoryJsonReader.ReadStory(File.ReadAllText(StoryJsonReader.StoryPathIn(data)), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts).Story!;
             Assert.Contains(book.VisitorsOf(null), n => n.Id == "npc.archiviste");
             Assert.Contains(book.VisitorsOf("zone.archives"), n => n.Id == "npc.archiviste");
             EdS.Runtime.AdventureSession Session(long day, int minute)

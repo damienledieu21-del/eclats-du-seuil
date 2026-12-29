@@ -46,7 +46,7 @@ public class V17GuildeTests : IDisposable
 
     private static StoryBook ReadStory(JsonObject root)
     {
-        StoryLoadResult r = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons.Value, ItemsCatalog, V16TestData.Interiors);
+        StoryLoadResult r = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons.Value, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
         Assert.True(r.IsValid, r.Report.ToString());
         return r.Story!;
     }
@@ -259,7 +259,7 @@ public class V17GuildeTests : IDisposable
     public void Histoire_en_schema_4_avec_rang_et_points_de_guilde()
     {
         StoryBook book = ShippedStory.Value;
-        Assert.Equal(StoryValidator.Schema20, book.SchemaVersion);   // V1.9.3b : schéma 5, formes du schéma 4 inchangées
+        Assert.Equal(StoryValidator.CurrentSchemaVersion, book.SchemaVersion);   // V3.25.4 : schéma 21   // V1.9.3b : schéma 5, formes du schéma 4 inchangées
         Assert.Equal((ObjectiveKind.GuildRank, "e"), (book.Quest("quest.registres_de_l_archiviste").Steps[0].Objective.Kind, book.Quest("quest.registres_de_l_archiviste").Steps[0].Objective.Id));
         Dialogue archiviste = book.Dialogue("dialogue.archiviste");
         Assert.Contains(archiviste.Nodes.SelectMany(n => n.Choices).SelectMany(c => c.Effects), e => e.Kind == EffectKind.GiveGuildPoints && e.Value == 20);
@@ -271,12 +271,12 @@ public class V17GuildeTests : IDisposable
         // Schéma 3 refusé ; les nouvelles natures vérifiées avec leur chemin.
         JsonObject old = StoryJson();
         old["schemaVersion"] = 3;
-        Assert.Equal("$.schemaVersion", Assert.Single(StoryJsonReader.ReadStory(old.ToJsonString(), Texts, Vallons.Value, ItemsCatalog, V16TestData.Interiors).Report.Errors).Path);
+        Assert.Equal("$.schemaVersion", Assert.Single(StoryJsonReader.ReadStory(old.ToJsonString(), Texts, Vallons.Value, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts).Report.Errors).Path);
         void Refused(string path, ValidationCode code, Action<JsonObject> change)
         {
             JsonObject root = StoryJson();
             change(root);
-            StoryLoadResult r = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons.Value, ItemsCatalog, V16TestData.Interiors);
+            StoryLoadResult r = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons.Value, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
             Assert.Contains(r.Report.Errors, e => e.Path == path && e.Code == code);
         }
         JsonObject Registres(JsonObject r) => r["data"]!["quests"]!.AsArray().Single(q => (string)q!["id"]! == "quest.registres_de_l_archiviste")!.AsObject();

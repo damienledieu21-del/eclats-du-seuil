@@ -3,8 +3,8 @@
 > **Décisions de Damien du 28 décembre 2026** : « Oui à tout » aux cinq questions de la section 16 : (1) Bérenger et Brunehilde ; (2) le joueur
 > ne peut pas empêcher la noce ; (3) elle attend le joueur et passe avant une grande fête pendant un jour du jeu ; (4) leurs horaires du midi et
 > du soir changent après la noce ; (5) un second mariage, Perrine et Huguet, plus tard, si le premier plaît. Voir la
-> [feuille de route](FEUILLE_DE_ROUTE.md#décisions-validées). État : V3.25.1 (« La lettre de trente ans ») écrite, PR en brouillon ; détail dans
-> [MONDE.md](MONDE.md#la-lettre-de-trente-ans-v3251).
+> [feuille de route](FEUILLE_DE_ROUTE.md#décisions-validées). État : V3.25.1 à V3.25.4 écrites, PR en brouillon (la noce se joue de bout en bout) ;
+> détail dans [MONDE.md](MONDE.md#des-noces-au-bourg-v3254). Restent la V3.25.5 (décor Unity) et la V3.25.6 (l'après).
 
 28 décembre 2026. Conception seulement : aucun code, aucune PR. Vérifié dans `main` a5f5af5a.
 

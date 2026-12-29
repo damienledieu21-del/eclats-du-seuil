@@ -132,14 +132,14 @@ public class V197VillageTests
 
     private static JsonObject StoryJson() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
-    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors);
+    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     // --- Formats : histoire en schéma 7 (skipQuest) ---------------------------------------------------------------------
 
     [Fact]
     public void Histoire_en_schema_7_avec_skipQuest()
     {
-        Assert.Equal((21, 20), (StoryValidator.CurrentSchemaVersion, Story.Value.SchemaVersion));   // V3.24.7 : schéma 20 (lune) ; V3.24.6b : schéma 19 ;   // V2.7 : schéma 12 (réputation) ;   // V2.6.1 : schéma 11 ; V2.3.1 : schéma 10   // V2.2 : schéma 8 (weather) ; V2.3 : schéma 9
+        Assert.Equal((21, 21), (StoryValidator.CurrentSchemaVersion, Story.Value.SchemaVersion));   // V3.24.7 : schéma 20 (lune) ; V3.24.6b : schéma 19 ;   // V2.7 : schéma 12 (réputation) ;   // V2.6.1 : schéma 11 ; V2.3.1 : schéma 10   // V2.2 : schéma 8 (weather) ; V2.3 : schéma 9
         Assert.Equal(EffectKind.SkipQuest, StoryValidator.Effects["skipQuest"]);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "story.schema.json"))
             .IsValid(System.Text.Json.JsonDocument.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory))).RootElement));
@@ -360,14 +360,14 @@ public class V197VillageTests
     public void Cinq_quetes_du_village_livrees()
     {
         StoryBook book = Story.Value;
-        Assert.Equal(new[] { Opening, Chat, Puits, Garde, Champignons, Contrat }, book.Quests.TakeLast(41).SkipLast(35).Select(q => q.Id));   // V3.24.8 : le nom gratté ; V3.24.2 : la revanche de la bande ; V3.23.27 : la mémoire du Grand Solitaire à la fin ; V3.23 : le procès de Mâchefer ensuite, puis le dressage et le louveteau ; V3.20 : la quête du Serment de Galeran à la fin ; V2.7 : puis les six quêtes de faction   // ajoutées à la fin (V2.6.1 : la quête des cicatrices après elles) ; V2.28d (3) : la quête du cheval
+        Assert.Equal(new[] { Opening, Chat, Puits, Garde, Champignons, Contrat }, book.Quests.TakeLast(42).SkipLast(36).Select(q => q.Id));   // V3.24.8 : le nom gratté ; V3.24.2 : la revanche de la bande ; V3.23.27 : la mémoire du Grand Solitaire à la fin ; V3.23 : le procès de Mâchefer ensuite, puis le dressage et le louveteau ; V3.20 : la quête du Serment de Galeran à la fin ; V2.7 : puis les six quêtes de faction   // ajoutées à la fin (V2.6.1 : la quête des cicatrices après elles) ; V2.28d (3) : la quête du cheval
         Assert.All(new[] { Chat, Puits, Garde, Champignons, Contrat }, q => Assert.Equal(QuestCategory.Side, book.Quest(q).Category));
         Assert.Equal(new long?[] { null, 2, 3, 4, 5 }, new[] { Chat, Puits, Garde, Champignons, Contrat }
             .Select(q => book.Quest(q).Requires.FirstOrDefault(c => c.Kind == ConditionKind.LevelAtLeast)?.Value));
         // Aucun PNJ nouveau ; seize entrées au plus par dialogue (32 depuis V2.6.1, histoire en schéma 11) ; Sœur Albe en garde 19, Odile 22.
         Assert.Equal(74, book.Npcs.Count);   // V3.24.6d : Nicolin, Berthe, Maclou et Wilfrid ; V3.24.6c : Guillemette, Odon et l'intendant du château ; V3.24.7 : le colporteur de l'Envers ; V3.24.6b : le prévôt du marché, Perrot, Mélisse, sœur Hildegarde ; V3.24.2 : le guetteur du hameau ; V3.23.27 : Nyx, le fauconnier, le meneur d'ours ; V3.22 : Edwige la Balafrée ; V3.23 : Mâchefer dans la cage ; V2.53.2 : Maître Bertin ;   // V2.43.2b : les cinq PNJ des lieux reconstruits ; fêtes d'Orsédia (F3) : le forain des fêtes ; lot C (17 novembre 2026) : Baudouin, Aveline, Perrine et Huguet ; V2.30.5 : six marchands du Bourg et la famille Vaudry ;   // V2.14 : Bastien, Margot, Gisèle et Ilario, puis Lucie, Tiphaine et Jeannot (employés) ; V2.10 : le colporteur ; V2.7 : Gaut le receleur   // V3.22 : rares nommées et arène du camp
         Assert.All(book.Dialogues, d => Assert.True(d.Entries.Count <= 32, d.Id));
-        Assert.Equal((24, 23), (book.Dialogue("dialogue.albe").Entries.Count, book.Dialogue("dialogue.odile").Entries.Count));   // V2.57 : la voix du moulin (quatre chez Albe, une chez Odile)   // V3.23.27 : sa rencontre de compagne chez Albe
+        Assert.Equal((26, 25), (book.Dialogue("dialogue.albe").Entries.Count, book.Dialogue("dialogue.odile").Entries.Count));   // V2.57 : la voix du moulin (quatre chez Albe, une chez Odile)   // V3.23.27 : sa rencontre de compagne chez Albe
     }
 
     [Fact]

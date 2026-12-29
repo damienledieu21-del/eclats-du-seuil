@@ -406,7 +406,7 @@ public class Lot126CraftingTests
         // Revue Codex de la PR #47 : un personnage construit hors du lecteur JSON (expérience négative, démesurée) ou un état narratif qui
         // ne va pas avec l'histoire est refusé avant l'ouverture de la zone : aucune ligne de journal, aucune opération à moitié faite.
         ZoneDefinition zone = Zone();
-        StoryBook story = StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone, Items, V16TestData.Interiors).Story!;
+        StoryBook story = StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone, Items, V16TestData.Interiors, null, V16TestData.WorldFacts).Story!;
         void Refused(SavedCharacter hero)
         {
             var log = new MemoryCombatLog();

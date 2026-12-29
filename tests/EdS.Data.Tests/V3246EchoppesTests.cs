@@ -77,9 +77,18 @@ public class V3246EchoppesTests
         return r.Book!;
     });
 
+    /// <summary>V3.25.4 : sans les champs de la version 5 (la grande commande des noces et les commandes qu'elle met en pause).</summary>
+    internal static void WithoutGrand(JsonObject root)
+    {
+        root["data"]!.AsObject().Remove("grand");
+        foreach (JsonNode? o in root["data"]!["stalls"]!.AsArray().SelectMany(s => s!["orders"]!.AsArray()).Concat(root["data"]!["cross"]?["orders"]!.AsArray() ?? new JsonArray()))
+            o!.AsObject().Remove("pausedBy");
+    }
+
     /// <summary>V3.24.6d : sans les champs de la version 4 (commandes croisées, fraîcheur).</summary>
     internal static void WithoutCross(JsonObject root)
     {
+        WithoutGrand(root);
         root["data"]!.AsObject().Remove("cross");
         foreach (JsonNode? s in root["data"]!["stalls"]!.AsArray())
             foreach (JsonNode? g in s!["goods"]!.AsArray()) g!.AsObject().Remove("freshPercent");
@@ -160,9 +169,9 @@ public class V3246EchoppesTests
         Assert.Equal((48, 46, 45), (SaveValidator.CurrentSchemaVersion, SaveValidator.StallsSince, SaveValidator.HeroicSince));   // chaînée après la 45 de l'Héroïque (PR #407)
         Assert.Equal((5, 16, 16, 999, 9_999, 1000), (StallsValidator.CurrentSchemaVersion, SavedStalls.MaxStalls, SavedStalls.MaxSlots, SavedStalls.MaxSlotCount,
             SavedStalls.MaxMade, SavedStalls.MaxReputation));
-        Assert.Equal("0.88.0-provisoire", Texts.ContentVersion);   // 0.83.0 : correctifs de la Nuit Rouge (failles de la lune) ; 0.79.0 : nuits de lune fendue (V3.24.7, après la V3.24.8) ; 0.78.0 : Échos qui racontent (V3.24.8, PR #414) ; 0.77.0 : forge-armurerie, officine, prévôt (V3.24.6b ; 0.76.0 : album complet, PR #413 ; 0.75.0 : onglet Chronique, PR #412 ; 0.74.0 : météo, PR #409) ; 0.72.0 : donjons héroïques (PR #407)
+        Assert.Equal("0.89.0-provisoire", Texts.ContentVersion);   // 0.83.0 : correctifs de la Nuit Rouge (failles de la lune) ; 0.79.0 : nuits de lune fendue (V3.24.7, après la V3.24.8) ; 0.78.0 : Échos qui racontent (V3.24.8, PR #414) ; 0.77.0 : forge-armurerie, officine, prévôt (V3.24.6b ; 0.76.0 : album complet, PR #413 ; 0.75.0 : onglet Chronique, PR #412 ; 0.74.0 : météo, PR #409) ; 0.72.0 : donjons héroïques (PR #407)
         StallsBook book = Book.Value;
-        Assert.Equal("0.4.0-provisoire", book.ContentVersion);   // V3.24.6b : forge-armurerie, officine, prévôt du marché (version 2)
+        Assert.Equal("0.5.0-provisoire", book.ContentVersion);   // V3.24.6b : forge-armurerie, officine, prévôt du marché (version 2)
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "stalls.schema.json"))
             .IsValid(JsonDocument.Parse(File.ReadAllText(StallsJsonReader.PathIn(DataDirectory))).RootElement));
         Assert.Equal((125, 150), (book.SuperiorPercent, book.MasterworkPercent));
