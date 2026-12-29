@@ -121,6 +121,10 @@ namespace EdS.Game
             Film(a, scene, markers, arena, combat, camera, deltaTime, stalls);
         }
 
+        /// <summary>V3.27.1 : reste-t-il un morceau du décor à poser (<see cref="Build"/>) ? Préparé derrière l'écran titre.</summary>
+        public bool Pending => _near && _scene != null && (!_modelsPlaced || _decorKey != _scene.DecorKey || _tableKey != _scene.TableKey
+            || _glowKey != (_scene.CopperLanterns ? "cuivre" : "fer"));
+
         private static double Ground(double x, double z) => StyleWorld.OnGround(new Vector3((float)x, 0f, (float)z)).y;
 
         /// <summary>Refait ce qui a changé, un morceau par image.</summary>

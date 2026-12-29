@@ -811,6 +811,7 @@ namespace EdS.Game
                 FrameProbe.Mark("premières images répétées");
                 _warmRenders = WarmRenders;
                 for (int i = 0; i < WarmRenders; i++) yield return true;
+                foreach (bool step in SettleShown(_adventure)) yield return step;   // V3.27.1
             }
             if (!_adventure.IsNewGame && !_adventure.Indoors && !_title.Pending) StartLoading();   // V2.53 : la reprise d'une sauvegarde montre le lieu où elle reprend (l'écran titre, s'il est là, tient ce rôle)
             if (_adventure.IsNewGame)

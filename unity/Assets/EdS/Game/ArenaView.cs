@@ -976,6 +976,21 @@ namespace EdS.Game
         }
 
         /// <summary>
+        /// V3.27.1 : un morceau de ce qui se posait après l'écran (corps restants, Bourg, plantes, habitants) ; vrai tant qu'il en reste. Les corps se
+        /// placent, et se montrent, à la première image vue.
+        /// </summary>
+        public bool Settle(ICombatClient combat, Vector3 camera)
+        {
+            if (_space == null || _player == null) return false;
+            _laterAt = float.NegativeInfinity;   // pas d'attente entre deux corps lointains : rien n'est encore à l'écran
+            Discover(combat);
+            return _space.Settle(camera, _player.transform.position) | _missing.Count > 0;
+        }
+
+        /// <summary>V3.27.1 : instant du dernier corps lointain fait pendant le jeu (<see cref="BodyBuild.LaterDue"/>).</summary>
+        private float _laterAt = float.NegativeInfinity;
+
+        /// <summary>
         /// Sous-lot 12.8 : une zone du monde fait entrer des combattants en cours de route (réapparitions, formes du chef) : chacun reçoit
         /// son corps à sa première apparition dans le moteur, placé ensuite par <see cref="Place"/>.
         /// </summary>
@@ -1001,6 +1016,12 @@ namespace EdS.Game
             foreach (int[] part in new[] { order, later })
                 foreach (int k in part)
                 {
+                    // V3.27.1 : un corps habillé dépasse à lui seul le budget ; les lointains viennent l'un après l'autre, pas un par image.
+                    if (ReferenceEquals(part, later))
+                    {
+                        if (!BodyBuild.LaterDue(Time.unscaledTime - _laterAt)) return;
+                        _laterAt = Time.unscaledTime;
+                    }
                     if (!BodyBuild.Continue(built, _discoverWatch.Elapsed.TotalMilliseconds)) return;
                     GameObject body = Body(_missing[k], Vector3.zero);
                     foreach (Animator animator in body.GetComponentsInChildren<Animator>()) animator.Update(0f);

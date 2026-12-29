@@ -59,6 +59,15 @@ namespace EdS.Runtime
             return now.ToArray();
         }
 
+        /// <summary>
+        /// V3.27.1 (essai joué du 29 décembre 2026 : 13 images par seconde pendant dix secondes) : temps (s) entre deux corps lointains, au-delà de
+        /// <see cref="LoadMeters"/>. Un corps habillé coûte à lui seul plusieurs budgets d'image : un par image, des dizaines de suite ralentissaient tout.
+        /// </summary>
+        public const double LaterGapSeconds = 0.15;
+
+        /// <summary>Un corps lointain de plus, <paramref name="sinceLast"/> s après le précédent ? Les proches, eux, n'attendent jamais.</summary>
+        public static bool LaterDue(double sinceLast) => !(sinceLast < LaterGapSeconds);
+
         /// <summary>Construire un corps de plus dans cette image, après <paramref name="builtThisFrame"/> corps et <paramref name="elapsedMs"/> ms ?</summary>
         public static bool Continue(int builtThisFrame, double elapsedMs) =>
             builtThisFrame <= 0 || (!double.IsNaN(elapsedMs) && elapsedMs < FrameBudgetMs);

@@ -23,6 +23,30 @@ namespace EdS.Game
             if (model != null) PropsToMeasure.Enqueue(model);
         }
 
+        /// <summary>
+        /// V3.27.1 (défaut 9) : une image de pose du décor sans le montrer (Bourg, plantes, habitants) ; vrai tant qu'il en reste
+        /// (<see cref="ArrivalSettle"/>).
+        /// </summary>
+        public bool Settle(Vector3 camera, Vector3 player)
+        {
+            BourgStep(camera);
+            PlantStep(camera);
+            ResidentsStep(camera, player, 0f);
+            MeasureProps();
+            return _bourgPending.Count > 0 || _plantPending.Count > 0 || ResidentsLeft();
+        }
+
+        private bool ResidentsLeft()
+        {
+            if (_life == null || _lifeMinute < 0) return false;
+            for (int k = 0; k < _lifeNear.Count; k++)
+            {
+                string id = _life.Residents[_lifeNear[k]].Id;
+                if (!_residentBodies.ContainsKey(id) && !_lifeFailed.Contains(id)) return true;
+            }
+            return false;
+        }
+
         /// <summary>À chaque image : le plus souvent une comparaison de boîtes par objet, sans appel à Unity.</summary>
         private void FadeProps(Vector3 camera, Vector3 player, float deltaTime)
         {
