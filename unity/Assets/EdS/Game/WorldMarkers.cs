@@ -80,6 +80,7 @@ namespace EdS.Game
             public WeddingPose? Pose;
             public VillagerActivity? Playing;
             public List<GameObject> Worn;
+            public WeddingSkirtView Skirt;
             public int TurnSide = -1;
             public List<(Animator, AnimatorCullingMode)> Animated;
             public List<(Animation, AnimationCullingType)> AnimatedOld;
@@ -189,6 +190,7 @@ namespace EdS.Game
                 // Essai réaliste (demande de Damien du 26 octobre 2026) : le PNJ prend son personnage Mixamo (dossier Odile, Maelle,
                 // Gaspard) s'il existe, et respire en attendant (l'attente tourne en boucle sans autre mise à jour).
                 StyleBody look = StyleLook.Dress(m.Body, StyleSlot.Character, npc.Id, 1.75f);
+                if (look != null) look.Rest(RestPose.Relaxed(look.Outfit, false));   // V3.25.7 : debout, calme ; un garde en faction reste prêt
                 if (look != null) look.Update(m.Body.transform.position, false, 0f);
                 m.Faces = look != null;
                 m.Look = look;
@@ -249,6 +251,7 @@ namespace EdS.Game
                 r.sharedMaterial = Faint(r.sharedMaterial, 0.28f);
                 r.sharedMaterial.EnableKeyword("_EMISSION");
                 r.sharedMaterial.SetColor("_EmissionColor", new Color(0.06f, 0.12f, 0.22f));
+                _discs.Add((r, (float)safe.X, (float)safe.Z));   // V3.25.7
             }
             // Essai du 12.9 : la forge (enclume sombre au centre de l'atelier), où l'on fabrique. Cuisine et boulangerie (relecture de la
             // PR #183) : un marqueur par sorte d'atelier : le four de Firmin (voûte de briques), le feu de camp (braises).
@@ -290,6 +293,7 @@ namespace EdS.Game
                 sill.SetColor("_EmissionColor", new Color(0.45f, 0.28f, 0.09f));
                 Renderer sr = m.Body.GetComponent<Renderer>();
                 sr.sharedMaterial = sill;
+                _discs.Add((sr, (float)door.X, (float)door.Z));   // V3.25.7
                 sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             if (slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
@@ -986,6 +990,7 @@ namespace EdS.Game
             foreach (Marker m in _markers)
             {
                 // V2.99 (défaut 14 de l'essai du 3 décembre 2026) : un PNJ habillé entre la caméra et le héros ne se dessine plus (son ombre reste).
+                if (m.Look != null && camera == null && m.Body != null) m.Cut.Update(m.Body.transform, true, Time.time);   // V3.25.7 : un plan de la cérémonie
                 if (m.Look != null && camera is Vector3 eye && m.Body != null)
                 {
                     Vector3 stand = m.Body.transform.position;
@@ -1142,6 +1147,7 @@ namespace EdS.Game
             foreach (GameObject g in _festive)
                 if (g != null && g.activeSelf != festive) g.SetActive(festive);
             bool usual = adventure.WeddingNow == null;
+            HideDiscs(adventure.WeddingNow);
             foreach (GameObject g in _tidied)
                 if (g != null && g.activeSelf != usual) g.SetActive(usual);
             // Sous-lot V2.14 : étals selon la phase du marché, fumée du fournil ; l'étiquette des enseignes une fois par minute du monde.

@@ -1988,6 +1988,7 @@ namespace EdS.Game
                 float size = 1f + 0.01f * (StyleRules.Variant(v.Id, 11) - 5);
                 body.transform.localScale = body.transform.localScale * size;
                 body.transform.position = StyleWorld.OnGround(new Vector3((float)v.X, size, (float)v.Z));   // V2.24 : sur le sol affiché
+                look.Rest(RestPose.Relaxed(look.Outfit, false));   // V3.25.7
                 look.Loop(v.Activity, StyleRules.Variant(v.Id, 97));
                 // Revue Codex de la PR #109 : le corps d'un PNJ qui parle ne fait pas de courses (le cœur le place).
                 bool speaker = v.Id != null && v.Id.StartsWith("npc.", System.StringComparison.Ordinal);

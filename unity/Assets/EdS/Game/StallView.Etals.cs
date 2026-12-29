@@ -446,16 +446,24 @@ namespace EdS.Game
         {
             var glass = new Material(stuff);
             glass.EnableKeyword("_EMISSION");
+            // V3.25.7 : l'image du verre module sa lueur ; sans elle, une couleur unie, ambrée elle aussi.
+            Texture2D image = Resources.Load<Texture2D>(StallAtlas.Resource);
+            if (image != null && glass.HasProperty("_EmissionMap")) glass.SetTexture("_EmissionMap", image);
             return glass;
         }
 
         /// <summary>Lueur des vitres d'une matière de <see cref="NewGlass"/> : <paramref name="lamps"/> de 0 (jour) à 1 (nuit).</summary>
         internal static void Shine(Material glass, float lamps)
         {
-            Color shown = Color.Lerp(LanternOff, Color.white, lamps);
+            Color shown = Color.Lerp(LanternOff, new Color(0.55f, 0.36f, 0.16f), lamps);
             if (glass.HasProperty("_BaseColor")) glass.SetColor("_BaseColor", shown);
             if (glass.HasProperty("_Color")) glass.SetColor("_Color", shown);
-            if (glass.HasProperty("_EmissionColor")) glass.SetColor("_EmissionColor", LanternLight * (lamps * 2.2f));
+            if (glass.HasProperty("_EmissionColor"))
+            {
+                // V3.25.7 : projet en Linéaire. Une forte lueur sur les trois canaux sortait blanche (LampGlow, testé).
+                (double r, double g, double b) = LampGlow.Glass(lamps);
+                glass.SetColor("_EmissionColor", new Color((float)r, (float)g, (float)b));
+            }
         }
 
         /// <summary>Tout l'affichage des étals, détruit (zone quittée, aventure fermée).</summary>

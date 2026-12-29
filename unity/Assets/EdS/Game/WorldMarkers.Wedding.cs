@@ -17,6 +17,32 @@ namespace EdS.Game
         private Vector3 _weddingHero;
         private Material _weddingStuff;
 
+        /// <summary>V3.25.7 : disques clairs du sol (points de voyage, seuils des portes) et leur place.</summary>
+        private readonly List<(Renderer Disc, float X, float Z)> _discs = new List<(Renderer, float, float)>();
+        private bool _discsHidden;
+        private WeddingScene _discsOf;
+
+        /// <summary>Le jour des noces, plus de disques sur le parvis (<see cref="WeddingLooks.HidesDisc"/>) ; noms et touche d'action restent.</summary>
+        private void HideDiscs(WeddingScene scene)
+        {
+            if (ReferenceEquals(scene, _discsOf) && (scene != null || !_discsHidden)) return;
+            _discsOf = scene;
+            _discsHidden = scene != null;
+            foreach ((Renderer disc, float x, float z) in _discs)
+                if (disc != null) disc.enabled = scene == null || !WeddingLooks.HidesDisc(scene, x, z);
+        }
+
+        /// <summary>V3.25.7 : où se tiennent ceux qui pourraient cacher un visage à la caméra de la cérémonie (pas les mariés, ni <paramref name="but"/>).</summary>
+        public void Bystanders(List<(double X, double Z)> into, string but)
+        {
+            foreach (KeyValuePair<string, Marker> npc in _npcs)
+            {
+                if (!npc.Value.Shown || npc.Value.Body == null || npc.Key == WeddingLooks.Bride || npc.Key == WeddingLooks.Groom || npc.Key == but) continue;
+                Vector3 at = npc.Value.Body.transform.position;
+                if (Mathf.Abs(at.x - (float)WeddingLooks.ArchX) < 22f && Mathf.Abs(at.z - (float)WeddingLooks.ArchZ) < 12f) into.Add((at.x, at.z));
+            }
+        }
+
         /// <summary>La noce a changé depuis la dernière image (une réplique des vœux, un fait, le jour passé).</summary>
         private bool WeddingChanged(AdventureSession a)
         {
@@ -38,6 +64,7 @@ namespace EdS.Game
                 m.TurnSide = WeddingLooks.SideOfTurn(shownX);
             }
             if (m.Look == null) return;
+            m.Look.Rest(RestPose.Relaxed(m.Look.Outfit, m.Pose != null));   // V3.25.7 : un garde invité n'est pas en faction
             if (m.Pose == null)
             {
                 if (m.Worn != null || m.Playing != null) m.Look.Watch(null);
@@ -148,6 +175,7 @@ namespace EdS.Game
                 Wear(m, FeastAccessoryPlace.Chest, "écharpe de la mariée", WeddingBuild.Sash(true));
                 Wear(m, FeastAccessoryPlace.Face, "couronne et voile", WeddingBuild.Crown());
                 Wear(m, FeastAccessoryPlace.Hand, "bouquet", WeddingBuild.Bouquet());
+                m.Skirt = WeddingSkirtView.Wear(m.Body, Stuff());   // V3.25.7 : « une robe que personne ne lui connaissait »
             }
             else if (m.Data.Id == _weddingShown.Witness) Wear(m, FeastAccessoryPlace.Chest, "fleur du témoin", WeddingBuild.Favour());
         }
@@ -157,13 +185,8 @@ namespace EdS.Game
         {
             Transform bone = FeastAccessoryLook.Bone(m.Body.transform, place);
             if (bone == null) return;
-            if (_weddingStuff == null)
-            {
-                _weddingStuff = StallView.NewStuff();
-                _owned.Add(_weddingStuff);
-            }
             var holder = new GameObject("Noces : " + name);
-            StallView.Show(piece, name, holder.transform, _weddingStuff, false);
+            StallView.Show(piece, name, holder.transform, Stuff(), false);
             holder.transform.position = bone.position;
             Vector3 ahead = m.Body.transform.forward;
             ahead.y = 0f;
@@ -172,8 +195,20 @@ namespace EdS.Game
             m.Worn.Add(holder);
         }
 
+        private Material Stuff()
+        {
+            if (_weddingStuff == null)
+            {
+                _weddingStuff = StallView.NewStuff();
+                _owned.Add(_weddingStuff);
+            }
+            return _weddingStuff;
+        }
+
         private static void Undress(Marker m)
         {
+            if (m.Skirt != null) Object.Destroy(m.Skirt.gameObject);
+            m.Skirt = null;
             if (m.Animated != null)
                 foreach ((Animator each, AnimatorCullingMode before) in m.Animated)
                     if (each != null) each.cullingMode = before;

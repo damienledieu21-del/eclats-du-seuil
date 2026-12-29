@@ -140,6 +140,7 @@ namespace EdS.Game
             // Sous-lot V2.9.2 : un corps humain qui « cueille » fait le travail de son métier (la forge frappe, les paysans récoltent).
             string clip = (activity == VillagerActivity.Gather && _outfit is HumanOutfit outfit ? HumanLooks.WorkClip(_clips, outfit, variant) : null)
                 ?? TownModels.VillagerClip(_clips, activity, variant);
+            if (_calm) clip = RestPose.Settle(_clips, clip, (uint)Mathf.Abs(variant));   // V3.25.7
             if (clip == null) return null;
             if (clip == _playing) return clip;
             if (_animation.Has(clip))
@@ -481,6 +482,10 @@ namespace EdS.Game
         {
             if (_idles == null)
             {
+                _idles = _calm ? RestPose.Idles(_clips, _seed) : null;   // V3.25.7
+            }
+            if (_idles == null)
+            {
                 _idles = new List<string>();
                 string main = Pick(StyleMotion.Idle);
                 if (main != null) _idles.Add(main);
@@ -495,6 +500,31 @@ namespace EdS.Game
                 _idleUntil = (float)until;
             }
             return _idles[Mathf.Clamp(_idleVariant, 0, _idles.Count - 1)];
+        }
+
+        private bool _calm;
+
+        /// <summary>V3.25.7 : la tenue de métier de ce corps humain, ou null (bête, modèle d'un pack).</summary>
+        public HumanOutfit? Outfit => _outfit;
+
+        /// <summary>
+        /// V3.25.7 : attend calmement (<see cref="RestPose"/>), ou prêt au combat comme avant. Le passage de l'un à l'autre est le fondu ordinaire des
+        /// attentes ; un corps qui vient d'apparaître prend sa pose tout de suite. Sans clip calme (style pas encore préparé) : l'attente d'avant.
+        /// </summary>
+        public void Rest(bool calm)
+        {
+            if (_calm == calm || _beast) return;
+            _calm = calm;
+            _idles = null;
+            _idleUntil = -1f;
+            if (!calm || _animation == null || _playing != null) return;
+            List<string> idles = RestPose.Idles(_clips, _seed);
+            if (idles == null) return;
+            _animation.SetTime(idles[0], _animation.Length(idles[0]) * (float)Locomotion.IdlePhase(_seed));
+            _animation.CrossFade(idles[0], 0f);
+            _playing = idles[0];
+            _playingIsWalk = false;
+            _playingMotion = StyleMotion.Idle;
         }
 
         /// <summary>Sous-lot V2.15 : penché dans les virages (l'équilibre d'un coureur), lissé ; droit à l'arrêt.</summary>

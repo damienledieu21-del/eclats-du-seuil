@@ -1229,6 +1229,56 @@ namespace EdS.Game
         /// Met l'arène à l'état du combat : garde, parade, cible, allié visé (null : aucun), combattants hors de combat, adversaires
         /// tournés vers le joueur.
         /// </summary>
+        /// <summary>V3.25.7 : au village, hors combat (<see cref="PeaceWatch"/>) : le héros et ses compagnons attendent calmement, arme basse.</summary>
+        public bool Peaceful { get; set; }
+
+        /// <summary>V3.25.7 : pendant la cérémonie, les compagnons attendent au bout du premier rang (<see cref="WeddingLooks.AsideSpots"/>). Affichage seulement.</summary>
+        public bool StepAside { get; set; }
+
+        /// <summary>Où est montré un compagnon qui s'écarte, ou qui revient.</summary>
+        private readonly Dictionary<string, Vector3> _steppedAside = new Dictionary<string, Vector3>();
+
+        /// <summary>Place montrée des compagnons (la caméra de la cérémonie les évite).</summary>
+        public void CompanionsAt(ICombatClient combat, List<(double X, double Z)> into)
+        {
+            foreach (OtherState other in combat.Others())
+                if (other.View.CompanionOwner == combat.PlayerId && _bodies.TryGetValue(other.Id, out GameObject body) && body.activeSelf) into.Add((body.transform.position.x, body.transform.position.z));
+        }
+
+        private void Aside(ICombatClient combat)
+        {
+            if (!StepAside && _steppedAside.Count == 0) return;
+            int slot = 0;
+            foreach (OtherState other in combat.Others())
+            {
+                if (other.View.CompanionOwner != combat.PlayerId || !_bodies.TryGetValue(other.Id, out GameObject body)) continue;
+                Vector3 own = body.transform.position;
+                (double X, double Z) spot = WeddingLooks.AsideSpots[slot++ % WeddingLooks.AsideSpots.Count];
+                float dx = own.x - (float)WeddingLooks.ArchX, dz = own.z - (float)WeddingLooks.ArchZ, reach = (float)WeddingLooks.AsideReach;
+                bool aside = StepAside && !other.View.IsDead && dx * dx + dz * dz < reach * reach;
+                bool moving = _steppedAside.TryGetValue(other.Id, out Vector3 at);
+                if (!moving)
+                {
+                    if (!aside) continue;
+                    at = own;
+                }
+                Vector3 goal = aside ? new Vector3((float)spot.X, own.y, (float)spot.Z) : own;
+                at.y = goal.y = 0f;
+                Vector3 next = Vector3.MoveTowards(at, goal, (float)WeddingLooks.AsidePace * (aside ? 1f : 2.2f) * Time.deltaTime);
+                if (!aside && (next - goal).sqrMagnitude < 0.01f)
+                {
+                    _steppedAside.Remove(other.Id);   // revenu à sa vraie place
+                    continue;
+                }
+                _steppedAside[other.Id] = next;
+                Vector3 look = (goal - next).sqrMagnitude > 0.01f ? goal - next : new Vector3((float)WeddingLooks.BrideX, 0f, (float)WeddingLooks.AltarZ) - next;
+                look.y = 0f;
+                next.y = 1f + StyleWorld.StandHeight(next.x, next.z) + (own.y - 1f - StyleWorld.StandHeight(own.x, own.z));
+                body.transform.position = next;
+                if (look.sqrMagnitude > 0.001f) body.transform.rotation = Quaternion.Slerp(body.transform.rotation, Quaternion.LookRotation(look), 1f - Mathf.Exp(-8f * Time.deltaTime));
+            }
+        }
+
         public void Sync(ICombatClient combat, PlayerState player, string allyId)
         {
             CombatantView me = player.View;
@@ -1246,6 +1296,7 @@ namespace EdS.Game
             {
                 Discover(combat);
                 Place(combat, false);
+                Aside(combat);   // V3.25.7
             }
 
             foreach (OtherState other in combat.Others())
@@ -1270,11 +1321,13 @@ namespace EdS.Game
             Tint(combat.PlayerId, me.IsDead, me.States.Contains("stun"));
             SyncGhosts(combat);   // sous-lot V2.9.1
             // Essai de style : les modèles suivent l'allure affichée de leur corps.
-            if (_looks.TryGetValue(combat.PlayerId, out StyleBody mine)) mine.Update(_player.transform.position, me.IsDead, Time.deltaTime, me.Guarding || me.ParryOpen);
+            if (_looks.TryGetValue(combat.PlayerId, out StyleBody mine)) mine.Rest(Peaceful);   // V3.25.7
+            if (mine != null) mine.Update(_player.transform.position, me.IsDead, Time.deltaTime, me.Guarding || me.ParryOpen);
             foreach (OtherState other in combat.Others())
             {
                 if (_looks.TryGetValue(other.Id, out StyleBody look) && _bodies.TryGetValue(other.Id, out GameObject shown) && shown.activeSelf)
                 {
+                    if (other.View.CompanionOwner == combat.PlayerId) look.Rest(Peaceful);   // V3.25.7
                     look.Update(shown.transform.position, other.View.IsDead, Time.deltaTime, false, other.View.Wander);   // V2.4.1 : broute, fouille
                     // Sous-lot V2.15 : à moins de 9 m, la tête suit celle du héros (dans la limite du cou) ; sinon le regard erre.
                     Vector3 hero = _player.transform.position + Vector3.up * 0.6f;

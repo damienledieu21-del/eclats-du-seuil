@@ -206,8 +206,11 @@ namespace EdS.Game
         /// <summary>
         /// Opacité du nom <paramref name="id"/> à l'écran (pixels), à <paramref name="distance"/> mètres du héros ; le PNJ utile à la quête reste signalé.
         /// </summary>
-        public float NameOpacity(string id, Vector3 screen, float distance) =>
+        public float NameOpacity(string id, Vector3 screen, float distance) => Presence.Staged || Speaker != null ? HudPresence.SpokenName(Presence.Staged, Speaker, id) :
             HudPresence.NameOpacity(Presence[HudElement.Names], Awaited(id), distance, (screen.x - Screen.width * 0.5f) / Mathf.Max(1, Screen.height));
+
+        /// <summary>V3.25.7 : le PNJ qui parle au héros, ou null : pendant un dialogue, seul son nom reste au-dessus des têtes.</summary>
+        public string Speaker { get; set; }
 
         /// <summary>L'étape de la quête suivie passe par <paramref name="id"/>.</summary>
         public bool Awaited(string id) => id != null && id == _awaited;

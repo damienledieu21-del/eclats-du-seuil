@@ -27,6 +27,80 @@ namespace EdS.Game.Editor
         /// <summary>Côté des textures de tenue (px).</summary>
         private const int Size = 1024;
 
+        /// <summary>
+        /// V3.25.7 : les attentes calmes (<see cref="RestPose.Recipes"/>), fabriquées à partir des animations déjà importées, sans toucher à leur fichier : chaque
+        /// courbe est décalée d'un bloc (la respiration reste), les buts de pieds et de mains laissés de côté. Rangées dans le dossier des corps
+        /// humains et refaites à chaque préparation. Rend le nombre de clips ajoutés à <paramref name="clips"/>.
+        /// </summary>
+        internal static int Calm(List<AnimationClip> clips, List<string> notes)
+        {
+            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder(EdsStyle.Generated, "Humains");
+            clips.RemoveAll(c => c == null || RestPose.IsCalm(c.name));
+            int made = 0;
+            foreach (RestRecipe recipe in RestPose.Recipes)
+            {
+                AnimationClip source = clips.FirstOrDefault(c => c.name == recipe.Source);
+                if (source == null)
+                {
+                    notes?.Add("Pose « " + recipe.Name + " » : non (animation « " + recipe.Source + " » absente).");
+                    continue;
+                }
+                string path = Folder + "/" + recipe.Name + ".anim";
+                AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+                bool fresh = clip == null;
+                if (fresh) clip = new AnimationClip();
+                else clip.ClearCurves();
+                clip.name = recipe.Name;
+                clip.frameRate = source.frameRate;
+                var left = new HashSet<string>(recipe.Values.Keys);
+                foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(source))
+                {
+                    if (binding.type != typeof(Animator) || RestPose.Skips(binding.propertyName)) continue;
+                    AnimationCurve curve = AnimationUtility.GetEditorCurve(source, binding);
+                    if (curve == null) continue;
+                    left.Remove(binding.propertyName);
+                    float shift = (float)RestPose.Shift(recipe, binding.propertyName, curve.Evaluate(0f));
+                    if (shift != 0f)
+                    {
+                        Keyframe[] keys = curve.keys;
+                        for (int i = 0; i < keys.Length; i++) keys[i].value += shift;
+                        curve.keys = keys;
+                    }
+                    AnimationUtility.SetEditorCurve(clip, binding, curve);
+                }
+                // Un muscle sans courbe dans la source (jamais animé) prend sa valeur, fixe.
+                foreach (string muscle in left)
+                    AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(Animator), muscle), AnimationCurve.Linear(0f, (float)recipe.Values[muscle], source.length, (float)recipe.Values[muscle]));
+                AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(source);
+                settings.loopTime = true;
+                AnimationUtility.SetAnimationClipSettings(clip, settings);
+                if (fresh) AssetDatabase.CreateAsset(clip, path);
+                else EditorUtility.SetDirty(clip);
+                clips.Add(clip);
+                made++;
+            }
+            return made;
+        }
+
+        /// <summary>V3.25.7 : les poses calmes seules, sans refaire toute la préparation (quelques secondes) : le catalogue déjà préparé les reçoit.</summary>
+        [MenuItem("Éclats du Seuil/Poses calmes des villageois (sans tout préparer)", false, 29)]
+        private static void CalmOnly()
+        {
+            StyleCatalog catalog = Resources.Load<StyleCatalog>(StyleCatalog.ResourceName);
+            if (catalog == null || catalog.Humans == null || !catalog.Humans.Ready)
+            {
+                EditorUtility.DisplayDialog("Poses calmes", "Les corps humains ne sont pas encore préparés : lance d'abord « Préparer l'essai de style ».", "OK");
+                return;
+            }
+            var clips = new List<AnimationClip>(catalog.Humans.Clips);
+            var notes = new List<string>();
+            int made = Calm(clips, notes);
+            catalog.Humans.Clips = clips.ToArray();
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            Debug.Log("Poses calmes : " + made + " sur " + RestPose.Recipes.Count + (notes.Count > 0 ? "\n" + string.Join("\n", notes) : ""));
+        }
+
         internal static string Prepare(List<string> models, List<string> textures, StyleCatalog catalog, List<string> notes)
         {
             string male = models.FirstOrDefault(p => HumanLooks.BodyOf(p) == false);
@@ -74,6 +148,7 @@ namespace EdS.Game.Editor
             foreach (string library in libraries)
                 foreach (AnimationClip clip in AssetDatabase.LoadAllAssetsAtPath(library).OfType<AnimationClip>())
                     if (!clip.name.StartsWith("__preview__") && clips.All(c => c.name != clip.name)) clips.Add(clip);
+            int calm = Calm(clips, notes);   // V3.25.7
             humans.Clips = clips.ToArray();
             // Coiffures dans l'ordre de HumanHair, barbe.
             humans.Hairs = new[] { HumanHair.Buzzed, HumanHair.SimpleParted, HumanHair.Long, HumanHair.Buns, HumanHair.BuzzedFemale }
@@ -150,7 +225,7 @@ namespace EdS.Game.Editor
             if (!humans.Ready) return "Corps humains : non (ni attente ni marche dans les bibliothèques d'animations)";
             int hairCount = humans.Hairs.Count(h => h != null);
             if (hairCount < 5) notes.Add("Corps humains : " + hairCount + " coiffures sur 5 (dossier « Rigged to Head Bone »).");
-            return "Corps humains : prêts (" + outfits.Count + " tenues, " + clips.Count + " animations, " + hairCount + " coiffures"
+            return "Corps humains : prêts (" + outfits.Count + " tenues, " + clips.Count + " animations dont " + calm + " poses calmes, " + hairCount + " coiffures"
                 + (humans.Beard != null ? ", barbe" : "") + ") ; " + clothes;
         }
 

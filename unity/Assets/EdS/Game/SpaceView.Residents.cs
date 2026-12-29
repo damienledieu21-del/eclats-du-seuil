@@ -199,6 +199,7 @@ namespace EdS.Game
                 Object.Destroy(body);
                 return null;
             }
+            look.Rest(RestPose.Relaxed(look.Outfit, false));   // V3.25.7
             float size = (float)r.Scale * (1f + 0.01f * (StyleRules.Variant(r.Id, 11) - 5));
             body.transform.localScale = body.transform.localScale * size;
             LifePose pose = VillageLife.At(_life, r, _lifeMinute, _lifeContext);
@@ -314,7 +315,7 @@ namespace EdS.Game
         /// <summary>V2.58 : les saluts et les répliques au-dessus des habitants proches (comme les noms des PNJ, dans l'interface).</summary>
         public void ResidentBubbles(Camera camera, Vector3 player, HudView hud)
         {
-            if (camera == null || hud == null) return;
+            if (camera == null || hud == null || hud.Speaker != null || hud.Presence.Staged) return;   // V3.25.7 : personne ne parle par-dessus un dialogue
             for (int i = 0; i < _lifeShown.Count; i++)
             {
                 ResidentBody b = _lifeShown[i];

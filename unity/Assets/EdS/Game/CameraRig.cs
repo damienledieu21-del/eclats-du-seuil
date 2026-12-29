@@ -221,7 +221,7 @@ namespace EdS.Game
                 go.tag = "MainCamera";
                 camera = go.AddComponent<Camera>();
             }
-            camera.fieldOfView = 50f;
+            camera.fieldOfView = GameFov;
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 250f;
             camera.clearFlags = CameraClearFlags.SolidColor;
@@ -324,11 +324,32 @@ namespace EdS.Game
         /// <summary>V3.25.5 : le joueur a tourné ou incliné la vue lui-même à cette image (doigt, touches ou souris), si peu que ce soit.</summary>
         public bool PlayerTurned => _turnedAt == Time.frameCount;
 
-        /// <summary>V3.25.5 : tourne la vue pour la mise en scène (plans courts des noces) : ce n'est pas un geste du joueur.</summary>
-        public void Pan(float yawDegrees)
+        private const float GameFov = 50f;
+        private Vector3 _filmAt;
+        private Quaternion _filmTurn = Quaternion.identity;
+        private float _filmFov = GameFov, _filmWeight;
+
+        /// <summary>
+        /// V3.25.7 : la caméra d'une mise en scène (plans de la cérémonie, <see cref="WeddingFilm"/>), mêlée à celle du joueur selon <paramref name="weight"/>
+        /// (0 : la sienne). La vue du joueur continue de vivre dessous : à la fin, on la retrouve telle quelle.
+        /// </summary>
+        public void Film(Vector3 at, Quaternion turn, float fov, float weight)
         {
-            if (!_portrait) _yaw = (float)CameraRules.Wrap(_yaw + yawDegrees);
+            _filmAt = at;
+            _filmTurn = turn;
+            _filmFov = fov;
+            _filmWeight = Mathf.Clamp01(weight);
         }
+
+        public void EndFilm() => _filmWeight = 0f;
+
+        private bool _filmed;
+
+        /// <summary>Une mise en scène tient la caméra, en tout ou en partie.</summary>
+        public bool Filming => _filmWeight > 0.001f;
+
+        /// <summary>Où est la caméra du joueur, même pendant une mise en scène : ce qui la gêne, elle, s'efface ; pas les gens du plan.</summary>
+        public Vector3 Eye { get; private set; }
 
         /// <summary>Nouvelle distance, là où l'on est : celle de dehors est gardée d'une partie à l'autre.</summary>
         private void Zoom(double distance)
@@ -404,8 +425,13 @@ namespace EdS.Game
             _shock = GameFeel.Settle(_shock, deltaTime);
             (double right, double up, double roll) = GameFeel.Offset(_shock, Time.time);
             Transform t = _camera.transform;
-            t.position = position + rotation * new Vector3((float)right, (float)up, 0f);
-            t.rotation = rotation * Quaternion.Euler(0f, 0f, (float)roll);
+            Eye = position + rotation * new Vector3((float)right, (float)up, 0f);
+            Quaternion own = rotation * Quaternion.Euler(0f, 0f, (float)roll);
+            bool film = Filming;
+            t.position = film ? Vector3.Lerp(Eye, _filmAt, _filmWeight) : Eye;
+            t.rotation = film ? Quaternion.Slerp(own, _filmTurn, _filmWeight) : own;
+            if (film || _filmed) _camera.fieldOfView = Mathf.Lerp(GameFov, _filmFov, film ? _filmWeight : 0f);
+            _filmed = film;
         }
 
         /// <summary>V3.10 : ce que <see cref="Follow"/> lit du joueur (molette, touches de rotation, glisser, souris), à part.</summary>
