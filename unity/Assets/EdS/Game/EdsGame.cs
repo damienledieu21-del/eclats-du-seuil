@@ -764,6 +764,7 @@ namespace EdS.Game
             _shownZone = _adventure.CurrentZone;
             _adventureHelp = null;
             _shownLevel = 0;
+            _hud?.NewGame();   // V3.26.1 : une autre partie remontre tout
             _shownQuests = _adventure.QuestsAnnounced;
             _shownLoot = _adventure.LootAnnounced;
             _shownGathers = _adventure.GathersAnnounced;
@@ -1525,6 +1526,7 @@ namespace EdS.Game
             _shownZone = null;
             _wasDefeated = false;   // V3.09 : une partie rouverte ne reprend pas une chute d'avant
             _adventure = null;
+            _hud?.NewGame();   // V3.26.1
             // Relecture de l'essai 7 : la musique est détruite ; la prochaine aventure la recrée (ses ambiances comprises).
             _music?.Destroy();
             _music = null;
@@ -2406,7 +2408,9 @@ namespace EdS.Game
 
         private void OnApplicationFocus(bool focus)
         {
-            if (!focus) _touch.Reset();
+            if (focus) return;
+            _touch.Reset();
+            _revealKey.Lost();   // V3.26.1 : Alt+Tab
         }
 
         /// <summary>Le curseur est rendu quand le jeu s'arrête (caméra à la souris libre).</summary>
@@ -2773,6 +2777,7 @@ namespace EdS.Game
             // compétence en recharge, un emplacement vide ou un étourdissement, sans rien envoyer).
             // Sous-lot V1.8 : six places et l'ultime (SlotPressed rend déjà RealtimeCombat.UltimateSlot pour l'ultime).
             if (_touch.SlotPressed >= 0 && _combat.UseSlot(_touch.SlotPressed)) StrikeSlot(_touch.SlotPressed);
+            _skillAsked |= _touch.SlotPressed >= 0;   // V3.26.1
             if (_touch.TargetPressed) _combat.NextTarget();
             if (_touch.AllyPressed && _combat is NetworkCombat ally) ally.NextAlly();
             // Sous-lot V1.8 : touches 1 à 6 pour les six places actives que les règles ouvrent, R pour l'ultime ; 5 n'est plus l'ultime.
@@ -2781,7 +2786,8 @@ namespace EdS.Game
             KeyCode[] slots = { KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6 };
             KeyCode[] pad = { KeyCode.Keypad1, KeyCode.Keypad2, KeyCode.Keypad3, KeyCode.Keypad4, KeyCode.Keypad5, KeyCode.Keypad6 };
             for (int i = 0; i < slots.Length && i < RealtimeCombat.MaxActiveSlots && !companionMenu; i++)
-                if ((Input.GetKeyDown(slots[i]) || Input.GetKeyDown(pad[i])) && _combat.UseSlot(i)) StrikeSlot(i);
+                if ((Input.GetKeyDown(slots[i]) || Input.GetKeyDown(pad[i])) && (_skillAsked = true) && _combat.UseSlot(i)) StrikeSlot(i);
+            _skillAsked |= Input.GetKeyDown(KeyCode.R);   // V3.26.1 : même refusée (recharge, pas de cible), une compétence demandée montre la barre
             if (Input.GetKeyDown(KeyCode.R) && _combat.UseSlot(RealtimeCombat.UltimateSlot)) StrikeSlot(RealtimeCombat.UltimateSlot);
             // V2.88 (essai joué du 1er décembre 2026, défaut 15 : « clic sans effet ») : à la souris, un clic sur un éclat de compétence la
             // lance, comme sa touche (au doigt, les boutons tactiles le font déjà).
@@ -3444,6 +3450,44 @@ namespace EdS.Game
             FrameProbe.Lap("interface (HUD)");
         }
 
+        /// <summary>V3.26.1 : touche ou bouton de compétence pressé depuis la dernière image de l'interface, même refusé : la barre revient.</summary>
+        private bool _skillAsked;
+
+        private readonly RevealKey _revealKey = new RevealKey();   // V3.26.1 : Alt, qui ne reste pas « tenu » après Alt+Tab
+        private readonly List<MapEnemy> _neighbours = new List<MapEnemy>();
+        private Func<string, bool> _seen;
+
+        /// <summary>
+        /// V3.26.1 (décision de Damien du 29 décembre 2026 : « un HUD qui s'efface ») : ce que l'interface doit savoir de cette image
+        /// (<see cref="HudPresence"/>). Lecture seule, rien d'alloué. Alt (qui rend déjà le curseur) et la pause remontrent tout.
+        /// </summary>
+        private HudSituation Situation(PlayerState player, IReadOnlyList<OtherState> others)
+        {
+            var s = new HudSituation
+            {
+                AlwaysVisible = _adventure == null || HudVisibilitySetting.Always,
+                Touch = _touch.Active,
+                Reveal = _paused || _revealKey.Read(Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt),
+                    Input.GetKeyDown(KeyCode.LeftAlt) || Input.GetKeyDown(KeyCode.RightAlt), Application.isFocused),
+                Reading = AdventureCovered,
+                SkillsBusy = _skillAsked || !_freeLook && !_touch.Active && !AdventureCovered && MouseShard() >= 0,
+                CompanionBusy = _companionControls.MenuOpen || _adventure?.CompanionWaitingNote() != null,
+                Alert = _adventure != null && _adventure.MoonAlert,
+            };
+            _skillAsked = false;
+            if (_seen == null) _seen = id => _arena.Shown(id);
+            s.Observe(player, others, _combat.PlayerId, _seen);
+            // Ennemis visibles des secteurs voisins : hors de la session du héros, donc absents de <c>Others</c>.
+            if (_adventure != null && _arena.Player != null)
+            {
+                Vector3 here = _arena.Player.position;
+                _neighbours.Clear();
+                _arena.CrowdEnemies(_sectorCrowd, _neighbours, null);
+                for (int i = 0; i < _neighbours.Count; i++) s.ObserveNeighbour(_neighbours[i].X - here.x, _neighbours[i].Z - here.z);
+            }
+            return s;
+        }
+
         private void UpdateHud(float deltaTime)
         {
             _hud.Begin(deltaTime);
@@ -3451,7 +3495,9 @@ namespace EdS.Game
             _hud.Layout(_hudLayout);
             PlayerState player = _combat.Player();
             Camera camera = _camera.Camera;
-            foreach (OtherState other in _combat.Others())
+            IReadOnlyList<OtherState> others = _combat.Others();
+            _hud.Presence.Update(Situation(player, others), deltaTime);   // V3.26.1 : avant tout dessin, un combat montre tout dès cette image
+            foreach (OtherState other in others)
             {
                 if (!other.View.IsPresent) continue;   // revue Codex de la PR #32 (16e tour) : un absent n'a pas de barre
                 if (other.View.IsDead) continue;   // V2.95 (essai joué du 2 décembre 2026, défaut 13) : un mort n'a plus ni nom ni barre
@@ -3459,7 +3505,11 @@ namespace EdS.Game
                 if (head == null) continue;
                 // Sous-lot 12.8 : dans une zone du monde, seules les créatures proches ont leur barre.
                 if (_adventure != null && _arena.Player != null && (head.Value - _arena.Player.position).sqrMagnitude > OverheadRange * OverheadRange) continue;
-                _hud.Overhead(camera.WorldToScreenPoint(head.Value), other, other.Id == player.TargetId);
+                Vector3 at = camera.WorldToScreenPoint(head.Value);
+                bool target = other.Id == player.TargetId;
+                // V3.26.1 : en promenade, l'étiquette d'un allié en pleine forme suit la règle des noms ; ennemi, cible ou blessé : toujours.
+                bool calm = !target && !other.IsEnemy && _arena.Player != null && !(other.View.Health < other.View.MaxHealth);
+                _hud.Overhead(at, other, target, calm ? _hud.NameOpacity(other.Id, at, Vector3.Distance(head.Value, _arena.Player.position)) : 1f);
             }
             _floating.RemoveAll(f => Time.time - f.Born > f.Seconds);
             foreach (Floating f in _floating)
@@ -3472,9 +3522,10 @@ namespace EdS.Game
             if (_adventure != null && _arena.Player != null) _arena.ResidentBubbles(camera, _arena.Player.position, _hud);   // V2.58 : saluts et bavardages
             // Sous-lot V1.7 : le titre de guilde affiché, au-dessus du personnage. Sous-lot V1.9.8 : dans le souvenir, le nom de celui qu'on
             // est (« Galeran »).
-            string overhead = _stage?.Actor(_adventure) ?? _adventure?.ShownTitle;
-            if (_adventure != null && _arena.Player != null && overhead != null)
-                _hud.Label(camera.WorldToScreenPoint(_arena.Player.position + Vector3.up * 2.4f), overhead, UiKit.Dawn);
+            string actor = _stage?.Actor(_adventure), overhead = actor ?? _adventure?.ShownTitle;
+            float titled = actor != null ? 1f : _hud.Presence[HudElement.HeroTitle];   // V3.26.1 : le titre s'efface en promenade, pas le nom du souvenir
+            if (_adventure != null && _arena.Player != null && overhead != null && titled >= HudPresence.NameFloor)
+                _hud.Label(camera.WorldToScreenPoint(_arena.Player.position + Vector3.up * 2.4f), overhead, UiKit.Alpha(UiKit.Dawn, titled));
             _hud.Player(player, deltaTime);
             // Compagnons : panneau, jauge de lien et menu des ordres (rien sans compagnon).
             _hud.Companions(_combat is ICompanionCommands withCompanions ? withCompanions.Companions() : null, _companionControls.Selected, _companionControls.MenuOpen,
@@ -3482,7 +3533,7 @@ namespace EdS.Game
                 _companionNames ?? (_companionNames = id => _adventure != null ? _adventure.CompanionName(id) : null),   // V3.23.3 : nom, pas identifiant
                 _adventure != null ? _adventure.CompanionWaitingNote() : null);   // V3.23.3 : compagnon qui ne trouve pas de place
             // Revue Codex de la PR #34 : la fiche (nom, PV, annonce) apparaît et disparaît avec le corps de la cible, vue jugée à l'écran.
-            _hud.Target(_combat.Others().FirstOrDefault(o => o.Id == player.TargetId && o.View.IsPresent && _arena.Shown(o.Id)), deltaTime);
+            _hud.Target(others.FirstOrDefault(o => o.Id == player.TargetId && o.View.IsPresent && _arena.Shown(o.Id)), deltaTime);
             if (_adventure != null && _adventure.Dialogue != null)
             {
                 // V3.14.3 (essai joué du 10 décembre 2026 : le texte du souvenir passé couvrait les réponses de Gaspard) : pendant un dialogue,
@@ -3511,7 +3562,8 @@ namespace EdS.Game
                 _hud.Adventure(a, AdventureEnemies(), facing, open, _touch.DrawerOpen, _camera.Yaw);   // V3.00 : la boussole suit la vue
                 string notice = !a.MustContinue ? null
                     : a.Text(a.World.IsDefeated ? "text.ui.defeated" : a.Stranded ? "text.ui.stranded" : "text.ui.session_over");
-                _hud.Center(_paused && open && !(_creator != null && _creator.Open) ? "Pause" : null, notice, AdventureHint());   // V2.96 (défaut 3) : pas sur le créateur
+                _hud.Center(_paused && open && !(_creator != null && _creator.Open) ? "Pause" : null, notice,
+                    _paused && _touch.Active ? null : AdventureHint());   // V3.26.1 : au téléphone, le panneau de la pause couvre la place de l'indication ; V2.96 (défaut 3) : pas sur le créateur
                 _hud.Settings(_paused && open && notice == null && !(_creator != null && _creator.Open), _camera.ClickLook, _camera.InvertY, _camera.Sensitivity, true);
                 bool heroicPanel = _hud.Heroic(open ? a.HeroicRunNow : null);   // essai du 21 décembre 2026 : la course héroïque a son panneau (PC)
                 _hud.Clock(heroicPanel ? a.WorldStateLineOnly : a.WorldStateLine);   // V2.5 : « En cours : … » ; V2.6 : « Cicatrice du Seuil · palier 2 sur 4 » ; V3.23.14 : le Grand Solitaire d'abord

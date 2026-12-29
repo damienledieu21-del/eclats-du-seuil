@@ -68,7 +68,7 @@ namespace EdS.Game
         {
             if (_panel != null) return;
             int s = 2 * Corner + 16;
-            _panel = Make(s, s, (x, y, w, h) => Framed(x, y, w, h, Color.Lerp(Leather, Soot, 0.45f), 0.86f, Gold));
+            _panel = Make(s, s, (x, y, w, h) => Framed(x, y, w, h, Color.Lerp(Leather, Soot, 0.45f), EdS.Runtime.HudPlates.PanelAlpha, Gold));
             _button = Make(s, s, (x, y, w, h) => Framed(x, y, w, h, Leather, 0.92f, Gold));
             _buttonDown = Make(s, s, (x, y, w, h) => Framed(x, y, w, h, Color.Lerp(Leather, BrightGold, 0.45f), 0.95f, BrightGold));
             _track = Make(16, 16, (x, y, w, h) =>

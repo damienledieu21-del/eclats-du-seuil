@@ -1549,6 +1549,10 @@ namespace EdS.Runtime
         /// </summary>
         private bool FollowedAwaitsTalk(string npc) => npc != null && npc == FollowedTalkTarget();
 
+        /// <summary>V3.26.1 : PNJ utile à l'étape de la quête montrée (parler, livrer, apprendre, ouvrir un passage), ou null : son nom reste affiché quand l'interface s'efface.</summary>
+        public string? AwaitedNpc =>
+            World.Narrative is { } story && Followed is JournalEntry q && !q.Done && story.CurrentStep(q.Id) is QuestStep step ? NpcOf(step)?.Id : null;
+
         /// <summary>V3.14.3 : PNJ à qui l'étape en cours de la quête montrée demande de parler, ou null (lu une fois par appel, pas par PNJ).</summary>
         private string? FollowedTalkTarget() =>
             World.Narrative is { } story && Followed is JournalEntry q && !q.Done && !q.ChoosingReward
@@ -3115,17 +3119,7 @@ namespace EdS.Runtime
                 string label = Text("text.ui.map.objective");
                 MapMarker At(GroundVector p) => new MapMarker(MapMarkerKind.Objective, label, Meters(p.X), Meters(p.Z));
                 var o = step.Objective;
-                // PNJ visé, où qu'il vive.
-                Npc? npc = o.Kind switch
-                {
-                    ObjectiveKind.Talk => _story.Npc(o.Id),
-                    ObjectiveKind.Deliver => _story.Npc(o.Npc!),
-                    // V3.25.4 : une pièce d'une grande commande : le prévôt du marché ; une fête d'occasion à célébrer : qui la célèbre.
-                    ObjectiveKind.Fact => NpcWith(EffectKind.SetFact, o.Id) ?? GrandPartNpc(o.Id)
-                        ?? (_story.Occasions.FirstOrDefault(f => f.Occasion!.Done == o.Id) is Festival feast ? NpcWith(EffectKind.Celebrate, feast.Id) : null),
-                    ObjectiveKind.Passage => NpcWith(EffectKind.OpenPassage, o.Id),
-                    _ => null,
-                };
+                Npc? npc = NpcOf(step);   // PNJ visé, où qu'il vive
                 // V3.06 (essai joué du 8 décembre 2026 : l'étoile montrait Maëlle alors qu'il fallait d'abord du minerai à la carrière) : ce
                 // qu'il faut d'abord se procurer pour l'étape (objet à livrer, ferrure à poser…) : l'étoile mène à sa source.
                 if (World.InStoryZone && FirstNeed(o) is MapMarker need) return need;
@@ -3175,6 +3169,22 @@ namespace EdS.Runtime
                 }
                 return null;
             }
+        }
+
+        /// <summary>PNJ que vise l'étape <paramref name="step"/> (lui parler, lui livrer, apprendre de lui, passer grâce à lui), où qu'il vive ; null sinon.</summary>
+        private Npc? NpcOf(QuestStep step)
+        {
+            var o = step.Objective;
+            return o.Kind switch
+            {
+                ObjectiveKind.Talk => _story.Npc(o.Id),
+                ObjectiveKind.Deliver => _story.Npc(o.Npc!),
+                // V3.25.4 : une pièce d'une grande commande : le prévôt du marché ; une fête d'occasion à célébrer : qui la célèbre.
+                ObjectiveKind.Fact => NpcWith(EffectKind.SetFact, o.Id) ?? GrandPartNpc(o.Id)
+                    ?? (_story.Occasions.FirstOrDefault(f => f.Occasion!.Done == o.Id) is Festival feast ? NpcWith(EffectKind.Celebrate, feast.Id) : null),
+                ObjectiveKind.Passage => NpcWith(EffectKind.OpenPassage, o.Id),
+                _ => null,
+            };
         }
 
         /// <summary>

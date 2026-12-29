@@ -324,6 +324,7 @@ public sealed class V3247LuneTests : IDisposable
             Assert.True(a.World.NpcAway(a.World.Narrative!.Book.Npc("npc.colporteur_envers")));
             for (int i = 0; i < 20; i++) a.Advance(0.05);
             Assert.DoesNotContain(a.World.WorldEvents, v => v.Event.RedNight);
+            Assert.False(a.MoonAlert);   // V3.26.1 : la ligne du lieu peut s'effacer
             Assert.Null(a.MoonLine);   // décembre : la Nuit Rouge de janvier est à plus de 7 jours (ou aucune date)
         }
         AdventureSession none = At(20, 22 * 60 + 5, null);
@@ -455,6 +456,13 @@ public sealed class V3247LuneTests : IDisposable
     {
         AdventureSession eve = At(20, 12 * 60, OmenEve);
         Assert.Equal(MoonSky.Omen, eve.World.MoonSky);
+        Assert.True(eve.MoonAlert);   // V3.26.1
+        // Décision de Damien du 29 décembre 2026 : la veille et le jour même, de minuit à minuit à Paris (elle commence à 19 h).
+        AdventureSession first = At(20, 12 * 60, January.StartUtc - (24 + 19) * 3600), before = At(20, 12 * 60, January.StartUtc - (24 + 19) * 3600 - 60);
+        Assert.True(first.MoonAlert);
+        Assert.Equal("Nuit Rouge demain soir, 19 h", first.MoonLine);
+        Assert.False(before.MoonAlert);
+        Assert.NotNull(before.MoonLine);   // toujours annoncée dans la semaine, mais elle s'efface avec la ligne du lieu
         Assert.Equal("Nuit Rouge ce soir, 19 h", eve.MoonLine);   // le 7 janvier à 16 h à Paris
         Assert.Contains(eve.DrainMessages(), m => m.StartsWith("La lune fendue se teinte", StringComparison.Ordinal));
         Assert.Equal(MoonLooks.OmenRed, eve.MoonShown.Red);
@@ -468,6 +476,7 @@ public sealed class V3247LuneTests : IDisposable
         AdventureSession day = At(20, 12 * 60, InRedNight);
         Assert.Equal(MoonSky.Omen, day.World.MoonSky);
         Assert.Equal("Nuit Rouge à la tombée de la nuit", day.MoonLine);
+        Assert.True(day.MoonAlert);   // V3.26.1
         Assert.False(day.World.MoonClosed("merchant.boulangerie"));
         Assert.True(day.World.MoonClosed("merchant.colporteur_envers"));
     }

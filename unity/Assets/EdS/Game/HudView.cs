@@ -46,6 +46,7 @@ namespace EdS.Game
         private sealed class Plate
         {
             public RectTransform Node;
+            public CanvasGroup Fade;   // V3.26.1
             public UiText Name;
             public Image Fill, Telegraph;
             public string Id;
@@ -130,6 +131,8 @@ namespace EdS.Game
         private Image _questBar;
         private readonly List<Image> _markerPool = new List<Image>();
         private int _markerCount;
+        private readonly List<Image> _starPool = new List<Image>();   // V3.26.1 : objectif, lieu à trouver, boss du monde
+        private int _starCount;
         private string _subZone, _subTime, _subFestival, _subMarket, _shownProgress;
         private IReadOnlyList<MapMarker> _mapMarkers;
         private AdventureSession _markersSession;
@@ -184,6 +187,103 @@ namespace EdS.Game
             BuildCenter();
             BuildSettings();
             _layout = new HudLayoutV21();
+        }
+
+        // --- V3.26.1 : l'interface qui s'efface ---------------------------------------------------------------------------------------
+
+        /// <summary>V3.26.1 : opacité de chaque élément selon la situation (avancée par <see cref="EdsGame"/> au début de l'image).</summary>
+        public HudPresence Presence { get; } = new HudPresence();
+
+        private CanvasGroup _vitalsFade, _signalFade, _chargesFade, _effectsFade, _skillsFade, _companionFade, _waitingFade, _compassFade, _mapFade,
+            _plateFade, _questFade;
+        private RectTransform _skills, _chargesNode, _stars, _questBody;
+        private Image _compassStrip;
+        private float _stripShown = -1f, _questOpen = -1f, _placeSubShown = -1f;
+        private string _newsQuest, _newsStep, _newsProgress, _awaited;
+        private int _newsNight = -1, _newsMarket = -1, _newsOrder = int.MinValue;
+        private string _newsWaiting;
+
+        /// <summary>
+        /// Opacité du nom <paramref name="id"/> à l'écran (pixels), à <paramref name="distance"/> mètres du héros ; le PNJ utile à la quête reste signalé.
+        /// </summary>
+        public float NameOpacity(string id, Vector3 screen, float distance) =>
+            HudPresence.NameOpacity(Presence[HudElement.Names], Awaited(id), distance, (screen.x - Screen.width * 0.5f) / Mathf.Max(1, Screen.height));
+
+        /// <summary>L'étape de la quête suivie passe par <paramref name="id"/>.</summary>
+        public bool Awaited(string id) => id != null && id == _awaited;
+
+        /// <summary>
+        /// Autre partie, ou retour à l'écran titre : tout se montre et rien de la partie d'avant ne compte comme déjà lu. Pas à chaque
+        /// <see cref="Hide"/> : le mode photo rend l'interface telle qu'il l'a trouvée.
+        /// </summary>
+        public void NewGame()
+        {
+            Presence.ShowAll();
+            _newsQuest = _newsStep = _newsProgress = _newsWaiting = _awaited = null;
+            _newsNight = _newsMarket = -1;
+            _newsOrder = int.MinValue;
+            _placeText = "";
+            _subZone = _subTime = _subFestival = _subMarket = null;
+            _shownResonance = _shownCharges = -1;
+        }
+
+        /// <summary>Applique les opacités de l'image ; n'écrit que ce qui change.</summary>
+        private void ApplyPresence()
+        {
+            UiKit.Fade(_vitalsFade, Presence[HudElement.Vitals]);
+            UiKit.Fade(_signalFade, Presence[HudElement.Resonance]);
+            UiKit.Fade(_chargesFade, Presence[HudElement.Resonance]);
+            UiKit.Fade(_effectsFade, Presence[HudElement.Guard]);
+            UiKit.Fade(_skillsFade, Presence[HudElement.Skills]);
+            UiKit.Fade(_companionFade, Presence[HudElement.Companion]);
+            UiKit.Fade(_waitingFade, Presence[HudElement.Companion]);
+            UiKit.Fade(_mapFade, Presence[HudElement.MiniMap]);
+            UiKit.Fade(_plateFade, Presence[HudElement.Place]);
+            UiKit.Fade(_compassFade, Presence[HudElement.Compass]);
+            float place = Presence[HudElement.Place];
+            if (place != _placeSubShown)
+            {
+                _placeSubShown = place;
+                _placeSub.Color = UiKit.Alpha(UiKit.Muted, place);
+            }
+            // Au repos, la boussole perd sa bande et ses directions intermédiaires : restent N, E, S, O et l'heure.
+            float strip = Presence.Strength(HudElement.Compass);
+            if (strip != _stripShown)
+            {
+                _stripShown = strip;
+                _compassStrip.color = UiKit.Alpha(Color.white, 0.45f * strip);
+                for (int i = 1; i < _marks.Length; i += 2) _marks[i].Color = UiKit.Alpha(UiV21Art.Parchment, strip);
+            }
+            // Quête : le panneau se replie sur son titre, l'étape s'efface avec lui.
+            float open = Presence[HudElement.QuestText];
+            if (open == _questOpen) return;
+            _questOpen = open;
+            // L'étape s'efface d'abord, puis le cuir se replie : jamais de texte hors de son fond.
+            UiKit.Fade(_questFade, Mathf.Clamp01(open * 2f - 1f));
+            UiBox q = _layout[HudPart.Quests];
+            _quest.sizeDelta = new Vector2(q.W, Mathf.Lerp(Mathf.Min(q.H, _questTitle.Rect.sizeDelta.y + FoldedMargin * _layout.Unit), q.H, Mathf.Clamp01(open * 2f)));
+        }
+
+        /// <summary>Marge (unités) sous le titre de la quête, panneau replié.</summary>
+        private const float FoldedMargin = 8f;
+
+        /// <summary>
+        /// Du nouveau à lire : autre quête suivie, autre étape, avancée (« 2/3 ») ; tombée de la nuit ou lever du jour.
+        /// </summary>
+        private void News(AdventureSession a, JournalEntry followed)
+        {
+            int night = a.IsNight ? 1 : 0;
+            if (night != _newsNight)
+            {
+                _newsNight = night;
+                Presence.News(HudElement.Compass);
+                Presence.News(HudElement.Place);
+            }
+            if (followed == null || followed.Id == _newsQuest && followed.Step == _newsStep && followed.Progress == _newsProgress) return;
+            _newsQuest = followed.Id;
+            _newsStep = followed.Step;
+            _newsProgress = followed.Progress;
+            Presence.News(HudElement.QuestText);
         }
 
         /// <summary>L'interface en jeu (un canevas pour toute la partie).</summary>
@@ -245,7 +345,9 @@ namespace EdS.Game
             UiKit.Fill(_enduranceText.Rect);
 
             // Résonance : la case de l'Éclat (« éclat au poignet / signal »), remplie de bas en haut d'une lueur du Seuil discrète.
+            _vitalsFade = UiKit.Group(_vitals);   // V3.26.1
             _signal = UiKit.Node(_screen, "Résonance");
+            _signalFade = UiKit.Group(_signal);
             UiKit.Fill(Panel(_signal, "Cuir").rectTransform);
             _resonanceFill = Filled(_signal, "Lueur", UiKit.Alpha(UiV21Art.Seuil, 0.55f), Image.FillMethod.Vertical);
             _resonanceText = Text(_signal, "Valeur", UiFace.Number, UiV21Art.Parchment, TextAnchor.MiddleCenter);
@@ -261,6 +363,7 @@ namespace EdS.Game
             labelRect.sizeDelta = new Vector2(96f, 16f);
 
             _effects = Text(_screen, "Garde et altérations", UiFace.Bold, UiV21Art.Parchment, TextAnchor.MiddleLeft);
+            _effectsFade = UiKit.Group(_effects.Rect);
         }
 
         private void BuildTarget()
@@ -289,19 +392,23 @@ namespace EdS.Game
         private void BuildCompass()
         {
             _compass = UiKit.Node(_screen, "Boussole");
-            Image strip = UiKit.Image(_compass, "Bande", UiV21Art.Track, UiKit.Alpha(Color.white, 0.45f), Image.Type.Sliced);
-            UiKit.Fill(strip.rectTransform);
+            _compassFade = UiKit.Group(_compass);   // V3.26.1 ; les repères de l'objectif, eux, ne s'effacent pas
+            _compassStrip = UiKit.Image(_compass, "Bande", UiV21Art.Track, UiKit.Alpha(Color.white, 0.45f), Image.Type.Sliced);
+            UiKit.Fill(_compassStrip.rectTransform);
             for (int i = 0; i < _marks.Length; i++)
             {
                 _marks[i] = Text(_compass, "Direction", i % 2 == 0 ? UiFace.Bold : UiFace.Body, i % 2 == 0 ? UiV21Art.BrightGold : UiV21Art.Parchment,
                     TextAnchor.MiddleCenter);
             }
-            _compassSub = Text(_compass, "Heure", UiFace.Body, UiKit.Alpha(UiV21Art.Parchment, 0.85f), TextAnchor.MiddleCenter);
+            _compassSub = Text(_compass, "Heure", UiFace.Body, UiV21Art.Parchment, TextAnchor.MiddleCenter);
             // V2.99 (défauts 7 et 22) : repères de l'objectif et du lieu à trouver, au-dessus de la bande.
             // Essai sur le PC du 3 décembre 2026 : l'objectif se dessine par-dessus le lieu à trouver (créé après lui).
             _destinationPin = UiKit.Image(_compass, "Repère du lieu à trouver", UiKit.Sprite("repere_objectif"), UiV21Art.BrightGold);
             _objectivePin = UiKit.Image(_compass, "Repère de l'objectif", UiKit.Sprite("repere_objectif"), Color.white);
             _destinationText = Text(_compass, "Lieu à trouver", UiFace.Bold, UiV21Art.BrightGold, TextAnchor.MiddleCenter);
+            UiKit.Group(_destinationPin, true);
+            UiKit.Group(_objectivePin, true);
+            UiKit.Group(_destinationText.Rect, true);
             UiKit.Show(_objectivePin, false);
             UiKit.Show(_destinationPin, false);
             _destinationText.Show(false);
@@ -312,15 +419,19 @@ namespace EdS.Game
         private void BuildMap()
         {
             _map = UiKit.Node(_screen, "Carte");
+            _mapFade = UiKit.Group(_map);   // V3.26.1
             RectTransform mask = UiKit.Fill(UiKit.Mask(_map, "Forme", UiKit.Sprite("carte_masque")));
             _mapImage = UiKit.Raw(mask, "Carte peinte", null, Color.white);
             UiKit.Fill(_mapImage.rectTransform);
             UiKit.Fill(UiKit.Image(mask, "Vignette", UiKit.Sprite("carte_vignette"), Color.white).rectTransform);
             _markers = UiKit.Fill(UiKit.Node(mask, "Repères"));
+            _stars = UiKit.Fill(UiKit.Node(mask, "Repères de l'objectif"));   // V3.26.1 : l'étoile garde toute sa force
+            UiKit.Group(_stars, true);
             _you = UiKit.Image(mask, "Toi", UiKit.Sprite("repere_joueur"), Color.white);
             At(_you, MapSize / 2f, MapSize / 2f, 20f, 24f, 0.5f, 0.5f);
             At(UiKit.Image(_map, "Cadre", UiKit.Sprite("carte_cadre"), Color.white), -30f, -30f, MapSize + 60f, MapSize + 60f);
             _placePlate = UiKit.Image(_screen, "Fond du lieu", UiV21Art.Panel, Color.white, Image.Type.Sliced);
+            _plateFade = UiKit.Group(_placePlate);
             _place = Text(_placePlate.rectTransform, "Lieu", UiFace.Bold, UiV21Art.Parchment, TextAnchor.MiddleCenter);
             UiKit.Fill(_place.Rect, 2f);
             _placeSub = Text(_screen, "Zone et heure", UiFace.Body, UiKit.Muted, TextAnchor.MiddleCenter);
@@ -328,13 +439,15 @@ namespace EdS.Game
             _quest = UiKit.Node(_screen, "Quête");
             UiKit.Fill(Panel(_quest, "Cuir").rectTransform);
             _questTitle = Text(_quest, "Titre", UiFace.Bold, UiV21Art.BrightGold, TextAnchor.MiddleLeft);
-            _questStep = Text(_quest, "Étape", UiFace.Body, UiV21Art.Parchment, TextAnchor.UpperLeft);
+            _questBody = UiKit.Fill(UiKit.Node(_quest, "Détail"));   // V3.26.1 : ce qui se replie sous le titre
+            _questFade = UiKit.Group(_questBody);
+            _questStep = Text(_questBody, "Étape", UiFace.Body, UiV21Art.Parchment, TextAnchor.UpperLeft);
             _questStep.Wrap();
             // V2.98 (essai automatique du 3 décembre 2026 : les deux dernières lignes de l'étape passaient sous le cadre de la quête, sur
             // toutes les captures) : une étape longue rétrécit pour tenir dans son cadre, retour à la ligne compris (fin du défaut 10).
             _questStep.ShrinksToFit = true;
-            _questProgress = Text(_quest, "Avancée", UiFace.Bold, UiKit.Dawn, TextAnchor.MiddleRight);
-            _questBar = Filled(_quest, "Barre", UiV21Art.Gold, Image.FillMethod.Horizontal);
+            _questProgress = Text(_questBody, "Avancée", UiFace.Bold, UiKit.Dawn, TextAnchor.MiddleRight);
+            _questBar = Filled(_questBody, "Barre", UiV21Art.Gold, Image.FillMethod.Horizontal);
 
             // Essai du 21 décembre 2026 : la course héroïque, sous la quête : chrono, palier visé, règles.
             _heroic = UiKit.Node(_screen, "Course héroïque");
@@ -386,7 +499,12 @@ namespace EdS.Game
         private Shard BuildShard(int index)
         {
             var shard = new Shard();
-            shard.Node = UiKit.Node(_screen, index == 6 ? "Ultime" : "Compétence " + (index + 1));
+            if (_skills == null)
+            {
+                _skills = UiKit.Fill(UiKit.Node(_screen, "Compétences"));   // V3.26.1 : la barre s'efface d'un bloc
+                _skillsFade = UiKit.Group(_skills);
+            }
+            shard.Node = UiKit.Node(_skills, index == 6 ? "Ultime" : "Compétence " + (index + 1));
             Image leather = UiKit.Image(shard.Node, "Cuir", UiV21Art.ButtonSprite, Color.white, Image.Type.Sliced);
             UiKit.Fill(leather.rectTransform);
             // V2.88 (revue Codex de la PR #302) : le fond de l'éclat est une cible de l'interface : un clic dessus lance la compétence sans
@@ -415,7 +533,7 @@ namespace EdS.Game
         // --- Réglages (essai réaliste 9) -----------------------------------------------------------------------------------------
 
         private RectTransform _settings;
-        private UiButton _mouseMode, _invertY, _textures;
+        private UiButton _mouseMode, _invertY, _textures, _interface;
         private UiText _sensitivity, _brightness;
         private float _shownSensitivity = float.NaN;
         private UiText _settingsTitle;
@@ -468,6 +586,7 @@ namespace EdS.Game
                 _sensitivity.Value = string.Format(UiTexts.Get(HudTextsV21.Sensitivity),
                     sensitivity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ','));
             }
+            _interface.Text.Value = UiTexts.Get(HudVisibilitySetting.Always ? HudTextsV21.InterfaceAlways : HudTextsV21.InterfaceDiscreet);   // V3.26.1
             _textures.Text.Value = DeviceQuality.PauseLabel;   // sous-lot V2.12.4 ; réglage « Qualité » du 21 novembre 2026 ; V2.99 : texte court
             _brightness.Value = BrightnessSetting.Label;   // sous-lot V2.13
             _volume.Text.Value = SoundMixer.Label;   // V2.54 : « Musique : 70 % »
@@ -478,51 +597,54 @@ namespace EdS.Game
         private void BuildSettings()
         {
             // Relecture : entre le bandeau « Pause » et l'indication du bas ; montré seulement sans annonce (fin de combat, défaite).
-            _settings = At(UiKit.Node(_center, "Réglages"), 450f, 567f, 560f, 552f, 0.5f, 0.5f);   // V2.99 : et l'aide du volume   // V2.54 : et les volumes   // V2.53.3 : et Quitter l'aventure   // V2.13 : luminosité ; V2.16 : Mon personnage
+            _settings = At(UiKit.Node(_center, "Réglages"), PausePanelLayout.CenterX, PausePanelLayout.CenterY, PausePanelLayout.Width, PausePanelLayout.Height, 0.5f, 0.5f);   // V3.26.1 : et l'interface discrète   // V2.99 : et l'aide du volume   // V2.54 : et les volumes   // V2.53.3 : et Quitter l'aventure   // V2.13 : luminosité ; V2.16 : Mon personnage
             UiKit.Fill(UiKit.Image(_settings, "Dalle", UiKit.WindowSprite(), Color.white, Image.Type.Sliced).rectTransform);
             _settingsTitle = UiText.Create(_settings, "Titre", UiFace.Title, 26f, Color.white, TextAnchor.MiddleCenter, 4f);
-            At(_settingsTitle.Rect, 280f, 34f, 500f, 36f, 0.5f, 0.5f);
+            At(_settingsTitle.Rect, 280f, PausePanelLayout.Title, 500f, PausePanelLayout.TitleHeight, 0.5f, 0.5f);
             _settingsTitle.Gold();
             _mouseMode = UiKit.Button(_settings, "Souris", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _toggleClickLook?.Invoke());
-            At(_mouseMode.Rect, 280f, 86f, 440f, 44f, 0.5f, 0.5f);
+            At(_mouseMode.Rect, 280f, PausePanelLayout.Mouse, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _invertY = UiKit.Button(_settings, "Haut-bas", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _toggleInvert?.Invoke());
-            At(_invertY.Rect, 280f, 140f, 440f, 44f, 0.5f, 0.5f);
+            At(_invertY.Rect, 280f, PausePanelLayout.Invert, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _slower = UiKit.Button(_settings, "Moins sensible", "bouton_sobre", "", UiFace.Title, 24f, UiKit.Ink, () => _stepSensitivity?.Invoke(-0.25f));
-            At(_slower.Rect, 120f, 196f, 52f, 44f, 0.5f, 0.5f);
+            At(_slower.Rect, 120f, PausePanelLayout.Sensitivity, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _sensitivity = UiText.Create(_settings, "Sensibilité", UiFace.Bold, 18f, UiKit.Dawn, TextAnchor.MiddleCenter, 6f, true);
-            At(_sensitivity.Rect, 280f, 196f, 240f, 40f, 0.5f, 0.5f);
+            At(_sensitivity.Rect, 280f, PausePanelLayout.Sensitivity, 240f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _faster = UiKit.Button(_settings, "Plus sensible", "bouton", "", UiFace.Title, 24f, new Color(0.1f, 0.05f, 0.02f), () => _stepSensitivity?.Invoke(0.25f));
-            At(_faster.Rect, 440f, 196f, 52f, 44f, 0.5f, 0.5f);
+            At(_faster.Rect, 440f, PausePanelLayout.Sensitivity, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             // Demande de Damien du 21 novembre 2026 : qualité forcée (automatique, basse, moyenne, haute), sauvegardée ; textures tout de suite,
             // le reste en relançant le jeu (le bouton le dit), avertissement en moyenne et haute sur une petite machine. Texte plus petit : il peut être long.
             // V2.99 (défauts 1 et 2 de l'essai du 3 décembre 2026) : le réglage compte au prochain lancement (plus de gel), texte court qui rétrécit s'il le faut.
             _textures = UiKit.Button(_settings, "Qualité", "bouton_sobre", "", UiFace.Bold, 15f, UiKit.Ink, DeviceQuality.Cycle);
             _textures.Text.ShrinksToFit = true;
-            At(_textures.Rect, 280f, 250f, 440f, 44f, 0.5f, 0.5f);
+            At(_textures.Rect, 280f, PausePanelLayout.Quality, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             // Sous-lot V2.13 (« le jeu est trop sombre ») : luminosité de 50 % à 200 %, par pas de 10, sauvegardée et appliquée en direct.
             _darker = UiKit.Button(_settings, "Moins lumineux", "bouton_sobre", "", UiFace.Title, 24f, UiKit.Ink, () => BrightnessSetting.Step(-1));
-            At(_darker.Rect, 120f, 304f, 52f, 44f, 0.5f, 0.5f);
+            At(_darker.Rect, 120f, PausePanelLayout.Brightness, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _brightness = UiText.Create(_settings, "Luminosité", UiFace.Bold, 18f, UiKit.Dawn, TextAnchor.MiddleCenter, 6f, true);
-            At(_brightness.Rect, 280f, 304f, 240f, 40f, 0.5f, 0.5f);
+            At(_brightness.Rect, 280f, PausePanelLayout.Brightness, 240f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _brighter = UiKit.Button(_settings, "Plus lumineux", "bouton", "", UiFace.Title, 24f, new Color(0.1f, 0.05f, 0.02f), () => BrightnessSetting.Step(1));
-            At(_brighter.Rect, 440f, 304f, 52f, 44f, 0.5f, 0.5f);
+            At(_brighter.Rect, 440f, PausePanelLayout.Brightness, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             // V2.54 (passe son) : volumes de la musique, de l'ambiance, des effets et de l'interface, par pas de 10 %, sauvegardés et entendus
             // tout de suite ; un clic sur le nom passe au canal suivant.
             _quieter = UiKit.Button(_settings, "Moins fort", "bouton_sobre", "", UiFace.Title, 24f, UiKit.Ink, () => SoundMixer.Step(-1));
-            At(_quieter.Rect, 120f, 358f, 52f, 44f, 0.5f, 0.5f);
+            At(_quieter.Rect, 120f, PausePanelLayout.Volume, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _volume = UiKit.Button(_settings, "Volume", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, SoundMixer.NextBus);
-            At(_volume.Rect, 280f, 358f, 240f, 44f, 0.5f, 0.5f);
+            At(_volume.Rect, 280f, PausePanelLayout.Volume, 240f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _louder = UiKit.Button(_settings, "Plus fort", "bouton", "", UiFace.Title, 24f, new Color(0.1f, 0.05f, 0.02f), () => SoundMixer.Step(1));
-            At(_louder.Rect, 440f, 358f, 52f, 44f, 0.5f, 0.5f);
+            At(_louder.Rect, 440f, PausePanelLayout.Volume, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             // V2.99 (défaut 3 de l'essai du 3 décembre 2026) : un clic sur le nom passait au canal suivant sans que rien le dise.
             _volumeHint = UiText.Create(_settings, "Aide du volume", UiFace.Body, 13f, UiKit.Dawn, TextAnchor.MiddleCenter);
             _volumeHint.Value = SoundRules.ChannelHint;
-            At(_volumeHint.Rect, 280f, 392f, 440f, 20f, 0.5f, 0.5f);
+            At(_volumeHint.Rect, 280f, PausePanelLayout.VolumeHint, 440f, PausePanelLayout.HintHeight, 0.5f, 0.5f);
             // Sous-lot V2.16 : le créateur de personnage (corps, coiffure, couleurs).
             _creatorButton = UiKit.Button(_settings, "Mon personnage", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _openCreator?.Invoke());
-            At(_creatorButton.Rect, 280f, 434f, 440f, 44f, 0.5f, 0.5f);
+            At(_creatorButton.Rect, 280f, PausePanelLayout.Creator, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
+            // V3.26.1 (décision de Damien du 29 décembre 2026) : l'interface qui s'efface en promenade, ou toujours visible comme avant.
+            _interface = UiKit.Button(_settings, "Interface", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, HudVisibilitySetting.Toggle);
+            At(_interface.Rect, 280f, PausePanelLayout.Interface, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _quitButton = UiKit.Button(_settings, "Quitter l'aventure", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _quitAdventure?.Invoke());
-            At(_quitButton.Rect, 280f, 488f, 440f, 44f, 0.5f, 0.5f);
+            At(_quitButton.Rect, 280f, PausePanelLayout.Quit, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             UiKit.Show(_settings, false);
         }
 
@@ -670,6 +792,7 @@ namespace EdS.Game
             // Quête suivie : titre en or, étape, avancée et sa barre.
             UiBox q = l[HudPart.Quests];
             At(_quest, q);
+            _questOpen = -1f;   // V3.26.1 : le pli se refait à la nouvelle taille
             float qp = 8f * u * (l.Phone ? 1f : 1.5f);
             At(_questTitle.Rect, qp, qp * 0.5f, q.W - 2f * qp, essential * 1.4f);
             _questTitle.Size = essential;
@@ -756,6 +879,7 @@ namespace EdS.Game
             _plateStack.Clear();   // V2.98
             _floatCount = 0;
             _markerCount = 0;
+            _starCount = 0;
             _toastCount = 0;
             _labelCount = 0;
         }
@@ -816,6 +940,7 @@ namespace EdS.Game
             {
                 if (!shown) return;
                 _companion = UiKit.Node(_screen, "Compagnon");
+                _companionFade = UiKit.Group(_companion);   // V3.26.1
                 UiKit.Fill(Panel(_companion, "Cuir").rectTransform);
                 _companionName = Text(_companion, "Nom", UiFace.Bold, UiV21Art.BrightGold, TextAnchor.MiddleLeft);
                 _companionOrder = Text(_companion, "Ordre", UiFace.Body, UiV21Art.Parchment, TextAnchor.MiddleRight);
@@ -825,6 +950,7 @@ namespace EdS.Game
                 // V3.23.1 : sous l'en-tête, une ligne grisée par compagnon qui attend au point de repli (jamais une case : sans ordre).
                 _companionWaiting = Text(_screen, "Compagnon au repli", UiFace.Body, UiKit.Alpha(UiV21Art.Parchment, 0.55f), TextAnchor.UpperLeft);
                 _companionWaiting.Wraps = true;
+                _waitingFade = UiKit.Group(_companionWaiting.Rect);
                 for (int i = 0; i < 6; i++)
                 {
                     _companionCases[i] = UiKit.Image(_screen, "Ordre " + (i + 1), UiV21Art.ButtonSprite, Color.white, Image.Type.Sliced);
@@ -872,6 +998,14 @@ namespace EdS.Game
                 return;
             }
             CompanionState c = companions[Mathf.Clamp(selected, 0, companions.Count - 1)];
+            // V3.26.1 : un ordre, un autre compagnon choisi ou un départ au repli remontre le panneau.
+            int order = (((int)c.Order * 2 + (c.Down ? 1 : 0)) * 31 + selected) * 31 + companions.Count;
+            if (order != _newsOrder || waiting != _newsWaiting)
+            {
+                _newsOrder = order;
+                _newsWaiting = waiting;
+                Presence.News(HudElement.Companion);
+            }
             // Deux compagnons : le nom dit lequel est choisi (« 1/2 ») ; au doigt, le toucher passe au suivant (revue Codex de la PR #176).
             // V3.23.3 : le nom du compagnon (« Cendre »), jamais son identifiant de combattant (« cendre_v38 »).
             _companionName.Value = CompanionControls.Title(companions, selected, names, note);   // V3.23.3 : « · Cendre cherche une place près de toi »
@@ -936,12 +1070,18 @@ namespace EdS.Game
             {
                 _shownResonance = me.Resonance;
                 _resonanceText.Value = me.Resonance.ToString();
+                Presence.News(HudElement.Resonance);   // V3.26.1
             }
 
             // Charges de Rempart : losanges sous la case de la Résonance (essai réaliste 7 : seulement avec au moins une Charge).
             int total = state.RampartChargesMax;
             ChargesShown = total > 0 && me.RampartCharges > 0;
-            while (_charges.Count < total) _charges.Add(UiKit.Image(_screen, "Charge " + (_charges.Count + 1), UiKit.Sprite("losange_off"), Color.white));
+            if (_chargesNode == null)
+            {
+                _chargesNode = UiKit.Fill(UiKit.Node(_screen, "Charges"));
+                _chargesFade = UiKit.Group(_chargesNode);
+            }
+            while (_charges.Count < total) _charges.Add(UiKit.Image(_chargesNode, "Charge " + (_charges.Count + 1), UiKit.Sprite("losange_off"), Color.white));
             if (me.RampartCharges != _shownCharges || !ChargesShown)
             {
                 UiBox sig = _layout[HudPart.Signal];
@@ -956,6 +1096,7 @@ namespace EdS.Game
                     _charges[i].sprite = UiKit.Sprite(lit ? "losange_on" : "losange_off");
                     _charges[i].color = lit ? Color.white : UiKit.Alpha(Color.white, 0.45f);
                 }
+                if (me.RampartCharges != _shownCharges) Presence.News(HudElement.Resonance);   // V3.26.1 : gagnée ou dépensée
                 if (_shownCharges >= 0 && me.RampartCharges > _shownCharges) UiSounds.Play(UiCue.ChargeGained);
                 _shownCharges = me.RampartCharges;
             }
@@ -1147,8 +1288,10 @@ namespace EdS.Game
         }
 
         /// <summary>Étiquette au-dessus d'un combattant (position à l'écran en pixels réels, z négatif : derrière la caméra).</summary>
-        public void Overhead(Vector3 screen, OtherState other, bool isTarget)
+        /// <remarks>V3.26.1 : <paramref name="opacity"/> d'un allié en promenade ; toujours 1 pour un ennemi, la cible ou un blessé.</remarks>
+        public void Overhead(Vector3 screen, OtherState other, bool isTarget, float opacity = 1f)
         {
+            if (opacity < HudPresence.NameFloor) return;
             // V3.23.20 (essai en jeu du 18 décembre 2026) : derrière la caméra, tout contre elle ou hors de l'écran, aucune étiquette (rien de
             // collé au bord) ; sur la ligne de l'état du monde ou du coup annoncé affichée, aucune non plus, sauf la plaque de la cible.
             if (!WorldLabels.OnScreen(screen.x, screen.y, screen.z, Screen.width, Screen.height)) return;
@@ -1173,6 +1316,7 @@ namespace EdS.Game
             if (_plateCount == _platePool.Count) _platePool.Add(BuildPlate());
             Plate plate = _platePool[_plateCount++];
             UiKit.Show(plate.Node, true);
+            UiKit.Fade(plate.Fade, opacity);
             At(plate.Node, px, py, 180f, 60f, 0.5f, 1f);
             plate.Node.localScale = new Vector3(_worldScale, _worldScale, 1f);
             // Nom refait seulement quand l'étiquette change de combattant ou de rôle (cible ou non) : rien n'est alloué à chaque image.
@@ -1209,6 +1353,7 @@ namespace EdS.Game
         private Plate BuildPlate()
         {
             var plate = new Plate { Node = UiKit.Node(_plates, "Étiquette") };
+            plate.Fade = UiKit.Group(plate.Node);
             plate.Name = UiText.Create(plate.Node, "Nom", UiFace.Bold, 18f, UiKit.Ink, TextAnchor.MiddleCenter, 8f, true);
             At(plate.Name.Rect, 90f, 0f, 220f, 22f, 0.5f, 0f);
             At(UiKit.Image(plate.Node, "Rail", UiV21Art.Track, Color.white, Image.Type.Sliced), 90f, 24f, 124f, 12f, 0.5f, 0f);
@@ -1410,6 +1555,7 @@ namespace EdS.Game
             if (_mapMarkers == null || !ReferenceEquals(_markersSession, a) || _time >= _markersAt)
             {
                 _mapMarkers = a.MapMarkers();
+                _awaited = a.AwaitedNpc;   // V3.26.1 : le PNJ utile à la quête, au même rythme
                 _markersSession = a;
                 _markersAt = _time + MarkersPeriod;
             }
@@ -1439,12 +1585,14 @@ namespace EdS.Game
                 }
             }
             for (int i = _markerCount; i < _markerPool.Count; i++) UiKit.Show(_markerPool[i], false);
+            for (int i = _starCount; i < _starPool.Count; i++) UiKit.Show(_starPool[i], false);
             _you.rectTransform.SetAsLastSibling();
             CompassPins(view, cx, cz);
             string label = a.PlaceLabel;   // sous-lot V1.8 : niveau des créatures du lieu (zones en mélange)
             if (label != _placeText)
             {
                 _placeText = label;
+                Presence.News(HudElement.Place);   // V3.26.1 : on lit le nom du lieu en y entrant
                 FitPlace();
             }
             // Zone, heure, fête (V2.10) et grand jour de marché (V2.14) : texte refait seulement quand l'un d'eux change.
@@ -1455,6 +1603,14 @@ namespace EdS.Game
             // V3.24.7 : la Nuit Rouge annoncée (« Nuit Rouge demain soir, 19 h ») ou en cours, à la suite.
             string moon = a.MoonLine;
             if (moon != null) festival = festival != null ? festival + " · " + moon : moon;
+            // V3.26.1 : du nouveau à lire si la zone, la fête (réconfort, Nuit Rouge) ou l'état du marché change ; ni l'heure seule, ni les criées
+            // de la place, qui se suivent sans arrêt.
+            int stalls = (int)a.MarketPhaseNow;
+            if (zone != _subZone || festival != _subFestival || stalls != _newsMarket)
+            {
+                _newsMarket = stalls;
+                Presence.News(HudElement.Place);
+            }
             if (zone != _subZone || time != _subTime || festival != _subFestival || market != _subMarket)
             {
                 _subZone = zone;
@@ -1470,6 +1626,7 @@ namespace EdS.Game
             JournalEntry followed = quest ? a.Followed : null;
             // V2.86 : la bulle d'étape de l'ouverture dit déjà l'étape du réveil ; la quête suivie ne la répète pas.
             if (followed != null && followed.Id == EdS.World.StoryConversions.Opening && a.OpeningStepShown) followed = null;
+            News(a, followed);   // V3.26.1
             UiKit.Show(_quest, followed != null);
             if (followed != null)
             {
@@ -1591,8 +1748,11 @@ namespace EdS.Game
                 px *= limit / r;
                 py *= limit / r;
             }
-            if (_markerCount == _markerPool.Count) _markerPool.Add(UiKit.Image(_markers, "Repère", null, Color.white));
-            Image marker = _markerPool[_markerCount++];
+            // V3.26.1 : ce qui reste au bord de la carte (objectif, lieu à trouver, boss du monde) garde toute sa force quand la carte s'efface.
+            List<Image> pool = clampToEdge ? _starPool : _markerPool;
+            int used = clampToEdge ? _starCount++ : _markerCount++;
+            if (used == pool.Count) pool.Add(UiKit.Image(clampToEdge ? _stars : _markers, "Repère", null, Color.white));
+            Image marker = pool[used];
             UiKit.Show(marker, true);
             marker.sprite = UiKit.Sprite(sprite);
             marker.color = color;
@@ -1689,6 +1849,7 @@ namespace EdS.Game
             UiBox notes = _layout[HudPart.Toasts];
             float line = notes.H / MaxToasts;
             _toastBox = _toastCount == 0 || _messagesPushed ? default : new UiBox(notes.X, notes.Bottom - _toastCount * line, notes.W, _toastCount * line);
+            ApplyPresence();   // V3.26.1
             Animate(deltaTime);
         }
 

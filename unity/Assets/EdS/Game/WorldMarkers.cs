@@ -1170,6 +1170,7 @@ namespace EdS.Game
             _layout.Clear();
             _shown.Clear();
             _screens.Clear();
+            _opacities.Clear();
             float k = HudView.LabelScale;
             float h = HudView.LabelHeight / k;
             foreach (Marker m in _markers)
@@ -1183,6 +1184,10 @@ namespace EdS.Game
                 // Revue Codex de la PR #144 : le nom suit le sol affiché sous le repère (PNJ qui marchent compris).
                 Vector3 screen = camera.WorldToScreenPoint(new Vector3(at.x, m.Height + StyleWorld.StandHeight(at.x, at.z), at.z));
                 if (screen.z < WorldLabels.MinDepth) continue;   // V3.23.20
+                // V3.26.1 : en promenade, un nom vient de près ou sous le regard ; celui qui sert à la quête passe avant tous les autres.
+                bool awaited = hud.Awaited(m.Data.Id);
+                float opacity = hud.NameOpacity(m.Data.Id, screen, Mathf.Sqrt(d2));
+                if (opacity < HudPresence.NameFloor) continue;
                 string text = m.Label ?? m.Data.Name;   // sous-lot V2.3 : et son activité
                 // V3.07 (défaut 8 de l'essai joué du 8 décembre 2026) : un nom près du bord est décalé vers l'intérieur avant la mise en place,
                 // pour que deux noms voisins ne se chevauchent pas une fois décalés (HudView.Label garde la même place) ; hors de l'écran, aucun.
@@ -1190,20 +1195,22 @@ namespace EdS.Game
                     * LabelLayout.EdgeWidthFactor / k, Screen.width, LabelLayout.EdgeMargin / k);
                 if (double.IsNaN(inside)) continue;
                 screen.x = (float)inside;
-                _layout.Add(m.Data.Id, text, screen.x, screen.y, LabelLayout.TextWidth(text, HudView.LabelFont) / k, h, m.Rank * 1000.0 - Mathf.Sqrt(d2), at.x, at.z);
+                _layout.Add(m.Data.Id, text, screen.x, screen.y, LabelLayout.TextWidth(text, HudView.LabelFont) / k, h, (awaited ? 10 : m.Rank) * 1000.0 - Mathf.Sqrt(d2), at.x, at.z);
                 _shown.Add(m);
                 _screens.Add(screen);
+                _opacities.Add(opacity);
             }
             _layout.Solve(h, 1);
             for (int i = 0; i < _shown.Count; i++)
                 if (_layout.Shown(i))
                     hud.Label(_screens[i] + new Vector3(0f, (float)_layout.OffsetY(i), 0f), _shown[i].Label ?? _shown[i].Data.Name,
-                        Color.Lerp(_shown[i].Color, Color.white, 0.5f));   // essai réaliste 6 : interface uGUI
+                        UiKit.Alpha(Color.Lerp(_shown[i].Color, Color.white, 0.5f), _opacities[i]));   // essai réaliste 6 : interface uGUI
         }
 
         private readonly LabelLayout _layout = new LabelLayout();
         private readonly List<Marker> _shown = new List<Marker>();
         private readonly List<Vector3> _screens = new List<Vector3>();
+        private readonly List<float> _opacities = new List<float>();   // V3.26.1
 
         /// <summary>Matériau fait pour les repères, détruit avec eux (relecture : les repères sont refaits à chaque porte).</summary>
         private Material Made(Color color)

@@ -52,6 +52,7 @@ public class V16JournalTests : IDisposable
         Assert.True(a.Track(Peaux));
         Assert.Equal(Peaux, a.Followed!.Id);
         Assert.True(a.Followed.Tracked);
+        Assert.Null(a.AwaitedNpc);   // V3.26.1 : des loups à chasser, personne à signaler
         Assert.False(a.Track("quest.bete_blanche"));
         // L'objectif sur la carte suit la quête suivie : le loup le plus proche (famille « loup »).
         MapMarker objective = a.Objective!;
@@ -68,6 +69,7 @@ public class V16JournalTests : IDisposable
     {
         // Dehors, livrer à Mathurin : l'objectif est la porte de l'auberge.
         AdventureSession a = With("zone.vallons", new Dictionary<string, QuestProgress> { [Peaux] = new QuestProgress("peaux") }, Peaux);
+        Assert.Equal("npc.aubergiste", a.AwaitedNpc);   // V3.26.1 : à qui livrer, son nom reste affiché quand l'interface s'efface
         Door inn = a.World.Definition!.Doors.Single(d => d.To == "zone.auberge");
         Assert.Equal((inn.Position.X.Raw / 10000.0, inn.Position.Z.Raw / 10000.0), (a.Objective!.X, a.Objective.Z));
         // Dans l'auberge : Mathurin lui-même, qui a un corps dans le décor de la pièce.
