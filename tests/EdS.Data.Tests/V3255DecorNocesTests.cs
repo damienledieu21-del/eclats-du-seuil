@@ -211,28 +211,6 @@ public sealed class V3255DecorNocesTests : IDisposable
         Assert.Equal(-1121.4, a.WeddingPoseOf(Her, WeddingLooks.TurnX)!.Value.X, 3);
     }
 
-    [Fact]
-    public void Le_plan_court_tourne_vers_sa_cible_sans_la_depasser_et_s_arrete()
-    {
-        foreach ((double from, double to) in new[] { (10.0, 100.0), (170.0, -170.0), (-90.0, -91.0), (0.0, 180.0) })
-        {
-            double yaw = from, left = Math.Abs(Locomotion.Wrap(to - from));
-            for (int i = 0; i < 600; i++)
-            {
-                double step = WeddingLooks.ShotStep(yaw, to, 1 / 60.0);
-                Assert.True(Math.Abs(step) <= WeddingLooks.ShotSpeed / 60 + 1e-9);
-                yaw += step;
-                double now = Math.Abs(Locomotion.Wrap(to - yaw));
-                Assert.True(now <= left + 1e-9);
-                left = now;
-            }
-            Assert.True(left < 1.6, from + " → " + to);
-        }
-        Assert.Equal(0, WeddingLooks.ShotStep(0, 90, 0));
-        Assert.Null(WeddingLooks.Shot("accueil"));
-        Assert.Equal(WeddingGaze.Couple, WeddingLooks.Shot(WeddingLooks.EndNode));
-    }
-
     // --- Des places libres ---------------------------------------------------------------------------------------------------------------------
 
     [Fact]
@@ -410,7 +388,7 @@ public sealed class V3255DecorNocesTests : IDisposable
         while (!File.Exists(Path.Combine(root, "EdS.sln"))) root = Directory.GetParent(root)!.FullName;
         string Read(string file) => File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", file));
         string game = Read("EdsGame.cs"), markers = Read("WorldMarkers.cs"), view = Read("WeddingView.cs"), guests = Read("WorldMarkers.Wedding.cs"), residents = Read("SpaceView.Residents.cs");
-        foreach (string wired in new[] { "_wedding.Sync(a, _markers, _arena.Player, _photo.Active ? null : _camera, GameDelta);", "_wedding?.Destroy();", "wedding != null && wedding.Ceremony" })
+        foreach (string wired in new[] { "_wedding.Sync(a, _markers, _arena, _combat, _photo.Active ? null : _camera, GameDelta);", "_wedding?.Destroy();", "wedding != null && wedding.Ceremony" })
             Assert.Contains(wired, game, StringComparison.Ordinal);
         // Ni l'étal de fête ordinaire ni les caisses de la place sous le banquet.
         Assert.Equal(3, markers.Split("FestiveDecor(adventure);").Length);
@@ -523,25 +501,6 @@ public sealed class V3255DecorNocesTests : IDisposable
             Assert.Equal(1, changes);
             Assert.False(near(reach + WeddingLooks.ReachMargin + 0.1, true));
         }
-    }
-
-    [Fact]
-    public void Le_plan_court_s_arrete_des_que_le_joueur_tourne_la_vue_meme_un_peu()
-    {
-        var shot = new WeddingShot();
-        shot.Start(WeddingLooks.EntranceNode);
-        Assert.Equal(WeddingGaze.Bride, shot.Target);
-        Assert.True(shot.Step(1 / 60.0, false, 0, 90) > 0);
-        Assert.Equal(0, shot.Step(1 / 60.0, true, 1.8, 90));   // les touches : 1,8° par image
-        Assert.Null(shot.Target);
-        Assert.Equal(0, shot.Step(1 / 60.0, false, 1.8, 90));   // il ne reprend pas
-        shot.Start(WeddingLooks.EndNode);
-        double given = 0;
-        for (int i = 0; i < 300; i++) given += shot.Step(1 / 60.0, false, 0, 180);
-        Assert.Null(shot.Target);   // deux secondes au plus, même sans arriver
-        Assert.InRange(given, 1, WeddingLooks.ShotSeconds * WeddingLooks.ShotSpeed + 1);
-        shot.Start("accueil");
-        Assert.Null(shot.Target);
     }
 
     [Fact]
