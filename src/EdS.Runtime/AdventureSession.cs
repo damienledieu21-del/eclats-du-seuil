@@ -3487,8 +3487,10 @@ namespace EdS.Runtime
                 river = double.IsNaN(river) ? d : Math.Min(river, d);
             }
             double minute = WorldMinute();
-            if (World.Festival != null) places |= AmbiencePlace.Festival;   // sous-lot V2.10 : la fête s'entend
-            if (StyleRules.IsFeast(World.Festival?.Id)) places |= AmbiencePlace.Feast;
+            // V3.25.5 : la noce ne s'entend qu'après les vœux : le banquet en grande musique, puis le bal.
+            WeddingScene? wedding = WeddingNow;
+            if (World.Festival != null && (wedding is null || wedding.Moment == WeddingMoment.Party)) places |= AmbiencePlace.Festival;   // sous-lot V2.10 : la fête s'entend
+            if (StyleRules.IsFeast(World.Festival?.Id) || (wedding != null && WeddingLooks.Banquet(wedding, minute))) places |= AmbiencePlace.Feast;
             // V2.45.2 : un dessous est à l'abri comme une pièce (l'affichage n'y montre ni pluie ni ciel), sans être habité comme le village.
             // V2.46 (relecture) : sous terre, la pluie ne s'entend pas non plus (l'ambiance n'a pas de vent à couper).
             double rain = _zone.Underground ? 0 : Weather().Rain / (double)WorldWeather.Scale;

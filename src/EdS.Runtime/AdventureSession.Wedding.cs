@@ -1,0 +1,62 @@
+using System;
+using EdS.Data.Story;
+using EdS.World;
+
+namespace EdS.Runtime
+{
+    /// <summary>V3.25.5 : la noce telle que l'affichage la montre (<see cref="WeddingLooks"/>). Lecture seule de l'histoire et du monde.</summary>
+    public sealed partial class AdventureSession
+    {
+        private WeddingScene? _weddingScene;
+        private (Narrative? Story, long Revision, bool Here, string? Npc, string? Node) _weddingOf;
+
+        /// <summary>
+        /// La noce à montrer maintenant, ou null : seulement le jour retenu, de 10 h à minuit, dehors, dans la zone de l'histoire, hors Nuit Rouge et hors
+        /// souvenir. Recalculée de l'histoire (jamais retenue) : le lendemain, un jour remis ou une partie rechargée ailleurs n'en gardent rien. La même
+        /// référence tant que rien ne change.
+        /// </summary>
+        public WeddingScene? WeddingNow
+        {
+            get
+            {
+                Narrative? n = World.Narrative;
+                bool here = n != null && World.InStoryZone && !Indoors && !InEnvers && !InScene && World.Festival?.Id == WeddingLooks.Feast && !World.RedNightHere;
+                if (!here || n is null)
+                {
+                    _weddingScene = null;
+                    _weddingOf = default;
+                    return null;
+                }
+                string? npc = n.OpenNpc, node = npc == WeddingLooks.Priest ? n.OpenNode : null;
+                var of = (n, n.Revision, true, npc, node);
+                if (_weddingScene != null && _weddingOf.Equals(of)) return _weddingScene;
+                _weddingOf = of;
+                WeddingMoment moment = WeddingLooks.MomentOf(n.Knows(WeddingLooks.Married), node);
+                return _weddingScene = new WeddingScene(moment, node ?? string.Empty, n.Knows, n.IsDone(WeddingLooks.BellQuest), npc == WeddingLooks.Baker);
+            }
+        }
+
+        private Narrative? _weddingKnower;
+        private Func<string, bool>? _weddingKnows, _weddingKnew;
+
+        /// <summary>Pose de l'invité <paramref name="npc"/> dont le corps est montré en <paramref name="shownX"/> ; null : pas d'invité ici (absent, avec la troupe, pas de noce).</summary>
+        public WeddingPose? WeddingPoseOf(string npc, double shownX)
+        {
+            if (!(WeddingNow is WeddingScene scene) || !(World.Festival is Festival feast) || !(World.Narrative is Narrative n) || !_story.HasNpc(npc) || feast.Guest(npc) is null) return null;
+            Npc who = _story.Npc(npc);
+            if (World.NpcWithTroop(who) || !World.NpcHere(who) || World.NpcBehindDoor(who)) return null;
+            EdS.Domain.Space.GroundVector at = World.NpcPosition(who);
+            if (!ReferenceEquals(_weddingKnower, n))
+            {
+                _weddingKnower = n;   // deux fonctions gardées : cette pose se relit à chaque image pour le cortège
+                _weddingKnows = n.Knows;
+                _weddingKnew = f => f != WeddingLooks.Married && n.Knows(f);
+            }
+            if (!(feast.Guest(npc, _weddingKnows!) is FestivalGuest now)) return null;
+            FestivalGuest held = feast.Guest(npc, _weddingKnew!) ?? now;
+            // Celui qui parle au héros garde sa place d'avant jusqu'à la fin du dialogue (frère Anselme) ; retenu ailleurs : sa place du monde, sans mise en scène.
+            if (!now.Position.Equals(at) && !held.Position.Equals(at)) return null;
+            return WeddingLooks.PoseOf(scene, npc, now.Activity, Meters(at.X), Meters(at.Z), Meters(held.Position.X), Meters(held.Position.Z), shownX);
+        }
+    }
+}

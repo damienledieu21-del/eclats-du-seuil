@@ -74,9 +74,11 @@ namespace EdS.Runtime
     /// </summary>
     public readonly struct VillageContext
     {
-        public VillageContext(WardrobeSeason season, bool shelter, bool festive, bool marketDay, double metersPerMinute = DefaultPace, bool redNight = false)
+        public VillageContext(WardrobeSeason season, bool shelter, bool festive, bool marketDay, double metersPerMinute = DefaultPace, bool redNight = false,
+            bool lateBall = false)
         {
             RedNight = redNight;
+            LateBall = lateBall;
             Season = season;
             Shelter = shelter;
             Festive = festive;
@@ -97,6 +99,9 @@ namespace EdS.Runtime
         /// l'aube, fête ou pas.
         /// </summary>
         public bool RedNight { get; }
+
+        /// <summary>V3.25.5 : les élixirs de vigueur sont offerts à la noce : les grandes personnes dansent jusqu'à minuit (23 h 15 les autres fêtes).</summary>
+        public bool LateBall { get; }
     }
 
     /// <summary>V2.58 : où est un habitant à une minute : place, orientation, geste ; en marche ou non ; caché (rentré dans une maison).</summary>
@@ -517,7 +522,7 @@ namespace EdS.Runtime
         }
 
         private static bool Same(VillageContext a, VillageContext b) =>
-            a.Season == b.Season && a.Shelter == b.Shelter && a.Festive == b.Festive && a.MarketDay == b.MarketDay && a.RedNight == b.RedNight
+            a.Season == b.Season && a.Shelter == b.Shelter && a.Festive == b.Festive && a.MarketDay == b.MarketDay && a.RedNight == b.RedNight && a.LateBall == b.LateBall
             && a.MetersPerMinute == b.MetersPerMinute;
     }
 
@@ -992,7 +997,7 @@ namespace EdS.Runtime
                 s.RemoveAll(x => x.Start - o >= 15 * 60 && !(keepsStall && x.Start - o < 18 * 60));
                 if (!keepsStall) s.Add((15 * 60 + o, r.Feast.With(LifePlace.Feast, VillagerActivity.Talk, false)));
                 s.Add((18 * 60 + o, r.Feast));
-                s.Add(((r.Child ? 21 * 60 : r.Elder ? 21 * 60 + 30 : 23 * 60 + 15) + o, home));
+                s.Add(((r.Child ? 21 * 60 : r.Elder ? 21 * 60 + 30 : c.LateBall ? 23 * 60 + 38 : 23 * 60 + 15) + o, home));
             }
 
             // Ordre, minute ramenée dans le jour, doublons à la même minute (le dernier ajouté l'emporte).
