@@ -1442,6 +1442,7 @@ namespace EdS.Game
         private ChronicleView _chronicle;   // V3.24.2 : panneau de la chronique, traces de tes choix, tour du hameau
         private int _chronicleClosedAt = -1;   // V3.24.2 : image où elle s'est fermée (la touche F qui la ferme ne la rouvre pas)
         private readonly PeaceWatch _peace = new PeaceWatch();   // V3.25.7 : pose calme du héros et de sa troupe au village
+        private AdventureSession _peaceOf;
         private WeddingView _wedding;   // V3.25.5 : décor, lumières, sons et plans courts des noces
         private StallView _stall;   // V3.24.6 : étals des échoppes du joueur, clients, fenêtre de l'échoppe
         private int _stallClosedAt = -1;   // V3.24.6 : image où la fenêtre de l'échoppe s'est fermée (la touche F qui la ferme ne la rouvre pas)
@@ -1554,6 +1555,8 @@ namespace EdS.Game
             _stall = null;
             _wedding?.Destroy();   // V3.25.5
             _wedding = null;
+            _camera?.EndFilm();   // V3.25.7 : partie quittée en pleine cérémonie
+            _hud?.Veil(0f);
             _caravans?.Destroy();   // sous-lot V2.41.2
             _caravans = null;
             _exploration?.Destroy();   // V3.19
@@ -1970,6 +1973,13 @@ namespace EdS.Game
             // V3.25.7 : au village et à la cérémonie, le héros et sa troupe baissent la garde ; les compagnons s'écartent de l'autel.
             WeddingScene vows = a.WeddingNow;
             bool ceremony = vows != null && vows.Ceremony;
+            if (!ReferenceEquals(_peaceOf, a))
+            {
+                // Partie ouverte (ou reprise) : le lieu est lu tout de suite, et la troupe est calme dès la première image au village.
+                _peaceOf = a;
+                _mood = a.Mood().WithRain(_weatherLook.Rain);
+                _peace.Start(_mood.InVillage || ceremony);
+            }
             _arena.Peaceful = _peace.Update(_mood.InVillage || ceremony, _mood.Fighting || a.World.InCombat || player.View.Guarding || player.View.ParryOpen, ceremony ? Time.deltaTime * 8f : Time.deltaTime);
             _arena.StepAside = ceremony;
             _arena.Sync(_combat, player, null);
@@ -2054,7 +2064,8 @@ namespace EdS.Game
             if (_stall == null) _stall = new StallView();   // V3.24.6 : étals des échoppes du joueur et leurs clients
             _stall.Sync(a, GameDelta);
             if (_wedding == null) _wedding = new WeddingView();   // V3.25.5 : le décor et la mise en scène des noces du Bourg
-            _wedding.Sync(a, _markers, _arena, _combat, _photo.Active ? null : _camera, GameDelta);
+            _wedding.Sync(a, _markers, _arena, _combat, _photo.Active ? null : _camera, GameDelta, _stall);
+            _hud?.Veil((float)_wedding.Black);   // V3.25.7
             if (_caravans == null) _caravans = new CaravansView();   // sous-lot V2.41.2 : caravanes sur les routes
             _caravans.Sync(a, _camera.Camera.transform.position);
             if (_exploration == null) _exploration = new ExplorationView();   // V3.19 : trésors, pierres gravées, énigmes, traces des pistes
@@ -3517,7 +3528,8 @@ namespace EdS.Game
                 bool target = other.Id == player.TargetId;
                 // V3.26.1 : en promenade, l'étiquette d'un allié en pleine forme suit la règle des noms ; ennemi, cible ou blessé : toujours.
                 bool calm = !target && !other.IsEnemy && _arena.Player != null && !(other.View.Health < other.View.MaxHealth);
-                _hud.Overhead(at, other, target, calm || _hud.Presence.Staged ? _hud.NameOpacity(other.Id, at, Vector3.Distance(head.Value, _arena.Player.position)) : 1f);
+                _hud.Overhead(at, other, target, calm || _hud.Presence.Staged ? _hud.NameOpacity(other.Id, at, Vector3.Distance(head.Value, _arena.Player.position)) : 1f,
+                    calm && _adventure != null && !_mood.Fighting, _arena.Player != null ? Vector3.Distance(head.Value, _arena.Player.position) : 0f);   // V3.25.7 : hors combat, le plus proche gagne
             }
             _floating.RemoveAll(f => Time.time - f.Born > f.Seconds);
             foreach (Floating f in _floating)

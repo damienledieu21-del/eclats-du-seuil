@@ -379,6 +379,7 @@ namespace EdS.Game
             }
             foreach (GameObject body in _bodies.Values) Object.Destroy(body);
             _bodies.Clear();
+            _steppedAside.Clear();   // V3.25.7 : corps refaits : plus personne à l'écart d'avant
             foreach (GameObject den in _cubs.Values) if (den != null) Object.Destroy(den);
             _cubs.Clear();
             _cubsPending.Clear();
@@ -1235,8 +1236,28 @@ namespace EdS.Game
         /// <summary>V3.25.7 : pendant la cérémonie, les compagnons attendent au bout du premier rang (<see cref="WeddingLooks.AsideSpots"/>). Affichage seulement.</summary>
         public bool StepAside { get; set; }
 
-        /// <summary>Où est montré un compagnon qui s'écarte, ou qui revient.</summary>
-        private readonly Dictionary<string, Vector3> _steppedAside = new Dictionary<string, Vector3>();
+        /// <summary>Où est montré un compagnon qui s'écarte, ou qui revient, et vers où il est tourné (degrés) : <see cref="Place"/> ne le retourne pas.</summary>
+        private readonly Dictionary<string, (Vector3 At, float Yaw)> _steppedAside = new Dictionary<string, (Vector3 At, float Yaw)>();
+
+        /// <summary>La paire de places où ils attendent (<see cref="WeddingLooks.AsideFor"/>).</summary>
+        private int _asidePair;
+
+        /// <summary>
+        /// Un plan vient de couper l'image : les compagnons sont aussitôt à leur place, hors de ce plan ; cérémonie finie, à la leur auprès du héros. Rien ne se voit.
+        /// </summary>
+        public void SettleAside(ICombatClient combat, int pair)
+        {
+            if (!StepAside)
+            {
+                _steppedAside.Clear();
+                return;
+            }
+            _asidePair = pair;
+            Aside(combat, true);
+        }
+
+        /// <summary>Place montrée des habitants du décor (la caméra de la cérémonie les évite).</summary>
+        public void ResidentsAt(List<(double X, double Z)> into) => _space?.ResidentsAt(into);
 
         /// <summary>Place montrée des compagnons (la caméra de la cérémonie les évite).</summary>
         public void CompanionsAt(ICombatClient combat, List<(double X, double Z)> into)
@@ -1245,7 +1266,7 @@ namespace EdS.Game
                 if (other.View.CompanionOwner == combat.PlayerId && _bodies.TryGetValue(other.Id, out GameObject body) && body.activeSelf) into.Add((body.transform.position.x, body.transform.position.z));
         }
 
-        private void Aside(ICombatClient combat)
+        private void Aside(ICombatClient combat, bool now = false)
         {
             if (!StepAside && _steppedAside.Count == 0) return;
             int slot = 0;
@@ -1253,29 +1274,39 @@ namespace EdS.Game
             {
                 if (other.View.CompanionOwner != combat.PlayerId || !_bodies.TryGetValue(other.Id, out GameObject body)) continue;
                 Vector3 own = body.transform.position;
-                (double X, double Z) spot = WeddingLooks.AsideSpots[slot++ % WeddingLooks.AsideSpots.Count];
+                (double X, double Z) spot = WeddingLooks.AsideSpot(_asidePair, slot++);
                 float dx = own.x - (float)WeddingLooks.ArchX, dz = own.z - (float)WeddingLooks.ArchZ, reach = (float)WeddingLooks.AsideReach;
                 bool aside = StepAside && !other.View.IsDead && dx * dx + dz * dz < reach * reach;
-                bool moving = _steppedAside.TryGetValue(other.Id, out Vector3 at);
+                bool moving = _steppedAside.TryGetValue(other.Id, out (Vector3 At, float Yaw) kept);
+                Vector3 at = kept.At;
+                float yaw = kept.Yaw;
                 if (!moving)
                 {
                     if (!aside) continue;
                     at = own;
+                    yaw = body.transform.eulerAngles.y;
                 }
                 Vector3 goal = aside ? new Vector3((float)spot.X, own.y, (float)spot.Z) : own;
                 at.y = goal.y = 0f;
-                Vector3 next = Vector3.MoveTowards(at, goal, (float)WeddingLooks.AsidePace * (aside ? 1f : 2.2f) * Time.deltaTime);
+                Vector3 next = now ? goal : Vector3.MoveTowards(at, goal, (float)WeddingLooks.AsidePace * (aside ? 1f : 2.2f) * Time.deltaTime);
                 if (!aside && (next - goal).sqrMagnitude < 0.01f)
                 {
                     _steppedAside.Remove(other.Id);   // revenu à sa vraie place
                     continue;
                 }
-                _steppedAside[other.Id] = next;
                 Vector3 look = (goal - next).sqrMagnitude > 0.01f ? goal - next : new Vector3((float)WeddingLooks.BrideX, 0f, (float)WeddingLooks.AltarZ) - next;
                 look.y = 0f;
                 next.y = 1f + StyleWorld.StandHeight(next.x, next.z) + (own.y - 1f - StyleWorld.StandHeight(own.x, own.z));
                 body.transform.position = next;
-                if (look.sqrMagnitude > 0.001f) body.transform.rotation = Quaternion.Slerp(body.transform.rotation, Quaternion.LookRotation(look), 1f - Mathf.Exp(-8f * Time.deltaTime));
+                // Son orientation est tenue ici, d'une image à l'autre : le moteur, lui, le tourne vers le héros à chaque image (il avançait de biais).
+                if (look.sqrMagnitude > 0.001f)
+                {
+                    float aim = Quaternion.LookRotation(look).eulerAngles.y;
+                    yaw = now ? aim : Mathf.LerpAngle(yaw, aim, 1f - Mathf.Exp(-8f * Time.deltaTime));
+                }
+                _steppedAside[other.Id] = (new Vector3(next.x, 0f, next.z), yaw);
+                body.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                if (now && _looks.TryGetValue(other.Id, out StyleBody shown)) shown.Placed(next);
             }
         }
 

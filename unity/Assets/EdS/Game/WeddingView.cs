@@ -30,9 +30,15 @@ namespace EdS.Game
         private readonly WeddingFilm _film = new WeddingFilm();
         private readonly FilmStage _stage = new FilmStage { Ground = (x, z) => StyleWorld.StandHeight((float)x, (float)z) };
 
+        private bool _settle;   // une coupe à l'image d'avant : chacun se met en place avant que le nouveau plan se dessine
+
+        /// <summary>Noir d'un changement de plan, à poser sur l'image (<see cref="HudView.Veil"/>).</summary>
+        public double Black => _film.Black;
+
         // V3.25.7 : le soir, halos des lumières et taches chaudes au sol.
         private GameObject _pools;
         private ParticleSystem _halos;
+        private ParticleSystemRenderer _halosDrawn;
         private Material _haloStuff, _poolStuff;
 
         // Sons et pétales.
@@ -82,7 +88,7 @@ namespace EdS.Game
         // --- Chaque image -----------------------------------------------------------------------------------------------------------------
 
         /// <summary>À chaque image de l'aventure ; <paramref name="camera"/> null : le joueur prend une photo, aucun plan.</summary>
-        public void Sync(AdventureSession a, WorldMarkers markers, ArenaView arena, EdS.Runtime.ICombatClient combat, CameraRig camera, float deltaTime)
+        public void Sync(AdventureSession a, WorldMarkers markers, ArenaView arena, EdS.Runtime.ICombatClient combat, CameraRig camera, float deltaTime, StallView stalls)
         {
             WeddingScene scene = a?.WeddingNow;
             if (scene == null)
@@ -110,7 +116,7 @@ namespace EdS.Game
             Lanterns();
             Sounds(scene, markers, deltaTime);
             Shower(scene, markers, deltaTime);
-            Film(a, scene, markers, arena, combat, camera, deltaTime);
+            Film(a, scene, markers, arena, combat, camera, deltaTime, stalls);
         }
 
         private static double Ground(double x, double z) => StyleWorld.OnGround(new Vector3((float)x, 0f, (float)z)).y;
@@ -156,6 +162,7 @@ namespace EdS.Game
             StallView.Clear(ref _pools);
             if (_halos != null) Object.Destroy(_halos.gameObject);
             _halos = null;
+            _halosDrawn = null;
             if (_haloStuff == null) _haloStuff = GlowStuff("Noces : halos");
             if (_poolStuff == null) _poolStuff = GlowStuff("Noces : lumière au sol");
             if (_haloStuff == null || _poolStuff == null) return;   // projet non préparé : les vitres seules
@@ -169,6 +176,8 @@ namespace EdS.Game
             emission.enabled = false;
             ParticleSystem.ShapeModule shape = _halos.shape;
             shape.enabled = false;
+            _halosDrawn = _halos.GetComponent<ParticleSystemRenderer>();
+            _halosDrawn.enabled = false;
             _halos.Play();
             foreach ((StallMesh.P at, double size, double strength) in halos)
                 _halos.Emit(new ParticleSystem.EmitParams
@@ -261,7 +270,8 @@ namespace EdS.Game
             if (_poolStuff != null) _poolStuff.SetFloat("_Intensity", lamps * (float)LampGlow.Pool);
             bool evening = lamps > 0.02f;
             if (_pools != null && _pools.activeSelf != evening) _pools.SetActive(evening);
-            if (_halos != null && _halos.gameObject.activeSelf != evening) _halos.gameObject.SetActive(evening);
+            // Relecture : les halos sont émis une seule fois ; éteindre leur objet les effacerait pour toujours. Seul leur dessin s'éteint.
+            if (_halosDrawn != null && _halosDrawn.enabled != evening) _halosDrawn.enabled = evening;
             foreach (Light light in _lights)
             {
                 bool on = lamps > 0.02f;
@@ -438,7 +448,7 @@ namespace EdS.Game
         }
 
         /// <summary>Les plans de la cérémonie (<see cref="WeddingFilm"/>) ; la vue tournée par le joueur, ou le dialogue fermé, lui rend la main aussitôt.</summary>
-        private void Film(AdventureSession a, WeddingScene scene, WorldMarkers markers, ArenaView arena, ICombatClient combat, CameraRig camera, float deltaTime)
+        private void Film(AdventureSession a, WeddingScene scene, WorldMarkers markers, ArenaView arena, ICombatClient combat, CameraRig camera, float deltaTime, StallView stalls)
         {
             if (camera == null || markers == null)
             {
@@ -448,7 +458,9 @@ namespace EdS.Game
             }
             if (scene.Ceremony)
             {
-                Vector3? her = markers.ShownAt(WeddingLooks.Bride), him = markers.ShownAt(WeddingLooks.Groom);
+                // Aux vœux, chacun est à sa place dès la coupe : le plan se choisit sur ces places-là, pas sur un trajet en cours.
+                bool set = (scene.Moment == WeddingMoment.Vows || scene.Moment == WeddingMoment.Kiss) && !_film.Released;
+                Vector3? her = set ? markers.StandOf(WeddingLooks.Bride) : markers.ShownAt(WeddingLooks.Bride), him = set ? markers.StandOf(WeddingLooks.Groom) : markers.ShownAt(WeddingLooks.Groom);
                 if (!her.HasValue || !him.HasValue)
                 {
                     _film.Stop();
@@ -458,17 +470,36 @@ namespace EdS.Game
                 bool bench = scene.Node == WeddingLooks.PlacesNode;
                 _stage.Bride = (her.Value.x, her.Value.z);
                 _stage.Groom = (him.Value.x, him.Value.z);
-                _stage.Bench = (WeddingLooks.EmptySeats[1].X, WeddingLooks.EmptySeats[1].Z - 0.62);
+                _stage.Bench = (WeddingLooks.BenchX, WeddingLooks.BenchZ);
                 _stage.Walls = a.WeddingWalls(scene.Bell);
                 _stage.People.Clear();
-                markers.Bystanders(_stage.People, bench ? WeddingLooks.Thibaut : null);
-                if (arena != null && arena.Player != null) _stage.People.Add((arena.Player.position.x, arena.Player.position.z));
-                if (arena != null && combat != null) arena.CompanionsAt(combat, _stage.People);
+                markers.Bystanders(_stage.People, bench ? WeddingLooks.Thibaut : null, set);
+                if (arena != null) arena.ResidentsAt(_stage.People);
+                if (stalls != null) stalls.ClientsAt(_stage.People);
+                _stage.People.RemoveAll(FarFromTheCouple);
+                _stage.Armed.Clear();
+                if (arena != null && arena.Player != null) _stage.Armed.Add((arena.Player.position.x, arena.Player.position.z));
+                // Les compagnons se mettent hors du champ à la coupe : ils ne comptent que lorsque la vue glisse.
+                if (arena != null && combat != null && _film.Weight > 0.0 && _film.Weight < 1.0) arena.CompanionsAt(combat, _stage.Armed);
+                _stage.Aspect = Screen.height > 0 ? (double)Screen.width / Screen.height : 16 / 9.0;
+            }
+            _stage.Eye = (camera.Eye.x, camera.Eye.y, camera.Eye.z);
+            if (_settle)
+            {
+                // L'image a sauté : plus personne en chemin, la mariée tournée, les compagnons hors de ce plan.
+                Vector3 hero = arena != null && arena.Player != null ? arena.Player.position : Vector3.zero;
+                bool still = !scene.Ceremony || scene.Moment == WeddingMoment.Entrance || scene.Moment == WeddingMoment.Walk || _film.Weight < 1.0;   // le cortège, lui, marche
+                _settle = !still && !markers.Settle(scene, hero);
+                if (!_settle && arena != null && combat != null) arena.SettleAside(combat, WeddingLooks.AsideFor(_film.Shot, _stage.Aspect));
             }
             _film.Update(deltaTime, scene.Ceremony ? scene.Node : null, camera.PlayerTurned, _stage);
+            _settle |= _film.Cut;
             FilmShot shot = _film.Shot;
             camera.Film(new Vector3((float)shot.X, (float)shot.Y, (float)shot.Z), Quaternion.Euler((float)shot.Pitch, (float)shot.Yaw, 0f), (float)shot.Fov, (float)_film.Weight);
         }
+
+        private static readonly System.Predicate<(double X, double Z)> FarFromTheCouple = p =>
+            System.Math.Abs(p.X - WeddingLooks.ArchX) > 22 || System.Math.Abs(p.Z - WeddingLooks.ArchZ) > 12;
 
         // --- Fin --------------------------------------------------------------------------------------------------------------------------------
 
@@ -501,6 +532,8 @@ namespace EdS.Game
             if (_haloStuff != null) Object.Destroy(_haloStuff);
             if (_poolStuff != null) Object.Destroy(_poolStuff);
             _halos = null;
+            _halosDrawn = null;
+            _settle = false;
             _haloStuff = _poolStuff = null;
             _shower = _pealLength = _petalDebt = 0f;
             _strikesLeft = 0;

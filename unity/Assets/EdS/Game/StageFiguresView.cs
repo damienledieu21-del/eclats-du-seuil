@@ -300,7 +300,7 @@ namespace EdS.Game
                 Vector3 screen = camera.WorldToScreenPoint(new Vector3(at.x, s.Height + StyleWorld.StandHeight(at.x, at.z), at.z));
                 if (screen.z < WorldLabels.MinDepth) continue;   // V3.23.20
                 if (hud.Speaker != null || hud.Presence.Staged) continue;   // V3.25.7 : un dialogue ouvert, le seul nom de qui parle
-                hud.Label(screen, s.Data.Name, new Color(0.97f, 0.89f, 0.65f));
+                hud.Label(screen, s.Data.Name, new Color(0.97f, 0.89f, 0.65f), false, s.Data.Id, Mathf.Sqrt(dx * dx + dz * dz), false, at);
             }
         }
 

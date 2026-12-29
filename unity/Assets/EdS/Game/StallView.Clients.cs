@@ -162,6 +162,13 @@ namespace EdS.Game
             return true;
         }
 
+        /// <summary>V3.25.7 : où sont montrés les clients des étals.</summary>
+        public void ClientsAt(List<(double X, double Z)> into)
+        {
+            foreach (ClientBody c in _clients)
+                if (c.Body != null) into.Add((c.Body.position.x, c.Body.position.z));
+        }
+
         /// <summary>Tous les clients partis (zone quittée, aventure fermée).</summary>
         private void Dismiss()
         {

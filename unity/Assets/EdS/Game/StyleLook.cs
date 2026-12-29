@@ -483,6 +483,7 @@ namespace EdS.Game
             if (_idles == null)
             {
                 _idles = _calm ? RestPose.Idles(_clips, _seed) : null;   // V3.25.7
+                if (_plain && _idles != null && _idles.Count > 1) _idles.RemoveRange(1, _idles.Count - 1);
             }
             if (_idles == null)
             {
@@ -502,7 +503,15 @@ namespace EdS.Game
             return _idles[Mathf.Clamp(_idleVariant, 0, _idles.Count - 1)];
         }
 
-        private bool _calm;
+        private bool _calm, _plain;
+
+        /// <summary>V3.25.7 : posé d'un coup à <paramref name="position"/> pendant une coupe : ce saut n'est pas une course.</summary>
+        public void Placed(Vector3 position)
+        {
+            _last = position;
+            _speed = 0f;
+            _backward = false;
+        }
 
         /// <summary>V3.25.7 : la tenue de métier de ce corps humain, ou null (bête, modèle d'un pack).</summary>
         public HumanOutfit? Outfit => _outfit;
@@ -511,10 +520,12 @@ namespace EdS.Game
         /// V3.25.7 : attend calmement (<see cref="RestPose"/>), ou prêt au combat comme avant. Le passage de l'un à l'autre est le fondu ordinaire des
         /// attentes ; un corps qui vient d'apparaître prend sa pose tout de suite. Sans clip calme (style pas encore préparé) : l'attente d'avant.
         /// </summary>
-        public void Rest(bool calm)
+        /// <param name="plain">Sa seule pose ordinaire, jamais les bras croisés (un bras est tendu, par exemple).</param>
+        public void Rest(bool calm, bool plain = false)
         {
-            if (_calm == calm || _beast) return;
+            if ((_calm == calm && _plain == plain) || _beast) return;
             _calm = calm;
+            _plain = plain;
             _idles = null;
             _idleUntil = -1f;
             if (!calm || _animation == null || _playing != null) return;

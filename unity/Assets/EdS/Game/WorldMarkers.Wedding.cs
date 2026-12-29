@@ -33,14 +33,41 @@ namespace EdS.Game
         }
 
         /// <summary>V3.25.7 : où se tiennent ceux qui pourraient cacher un visage à la caméra de la cérémonie (pas les mariés, ni <paramref name="but"/>).</summary>
-        public void Bystanders(List<(double X, double Z)> into, string but)
+        /// <param name="set">Pendant les vœux : la place où chacun se tient (il y est dès la coupe), pas celle d'où il vient.</param>
+        public void Bystanders(List<(double X, double Z)> into, string but, bool set)
         {
             foreach (KeyValuePair<string, Marker> npc in _npcs)
             {
                 if (!npc.Value.Shown || npc.Value.Body == null || npc.Key == WeddingLooks.Bride || npc.Key == WeddingLooks.Groom || npc.Key == but) continue;
-                Vector3 at = npc.Value.Body.transform.position;
+                Vector3 at = set && npc.Value.Pose is WeddingPose pose ? new Vector3((float)pose.X, 0f, (float)pose.Z) : npc.Value.Body.transform.position;
                 if (Mathf.Abs(at.x - (float)WeddingLooks.ArchX) < 22f && Mathf.Abs(at.z - (float)WeddingLooks.ArchZ) < 12f) into.Add((at.x, at.z));
             }
+        }
+
+        /// <summary>Où se tiendra le marié ou la mariée <paramref name="id"/> à cette réplique ; null s'il n'est pas là.</summary>
+        public Vector3? StandOf(string id) =>
+            _npcs.TryGetValue(id, out Marker m) && m.Shown && m.Body != null && m.Pose is WeddingPose p ? new Vector3((float)p.X, m.Body.transform.position.y, (float)p.Z) : (Vector3?)null;
+
+        /// <summary>
+        /// V3.25.7 : un plan vient de couper l'image : chacun est aussitôt à sa place de cette réplique, tourné vers ce qu'il regarde (la mariée pressée par les
+        /// répliques tournait encore le dos au discours). Faux tant que les poses de <paramref name="scene"/> ne sont pas relues : à refaire à l'image suivante.
+        /// </summary>
+        public bool Settle(WeddingScene scene, Vector3 player)
+        {
+            if (!ReferenceEquals(scene, _weddingShown)) return false;
+            foreach (Marker m in _npcs.Values)
+            {
+                if (!m.Shown || m.Body == null || !(m.Pose is WeddingPose pose)) continue;
+                float x = (float)pose.X, z = (float)pose.Z;
+                m.Body.transform.position = new Vector3(x, m.Base + StyleWorld.StandHeight(x, z), z);
+                m.Route.Reset();
+                m.Walking = false;
+                if (m.Look != null) m.Look.Placed(m.Body.transform.position);
+            }
+            foreach (Marker m in _npcs.Values)   // les regards ensuite : les mariés sont à leur place
+                if (m.Shown && m.Body != null && m.Pose is WeddingPose pose)
+                    m.Body.transform.rotation = Quaternion.Euler(0f, (float)WeddingYaw(m, pose, m.Body.transform.position, player), 0f);
+            return true;
         }
 
         /// <summary>La noce a changé depuis la dernière image (une réplique des vœux, un fait, le jour passé).</summary>
@@ -64,7 +91,12 @@ namespace EdS.Game
                 m.TurnSide = WeddingLooks.SideOfTurn(shownX);
             }
             if (m.Look == null) return;
-            m.Look.Rest(RestPose.Relaxed(m.Look.Outfit, m.Pose != null));   // V3.25.7 : un garde invité n'est pas en faction
+            bool reach = m.Pose is WeddingPose hand && hand.Reach;   // « Thibaut pose la main sur le banc, un instant. »
+            m.Look.Rest(RestPose.Relaxed(m.Look.Outfit, m.Pose != null), reach);   // V3.25.7 : un garde invité n'est pas en faction
+            if (reach && m.Reach == null) m.Reach = WeddingReachView.Wear(m.Body);
+            if (m.Reach != null)
+                m.Reach.Target = reach ? new Vector3((float)WeddingLooks.EmptySeats[1].X, StyleWorld.StandHeight((float)WeddingLooks.EmptySeats[1].X, (float)WeddingLooks.EmptySeats[1].Z)
+                    + (float)WeddingLooks.BenchHeight, (float)WeddingLooks.EmptySeats[1].Z) : (Vector3?)null;
             if (m.Pose == null)
             {
                 if (m.Worn != null || m.Playing != null) m.Look.Watch(null);
@@ -209,6 +241,8 @@ namespace EdS.Game
         {
             if (m.Skirt != null) Object.Destroy(m.Skirt.gameObject);
             m.Skirt = null;
+            if (m.Reach != null) Object.Destroy(m.Reach);
+            m.Reach = null;
             if (m.Animated != null)
                 foreach ((Animator each, AnimatorCullingMode before) in m.Animated)
                     if (each != null) each.cullingMode = before;

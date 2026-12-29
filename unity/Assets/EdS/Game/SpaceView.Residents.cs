@@ -312,6 +312,13 @@ namespace EdS.Game
             b.BubbleUntil = Time.time + BubbleSeconds;
         }
 
+        /// <summary>V3.25.7 : où sont montrés les habitants du décor.</summary>
+        public void ResidentsAt(List<(double X, double Z)> into)
+        {
+            foreach (ResidentBody b in _lifeShown)
+                if (b.Body != null && b.Body.gameObject.activeSelf) into.Add((b.Body.position.x, b.Body.position.z));
+        }
+
         /// <summary>V2.58 : les saluts et les répliques au-dessus des habitants proches (comme les noms des PNJ, dans l'interface).</summary>
         public void ResidentBubbles(Camera camera, Vector3 player, HudView hud)
         {
