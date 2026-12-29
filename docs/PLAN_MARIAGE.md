@@ -3,9 +3,9 @@
 > **Décisions de Damien du 28 décembre 2026** : « Oui à tout » aux cinq questions de la section 16 : (1) Bérenger et Brunehilde ; (2) le joueur
 > ne peut pas empêcher la noce ; (3) elle attend le joueur et passe avant une grande fête pendant un jour du jeu ; (4) leurs horaires du midi et
 > du soir changent après la noce ; (5) un second mariage, Perrine et Huguet, plus tard, si le premier plaît. Voir la
-> [feuille de route](FEUILLE_DE_ROUTE.md#décisions-validées). État : V3.25.1 à V3.25.5 écrites, PR en brouillon (la noce se joue de bout en bout) ;
+> [feuille de route](FEUILLE_DE_ROUTE.md#décisions-validées). État : V3.25.1 à V3.25.6 écrites, PR en brouillon (la noce se joue de bout en bout) ;
 > détail dans [MONDE.md](MONDE.md#des-noces-au-bourg-v3254). Le décor (V3.25.5) n'a pas encore été vu
-> à l'écran ([MONDE.md](MONDE.md#le-décor-des-noces-v3255)). Reste la V3.25.6 (l'après).
+> à l'écran ([MONDE.md](MONDE.md#le-décor-des-noces-v3255)) ; l'après (V3.25.6) : [MONDE.md](MONDE.md#laprès-noces-v3256).
 
 28 décembre 2026. Conception seulement : aucun code, aucune PR. Vérifié dans `main` a5f5af5a.
 
