@@ -319,7 +319,7 @@ public sealed class V2126EssaiTests
     public void Etiquettes_du_jeu_et_de_la_carte_passent_par_la_disposition()
     {
         string markers = Script("Game", "WorldMarkers.cs"), book = Script("Game", "AdventureBook.cs");
-        Assert.Contains("_layout.Solve(", markers);
+        Assert.Contains("_names.Solve(", Script("Game", "HudView.cs"));
         Assert.Contains("_mapLayout.Solve(", book);
         Assert.Contains("ScreenPointToLocalPointInRectangle(_mapMarkers", book);   // nom du repère sous la souris
     }

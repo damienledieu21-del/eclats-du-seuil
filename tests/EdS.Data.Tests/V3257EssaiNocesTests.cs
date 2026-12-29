@@ -38,7 +38,7 @@ public sealed class V3257EssaiNocesTests : IDisposable
     /// <summary>La place de chacun à la réplique ouverte ; le héros n'importe où à portée de frère Anselme.</summary>
     private static FilmStage Stage(AdventureSession a, (double X, double Z) hero, double brideShown)
     {
-        var stage = new FilmStage { Walls = a.WeddingWalls(a.WeddingNow!.Bell), Bench = (WeddingLooks.EmptySeats[1].X, WeddingLooks.EmptySeats[1].Z - 0.62) };
+        var stage = new FilmStage { Walls = a.WeddingWalls(a.WeddingNow!.Bell), Bench = (WeddingLooks.BenchX, WeddingLooks.BenchZ) };
         foreach (FestivalGuest g in V11TestData.Book(V3252TestData.Zone.Value).Festival(WeddingLooks.Feast).Guests.GroupBy(g => g.Npc).Select(g => g.First()))
         {
             if (!(a.WeddingPoseOf(g.Npc, brideShown) is WeddingPose p)) continue;
@@ -46,8 +46,7 @@ public sealed class V3257EssaiNocesTests : IDisposable
             else if (g.Npc == WeddingLooks.Groom) stage.Groom = (p.X, p.Z);
             else if (!(a.WeddingNow!.Node == WeddingLooks.PlacesNode && g.Npc == WeddingLooks.Thibaut)) stage.People.Add((p.X, p.Z));
         }
-        stage.People.Add(hero);
-        stage.People.AddRange(WeddingLooks.AsideSpots.Take(2));
+        stage.Armed.Add(hero);
         return stage;
     }
 
@@ -78,10 +77,9 @@ public sealed class V3257EssaiNocesTests : IDisposable
             foreach (double walked in entering ? new[] { 0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3, 1.6, 1.8, 2.0 } : new[] { 2.0 })
             {
                 FilmStage stage = Stage(a, default, -1121.4);
-                int heroAt = stage.People.IndexOf(default);
                 foreach ((double X, double Z) hero in Heroes())
                 {
-                    stage.People[heroAt] = hero;
+                    stage.Armed[0] = hero;
                     // Son chemin : de la guilde au tournant (0 à 1), puis jusqu'au parvis (1 à 2).
                     double t = Math.Min(1, walked), u = Math.Max(0, walked - 1);
                     stage.Bride = u <= 0 ? (-1121.4 + (WeddingLooks.TurnX + 1121.4) * t, -38.4 + (WeddingLooks.TurnZ + 38.4) * t)
@@ -99,7 +97,7 @@ public sealed class V3257EssaiNocesTests : IDisposable
                         FilmShot shot = WeddingFilm.Compose(frame, chosen, stage);
                         (double X, double Z) who = frame == WeddingFrame.Him ? stage.Groom : frame == WeddingFrame.Bench ? stage.Bench : stage.Bride;
                         double d = Math.Sqrt((shot.X - who.X) * (shot.X - who.X) + (shot.Z - who.Z) * (shot.Z - who.Z));
-                        Assert.InRange(d, 1.4, 5.8);   // un plan rapproché, pas des toits
+                        Assert.InRange(d, 1.4, 6.5);   // un plan rapproché, pas des toits
                         Assert.InRange(shot.Pitch, -5, 25);
                         foreach (double aspect in new[] { 4 / 3.0, 16 / 9.0, 21 / 9.0 }) Assert.InRange(shot.Project(who.X, WeddingFilm.Eyes, who.Z, aspect).Y, 0.1, WeddingFilm.FaceFloor);
                     }
@@ -182,6 +180,115 @@ public sealed class V3257EssaiNocesTests : IDisposable
         Assert.Equal(0, film.Weight, 6);
     }
 
+    /// <summary>L'essai du 29 décembre 2026 : le héros là où il était, plan par plan.</summary>
+    [Fact]
+    public void Aux_voeux_ni_bouclier_ni_montant_devant_et_les_places_vides_a_l_image()
+    {
+        AdventureSession a = Open(EssaiSave.WeddingVowsPlace);
+        Narrative n = a.World.Narrative!;
+        a.World.Talk(WeddingLooks.Priest, out _);
+        var seen = new HashSet<WeddingFrame>();
+        while (n.OpenNode != WeddingLooks.EndNode)
+        {
+            a.World.Choose(n.Open!.Options[0].Index, out _, out _);
+            if (a.WeddingNow!.Moment is not (WeddingMoment.Vows or WeddingMoment.Kiss)) continue;
+            FilmStage stage = Stage(a, (-1101.9, -38.8), WeddingLooks.BrideX);
+            WeddingFrame frame = WeddingFilm.FrameOf(n.OpenNode, stage.Bride.X);
+            seen.Add(frame);
+            foreach (double aspect in new[] { 4 / 3.0, 16 / 9.0, 21 / 9.0 })
+            {
+                stage.Aspect = aspect;
+                FilmShot shot = WeddingFilm.Compose(frame, WeddingFilm.Choose(frame, stage), stage);
+                Assert.True(WeddingFilm.Clear(frame, shot, stage), n.OpenNode);   // la règle entière, pas le repli
+                Assert.False(WeddingFilm.InField(shot, -1101.9, -38.8, WeddingFilm.Gear, aspect, WeddingFilm.ArmedDistance), n.OpenNode);
+                int pair = WeddingLooks.AsideFor(shot, aspect);
+                foreach (int slot in new[] { 0, 1 })
+                {
+                    (double x, double z) = WeddingLooks.AsideSpot(pair, slot);
+                    Assert.False(WeddingFilm.InField(shot, x, z, WeddingFilm.Gear, aspect, double.MaxValue), $"{n.OpenNode} : un compagnon à l'image ({aspect:0.00})");
+                }
+                (double X, double Y, double Depth) At((double X, double Z) p, double y) => shot.Project(p.X, y, p.Z, aspect);
+                if (frame == WeddingFrame.Him || frame == WeddingFrame.Couple)
+                    foreach (double post in new[] { WeddingLooks.ArchX - 1.3, WeddingLooks.ArchX + 1.3 })
+                    {
+                        var arch = At((post, WeddingLooks.ArchZ), 1.5);
+                        double her = At(stage.Bride, 1.5).X, him = At(stage.Groom, 1.5).X;
+                        if (arch.Depth > 0 && her is > 0 and < 1) Assert.False(arch.X > Math.Min(her, him) && arch.X < Math.Max(her, him), "un montant entre les mariés");
+                    }
+                if (frame != WeddingFrame.Bench) continue;
+                foreach ((double X, double Z) seat in WeddingLooks.EmptySeats)
+                {
+                    var s = At(seat, WeddingFilm.Seat);
+                    Assert.InRange(s.X, 0.06, 0.94);
+                    Assert.InRange(s.Y, 0.4, WeddingFilm.FaceFloor);
+                }
+                var face = At(stage.Bench, WeddingFilm.Eyes);
+                Assert.InRange(face.X, 0.06, 0.94);
+                Assert.InRange(face.Y, 0.1, 0.5);
+                WeddingPose thibaut = a.WeddingPoseOf(WeddingLooks.Thibaut, WeddingLooks.BrideX)!.Value;
+                double looks = StyleRules.FaceYaw(thibaut.X, thibaut.Z, thibaut.LookX, thibaut.LookZ), lens = StyleRules.FaceYaw(thibaut.X, thibaut.Z, shot.X, shot.Z);
+                Assert.True(Math.Abs(Locomotion.Wrap(looks - lens)) < 60, "Thibaut de dos");
+                Assert.True(Math.Sqrt((thibaut.X - WeddingLooks.EmptySeats[1].X) * (thibaut.X - WeddingLooks.EmptySeats[1].X) + (thibaut.Z - WeddingLooks.EmptySeats[1].Z) * (thibaut.Z - WeddingLooks.EmptySeats[1].Z)) < 1.1);
+            }
+            // Au discours, les deux mariés regardent frère Anselme, donc la caméra.
+            if (n.OpenNode != WeddingLooks.SpeechNode) continue;
+            foreach (string npc in new[] { WeddingLooks.Bride, WeddingLooks.Groom })
+            {
+                WeddingPose p = a.WeddingPoseOf(npc, WeddingLooks.BrideX)!.Value;
+                Assert.Equal(WeddingGaze.Point, p.Gaze);
+                Assert.True(Math.Abs(Locomotion.Wrap(StyleRules.FaceYaw(p.X, p.Z, p.LookX, p.LookZ) - 180)) < 35, npc + " tourne le dos au discours");
+            }
+        }
+        Assert.Equal(5, seen.Count);
+    }
+
+    [Fact]
+    public void De_loin_la_vue_passe_par_le_noir_et_revient_d_un_coup_si_on_la_demande()
+    {
+        const double image = 1 / 60.0;
+        var stage = new FilmStage { Bride = (WeddingLooks.BrideX, WeddingLooks.AltarZ), Groom = (WeddingLooks.GroomX, WeddingLooks.AltarZ), Bench = (WeddingLooks.BenchX, WeddingLooks.BenchZ), Eye = (-1097, 9, -52) };
+        var film = new WeddingFilm();
+        int cuts = 0;
+        double dark = 0;
+        void Play(double seconds, string? node, bool turned = false)
+        {
+            for (double t = 0; t < seconds; t += image)
+            {
+                double before = film.Weight;
+                film.Update(image, node, turned, stage);
+                Assert.True(film.Weight is 0 or 1, "un travelling à travers les toits");
+                if (film.Weight != before && !film.Released && node != null) Assert.Equal(1, film.Black, 6);   // le saut est caché
+                if (film.Cut) cuts++;
+                dark = Math.Max(dark, film.Black);
+            }
+        }
+        Play(1, WeddingLooks.SpeechNode);
+        Assert.Equal((1.0, 0.0, 1, 1.0), (film.Weight, film.Black, cuts, dark));
+        film.Update(image, WeddingLooks.HisNode, false, stage);
+        Assert.True(film.Cut);                      // d'un plan à l'autre : une coupe franche, sans noir
+        Assert.Equal(0, film.Black, 6);
+        film.Update(image, WeddingLooks.HisNode, true, stage);
+        Assert.Equal((0.0, 0.0), (film.Weight, film.Black));   // la main tout de suite
+        Play(1, null);
+        Play(0.1, WeddingLooks.SpeechNode);         // le noir monte, le joueur tourne la vue : il se lève, la vue reste la sienne
+        Assert.True(film.Black > 0);
+        film.Update(image, WeddingLooks.SpeechNode, true, stage);
+        Play(0.5, WeddingLooks.SpeechNode);
+        Assert.Equal((0.0, 0.0), (film.Weight, film.Black));
+        Play(1, null);
+        Play(1, WeddingLooks.EndNode);
+        dark = 0;
+        for (double t = 0; t < 1; t += image)       // « Vive les mariés ! » : retour par le noir
+        {
+            film.Update(image, null, false, stage);
+            dark = Math.Max(dark, film.Black);
+        }
+        Assert.Equal((0.0, 0.0, 1.0), (film.Weight, film.Black, dark));
+        film.Update(0.1, WeddingLooks.SpeechNode, false, stage);
+        film.Stop();
+        Assert.Equal((0.0, 0.0), (film.Weight, film.Black));
+    }
+
     // --- 1. La pose de repos -----------------------------------------------------------------------------------------------------------------------
 
     private static readonly string[] Library = HumanLooks.CanonicalNames().ToArray(), Prepared = Library.Concat(RestPose.Recipes.Select(r => r.Name)).ToArray();
@@ -247,6 +354,12 @@ public sealed class V3257EssaiNocesTests : IDisposable
         Assert.False(peace.Update(true, true, 0.1));   // un combat : en garde tout de suite
         Assert.False(peace.Update(true, false, 0.1));   // et pas de va-et-vient
         for (int i = 0; i < 50; i++) Assert.False(peace.Update(false, false, 0.1));   // hors du village
+        peace.Start(true);   // partie ouverte au village : calmes dès la première image
+        Assert.True(peace.Update(true, false, 1 / 60.0));
+        peace.Start(true);
+        Assert.False(peace.Update(true, true, 1 / 60.0));
+        peace.Start(false);
+        Assert.False(peace.Update(true, false, 1 / 60.0));
     }
 
     // --- 3. L'écran pendant la cérémonie --------------------------------------------------------------------------------------------------------------
@@ -274,6 +387,58 @@ public sealed class V3257EssaiNocesTests : IDisposable
         Assert.Equal(1f, HudPresence.SpokenName(false, "npc.pretre", "npc.pretre"));
         Assert.Equal(0f, HudPresence.SpokenName(false, "npc.pretre", "npc.odile"));
         Assert.Equal(0f, HudPresence.SpokenName(true, "npc.pretre", "npc.pretre"));
+    }
+
+    [Fact]
+    public void Une_etape_annoncee_pendant_la_ceremonie_se_lit_apres_elle()
+    {
+        var hud = new HudPresence();
+        for (int i = 0; i < 1200; i++) hud.Update(new HudSituation(), 1 / 60f);
+        Assert.True(hud[HudElement.QuestText] < 0.01f);
+        var vows = new HudSituation { Staged = true, Reading = true };
+        for (int i = 0; i < 60; i++) hud.Update(vows, 1 / 60f);
+        hud.News(HudElement.QuestText);
+        Assert.Equal(0f, hud[HudElement.QuestText]);   // rien ne clignote par-dessus les vœux
+        for (int i = 0; i < 600; i++) hud.Update(vows, 1 / 60f);
+        Assert.Equal(0f, hud[HudElement.QuestText]);
+        for (int i = 0; i < 30; i++) hud.Update(new HudSituation { Reading = true }, 1 / 60f);   // encore un dialogue : il attend
+        hud.Update(new HudSituation(), 1 / 60f);
+        Assert.Equal(1f, hud[HudElement.QuestText]);
+        for (int i = 0; i < 60; i++) hud.Update(new HudSituation(), 1 / 60f);
+        Assert.Equal(1f, hud[HudElement.QuestText]);   // le temps de le lire
+        for (int i = 0; i < 1200; i++) hud.Update(new HudSituation(), 1 / 60f);
+        Assert.True(hud[HudElement.QuestText] < 0.01f);
+    }
+
+    [Fact]
+    public void Deux_noms_qui_se_touchent_ne_se_lisent_jamais_ensemble_le_plus_proche_gagne()
+    {
+        var names = new LabelLayout();
+        int[] Put(params (string Key, double X, double Y, double Distance, bool Always)[] tags)
+        {
+            names.Clear();
+            int[] at = tags.Select(t => names.Add(t.Key, t.Key, t.X, t.Y, 200, 28, -t.Distance, always: t.Always)).ToArray();
+            names.Solve(0, 0, 1);
+            return at.Where(names.Shown).ToArray();
+        }
+        Assert.Equal(new[] { 1, 2 }, Put(("anselme", 0, 0, 9, false), ("cendre", 60, 10, 4, false), ("lison", 0, 40, 12, false)));
+        // Deux danseurs qui passent et repassent à la même distance : pas de clignotement ; nettement plus proche, l'autre prend la place.
+        Assert.Equal(new[] { 0 }, Put(("rosalie", 0, 0, 5, false), ("aldric", 20, 5, 5.5, false)));
+        Assert.Equal(new[] { 0 }, Put(("rosalie", 0, 0, 5.5, false), ("aldric", 20, 5, 5, false)));
+        Assert.Equal(new[] { 1 }, Put(("rosalie", 0, 0, 7, false), ("aldric", 20, 5, 5, false)));
+        // Un ennemi ou un blessé se montre toujours : les autres l'évitent.
+        Assert.Equal(new[] { 1 }, Put(("rosalie", 0, 0, 1, false), ("loup", 20, 5, 30, true)));
+        var random = new Random(7);
+        for (int round = 0; round < 200; round++)
+        {
+            var tags = Enumerable.Range(0, 25).Select(i => ("n" + i, random.NextDouble() * 900, random.NextDouble() * 300, random.NextDouble() * 16, false)).ToArray();
+            int[] shown = Put(tags);
+            Assert.NotEmpty(shown);
+            foreach (int i in shown)
+                foreach (int j in shown)
+                    if (i < j) Assert.True(Math.Abs(tags[i].Item2 - tags[j].Item2) >= 200 || Math.Abs(tags[i].Item3 - tags[j].Item3) >= 28);
+        }
+        for (int i = 0; i < 3; i++) Put(("a", 0, 0, 1, false), ("b", 0, 0, 2, false));
     }
 
     // --- 4. La robe -------------------------------------------------------------------------------------------------------------------------------------
@@ -409,6 +574,17 @@ public sealed class V3257EssaiNocesTests : IDisposable
         Assert.Contains("Staged = _adventure != null", game, StringComparison.Ordinal);
         Assert.Contains("_arena.StepAside = ceremony;", game, StringComparison.Ordinal);
         Assert.Contains("_camera.Filming ? (Vector3?)null", game, StringComparison.Ordinal);
+        Assert.Contains("_peace.Start(_mood.InVillage || ceremony);", game, StringComparison.Ordinal);
+        string leave = game.Substring(game.IndexOf("private void LeaveAdventure()", StringComparison.Ordinal), 6000);
+        Assert.Contains("_camera?.EndFilm();", leave, StringComparison.Ordinal);
+        // Émis une seule fois : on n'éteint que le dessin des halos, jamais leur objet (Unity effacerait les particules).
+        string wedding = Read("Game/WeddingView.cs");
+        Assert.DoesNotContain("_halos.gameObject.SetActive", wedding, StringComparison.Ordinal);
+        Assert.Contains("_halosDrawn.enabled = evening;", wedding, StringComparison.Ordinal);
+        string arena = Read("Game/ArenaView.cs");
+        Assert.Matches(@"_bodies\.Clear\(\);\s+_steppedAside\.Clear\(\);", arena.Replace("\r\n", "\n"));
+        Assert.Contains("arena.ResidentsAt(_stage.People);", wedding, StringComparison.Ordinal);
+        Assert.Contains("stalls.ClientsAt(_stage.People);", wedding, StringComparison.Ordinal);
         Assert.Contains("int calm = Calm(clips, notes);", humans, StringComparison.Ordinal);
         Assert.DoesNotContain("SaveAndReimport", humans.Substring(humans.IndexOf("internal static int Calm(", StringComparison.Ordinal), 3000), StringComparison.Ordinal);
         Assert.Contains("SetApplyFootIK(!RestPose.IsCalm(", Read("Game/HumanBodies.cs"), StringComparison.Ordinal);

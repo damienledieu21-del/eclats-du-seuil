@@ -80,10 +80,9 @@ public sealed class V307EssaiTests
         string hud = File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", "HudView.cs"));
         Assert.Contains("LabelLayout.KeepInside(lx,", hud);
         Assert.Contains("At(label.Rect, lx, ly,", hud);
-        // Les noms des PNJ sont décalés avant leur mise en place (deux noms voisins ne se chevauchent pas une fois décalés).
-        string markers = File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", "WorldMarkers.cs"));
-        int keep = markers.IndexOf("LabelLayout.KeepInside(screen.x,", StringComparison.Ordinal);
-        Assert.True(keep > 0 && keep < markers.IndexOf("_layout.Add(m.Data.Id", StringComparison.Ordinal));
+        // Les noms sont décalés avant leur mise en place (deux noms voisins ne se chevauchent pas une fois décalés ; V3.25.7 : une seule mise en place, dans l'interface).
+        int keep = hud.IndexOf("LabelLayout.KeepInside(lx,", StringComparison.Ordinal);
+        Assert.True(keep > 0 && keep < hud.IndexOf("_names.Add(key, text, lx, ly", StringComparison.Ordinal));
     }
 
     [Fact]

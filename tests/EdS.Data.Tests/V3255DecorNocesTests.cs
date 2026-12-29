@@ -167,7 +167,8 @@ public sealed class V3255DecorNocesTests : IDisposable
         Assert.Equal(WeddingLooks.BrideX, Pose(Her, WeddingLooks.TurnX).X, 3);
         Next(0);
         Assert.Equal(WeddingLooks.PlacesNode, a.WeddingNow!.Node);
-        Assert.True(Math.Abs(Pose(Thibaut).X - WeddingLooks.EmptySeats[1].X) < 0.01, "Thibaut ne va pas au banc");
+        Assert.Equal(WeddingLooks.BenchX, Pose(Thibaut).X, 3);          // V3.25.7 : devant le banc, à côté des places vides
+        Assert.True(Pose(Thibaut).Reach);
         Next(0);
         FestivalGuest standing = V11TestData.Book(V3252TestData.Zone.Value).Festival(WeddingLooks.Feast).Guest(witness, f => f == F + "temoin." + (witness == Aldric ? "aldric" : "thibaut"))!;
         Assert.Equal(standing.Position.X.Raw / 10000.0, Pose(witness).X, 3);
@@ -388,7 +389,7 @@ public sealed class V3255DecorNocesTests : IDisposable
         while (!File.Exists(Path.Combine(root, "EdS.sln"))) root = Directory.GetParent(root)!.FullName;
         string Read(string file) => File.ReadAllText(Path.Combine(root, "unity", "Assets", "EdS", "Game", file));
         string game = Read("EdsGame.cs"), markers = Read("WorldMarkers.cs"), view = Read("WeddingView.cs"), guests = Read("WorldMarkers.Wedding.cs"), residents = Read("SpaceView.Residents.cs");
-        foreach (string wired in new[] { "_wedding.Sync(a, _markers, _arena, _combat, _photo.Active ? null : _camera, GameDelta);", "_wedding?.Destroy();", "wedding != null && wedding.Ceremony" })
+        foreach (string wired in new[] { "_wedding.Sync(a, _markers, _arena, _combat, _photo.Active ? null : _camera, GameDelta, _stall);", "_wedding?.Destroy();", "wedding != null && wedding.Ceremony" })
             Assert.Contains(wired, game, StringComparison.Ordinal);
         // Ni l'étal de fête ordinaire ni les caisses de la place sous le banquet.
         Assert.Equal(3, markers.Split("FestiveDecor(adventure);").Length);
