@@ -409,6 +409,14 @@ namespace EdS.Runtime
         private static void Horseshoes(StallMesh m, Func<double, double, double> ground)
         {
             At(m, WeddingLooks.GuildX, WeddingLooks.GuildZ, 0, ground).Push(0, WeddingLooks.GuildY, 0);
+            Lintel(m);
+            Posy(m, 0, 0.02, 0.03, 0.6, 3);
+            Bow(m, 0, -0.03, 0.05, 0.13, 0);
+            m.Pop().Pop();
+        }
+
+        private static void Lintel(StallMesh m)
+        {
             m.Box(Dark, 0, 0, 0, 1.16, 0.42, 0.05);
             foreach (double s in new[] { -1.0, 1.0 })
             {
@@ -417,9 +425,27 @@ namespace EdS.Runtime
                 StallShapes.Draw(m, StallShape.Horseshoe);
                 m.Pop();
             }
-            Posy(m, 0, 0.02, 0.03, 0.6, 3);
-            Bow(m, 0, -0.03, 0.05, 0.13, 0);
-            m.Pop().Pop();
+        }
+
+        // --- Après la noce (V3.25.6) -------------------------------------------------------------------------------------------------------
+
+        /// <summary>Le banc des noces qui reste sur la place : un des deux bancs de la commande, sans fleurs, avec une petite plaque de cuivre. Posé au sol, face à +z.</summary>
+        public static StallMesh KeptBench()
+        {
+            var m = new StallMesh();
+            Bench(m, true, false);
+            m.Box("cuivre", 0, WeddingLooks.BenchHeight - 0.025, WeddingLooks.BenchDepth / 2 + 0.006, 0.34, 0.045, 0.012);
+            return m;
+        }
+
+        /// <summary>Les deux fers qui restent au-dessus de la porte de la guilde, sur leur linteau, sans fleurs ni ruban. Au pied de la façade, face à +z.</summary>
+        public static StallMesh KeptHorseshoes()
+        {
+            var m = new StallMesh();
+            m.Push(0, WeddingLooks.GuildY, 0);
+            Lintel(m);
+            m.Pop();
+            return m;
         }
 
         /// <summary>Places (repère de la table) des chandeliers ; leurs flammes sont dans <see cref="Glow"/>.</summary>

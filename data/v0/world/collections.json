@@ -2,7 +2,7 @@
   "$schema": "../../schemas/collections.schema.json",
   "schemaVersion": 5,
   "kind": "collections",
-  "contentVersion": "0.15.0-provisoire",
+  "contentVersion": "0.16.0-provisoire",
   "data": {
     "bestiary": {
       "thresholds": [
@@ -3492,6 +3492,42 @@
         "reward": {
           "look": "look.v3248.voile_de_la_veuve"
         }
+      },
+      {
+        "id": "exploit.v3256.des_noces_au_bourg",
+        "category": "quetes",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v3256.exploit.noces.name",
+        "text": "text.v3256.exploit.noces.text",
+        "hint": "text.v3256.exploit.noces.hint",
+        "when": {
+          "fact": "fact.v325.noces.maries"
+        },
+        "reward": {
+          "title": "title.v3256.temoin_des_noces",
+          "piece": "item.meuble_banc_des_noces"
+        }
+      },
+      {
+        "id": "exploit.v3256.les_sept_mains",
+        "category": "metiers",
+        "points": 25,
+        "hidden": true,
+        "name": "text.v3256.exploit.mains.name",
+        "text": "text.v3256.exploit.mains.text",
+        "hint": "text.v3256.exploit.mains.hint",
+        "when": {
+          "facts": [
+            "fact.v325.noces.piece_montee.main",
+            "fact.v325.noces.alliances.main",
+            "fact.v325.noces.bancs.main",
+            "fact.v325.noces.fers.main",
+            "fact.v325.noces.elixirs.main",
+            "fact.v325.noces.poissons.main",
+            "fact.v325.noces.lanternes.main"
+          ]
+        }
       }
     ],
     "tiers": [
@@ -3720,6 +3756,10 @@
       {
         "id": "title.v3248.temoin_de_la_rupture",
         "name": "text.v3248.titre.temoin_de_la_rupture"
+      },
+      {
+        "id": "title.v3256.temoin_des_noces",
+        "name": "text.v3256.titre.temoin_des_noces"
       }
     ],
     "looks": [

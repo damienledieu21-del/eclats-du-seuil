@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 21,
   "kind": "story",
-  "contentVersion": "0.58.0-provisoire",
+  "contentVersion": "0.59.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -776,6 +776,54 @@
                 ]
               }
             ]
+          },
+          {
+            "facts": [
+              "fact.v325.noces.maries"
+            ],
+            "slots": [
+              {
+                "at": "05:00",
+                "activity": "comptoir",
+                "position": [
+                  0,
+                  3.1
+                ]
+              },
+              {
+                "at": "12:30",
+                "activity": "taverne",
+                "position": [
+                  -2.0,
+                  -3.2
+                ],
+                "zone": "zone.auberge"
+              },
+              {
+                "at": "14:00",
+                "activity": "comptoir",
+                "position": [
+                  0,
+                  3.1
+                ]
+              },
+              {
+                "at": "19:00",
+                "activity": "feu",
+                "position": [
+                  -4.6,
+                  0
+                ]
+              },
+              {
+                "at": "21:30",
+                "activity": "comptoir",
+                "position": [
+                  0,
+                  3.1
+                ]
+              }
+            ]
           }
         ]
       },
@@ -1501,6 +1549,57 @@
             "position": [
               -2,
               -8
+            ]
+          }
+        ],
+        "schedules": [
+          {
+            "facts": [
+              "fact.v325.noces.maries"
+            ],
+            "slots": [
+              {
+                "at": "05:30",
+                "activity": "poste",
+                "position": [
+                  -2,
+                  -8
+                ]
+              },
+              {
+                "at": "12:30",
+                "activity": "taverne",
+                "position": [
+                  -3.5,
+                  -3.2
+                ],
+                "zone": "zone.auberge"
+              },
+              {
+                "at": "14:00",
+                "activity": "poste",
+                "position": [
+                  -2,
+                  -8
+                ]
+              },
+              {
+                "at": "20:30",
+                "activity": "feu",
+                "position": [
+                  -4.6,
+                  1.4
+                ],
+                "zone": "zone.guilde"
+              },
+              {
+                "at": "21:30",
+                "activity": "poste",
+                "position": [
+                  -2,
+                  -8
+                ]
+              }
             ]
           }
         ],
@@ -2891,6 +2990,28 @@
                   }
                 ],
                 "next": "ch1_puits"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -3294,6 +3415,28 @@
                   }
                 ],
                 "next": "ch1_puits"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -4107,6 +4250,28 @@
                   }
                 ],
                 "next": "ch1_puits"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -4962,6 +5127,17 @@
                   }
                 ],
                 "next": "ch1_puits"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
               }
             ]
           },
@@ -5299,6 +5475,18 @@
                 "next": null
               }
             ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.odile",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -5523,6 +5711,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -5915,6 +6125,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ]
           },
@@ -5967,6 +6199,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ]
           },
@@ -5998,6 +6252,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ]
           },
@@ -6295,6 +6571,18 @@
               },
               {
                 "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.maelle",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
                 "conditions": [],
                 "effects": [],
                 "next": null
@@ -12038,6 +12326,17 @@
                 ],
                 "effects": [],
                 "next": "ch2_dette"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
               }
             ],
             "lines": [
@@ -12169,6 +12468,17 @@
             "text": "text.aubergiste.apres",
             "choices": [
               {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
                 "text": "text.aubergiste.apres.partir",
                 "conditions": [],
                 "effects": [],
@@ -12188,6 +12498,29 @@
                   }
                 ],
                 "text": "text.v3247.lune.aubergiste.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v3256.mathurin.table"
               },
               {
                 "conditions": [
@@ -12420,6 +12753,17 @@
             "text": "text.ch2.aubergiste.dette_apres",
             "choices": [
               {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
                 "text": "text.ch2.aubergiste.dette_apres.partir",
                 "conditions": [],
                 "effects": [],
@@ -12439,6 +12783,29 @@
                   }
                 ],
                 "text": "text.v3247.lune.aubergiste.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v3256.mathurin.table"
               },
               {
                 "conditions": [
@@ -12903,6 +13270,33 @@
                 "text": "text.v3247.lune.aubergiste.rouge"
               }
             ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.mathurin",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v3256.mathurin.rouge"
+              }
+            ]
           }
         ]
       },
@@ -13177,6 +13571,17 @@
                 "next": "merci"
               },
               {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
                 "text": "text.pretre.accueil.partir",
                 "conditions": [],
                 "effects": [],
@@ -13410,6 +13815,17 @@
             "text": "text.pretre.apres",
             "choices": [
               {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
                 "text": "text.pretre.apres.partir",
                 "conditions": [],
                 "effects": [],
@@ -13481,6 +13897,17 @@
             "text": "text.ch2.pretre.cloches_apres",
             "choices": [
               {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
                 "text": "text.ch2.pretre.cloches_apres.partir",
                 "conditions": [],
                 "effects": [],
@@ -13528,6 +13955,17 @@
                   }
                 ],
                 "next": "merci"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
               },
               {
                 "text": "text.pretre.accueil.partir",
@@ -14772,6 +15210,18 @@
                 "text": "text.v3254.voeux.fin.cloche"
               }
             ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.anselme",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -14943,6 +15393,17 @@
             "id": "accueil",
             "text": "text.habitant.accueil",
             "choices": [
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
               {
                 "text": "text.habitant.accueil.partir",
                 "conditions": [],
@@ -15147,6 +15608,17 @@
             "text": "text.ch2.habitant.lanterne_apres",
             "choices": [
               {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
                 "text": "text.ch2.habitant.lanterne_apres.partir",
                 "conditions": [],
                 "effects": [],
@@ -15211,6 +15683,17 @@
             "id": "ch4_apres",
             "text": "text.ch4.habitant.apres",
             "choices": [
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
               {
                 "text": "text.ch2.habitant.lanterne_apres.partir",
                 "conditions": [],
@@ -15344,6 +15827,17 @@
                 ],
                 "effects": [],
                 "next": "ch2_lanterne"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
               }
             ],
             "lines": [
@@ -15366,6 +15860,17 @@
             "id": "ch1_nuit",
             "text": "text.ch1.habitant.nuit",
             "choices": [
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
               {
                 "text": "text.habitant.accueil.partir",
                 "conditions": [],
@@ -15605,6 +16110,18 @@
                 "text": "text.v3254.rosalie.fete.elixir"
               }
             ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.rosalie",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -15783,6 +16300,82 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.midi"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.feu.lui"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.feu"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "activity",
                     "id": "npc.intendant_guilde",
                     "step": "repas"
@@ -15866,6 +16459,82 @@
               {
                 "conditions": [
                   {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.midi"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.feu.lui"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.feu"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "questDone",
                     "id": "quest.v325.lettre_de_trente_ans"
                   },
@@ -15913,6 +16582,82 @@
               }
             ],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.midi"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.feu.lui"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3256.brunehilde.feu"
+              },
               {
                 "conditions": [
                   {
@@ -16914,6 +17659,17 @@
             "text": "text.intendant.accueil",
             "choices": [
               {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
                 "text": "text.intendant.accueil.partir",
                 "conditions": [],
                 "effects": [],
@@ -16950,6 +17706,17 @@
             "id": "membre",
             "text": "text.intendant.membre",
             "choices": [
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
               {
                 "text": "text.intendant.membre.partir",
                 "conditions": [],
@@ -17122,6 +17889,18 @@
                 "next": null
               }
             ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.aubin",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -17240,6 +18019,17 @@
                 "next": "registres"
               },
               {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
                 "text": "text.archiviste.accueil.partir",
                 "conditions": [],
                 "effects": [],
@@ -17305,6 +18095,17 @@
                   }
                 ],
                 "next": null
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
               },
               {
                 "text": "text.archiviste.apres.partir",
@@ -17491,6 +18292,18 @@
                   }
                 ],
                 "text": "text.v3254.ysaline.fete.lanternes"
+              }
+            ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.ysaline",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
               }
             ]
           }
@@ -18206,6 +19019,28 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -18835,6 +19670,28 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ]
           },
@@ -18926,6 +19783,28 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ]
           },
@@ -19037,6 +19916,28 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ]
           },
@@ -19128,6 +20029,28 @@
                   }
                 ],
                 "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -20992,6 +21915,18 @@
                 "next": null
               }
             ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.firmin",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -21296,6 +22231,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -21558,6 +22515,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -21899,6 +22878,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -21951,6 +22952,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -21992,6 +23015,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -22038,6 +23083,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -22079,6 +23146,28 @@
                   }
                 ],
                 "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
               }
             ],
             "lines": [
@@ -22883,6 +23972,33 @@
                   }
                 ],
                 "text": "text.v3247.lune.archer_garde.rouge"
+              }
+            ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.aldric",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.temoin.aldric"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3256.aldric.temoin"
               }
             ]
           }
@@ -25524,7 +26640,30 @@
           {
             "id": "ch2_accueil",
             "text": "text.ch2.lison.accueil",
-            "choices": [],
+            "choices": [
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              }
+            ],
             "lines": [
               {
                 "conditions": [
@@ -25702,7 +26841,30 @@
           {
             "id": "ch2_apres",
             "text": "text.ch2.lison.apres",
-            "choices": []
+            "choices": [
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              }
+            ]
           },
           {
             "id": "v3254_invite",
@@ -25722,6 +26884,18 @@
             "choices": [
               {
                 "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.lison",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
                 "conditions": [],
                 "effects": [],
                 "next": null
@@ -28334,6 +29508,17 @@
             "text": "text.ch3.veuve.accueil",
             "choices": [
               {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
                 "text": "text.ch3.veuve.accueil.partir",
                 "conditions": [],
                 "effects": [],
@@ -28491,7 +29676,30 @@
           {
             "id": "ch3_apres_rendue",
             "text": "text.ch3.veuve.apres_rendue",
-            "choices": [],
+            "choices": [
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              }
+            ],
             "lines": [
               {
                 "conditions": [
@@ -28524,7 +29732,30 @@
           {
             "id": "ch3_apres_gardee",
             "text": "text.ch3.veuve.apres_gardee",
-            "choices": [],
+            "choices": [
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
+                "text": "text.v3256.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              }
+            ],
             "lines": [
               {
                 "conditions": [
@@ -28762,6 +29993,18 @@
                 "next": null
               }
             ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.mahaut",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -28874,6 +30117,17 @@
             "id": "ch4_accueil",
             "text": "text.ch4.thibaut.accueil",
             "choices": [
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
               {
                 "text": "text.ch4.thibaut.accueil.partir",
                 "conditions": [],
@@ -29054,6 +30308,17 @@
             "text": "text.ch4.thibaut.apres_epargne",
             "choices": [
               {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
+              {
                 "text": "text.ch4.thibaut.accueil.partir",
                 "conditions": [],
                 "effects": [],
@@ -29119,6 +30384,17 @@
             "id": "ch4_apres_abattu",
             "text": "text.ch4.thibaut.apres_abattu",
             "choices": [
+              {
+                "text": "text.v3256.depuis",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": "v3256_noces"
+              },
               {
                 "text": "text.ch4.thibaut.accueil.partir",
                 "conditions": [],
@@ -29275,6 +30551,33 @@
                   }
                 ],
                 "text": "text.v3254.thibaut.fete.temoin"
+              }
+            ]
+          },
+          {
+            "id": "v3256_noces",
+            "text": "text.v3256.thibaut",
+            "choices": [
+              {
+                "text": "text.v3256.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.temoin.thibaut"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v3256.thibaut.temoin"
               }
             ]
           }
@@ -29690,6 +30993,23 @@
               }
             ],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3256.capitaine.rouge"
+              },
               {
                 "conditions": [
                   {
@@ -30115,6 +31435,23 @@
                   },
                   {
                     "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3256.capitaine.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
                     "id": "fact.met.capitaine"
                   }
                 ],
@@ -30136,6 +31473,42 @@
                   }
                 ],
                 "text": "text.v3254.capitaine.soir"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3256.capitaine.midi"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3256.capitaine.soir"
               },
               {
                 "conditions": [

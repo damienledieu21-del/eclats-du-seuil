@@ -2,7 +2,7 @@
   "$schema": "../../schemas/items.schema.json",
   "schemaVersion": 10,
   "kind": "items",
-  "contentVersion": "0.44.0-provisoire",
+  "contentVersion": "0.45.0-provisoire",
   "data": {
     "slots": [
       {
@@ -2739,6 +2739,14 @@
       {
         "id": "item.meuble_enseigne_du_maitre",
         "name": "Enseigne du maître artisan",
+        "type": "material",
+        "rarity": "rare",
+        "stack": 1,
+        "icon": "quete"
+      },
+      {
+        "id": "item.meuble_banc_des_noces",
+        "name": "Banc des noces",
         "type": "material",
         "rarity": "rare",
         "stack": 1,

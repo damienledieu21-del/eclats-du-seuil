@@ -2060,6 +2060,7 @@ namespace EdS.Runtime
         /// Une réplique du moment ne cache jamais une quête à prendre ou à rendre : elle est au-dessus du texte (<see cref="DialogueView.Below"/>).
         /// </summary>
         public string? DialogueText => !(Dialogue is DialogueView d) ? null
+            : CeremonyDuringRun ? Text(d.Text) + "\n" + Text(CeremonyRunText)   // V3.25.6 : prévenu, jamais empêché
             : !(World.DoorWords is DoorWords door) ? (d.Below is string below ? Text(d.Text) + "\n" + Text(below) : Text(d.Text))
             : door.InsteadOfGreeting ? Text(door.Text) : Text(door.Text) + "\n" + Text(d.Below ?? d.Text);   // derrière la porte : deux paragraphes au plus
 

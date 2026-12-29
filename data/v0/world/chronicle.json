@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/chronicle.schema.json",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "kind": "chronicle",
-  "contentVersion": "0.3.0-provisoire",
+  "contentVersion": "0.4.0-provisoire",
   "data": {
     "board": {
       "zone": "zone.vallons",
@@ -311,6 +311,11 @@
         "id": "maitre_artisan",
         "exploit": "exploit.v3246d_maitre_artisan",
         "text": "text.v3246d.chronique.maitre_artisan"
+      },
+      {
+        "id": "noces",
+        "fact": "fact.v325.noces.maries",
+        "text": "text.v3256.chronique.noces"
       }
     ],
     "marks": [
@@ -357,6 +362,41 @@
         "quests": [
           "quest.bete_blanche"
         ]
+      },
+      {
+        "id": "banc_des_noces",
+        "zone": "zone.vallons",
+        "at": [
+          -1106.2,
+          -34.2
+        ],
+        "facing": [
+          0,
+          -1
+        ],
+        "look": "wedding_bench",
+        "facts": [
+          "fact.v325.noces.maries"
+        ],
+        "notFestival": "festival.noces_du_bourg"
+      },
+      {
+        "id": "fers_de_la_guilde",
+        "zone": "zone.vallons",
+        "at": [
+          -1123,
+          -40.86
+        ],
+        "facing": [
+          0,
+          1
+        ],
+        "look": "horseshoes",
+        "facts": [
+          "fact.v325.noces.maries",
+          "fact.v325.noces.fers"
+        ],
+        "notFestival": "festival.noces_du_bourg"
       }
     ]
   }
