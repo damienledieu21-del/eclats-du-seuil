@@ -120,7 +120,7 @@ half FacadeCoeur(half lueur)
 // V3.26.4 : l'intérieur d'une vitrine sans vitre (la mercerie) : lueur au-dessus de 0,5 et distance signée nulle, ce qu'aucune autre fenêtre n'a.
 half FacadeVitrine(half4 masque)
 {
-    return max(masque.r - 0.5h, 0.0h) * step(masque.g, 0.1h) * 4.0h;
+    return max(masque.r - 0.5h, 0.0h) * step(masque.g, 0.1h) * 1.8h;
 }
 
 #endif

@@ -248,9 +248,9 @@ public class V3264PlaceTests
         double rank = pixels[(h - 1 - (h / 2 + v)) * w + u] / 255.0;
         Assert.InRange(rank, FacadeLooks.LitShare(3 * 60) + 0.05, FacadeLooks.LitShare(20 * 60) - 0.05);
         Assert.Equal(15, pixels[(h - 1 - v) * w + u] & 15);   // ni grain de bois ni grain de pierre sur les étoffes
-        Assert.Contains("return max(masque.r - 0.5h, 0.0h) * step(masque.g, 0.1h) * 4.0h;", Script("Facade.hlsl"), StringComparison.Ordinal);
+        Assert.Contains("return max(masque.r - 0.5h, 0.0h) * step(masque.g, 0.1h) * 1.8h;", Script("Facade.hlsl"), StringComparison.Ordinal);
         Assert.Contains("(min(masque.r, 0.5h) * 0.9h + FacadeVitrine(masque))", Script("Facade.shader"), StringComparison.Ordinal);
-        Assert.Contains("vitrine = np.maximum(masque[..., 0] - 0.5, 0) * (masque[..., 1] <= 0.1) * 4", File.ReadAllText(Path.Combine(atelier, "apercu.py")), StringComparison.Ordinal);
+        Assert.Contains("vitrine = np.maximum(masque[..., 0] - 0.5, 0) * (masque[..., 1] <= 0.1) * 1.8", File.ReadAllText(Path.Combine(atelier, "apercu.py")), StringComparison.Ordinal);
         // Les faces ajoutées ne comptent pas dans les masques ; chaque bâtiment bouché a les siens.
         Assert.Contains("donnees[cle][:livres]", masks, StringComparison.Ordinal);
         string list = cells[cells.IndexOf("LIVRES = {", StringComparison.Ordinal)..cells.IndexOf('}')];
