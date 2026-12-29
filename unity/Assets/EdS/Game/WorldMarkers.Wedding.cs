@@ -13,15 +13,69 @@ namespace EdS.Game
     public sealed partial class WorldMarkers
     {
         private WeddingScene _weddingShown;
-        private string _weddingTalk;
+        private string _weddingTalk, _speaker;
         private Vector3 _weddingHero;
         private Material _weddingStuff;
+
+        /// <summary>V3.25.7 : disques clairs du sol (points de voyage, seuils des portes) et leur place.</summary>
+        private readonly List<(Renderer Disc, float X, float Z)> _discs = new List<(Renderer, float, float)>();
+        private bool _discsHidden;
+        private WeddingScene _discsOf;
+
+        /// <summary>Le jour des noces, plus de disques sur le parvis (<see cref="WeddingLooks.HidesDisc"/>) ; noms et touche d'action restent.</summary>
+        private void HideDiscs(WeddingScene scene)
+        {
+            if (ReferenceEquals(scene, _discsOf) && (scene != null || !_discsHidden)) return;
+            _discsOf = scene;
+            _discsHidden = scene != null;
+            foreach ((Renderer disc, float x, float z) in _discs)
+                if (disc != null) disc.enabled = scene == null || !WeddingLooks.HidesDisc(scene, x, z);
+        }
+
+        /// <summary>V3.25.7 : où se tiennent ceux qui pourraient cacher un visage à la caméra de la cérémonie (pas les mariés, ni <paramref name="but"/>).</summary>
+        /// <param name="set">Pendant les vœux : la place où chacun se tient (il y est dès la coupe), pas celle d'où il vient.</param>
+        public void Bystanders(List<(double X, double Z)> into, string but, bool set)
+        {
+            foreach (KeyValuePair<string, Marker> npc in _npcs)
+            {
+                if (!npc.Value.Shown || npc.Value.Body == null || npc.Key == WeddingLooks.Bride || npc.Key == WeddingLooks.Groom || npc.Key == but) continue;
+                Vector3 at = set && npc.Value.Pose is WeddingPose pose ? new Vector3((float)pose.X, 0f, (float)pose.Z) : npc.Value.Body.transform.position;
+                if (Mathf.Abs(at.x - (float)WeddingLooks.ArchX) < 22f && Mathf.Abs(at.z - (float)WeddingLooks.ArchZ) < 12f) into.Add((at.x, at.z));
+            }
+        }
+
+        /// <summary>Où se tiendra le marié ou la mariée <paramref name="id"/> à cette réplique ; null s'il n'est pas là.</summary>
+        public Vector3? StandOf(string id) =>
+            _npcs.TryGetValue(id, out Marker m) && m.Shown && m.Body != null && m.Pose is WeddingPose p ? new Vector3((float)p.X, m.Body.transform.position.y, (float)p.Z) : (Vector3?)null;
+
+        /// <summary>
+        /// V3.25.7 : un plan vient de couper l'image : chacun est aussitôt à sa place de cette réplique, tourné vers ce qu'il regarde (la mariée pressée par les
+        /// répliques tournait encore le dos au discours). Faux tant que les poses de <paramref name="scene"/> ne sont pas relues : à refaire à l'image suivante.
+        /// </summary>
+        public bool Settle(WeddingScene scene, Vector3 player)
+        {
+            if (!ReferenceEquals(scene, _weddingShown)) return false;
+            foreach (Marker m in _npcs.Values)
+            {
+                if (!m.Shown || m.Body == null || !(m.Pose is WeddingPose pose)) continue;
+                float x = (float)pose.X, z = (float)pose.Z;
+                m.Body.transform.position = new Vector3(x, m.Base + StyleWorld.StandHeight(x, z), z);
+                m.Route.Reset();
+                m.Walking = false;
+                if (m.Look != null) m.Look.Placed(m.Body.transform.position);
+            }
+            foreach (Marker m in _npcs.Values)   // les regards ensuite : les mariés sont à leur place
+                if (m.Shown && m.Body != null && m.Pose is WeddingPose pose)
+                    m.Body.transform.rotation = Quaternion.Euler(0f, (float)WeddingYaw(m, pose, m.Body.transform.position, player), 0f);
+            return true;
+        }
 
         /// <summary>La noce a changé depuis la dernière image (une réplique des vœux, un fait, le jour passé).</summary>
         private bool WeddingChanged(AdventureSession a)
         {
             WeddingScene now = a.WeddingNow;
-            _weddingTalk = now != null ? a.World.Narrative?.OpenNpc : null;
+            _speaker = a.World.Narrative?.OpenNpc;
+            _weddingTalk = now != null ? _speaker : null;
             if (ReferenceEquals(now, _weddingShown)) return false;
             _weddingShown = now;
             return true;
@@ -38,6 +92,13 @@ namespace EdS.Game
                 m.TurnSide = WeddingLooks.SideOfTurn(shownX);
             }
             if (m.Look == null) return;
+            bool reach = m.Pose is WeddingPose hand && hand.Reach;   // « Thibaut pose la main sur le banc, un instant. »
+            bool vows = _weddingShown != null && _weddingShown.Ceremony && (m.Data.Id == WeddingLooks.Bride || m.Data.Id == WeddingLooks.Groom);   // jamais les bras croisés
+            m.Look.Rest(RestPose.Relaxed(m.Look.Outfit, m.Pose != null), reach || vows);   // V3.25.7 : un garde invité n'est pas en faction
+            if (reach && m.Reach == null) m.Reach = WeddingReachView.Wear(m.Body);
+            if (m.Reach != null)
+                m.Reach.Target = reach ? new Vector3((float)WeddingLooks.EmptySeats[1].X, StyleWorld.StandHeight((float)WeddingLooks.EmptySeats[1].X, (float)WeddingLooks.EmptySeats[1].Z)
+                    + (float)WeddingLooks.BenchHeight, (float)WeddingLooks.EmptySeats[1].Z) : (Vector3?)null;
             if (m.Pose == null)
             {
                 if (m.Worn != null || m.Playing != null) m.Look.Watch(null);
@@ -84,7 +145,30 @@ namespace EdS.Game
             _weddingHero = player;
             Vector3 look = Gaze(pose.Gaze) ?? new Vector3((float)pose.LookX, 0f, (float)pose.LookZ);
             float dx = look.x - at.x, dz = look.z - at.z;
-            return dx * dx + dz * dz < 0.01f ? m.RestYaw : StyleRules.FaceYaw(at.x, at.z, look.x, look.z);
+            return dx * dx + dz * dz < 0.01f ? m.RestYaw : StyleRules.FaceYaw(at.x, at.z, look.x, look.z) + pose.Open;
+        }
+
+        /// <summary>
+        /// V3.25.7 (essai du 29 décembre 2026 : le capitaine presque de dos pendant ses vœux) : sans point à suivre, la tête erre jusqu'à 35° de côté. Pendant la
+        /// cérémonie, chacun garde la tête vers ce qu'il regarde ; dans un dialogue ordinaire, qui parle regarde le héros. À appeler après la pose du corps relue.
+        /// </summary>
+        private void Attend(Marker m, Vector3 player)
+        {
+            if (m.Look == null || m.Body == null) return;
+            const float head = 0.6f;   // du milieu du corps aux yeux
+            if (_weddingShown != null && _weddingShown.Ceremony && m.Pose is WeddingPose pose)
+            {
+                m.Attentive = false;
+                if (pose.EyesDown) return;   // « Aldric regarde ses pieds. »
+                _weddingHero = player;
+                Vector3? to = Gaze(pose.Gaze);
+                m.Look.Watch(to.HasValue ? to.Value + Vector3.up * head : (Vector3?)null, true);
+                return;
+            }
+            bool speaks = _speaker != null && m.Data.Id == _speaker;
+            if (!speaks && !m.Attentive) return;
+            m.Attentive = speaks;
+            m.Look.Watch(speaks ? player + Vector3.up * head : (Vector3?)null, speaks);
         }
 
         /// <summary>Où est montré ce que l'on regarde ; null : un point fixe, ou un marié absent.</summary>
@@ -148,6 +232,7 @@ namespace EdS.Game
                 Wear(m, FeastAccessoryPlace.Chest, "écharpe de la mariée", WeddingBuild.Sash(true));
                 Wear(m, FeastAccessoryPlace.Face, "couronne et voile", WeddingBuild.Crown());
                 Wear(m, FeastAccessoryPlace.Hand, "bouquet", WeddingBuild.Bouquet());
+                m.Skirt = WeddingSkirtView.Wear(m.Body, Stuff());   // V3.25.7 : « une robe que personne ne lui connaissait »
             }
             else if (m.Data.Id == _weddingShown.Witness) Wear(m, FeastAccessoryPlace.Chest, "fleur du témoin", WeddingBuild.Favour());
         }
@@ -157,13 +242,8 @@ namespace EdS.Game
         {
             Transform bone = FeastAccessoryLook.Bone(m.Body.transform, place);
             if (bone == null) return;
-            if (_weddingStuff == null)
-            {
-                _weddingStuff = StallView.NewStuff();
-                _owned.Add(_weddingStuff);
-            }
             var holder = new GameObject("Noces : " + name);
-            StallView.Show(piece, name, holder.transform, _weddingStuff, false);
+            StallView.Show(piece, name, holder.transform, Stuff(), false);
             holder.transform.position = bone.position;
             Vector3 ahead = m.Body.transform.forward;
             ahead.y = 0f;
@@ -172,8 +252,22 @@ namespace EdS.Game
             m.Worn.Add(holder);
         }
 
+        private Material Stuff()
+        {
+            if (_weddingStuff == null)
+            {
+                _weddingStuff = StallView.NewStuff();
+                _owned.Add(_weddingStuff);
+            }
+            return _weddingStuff;
+        }
+
         private static void Undress(Marker m)
         {
+            if (m.Skirt != null) Object.Destroy(m.Skirt.gameObject);
+            m.Skirt = null;
+            if (m.Reach != null) Object.Destroy(m.Reach);
+            m.Reach = null;
             if (m.Animated != null)
                 foreach ((Animator each, AnimatorCullingMode before) in m.Animated)
                     if (each != null) each.cullingMode = before;

@@ -219,7 +219,7 @@ public class V3261InterfaceDiscreteTests
         Assert.Contains("Alert = _adventure != null && _adventure.MoonAlert,", game, StringComparison.Ordinal);
         Assert.Contains("s.Observe(player, others, _combat.PlayerId, _seen);", game, StringComparison.Ordinal);
         Assert.Contains("_arena.CrowdEnemies(_sectorCrowd, _neighbours, null);", game, StringComparison.Ordinal);
-        Assert.Contains("_layout.Solve(h, 1);", Script("WorldMarkers.cs"), StringComparison.Ordinal);   // un nom gêné monte d'un cran, en promenade aussi
+        Assert.Contains("_names.Solve(0, 0, NameStay);", hud, StringComparison.Ordinal);   // V3.25.7 : un nom gêné ne monte plus d'un cran : il se tait, le plus proche gagne
     }
 
     private static string Grouped(string name) => @"UiKit\.Group\(\s*" + name + @"\s*[,).]";

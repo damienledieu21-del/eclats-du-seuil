@@ -136,8 +136,8 @@ namespace EdS.Game
             for (int i = 0; i < usable.Count; i++)
             {
                 AnimationClipPlayable playable = AnimationClipPlayable.Create(motion._graph, usable[i]);
-                playable.SetApplyFootIK(true);
-                if (feet) playable.SetApplyPlayableIK(true);
+                playable.SetApplyFootIK(!RestPose.IsCalm(usable[i].name));   // V3.25.7 : une pose calme n'a pas de but de pied
+                if (feet && !RestPose.IsCalm(usable[i].name)) playable.SetApplyPlayableIK(true);
                 motion._graph.Connect(playable, 0, motion._mixer, i);
                 motion._mixer.SetInputWeight(i, 0f);
                 playable.Pause();

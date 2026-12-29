@@ -1441,6 +1441,8 @@ namespace EdS.Game
         private MoonView _moon;   // V3.24.7 : la lune fendue dans le ciel, rouge la Nuit Rouge
         private ChronicleView _chronicle;   // V3.24.2 : panneau de la chronique, traces de tes choix, tour du hameau
         private int _chronicleClosedAt = -1;   // V3.24.2 : image où elle s'est fermée (la touche F qui la ferme ne la rouvre pas)
+        private readonly PeaceWatch _peace = new PeaceWatch();   // V3.25.7 : pose calme du héros et de sa troupe au village
+        private AdventureSession _peaceOf;
         private WeddingView _wedding;   // V3.25.5 : décor, lumières, sons et plans courts des noces
         private StallView _stall;   // V3.24.6 : étals des échoppes du joueur, clients, fenêtre de l'échoppe
         private int _stallClosedAt = -1;   // V3.24.6 : image où la fenêtre de l'échoppe s'est fermée (la touche F qui la ferme ne la rouvre pas)
@@ -1553,6 +1555,8 @@ namespace EdS.Game
             _stall = null;
             _wedding?.Destroy();   // V3.25.5
             _wedding = null;
+            _camera?.EndFilm();   // V3.25.7 : partie quittée en pleine cérémonie
+            _hud?.Veil(0f);
             _caravans?.Destroy();   // sous-lot V2.41.2
             _caravans = null;
             _exploration?.Destroy();   // V3.19
@@ -1966,6 +1970,18 @@ namespace EdS.Game
             // Sous-lot V2.9.1 : échos plus vifs la nuit et sur les cicatrices ; décision de Damien du 7 novembre 2026 : ce qui sort du Seuil
             // (créatures des failles, échos rôdeurs) et les chefs déjà tués sont des échos.
             EchoContext(a);
+            // V3.25.7 : au village et à la cérémonie, le héros et sa troupe baissent la garde ; les compagnons s'écartent de l'autel.
+            WeddingScene vows = a.WeddingNow;
+            bool ceremony = vows != null && vows.Ceremony;
+            if (!ReferenceEquals(_peaceOf, a))
+            {
+                // Partie ouverte (ou reprise) : le lieu est lu tout de suite, et la troupe est calme dès la première image au village.
+                _peaceOf = a;
+                _mood = a.Mood().WithRain(_weatherLook.Rain);
+                _peace.Start(_mood.InVillage || ceremony);
+            }
+            _arena.Peaceful = _peace.Update(_mood.InVillage || ceremony, _mood.Fighting || a.World.InCombat || player.View.Guarding || player.View.ParryOpen, ceremony ? Time.deltaTime * 8f : Time.deltaTime);
+            _arena.StepAside = ceremony;
             _arena.Sync(_combat, player, null);
             FrameProbe.Lap("arène : corps");
             _arena.SyncCrowd(a.World, _sectorCrowd, _combat, GameDelta);   // sous-lot V2.28b (3)
@@ -2000,7 +2016,7 @@ namespace EdS.Game
                 !_paused && !TalentsOpen && _screens.Open == AdventureScreens.Panel.None && a.Dialogue == null);
             _touch.Highlight = _stage?.TouchHighlight(a);
             // Essai réaliste (27 octobre 2026) : les PNJ se tournent vers le joueur qui approche.
-            if (_arena.Player != null) _markers.Face(_arena.Player.position, Time.deltaTime, _camera.Camera.transform.position);   // V2.99 : et la caméra
+            if (_arena.Player != null) _markers.Face(_arena.Player.position, Time.deltaTime, _camera.Filming ? (Vector3?)null : _camera.Camera.transform.position);   // V2.99 : et la caméra ; V3.25.7 : pendant un plan, personne ne s'efface
             _camera.Indoors = a.Indoors;   // essai réaliste 9 : dans une pièce, la caméra reste dans la maison
             if (_seasonView == null) _seasonView = new SeasonView();
             _seasonView.Sync(a, Time.deltaTime);   // saisons : l'hôte fournit la date, puis teinte, neige et glace pour le rendu
@@ -2048,7 +2064,8 @@ namespace EdS.Game
             if (_stall == null) _stall = new StallView();   // V3.24.6 : étals des échoppes du joueur et leurs clients
             _stall.Sync(a, GameDelta);
             if (_wedding == null) _wedding = new WeddingView();   // V3.25.5 : le décor et la mise en scène des noces du Bourg
-            _wedding.Sync(a, _markers, _arena.Player, _photo.Active ? null : _camera, GameDelta);
+            _wedding.Sync(a, _markers, _arena, _combat, _photo.Active ? null : _camera, GameDelta, _stall);
+            _hud?.Veil((float)_wedding.Black);   // V3.25.7
             if (_caravans == null) _caravans = new CaravansView();   // sous-lot V2.41.2 : caravanes sur les routes
             _caravans.Sync(a, _camera.Camera.transform.position);
             if (_exploration == null) _exploration = new ExplorationView();   // V3.19 : trésors, pierres gravées, énigmes, traces des pistes
@@ -2076,7 +2093,7 @@ namespace EdS.Game
             // V2.51b : l'Envers : lumière qui respire avec la minute du monde, formes flottantes, cendres d'après le temps de la surface.
             StyleWorld.SetEnversMinute((int)a.World.Zone.Time.Minute);
             _arena.EnversFrame(_camera.Camera.transform.position, Time.time, a.InEnvers ? (float)EnversLook.AshDensity(a.SurfaceWeather) : 0f);
-            _arena.SyncSpace(_combat, _camera.Camera.transform.position, Time.deltaTime);
+            _arena.SyncSpace(_combat, _camera.Filming ? _camera.Eye : _camera.Camera.transform.position, Time.deltaTime);
             FrameProbe.Lap("décor de l'espace (SyncSpace)");
             _arena.Weather(_weatherLook);   // sous-lot V2.2 : flaques, villageois qui s'abritent (avant la nuit, qui les fait rentrer)
             _arena.Night(_camera.Camera.transform.position, a.IsNight, Time.deltaTime);   // sous-lot V2.1 : lanternes, fenêtres, feux follets
@@ -3470,6 +3487,7 @@ namespace EdS.Game
                 Reveal = _paused || _revealKey.Read(Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt),
                     Input.GetKeyDown(KeyCode.LeftAlt) || Input.GetKeyDown(KeyCode.RightAlt), Application.isFocused),
                 Reading = AdventureCovered,
+                Staged = _adventure != null && _adventure.WeddingNow is WeddingScene staged && staged.Ceremony,   // V3.25.7 : rien par-dessus les vœux
                 SkillsBusy = _skillAsked || !_freeLook && !_touch.Active && !AdventureCovered && MouseShard() >= 0,
                 CompanionBusy = _companionControls.MenuOpen || _adventure?.CompanionWaitingNote() != null,
                 Alert = _adventure != null && _adventure.MoonAlert,
@@ -3496,6 +3514,7 @@ namespace EdS.Game
             PlayerState player = _combat.Player();
             Camera camera = _camera.Camera;
             IReadOnlyList<OtherState> others = _combat.Others();
+            _hud.Speaker = _adventure?.World.Narrative?.OpenNpc;   // V3.25.7 : pendant un dialogue, le seul nom de qui parle
             _hud.Presence.Update(Situation(player, others), deltaTime);   // V3.26.1 : avant tout dessin, un combat montre tout dès cette image
             foreach (OtherState other in others)
             {
@@ -3509,7 +3528,8 @@ namespace EdS.Game
                 bool target = other.Id == player.TargetId;
                 // V3.26.1 : en promenade, l'étiquette d'un allié en pleine forme suit la règle des noms ; ennemi, cible ou blessé : toujours.
                 bool calm = !target && !other.IsEnemy && _arena.Player != null && !(other.View.Health < other.View.MaxHealth);
-                _hud.Overhead(at, other, target, calm ? _hud.NameOpacity(other.Id, at, Vector3.Distance(head.Value, _arena.Player.position)) : 1f);
+                _hud.Overhead(at, other, target, calm || _hud.Presence.Staged ? _hud.NameOpacity(other.Id, at, Vector3.Distance(head.Value, _arena.Player.position)) : 1f,
+                    calm && _adventure != null && !_mood.Fighting, _arena.Player != null ? Vector3.Distance(head.Value, _arena.Player.position) : 0f);   // V3.25.7 : hors combat, le plus proche gagne
             }
             _floating.RemoveAll(f => Time.time - f.Born > f.Seconds);
             foreach (Floating f in _floating)

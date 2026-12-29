@@ -199,6 +199,7 @@ namespace EdS.Game
                 Object.Destroy(body);
                 return null;
             }
+            look.Rest(RestPose.Relaxed(look.Outfit, false));   // V3.25.7
             float size = (float)r.Scale * (1f + 0.01f * (StyleRules.Variant(r.Id, 11) - 5));
             body.transform.localScale = body.transform.localScale * size;
             LifePose pose = VillageLife.At(_life, r, _lifeMinute, _lifeContext);
@@ -311,10 +312,17 @@ namespace EdS.Game
             b.BubbleUntil = Time.time + BubbleSeconds;
         }
 
+        /// <summary>V3.25.7 : où sont montrés les habitants du décor.</summary>
+        public void ResidentsAt(List<(double X, double Z)> into)
+        {
+            foreach (ResidentBody b in _lifeShown)
+                if (b.Body != null && b.Body.gameObject.activeSelf) into.Add((b.Body.position.x, b.Body.position.z));
+        }
+
         /// <summary>V2.58 : les saluts et les répliques au-dessus des habitants proches (comme les noms des PNJ, dans l'interface).</summary>
         public void ResidentBubbles(Camera camera, Vector3 player, HudView hud)
         {
-            if (camera == null || hud == null) return;
+            if (camera == null || hud == null || hud.Speaker != null || hud.Presence.Staged) return;   // V3.25.7 : personne ne parle par-dessus un dialogue
             for (int i = 0; i < _lifeShown.Count; i++)
             {
                 ResidentBody b = _lifeShown[i];

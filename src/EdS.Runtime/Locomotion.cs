@@ -349,7 +349,7 @@ namespace EdS.Runtime
         /// </summary>
         public static bool IsIdleVariant(string? name)
         {
-            if (string.IsNullOrEmpty(name)) return false;
+            if (string.IsNullOrEmpty(name) || RestPose.IsCalm(name)) return false;   // V3.25.7 : les poses calmes ne sont pas celles d'un corps prêt au combat
             string n = name.ToLowerInvariant();
             foreach (string bad in new[] { "torch", "lantern", "sword", "shield", "seat", "sit", "rail", "talk", "sleep", "lie", "lay", "rest",
                 "attack", "death", "die", "hit", "hurt", "walk", "run", "trot", "gallop", "sprint", "eat", "graze", "work", "gather" })

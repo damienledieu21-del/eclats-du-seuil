@@ -80,6 +80,11 @@ namespace EdS.Game
             public WeddingPose? Pose;
             public VillagerActivity? Playing;
             public List<GameObject> Worn;
+            public WeddingSkirtView Skirt;
+            public WeddingReachView Reach;
+
+            /// <summary>V3.25.7 : il parle au héros, et le regarde.</summary>
+            public bool Attentive;
             public int TurnSide = -1;
             public List<(Animator, AnimatorCullingMode)> Animated;
             public List<(Animation, AnimationCullingType)> AnimatedOld;
@@ -189,6 +194,7 @@ namespace EdS.Game
                 // Essai réaliste (demande de Damien du 26 octobre 2026) : le PNJ prend son personnage Mixamo (dossier Odile, Maelle,
                 // Gaspard) s'il existe, et respire en attendant (l'attente tourne en boucle sans autre mise à jour).
                 StyleBody look = StyleLook.Dress(m.Body, StyleSlot.Character, npc.Id, 1.75f);
+                if (look != null) look.Rest(RestPose.Relaxed(look.Outfit, false));   // V3.25.7 : debout, calme ; un garde en faction reste prêt
                 if (look != null) look.Update(m.Body.transform.position, false, 0f);
                 m.Faces = look != null;
                 m.Look = look;
@@ -249,6 +255,7 @@ namespace EdS.Game
                 r.sharedMaterial = Faint(r.sharedMaterial, 0.28f);
                 r.sharedMaterial.EnableKeyword("_EMISSION");
                 r.sharedMaterial.SetColor("_EmissionColor", new Color(0.06f, 0.12f, 0.22f));
+                _discs.Add((r, (float)safe.X, (float)safe.Z));   // V3.25.7
             }
             // Essai du 12.9 : la forge (enclume sombre au centre de l'atelier), où l'on fabrique. Cuisine et boulangerie (relecture de la
             // PR #183) : un marqueur par sorte d'atelier : le four de Firmin (voûte de briques), le feu de camp (braises).
@@ -290,6 +297,7 @@ namespace EdS.Game
                 sill.SetColor("_EmissionColor", new Color(0.45f, 0.28f, 0.09f));
                 Renderer sr = m.Body.GetComponent<Renderer>();
                 sr.sharedMaterial = sill;
+                _discs.Add((sr, (float)door.X, (float)door.Z));   // V3.25.7
                 sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             if (slice.Elapsed.TotalMilliseconds >= SpaceView.LoadSliceMs)
@@ -986,12 +994,14 @@ namespace EdS.Game
             foreach (Marker m in _markers)
             {
                 // V2.99 (défaut 14 de l'essai du 3 décembre 2026) : un PNJ habillé entre la caméra et le héros ne se dessine plus (son ombre reste).
+                if (m.Look != null && camera == null && m.Body != null) m.Cut.Update(m.Body.transform, true, Time.time);   // V3.25.7 : un plan de la cérémonie
                 if (m.Look != null && camera is Vector3 eye && m.Body != null)
                 {
                     Vector3 stand = m.Body.transform.position;
                     m.Cut.Update(m.Body.transform, !CameraRules.HidesHero(eye.x, eye.y, eye.z, player.x, player.y + 0.5f, player.z, stand.x, stand.z,
                         CameraRules.PasserRadius, stand.y + Mathf.Max(0.9f, m.Base)), Time.time);
                 }
+                Attend(m, player);   // V3.25.7
                 if (!m.Faces || m.Walking) continue;
                 Vector3 at = m.Body.transform.position;
                 float dx = player.x - at.x, dz = player.z - at.z;
@@ -1142,6 +1152,7 @@ namespace EdS.Game
             foreach (GameObject g in _festive)
                 if (g != null && g.activeSelf != festive) g.SetActive(festive);
             bool usual = adventure.WeddingNow == null;
+            HideDiscs(adventure.WeddingNow);
             foreach (GameObject g in _tidied)
                 if (g != null && g.activeSelf != usual) g.SetActive(usual);
             // Sous-lot V2.14 : étals selon la phase du marché, fumée du fournil ; l'étiquette des enseignes une fois par minute du monde.
@@ -1165,14 +1176,8 @@ namespace EdS.Game
         /// <summary>Noms des repères proches du joueur (essai réaliste 6 : dans l'interface uGUI, à chaque image).</summary>
         public void Labels(Camera camera, Vector3 player, HudView hud)
         {
-            // Sous-lot V2.12.6 (essai du 9 novembre 2026 : étiquettes empilées et illisibles à la forge) : une étiquette par PNJ, les plus
-            // importantes et les plus proches d'abord, une gênée montée d'un cran ou cachée (LabelLayout, testé dans le cœur).
-            _layout.Clear();
-            _shown.Clear();
-            _screens.Clear();
-            _opacities.Clear();
-            float k = HudView.LabelScale;
-            float h = HudView.LabelHeight / k;
+            // Sous-lot V2.12.6 (essai du 9 novembre 2026 : étiquettes empilées et illisibles à la forge) : une étiquette par PNJ. V3.25.7 : l'interface choisit entre
+            // tous les noms de l'image (HudView.Names, LabelLayout) : deux noms qui se touchent ne se lisent jamais ensemble, le plus proche gagne.
             foreach (Marker m in _markers)
             {
                 // Correctifs du 21 décembre 2026 : derrière sa porte, son corps est caché, son nom reste sur la porte (on lui parle à travers).
@@ -1189,28 +1194,10 @@ namespace EdS.Game
                 float opacity = hud.NameOpacity(m.Data.Id, screen, Mathf.Sqrt(d2));
                 if (opacity < HudPresence.NameFloor) continue;
                 string text = m.Label ?? m.Data.Name;   // sous-lot V2.3 : et son activité
-                // V3.07 (défaut 8 de l'essai joué du 8 décembre 2026) : un nom près du bord est décalé vers l'intérieur avant la mise en place,
-                // pour que deux noms voisins ne se chevauchent pas une fois décalés (HudView.Label garde la même place) ; hors de l'écran, aucun.
-                double inside = LabelLayout.KeepInside(screen.x, System.Math.Min(400.0, LabelLayout.TextWidth(text, HudView.LabelFont))
-                    * LabelLayout.EdgeWidthFactor / k, Screen.width, LabelLayout.EdgeMargin / k);
-                if (double.IsNaN(inside)) continue;
-                screen.x = (float)inside;
-                _layout.Add(m.Data.Id, text, screen.x, screen.y, LabelLayout.TextWidth(text, HudView.LabelFont) / k, h, (awaited ? 10 : m.Rank) * 1000.0 - Mathf.Sqrt(d2), at.x, at.z);
-                _shown.Add(m);
-                _screens.Add(screen);
-                _opacities.Add(opacity);
+                // À distance voisine, une personne passe avant un lieu (Rank : 3 un PNJ, 1 un point de voyage).
+                hud.Label(screen, text, UiKit.Alpha(Color.Lerp(m.Color, Color.white, 0.5f), opacity), false, m.Data.Id, Mathf.Sqrt(d2) + 1.5f * (3 - m.Rank), awaited, at);   // essai réaliste 6 : interface uGUI
             }
-            _layout.Solve(h, 1);
-            for (int i = 0; i < _shown.Count; i++)
-                if (_layout.Shown(i))
-                    hud.Label(_screens[i] + new Vector3(0f, (float)_layout.OffsetY(i), 0f), _shown[i].Label ?? _shown[i].Data.Name,
-                        UiKit.Alpha(Color.Lerp(_shown[i].Color, Color.white, 0.5f), _opacities[i]));   // essai réaliste 6 : interface uGUI
         }
-
-        private readonly LabelLayout _layout = new LabelLayout();
-        private readonly List<Marker> _shown = new List<Marker>();
-        private readonly List<Vector3> _screens = new List<Vector3>();
-        private readonly List<float> _opacities = new List<float>();   // V3.26.1
 
         /// <summary>Matériau fait pour les repères, détruit avec eux (relecture : les repères sont refaits à chaque porte).</summary>
         private Material Made(Color color)

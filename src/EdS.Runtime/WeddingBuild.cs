@@ -12,7 +12,7 @@ namespace EdS.Runtime
     public static class WeddingBuild
     {
         /// <summary>Triangles au plus du décor fixe, du banquet et de ce qui brille (vérifiés par les tests).</summary>
-        public const int MostDecor = 19000, MostTable = 11000, MostGlow = 1500;
+        public const int MostDecor = 19000, MostTable = 11000, MostGlow = 4500, MostPools = 2500;
 
         private const string Wood = "bois_clair", Dark = "bois_sombre", Beam = "poutre", White = "sucre", Red = "laine", Ribbon = "ruban", Green = "feuille", Violet = "fleur", Gold = "or", Linen = "torchon";
         private static readonly string[] Blooms = { White, Red, White, Violet, "creme" };
@@ -602,9 +602,99 @@ namespace EdS.Runtime
                     Pane(low.X, low.Y - 0.34, low.Z, 0.9);
                 }
             At(m, WeddingLooks.TableX, WeddingLooks.TableZ, 0, ground);
-            foreach ((double x, double z) in Candles) m.Ball("lanterne", x, WeddingLooks.TableTop + 0.345, z, 0.011, 0.034, 0.011, 6);
+            foreach ((double x, double z) in Candles) m.Ball("lanterne", x, FlameY, z, 0.017, 0.047, 0.017, 6);
             m.Pop();
+            foreach (P bulb in Bulbs(ground)) m.Ball("lanterne", bulb.X, bulb.Y, bulb.Z, 0.026, 0.034, 0.026, 5);
             return m;
+        }
+
+        private const double FlameY = WeddingLooks.TableTop + 0.357;
+
+        /// <summary>V3.25.7 : petits lampions pendus sous les guirlandes, tous les 1,3 m environ.</summary>
+        private static IEnumerable<P> Bulbs(Func<double, double, double> ground)
+        {
+            foreach (Span s in Spans(ground))
+            {
+                int n = Math.Max(2, (int)(s.Length / 1.3));
+                for (int i = 0; i < n; i++) yield return s.At((i + 0.5) / n) - new P(0, 0.07, 0);
+            }
+        }
+
+        /// <summary>
+        /// V3.25.7 : les halos du soir, un par lumière : place (repère du décor), taille (m) et force. Dessinés face à la caméra, additifs : aucune lampe.
+        /// </summary>
+        public static IReadOnlyList<(P At, double Size, double Strength)> Halos(WeddingScene scene, Func<double, double, double> ground)
+        {
+            Check(scene, ground);
+            var list = new List<(P, double, double)>();
+            foreach (P at in Lamps(scene, ground)) list.Add((at, 1.5, 1));
+            double x0 = WeddingLooks.TableX - WeddingLooks.CenterX, z0 = WeddingLooks.TableZ - WeddingLooks.CenterZ, y0 = ground(WeddingLooks.TableX, WeddingLooks.TableZ);
+            foreach ((double x, double z) in Candles) list.Add((new P(x0 + x, y0 + FlameY, z0 + z), 0.42, 0.9));
+            foreach (P bulb in Bulbs(ground)) list.Add((bulb, 0.5, 0.55));
+            return list;
+        }
+
+        /// <summary>Le milieu de chaque lanterne allumée : aux mâts, et sous les guirlandes avec le cuivre.</summary>
+        private static IEnumerable<P> Lamps(WeddingScene scene, Func<double, double, double> ground)
+        {
+            for (int i = 0; i < WeddingLooks.Posts.Count; i++)
+            {
+                if (!HasLantern(scene, i)) continue;
+                (double x, double z) = WeddingLooks.Posts[i];
+                double a = Inward(x, z) * Math.PI / 180;
+                yield return new P(x + LanternOut * Math.Sin(a) - WeddingLooks.CenterX, ground(x, z) + LanternDrop, z + LanternOut * Math.Cos(a) - WeddingLooks.CenterZ);
+            }
+            if (!scene.CopperLanterns) yield break;
+            foreach (Span s in Spans(ground))
+                if (!s.ToPole) yield return s.At(0.5) - new P(0, 0.34, 0);
+        }
+
+        /// <summary>Rayon (m) d'une tache de lumière au sol.</summary>
+        public const double PoolRadius = 2.7;
+
+        /// <summary>
+        /// V3.25.7 : la lumière chaude posée au sol, sur les bancs et sur la table, sous les lanternes : des nappes à 2 ou 3 cm de ce qu'elles éclairent, dont
+        /// l'image (une lueur ronde, additive) est centrée sous la lampe. Un seul maillage, aucune lampe de plus. Coordonnées d'image de 0 à 1, sans
+        /// l'image des étals.
+        /// </summary>
+        public static StallMesh Pools(WeddingScene scene, Func<double, double, double> ground)
+        {
+            Check(scene, ground);
+            var m = new StallMesh();
+            const int cells = 6;
+            foreach (P lamp in Lamps(scene, ground))
+            {
+                // Au sol, en épousant le relief.
+                m.Sheet(cells, cells, (u, v) =>
+                {
+                    double x = lamp.X + (u - 0.5) * 2 * PoolRadius, z = lamp.Z + (v - 0.5) * 2 * PoolRadius;
+                    return new P(x, ground(x + WeddingLooks.CenterX, z + WeddingLooks.CenterZ) + 0.035, z);
+                }, (u, v) => (u, v));
+                foreach (WeddingPiece b in WeddingLooks.Benches) Lit(m, lamp, b, WeddingLooks.BenchHeight + 0.012, ground);
+                Lit(m, lamp, new WeddingPiece("nappe", WeddingLooks.TableX, WeddingLooks.TableZ, 0, WeddingLooks.TableLength, WeddingLooks.TableDepth), WeddingLooks.TableTop + 0.012, ground);
+            }
+            return m;
+        }
+
+        /// <summary>Le dessus d'un meuble, éclairé comme le sol autour de lui (rien s'il est hors de la tache).</summary>
+        private static void Lit(StallMesh m, P lamp, WeddingPiece piece, double height, Func<double, double, double> ground)
+        {
+            if (piece.Distance(lamp.X + WeddingLooks.CenterX, lamp.Z + WeddingLooks.CenterZ) > PoolRadius * 0.8) return;
+            double a = piece.Yaw * Math.PI / 180, c = Math.Cos(a), s = Math.Sin(a), y = ground(piece.X, piece.Z) + height;
+            (double X, double Z) Place(double u, double v)
+            {
+                double x = (u - 0.5) * piece.Width, z = (v - 0.5) * piece.Depth;
+                return (piece.X + x * c + z * s - WeddingLooks.CenterX, piece.Z - x * s + z * c - WeddingLooks.CenterZ);
+            }
+            m.Sheet(4, 1, (u, v) =>
+            {
+                (double x, double z) = Place(u, v);
+                return new P(x, y, z);
+            }, (u, v) =>
+            {
+                (double x, double z) = Place(u, v);
+                return (Math.Max(0, Math.Min(1, 0.5 + (x - lamp.X) / (2 * PoolRadius))), Math.Max(0, Math.Min(1, 0.5 + (z - lamp.Z) / (2 * PoolRadius))));
+            });
         }
 
         // --- Ce que portent les mariés ---------------------------------------------------------------------------------------------------------

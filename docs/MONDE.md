@@ -3649,6 +3649,38 @@ Affichage seulement : aucune règle, aucun texte, aucun format ne change, aucun 
 place moyenne des os : à ajuster à l'écran si un habit les cache. Les PNJ ne contournent pas les bancs (aucun obstacle). La danse et le salut demandent les
 animations déjà installées ; sans elles, on attend sur place. Les invités restent debout. Les fers et le banc qui restent « pour toujours » : V3.25.6, ci-dessous.
 
+## Les noces après l'essai dans Unity (V3.25.7)
+
+Corrections de l'essai du 29 décembre 2026. Affichage seulement : aucune règle, aucun texte, aucun achat. Tests : `V3257EssaiNocesTests`.
+
+- **Pose calme** (`RestPose`) : mariés, invités, habitants, clients et passants ne se tiennent plus « prêts au combat ». Trois attentes, `Idle_Calm`, `Idle_Calm_Hip`
+  (le poids sur une hanche) et `Idle_Calm_Fold` (bras croisés, de temps en temps), sont tirées des animations déjà importées, en décalant leurs courbes ; chacun
+  a la sienne. Gardes, sentinelles et bandits restent prêts, sauf un garde invité à la noce. Au village, quatre secondes après la fin d'un combat, le héros et
+  ses compagnons baissent la garde ; un combat la leur rend tout de suite. Clips pas encore préparés : l'attente d'avant.
+- **La caméra de la cérémonie** (`WeddingFilm`) : à chaque réplique, un plan rapproché à hauteur d'épaule : le cortège (la caméra recule devant la mariée), le
+  tournant, les places vides, le couple vu de la chapelle sous l'arche, lui, elle, le baiser. Pour chaque plan, plusieurs places : la première d'où ni mur, ni étal,
+  ni poteau, ni panneau, ni personne ne cache un visage, les visages au-dessus du panneau de dialogue. Héros et compagnons comptent avec leur bouclier : jamais à
+  l'image à moins de 3 m ; aucun montant de l'arche entre les mariés ni en gros plan (si le héros s'est mis au beau milieu, ces deux règles-là cèdent). Les
+  places vides : vues de l'autre côté du banc, fleurs au premier plan, Thibaut debout à côté, la main vers elles (`WeddingReachView`). Aucune place libre : la vue du joueur. **Tourner la vue ou
+  fermer le dialogue rend la main** en un quart de seconde ; qui a tourné la vue la garde jusqu'à la fin de la cérémonie. À « Vive les mariés ! », retour en douceur.
+  Au-delà de 4 m entre la vue du joueur et le plan, pas de travelling : un court noir (0,22 s à l'aller et au retour), ou une coupe franche si le joueur reprend la main.
+  À chaque coupe, pendant les vœux, chacun est aussitôt à sa place et tourné (`WorldMarkers.Settle`) : la mariée ne tourne plus le dos au discours.
+  Pendant la cérémonie, la tête ne va plus errer (jusqu'à 35° de côté) : chacun regarde ce que sa pose lui donne à regarder ; pendant leurs vœux, les mariés ouvrent
+  le corps de 20° vers la caméra. Dans un dialogue ordinaire, qui parle regarde le héros (`WorldMarkers.Attend`).
+- **L'écran** : pendant la cérémonie, plus rien par-dessus (barres, compagnon, carte, noms), quel que soit le réglage ; Alt et la pause remontrent tout. Dans tout
+  dialogue, le seul nom de qui parle reste au-dessus des têtes. Une étape de quête annoncée pendant la cérémonie se montre après elle. Hors dialogue, tous les noms
+  de l'image (PNJ, lieux, compagnons, titre, bulles) passent par une seule mise en place (`HudView.Names`) : deux noms qui se touchent ne se lisent jamais ensemble,
+  le plus proche du héros gagne ; le PNJ de la quête passe avant, un ennemi, la cible ou un blessé se montrent toujours.
+- **La robe** (`WeddingSkirt`) : une jupe longue ivoire, reformée à chaque image sur le bassin et les jambes : elle s'écarte là où une jambe la pousse. Les
+  bottes se voient dessous.
+- **Le soir** (`LampGlow`) : verre ambré (réglé pour le projet en Linéaire), halo autour de chaque lanterne, bougie et lampion des guirlandes, lumière chaude posée au sol,
+  sur les bancs et la nappe. Un maillage et un système de particules immobiles ; aucune lampe de plus. Les lanternes des étals prennent le même verre.
+- **Compagnons** : pendant la cérémonie, ils attendent à l'écart, calmes, tournés vers les mariés : trois paires de places, et à chaque coupe la première que le plan ne montre pas. Le héros reste où il est (c'est lui qui tend les alliances), arme basse.
+- **Disques clairs du sol** : cachés sur le parvis le jour des noces ; le nom et la touche d'action restent.
+
+**Limites** : les poses, la jupe et les premiers plans ont été vus dans Unity ; les places de caméra corrigées ensuite, le bras de Thibaut, le noir, les noms et les lumières du soir, pas encore. Les habitants qui
+bavardent gardent leur animation d'avant (« Talk »), jambes plus écartées.
+
 ## L'après-noces (V3.25.6)
 
 Tout se règle sur le fait `fact.v325.noces.maries` : une partie où la noce est déjà célébrée reçoit l'après au chargement. Sauvegarde inchangée.

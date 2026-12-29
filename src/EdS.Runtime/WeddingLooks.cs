@@ -124,7 +124,7 @@ namespace EdS.Runtime
     /// </summary>
     public readonly struct WeddingPose : IEquatable<WeddingPose>
     {
-        public WeddingPose(double x, double z, WeddingGaze gaze, double lookX = 0, double lookZ = 0, VillagerActivity? play = null, bool firm = false, bool eyesDown = false, double pace = 1)
+        public WeddingPose(double x, double z, WeddingGaze gaze, double lookX = 0, double lookZ = 0, VillagerActivity? play = null, bool firm = false, bool eyesDown = false, double pace = 1, bool reach = false, double open = 0)
         {
             X = x;
             Z = z;
@@ -135,6 +135,8 @@ namespace EdS.Runtime
             Firm = firm;
             EyesDown = eyesDown;
             Pace = pace;
+            Reach = reach;
+            Open = open;
         }
 
         public double X { get; }
@@ -155,7 +157,13 @@ namespace EdS.Runtime
         /// <summary>Allure de marche (1 : le pas ordinaire des PNJ).</summary>
         public double Pace { get; }
 
-        public bool Equals(WeddingPose o) => X == o.X && Z == o.Z && Gaze == o.Gaze && LookX == o.LookX && LookZ == o.LookZ && Play == o.Play && Firm == o.Firm && EyesDown == o.EyesDown && Pace == o.Pace;
+        /// <summary>V3.25.7 : le bras tendu vers le banc, debout (<see cref="WeddingLooks.PlacesNode"/>).</summary>
+        public bool Reach { get; }
+
+        /// <summary>V3.25.7 : le corps s'ouvre de cet angle (degrés) à côté de ce que la tête regarde.</summary>
+        public double Open { get; }
+
+        public bool Equals(WeddingPose o) => X == o.X && Z == o.Z && Gaze == o.Gaze && LookX == o.LookX && LookZ == o.LookZ && Play == o.Play && Firm == o.Firm && EyesDown == o.EyesDown && Pace == o.Pace && Reach == o.Reach && Open == o.Open;
         public override bool Equals(object? o) => o is WeddingPose p && Equals(p);
         public override int GetHashCode() => X.GetHashCode() * 31 + Z.GetHashCode();
     }
@@ -248,6 +256,9 @@ namespace EdS.Runtime
 
         /// <summary>Les deux places vides du premier rang, pour Hubert et Basile, au bout du banc où se tient Thibaut.</summary>
         public static readonly IReadOnlyList<(double X, double Z)> EmptySeats = new[] { (-1105.35, -33.85), (-1104.65, -33.85) };
+
+        /// <summary>Où se tient Thibaut pour poser la main sur le banc : debout devant lui, à côté des deux places vides.</summary>
+        public const double BenchX = -1103.95, BenchZ = -34.4;
 
         /// <summary>Les bancs : les deux premiers (ceux que le héros a livrés) font le premier rang ; les autres viennent du bourg.</summary>
         public static readonly IReadOnlyList<WeddingPiece> Benches = new[]
@@ -503,6 +514,9 @@ namespace EdS.Runtime
         /// <summary>Places des mariés devant frère Anselme pendant les vœux, puis l'un contre l'autre au baiser.</summary>
         public const double BrideX = -1104.35, GroomX = -1103.25, AltarZ = -36.65, KissBrideX = -1104.0, KissGroomX = -1103.45;
 
+        /// <summary>Pendant leurs vœux, les mariés se regardent, le corps un peu ouvert (degrés) vers frère Anselme, donc vers la caméra.</summary>
+        public const double VowsOpen = 20;
+
         /// <summary>Le chemin du cortège contourne l'étal de l'officine : elle passe par ce point, entre la guilde et la chapelle.</summary>
         public const double TurnX = -1108.4, TurnZ = -39.0;
 
@@ -534,16 +548,16 @@ namespace EdS.Runtime
                 double pace = scene.Moment == WeddingMoment.Vows ? 1.8 : 1.15;
                 if (!turned) return new WeddingPose(TurnX, TurnZ, WeddingGaze.Groom, firm: true, pace: pace);
                 return new WeddingPose(BrideX, AltarZ, scene.Node == HisNode || scene.Node == HersNode ? WeddingGaze.Groom : scene.Node == RingsNode || scene.Node == WordNode ? WeddingGaze.Hero : WeddingGaze.Point,
-                    heldX, AltarZ - 2, firm: true, pace: pace);
+                    GroomX, AltarZ - 2, firm: true, pace: pace, open: scene.Node == HisNode || scene.Node == HersNode ? VowsOpen : 0);   // vers frère Anselme, comme le capitaine (V3.25.7 : plus vers la guilde, le dos à la caméra)
             }
             if (npc == Groom)
             {
                 if (kiss) return new WeddingPose(KissGroomX, AltarZ, WeddingGaze.Bride, firm: true);
                 bool her = walking || scene.Node == HisNode || scene.Node == HersNode;
-                return new WeddingPose(GroomX, AltarZ, her ? WeddingGaze.Bride : scene.Node == RingsNode || scene.Node == WordNode ? WeddingGaze.Hero : WeddingGaze.Point, BrideX, AltarZ - 2, firm: true);
+                return new WeddingPose(GroomX, AltarZ, her ? WeddingGaze.Bride : scene.Node == RingsNode || scene.Node == WordNode ? WeddingGaze.Hero : WeddingGaze.Point, BrideX, AltarZ - 2, firm: true, open: scene.Node == HisNode || scene.Node == HersNode ? -VowsOpen : 0);
             }
             // « Thibaut pose la main sur le banc, un instant. »
-            if (npc == Thibaut && scene.Node == PlacesNode) return new WeddingPose(EmptySeats[1].X, EmptySeats[1].Z - 0.62, WeddingGaze.Point, EmptySeats[0].X + 0.35, EmptySeats[0].Z, firm: true);
+            if (npc == Thibaut && scene.Node == PlacesNode) return new WeddingPose(BenchX, BenchZ, WeddingGaze.Point, EmptySeats[1].X - 0.1, EmptySeats[1].Z, firm: true, reach: true);
             if (kiss)
             {
                 if (npc == Aldric) return new WeddingPose(heldX, heldZ, WeddingGaze.Couple, firm: true, eyesDown: true);
@@ -563,33 +577,44 @@ namespace EdS.Runtime
         }
 
         /// <summary>
-        /// Plans courts : ce vers quoi la vue se tourne en douceur quand la réplique <paramref name="node"/> s'ouvre (le joueur garde la main) ; null : rien.
+        /// Où attendent les compagnons du héros pendant la cérémonie, par deux (un héros en a deux au plus) : au bout du premier rang ; derrière frère Anselme, à
+        /// l'est ; devant la chapelle, à l'ouest. À chaque plan, la première paire hors du champ (<see cref="AsideFor"/>) ; ils y sont tournés vers les mariés.
         /// </summary>
-        public static WeddingGaze? Shot(string? node)
+        public static readonly IReadOnlyList<(double X, double Z)> AsideSpots = new[] { (-1107.75, -33.9), (-1108.0, -32.7), (-1097.2, -40.9), (-1096.9, -39.4), (-1110.0, -43.0), (-1111.0, -44.0) };
+
+        /// <summary>La place du compagnon <paramref name="slot"/> dans la paire <paramref name="pair"/>.</summary>
+        public static (double X, double Z) AsideSpot(int pair, int slot) => AsideSpots[Math.Max(0, Math.Min(AsideSpots.Count / 2 - 1, pair)) * 2 + Math.Abs(slot % 2)];
+
+        /// <summary>La première paire que ce plan ne montre pas, bouclier compris ; sinon la plus éloignée de l'axe de la vue.</summary>
+        public static int AsideFor(FilmShot shot, double aspect)
         {
-            switch (node)
+            for (int pair = 0; pair < AsideSpots.Count / 2; pair++)
+                if (!Seen(AsideSpot(pair, 0)) && !Seen(AsideSpot(pair, 1))) return pair;
+            int best = 0;
+            double most = -1;
+            for (int pair = 0; pair < AsideSpots.Count / 2; pair++)
             {
-                case EntranceNode: return WeddingGaze.Bride;
-                case SpeechNode:
-                case HisNode:
-                case EndNode: return WeddingGaze.Couple;
-                default: return null;
+                (double x, double z) = AsideSpot(pair, 0);
+                double off = Math.Abs(Locomotion.Wrap(StyleRules.FaceYaw(shot.X, shot.Z, x, z) - shot.Yaw));
+                if (off <= most) continue;
+                most = off;
+                best = pair;
             }
+            return best;
+            bool Seen((double X, double Z) at) => WeddingFilm.InField(shot, at.X, at.Z, WeddingFilm.Gear, aspect, double.MaxValue);
         }
 
-        /// <summary>Durée au plus (s) et vitesse (degrés par seconde) d'un de ces plans.</summary>
-        public const double ShotSeconds = 2.2, ShotSpeed = 75;
+        /// <summary>Distance (m) à l'autel sous laquelle un compagnon s'écarte, et son pas (m/s).</summary>
+        public const double AsideReach = 14, AsidePace = 1.9;
 
         /// <summary>
-        /// Pas du plan pendant <paramref name="deltaTime"/> : de <paramref name="yaw"/> vers <paramref name="wanted"/> (degrés), adouci à l'arrivée, sans jamais
-        /// dépasser ; 0 une fois en face.
+        /// Les disques clairs du sol (point de voyage de la place, seuils) cachés sur le parvis le jour des noces : le nom et la touche d'action restent, le
+        /// service ne change pas. Pendant la cérémonie, celui de la guilde aussi : la mariée s'y tient.
         /// </summary>
-        public static double ShotStep(double yaw, double wanted, double deltaTime)
+        public static bool HidesDisc(WeddingScene scene, double x, double z)
         {
-            double left = Locomotion.Wrap(wanted - yaw), most = ShotSpeed * Math.Max(0, deltaTime);
-            if (Math.Abs(left) < 1.5) return 0;
-            double eased = left * (1 - Math.Exp(-3.5 * Math.Max(0, deltaTime)));
-            return Math.Max(-most, Math.Min(most, eased));
+            if (scene is null) throw new ArgumentNullException(nameof(scene));
+            return (x > -1111 && x < -1083 && z > -49 && z < -28.5) || (scene.Ceremony && Math.Abs(x - GuildX) < 3 && Math.Abs(z + 40) < 3);
         }
 
         // --- Tenues et passage --------------------------------------------------------------------------------------------------------------
@@ -626,40 +651,6 @@ namespace EdS.Runtime
             }
             for (int i = 0; i < raw.Length; i++) data[i] = (float)(raw[i] / peak * 0.8);
             return data;
-        }
-    }
-
-    /// <summary>
-    /// V3.25.5 : un plan court en cours. La vue se tourne en douceur vers ce que raconte la réplique ; dès que le joueur la tourne lui-même, si peu que ce
-    /// soit, le plan est fini : jamais deux mains sur la caméra.
-    /// </summary>
-    public sealed class WeddingShot
-    {
-        private double _left;
-
-        /// <summary>Ce qui est visé ; null : aucun plan.</summary>
-        public WeddingGaze? Target { get; private set; }
-
-        /// <summary>La réplique <paramref name="node"/> vient de s'ouvrir : son plan remplace celui d'avant.</summary>
-        public void Start(string? node)
-        {
-            Target = WeddingLooks.Shot(node);
-            _left = Target.HasValue ? WeddingLooks.ShotSeconds : 0;
-        }
-
-        public void Stop() => Target = null;
-
-        /// <summary>Rotation (degrés) à donner à la vue cette image ; <paramref name="turned"/> : le joueur l'a tournée ; <paramref name="wanted"/> : vers la cible.</summary>
-        public double Step(double deltaTime, bool turned, double yaw, double wanted)
-        {
-            if (!Target.HasValue || deltaTime <= 0) return 0;
-            _left -= deltaTime;
-            if (turned || _left <= 0)
-            {
-                Stop();
-                return 0;
-            }
-            return WeddingLooks.ShotStep(yaw, wanted, deltaTime);
         }
     }
 }

@@ -113,6 +113,7 @@ namespace EdS.Game
                 if (_bare == null) _bare = ArenaView.MakeMaterial(new Color(0.42f, 0.38f, 0.34f));
                 body.GetComponent<Renderer>().sharedMaterial = _bare;
             }
+            else look.Rest(true);   // V3.25.7
             float size = (float)data.Scale * (1f + 0.01f * (StyleRules.Variant(data.Id, 11) - 5));
             body.transform.localScale = body.transform.localScale * size;
             return new ClientBody { Data = data, At = at, Body = body.transform, Look = look, Height = size };
@@ -159,6 +160,13 @@ namespace EdS.Game
                     CameraRules.PasserRadius, y + c.Height), Time.time);
             }
             return true;
+        }
+
+        /// <summary>V3.25.7 : où sont montrés les clients des étals.</summary>
+        public void ClientsAt(List<(double X, double Z)> into)
+        {
+            foreach (ClientBody c in _clients)
+                if (c.Body != null) into.Add((c.Body.position.x, c.Body.position.z));
         }
 
         /// <summary>Tous les clients partis (zone quittée, aventure fermée).</summary>
