@@ -103,6 +103,7 @@ namespace EdS.Game
             VfxLook look = catalog != null ? catalog.Effect(kind) : null;
             if (look == null) return null;
             GameObject fx = Object.Instantiate(look.Prefab, at, Quaternion.Euler(0f, look.Yaw, 0f), parent);
+            Unpaint(fx);
             if (Mathf.Abs(look.Scale - 1f) > 0.01f)
             {
                 fx.transform.localScale = fx.transform.localScale * look.Scale;
@@ -210,36 +211,36 @@ namespace EdS.Game
         private static Material _smoke;
 
         /// <summary>Coup gardé : étincelles froides qui jaillissent du bouclier, petit éclair turquoise.</summary>
-        public void Blocked(Vector3 feet, float height)
+        public void Blocked(Vector3 feet, float height, float size = 1f)
         {
             Vector3 at = Chest(feet, height);
-            if (Pack(StyleVfx.Block, at, 0f, 0.7f)) return;
+            if (Pack(StyleVfx.Block, at, 0f, 0.7f * size)) return;
             Burst(Kind.Spark, at, 14, 4f, 8f, 0.05f, 0.08f, 0.2f, 0.36f, Teal, 1.5f);
-            Burst(Kind.Flash, at, 1, 0f, 0f, 1.1f, 1.4f, 0.1f, 0.12f, Teal, 0f);
+            Burst(Kind.Flash, at, 1, 0f, 0f, 1.1f * size, 1.4f * size, 0.1f, 0.12f, Teal, 0f);
         }
 
         /// <summary>Parade parfaite : éclair d'or, emblème des Éclats, onde au sol, étoiles.</summary>
-        public void Parry(Vector3 feet, float height)
+        public void Parry(Vector3 feet, float height, float size = 1f)
         {
             Vector3 at = Chest(feet, height);
             // Essai réaliste 8 : l'éclat sacré du pack, et toujours l'emblème des Éclats.
-            if (Pack(StyleVfx.Parry, at))
+            if (Pack(StyleVfx.Parry, at, 0f, size))
             {
-                Burst(Kind.Emblem, at, 1, 0f, 0f, 1.6f, 1.6f, 0.45f, 0.45f, Gold, 0f);
+                Burst(Kind.Emblem, at, 1, 0f, 0f, 1.6f * size, 1.6f * size, 0.45f, 0.45f, Gold, 0f);
                 return;
             }
-            Burst(Kind.Flash, at, 1, 0f, 0f, 2.4f, 2.8f, 0.16f, 0.16f, Gold, 0f);
-            Burst(Kind.Emblem, at, 1, 0f, 0f, 1.6f, 1.6f, 0.45f, 0.45f, Gold, 0f);
-            Burst(Kind.Ring, Floor(feet), 1, 0f, 0f, 3.6f, 3.6f, 0.45f, 0.45f, Gold, 0f);
+            Burst(Kind.Flash, at, 1, 0f, 0f, 2.4f * size, 2.8f * size, 0.16f, 0.16f, Gold, 0f);
+            Burst(Kind.Emblem, at, 1, 0f, 0f, 1.6f * size, 1.6f * size, 0.45f, 0.45f, Gold, 0f);
+            Burst(Kind.Ring, Floor(feet), 1, 0f, 0f, 3.6f * size, 3.6f * size, 0.45f, 0.45f, Gold, 0f);
             Burst(Kind.Spark, at, 22, 4f, 9f, 0.05f, 0.09f, 0.25f, 0.45f, Gold, 1.2f);
             Burst(Kind.Star, at, 8, 1f, 2.6f, 0.1f, 0.22f, 0.4f, 0.8f, Gold, 0.2f);
         }
 
-        /// <summary>Garde brisée : éclats rouges et fumée.</summary>
-        public void GuardBroken(Vector3 feet, float height)
+        /// <summary>Garde brisée : éclats rouges et fumée ; <paramref name="size"/> à 0 (« Force des impacts : aucune ») : sans l'éclair du pack.</summary>
+        public void GuardBroken(Vector3 feet, float height, float size = 1f)
         {
             Vector3 at = Chest(feet, height);
-            if (Pack(StyleVfx.GuardBroken, at, 0f, 0.6f)) return;
+            if (size > 0f && Pack(StyleVfx.GuardBroken, at, 0f, 0.6f * size)) return;
             Burst(Kind.Spark, at, 18, 3f, 7f, 0.06f, 0.1f, 0.25f, 0.45f, new Color(1f, 0.35f, 0.25f), 1.4f);
             Burst(Kind.Smoke, at, 4, 0.3f, 0.9f, 0.6f, 1f, 0.6f, 0.9f, new Color(0.25f, 0.22f, 0.22f, 0.7f), 0f);
         }

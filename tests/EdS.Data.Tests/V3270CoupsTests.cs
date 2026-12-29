@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using EdS.Data.Json;
 using EdS.Domain.Combat;
@@ -73,11 +74,72 @@ public sealed class V3270CoupsTests
                 if (hit.Lethal) Assert.Contains(feedback, f => f.CombatantId == hit.Target && f.Kind == FeedbackKind.Died);
             }
             foreach (CombatFeedback dead in feedback.Where(f => f.Kind == FeedbackKind.Died))
-                Assert.True(impacts.Count(h => h.Target == dead.CombatantId && h.Lethal) == (impacts.Any(h => h.Target == dead.CombatantId) ? 1 : 0));
+                Assert.True(impacts.Count(h => h.Target == dead.CombatantId && h.Lethal) <= 1);   // lequel : le journal le dit, plus bas
         });
         Assert.True(total >= 5, scenario + " : " + total);
-        Assert.Equal((counted.GetValueOrDefault(FeedbackKind.CriticalHit), counted.GetValueOrDefault(FeedbackKind.Blocked), counted.GetValueOrDefault(FeedbackKind.PerfectParry)),
-            (criticals, blocks, parries));
+        Assert.Equal((counted.GetValueOrDefault(FeedbackKind.CriticalHit), counted.GetValueOrDefault(FeedbackKind.Blocked)), (criticals, blocks));
+        Assert.True(parries >= counted.GetValueOrDefault(FeedbackKind.PerfectParry));   // une parade comptée peut en parer plusieurs
+    }
+
+    /// <summary>
+    /// Revue Codex de la PR #445 : deux coups dans la même fenêtre sont parés tous les deux, même si une seule parade est comptée. Le journal du moteur
+    /// dit la défense et le critique de chaque impact, et lequel a tué (la cause de la mort) : le relevé montre les mêmes, dans le même ordre, coups sans dégâts compris.
+    /// </summary>
+    [Theory]
+    [InlineData("espace_meute")]
+    [InlineData("espace_solitaire")]
+    [InlineData("entrainement_garde_parade")]
+    [InlineData("meute_a_vaincre")]
+    [InlineData("espace_compagnon")]
+    public void Chaque_coup_a_la_defense_que_dit_le_journal(string scenario)
+    {
+        var shown = new List<string>();
+        long counted = 0;
+        RealtimeCombat combat = Fight(scenario);
+        Play(combat, 20000, (feedback, impacts) =>
+        {
+            counted += feedback.Where(f => f.Kind == FeedbackKind.PerfectParry).Sum(f => f.Amount);
+            shown.AddRange(impacts.Select(h => $"{h.Source}>{h.Target} {h.Amount} {h.Guard} {h.Critical} {h.Lethal}"));
+        });
+        var log = new MemoryCombatLog();
+        combat.WriteLog(log);
+        var written = new List<string>();
+        var causes = new HashSet<long>();
+        foreach (string line in log.Lines)
+        {
+            using JsonDocument json = JsonDocument.Parse(line);
+            if (json.RootElement.TryGetProperty("event", out JsonElement kind) && kind.GetString() == "died") causes.Add(json.RootElement.GetProperty("cause").GetInt64());
+        }
+        foreach (string line in log.Lines)
+        {
+            using JsonDocument json = JsonDocument.Parse(line);
+            JsonElement e = json.RootElement;
+            if (!e.TryGetProperty("event", out JsonElement kind) || kind.GetString() != "damage" || !e.TryGetProperty("defense", out JsonElement defense)) continue;
+            ImpactGuard guard = defense.GetString() switch { "parry" => ImpactGuard.Parried, "guard" => ImpactGuard.Blocked, "guardBroken" => ImpactGuard.Broken, _ => ImpactGuard.None };
+            written.Add($"{e.GetProperty("source").GetString()}>{e.GetProperty("target").GetString()} {e.GetProperty("amount").GetInt64()} {guard} {e.GetProperty("critical").GetBoolean()} {causes.Contains(e.GetProperty("eid").GetInt64())}");
+        }
+        Assert.True(written.Count >= 5);
+        Assert.Equal(written, shown);
+        if (scenario == "meute_a_vaincre") Assert.True(shown.Count(l => l.Contains(" Parried ")) > counted, "aucune fenêtre de parade à plusieurs coups dans ce scénario");
+    }
+
+    /// <summary>Relecture indépendante de la PR #445 : le dernier tick n'avance pas l'horloge du moteur ; le coup qui finit le combat se perdait.</summary>
+    [Theory]
+    [InlineData("espace_meute")]
+    [InlineData("meute_a_vaincre")]
+    public void Le_coup_qui_finit_le_combat_est_releve(string scenario)
+    {
+        RealtimeCombat combat = Fight(scenario);
+        List<string> dead = new(), struck = new();
+        Play(combat, 20000, (feedback, impacts) =>
+        {
+            if (!combat.IsFinished) return;
+            dead.AddRange(feedback.Where(f => f.Kind == FeedbackKind.Died).Select(f => f.CombatantId));
+            struck.AddRange(impacts.Where(h => h.Lethal).Select(h => h.Target));
+        });
+        Assert.True(combat.IsFinished);
+        Assert.NotEmpty(dead);
+        Assert.Equal(dead, struck);
     }
 
     [Fact]
@@ -431,6 +493,46 @@ public sealed class V3270CoupsTests
         for (int i = 3; i < rises.Count; i++) Assert.True(rises[i] - rises[i - 3] > 0.98);
         edges.Clear();
         Assert.Equal(0, edges[1]);
+    }
+
+    [Fact]
+    public void Des_coups_de_tous_les_cotes_ne_font_pas_tourner_un_clignotant()
+    {
+        var edges = new HurtEdges();
+        const double frame = 0.02;
+        var rises = new List<double>();
+        int n = 0;
+        for (double now = 0; now < 5; now += frame)
+        {
+            edges.Advance(frame);
+            double[] before = { edges[0], edges[1], edges[2], edges[3] };
+            int side = n++ / 3 % 4;
+            edges.Hit((side == 0 ? 1 : 0, side == 1 ? 1 : 0, side == 2 ? 1 : 0, side == 3 ? 1 : 0), 0.55, 0.45, now);
+            // Deux coups à moins de FlashGate.Instant l'un de l'autre ne font qu'un allumage.
+            if (Enumerable.Range(0, 4).Any(i => edges[i] > before[i] + 0.01) && (rises.Count == 0 || now - rises[^1] > FlashGate.Instant + 1e-9)) rises.Add(now);
+        }
+        Assert.True(rises.Count >= 12, rises.Count.ToString());
+        for (int i = 3; i < rises.Count; i++) Assert.True(rises[i] - rises[i - 3] > 0.98);
+        // Un coup de biais allume deux bords d'un même geste.
+        var slanted = new HurtEdges();
+        slanted.Hit((0.7, 0.7, 0, 0), 0.55, 0.45, 10);
+        Assert.True(slanted[0] > 0 && slanted[1] > 0);
+    }
+
+    /// <summary>
+    /// Vu dans Unity le 29 décembre 2026 : l'effet « critique » du pack a une racine sans matière, que Unity peignait en carré rose ; et la neige laissait
+    /// dépasser des touffes noires, serrées et toutes pareilles.
+    /// </summary>
+    [Fact]
+    public void Ni_carre_rose_ni_touffes_noires_sur_la_neige()
+    {
+        Assert.Contains("if (r.renderMode != ParticleSystemRenderMode.None && r.sharedMaterial == null) r.enabled = false;", Script("Effects.Impacts.cs"), StringComparison.Ordinal);
+        Assert.Contains("Unpaint(fx);", Script("Effects.cs"), StringComparison.Ordinal);
+        string grass = Script("Herbe.shader");
+        // La même règle dans les trois passes (Bent) ; le blé, les roseaux et les cailloux n'y sont pas soumis.
+        Assert.Contains("float hors = EdsEnfoui(pivot, uv), large", grass, StringComparison.Ordinal);
+        Assert.Contains("if (_SolPart < 0.5 || uv.y < -0.5) return 1.0;", grass, StringComparison.Ordinal);
+        Assert.Contains("saturate(givre * 1.2h) * _SolPart * (1.0h - caillou)", grass, StringComparison.Ordinal);
     }
 
     // --- Sons -----------------------------------------------------------------------------------------------------------------------

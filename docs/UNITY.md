@@ -2784,8 +2784,8 @@ puits, les étals et la roue du moulin gardent leur matière. Avec des textures 
 Chantier 3 validé par Damien le 29 décembre 2026. Affichage et son seulement ; en réseau, tout reste sur ce poste. Ce qui manquait et la table des forces :
 [COUPS.md](COUPS.md). Rien à préparer, rien à importer, aucun achat.
 
-- **Relevé des coups** : `ICombatClient.DrainImpacts` rend, tick par tick, qui a frappé qui, d'où, et avec quel effet (`Impacts.cs`, lu dans le moteur sans rien y
-  changer). `EdsGame.Impacts.cs` montre chaque coup une fois ; un dégât qui dure ne laisse plus que deux gouttes et son nombre.
+- **Relevé des coups** : `ICombatClient.DrainImpacts` rend, tick par tick, qui a frappé qui, d'où, et avec quel effet (`Impacts.cs`, d'après
+  `CombatEngine.ImpactsLastTick`, relevé d'observation du moteur). `EdsGame.Impacts.cs` montre chaque coup une fois ; un dégât qui dure ne laisse plus que deux gouttes et son nombre.
 - **Pause** : `StyleBody.Tempo` règle l'allure des animations des deux corps (états du composant `Animation`, ou vitesse du mélangeur d'un corps humain). Elles
   rattrapent ensuite à 1,35 fois leur vitesse. Au plus 240 ms figées par seconde et par corps. Ni `Time.timeScale`, ni caméra, ni autres combattants.
 - **Geste du héros** : une frappe commence 0,14 s avant son contact, l'armé est sauté ; éclats, son et nombre attendent ce contact.
@@ -2798,7 +2798,7 @@ Chantier 3 validé par Damien le 29 décembre 2026. Affichage et son seulement ;
 - **Sons** : souffle de l'arme, choc de la matière, grave du poids ; enregistrements du projet pour la chair, le bouclier, la parade et l'épée, 56 bruitages calculés
   au chargement pour le reste. Variante et hauteur changent à chaque fois ; le volume baisse avec la distance (rien au-delà de 28 m).
 - **Réglage** : pause, « Force des impacts : pleine / douce / aucune » (`PlayerPrefs` `eds.impacts`). Douce : tout à moitié. Aucune : ni pause, ni recul, ni éclair
-  de matière, ni secousse (scènes comprises), ni bord d'écran, ni traînée ; restent les étincelles, les sons et les nombres. Le jeu n'avait pas d'autre réglage de ce genre.
+  (de matière ou autour du coup), ni secousse (scènes comprises), ni bord d'écran, ni traînée ; restent les étincelles, les sons et les nombres. Le jeu n'avait pas d'autre réglage de ce genre.
 
 **Coût** (compté, pas mesuré sur la GTX 470 ni l'i5-760) :
 
@@ -2830,8 +2830,13 @@ Seuil → Essais → Impacts ». Ni dégât, ni vie, ni sauvegarde. La Console d
 7. La traînée part-elle de la lame ? Avec l'épée du paladin, elle suit le bras, faute d'os d'épée connu.
 8. F9 pendant un combat à cinq ennemis, avant et après ; « Aucune » dans la pause ; la rangée de plus dans le panneau, au PC et au téléphone.
 
-**Limites** : rien n'a été vu ni entendu dans Unity. Le contact du geste est une estimation, la même que l'avance des adversaires, pas une mesure de chaque animation. Quand
-un coup touche plusieurs cibles au même tick, le critique va au plus gros coup : le moteur en garde le nombre, pas la cible. Une forme simple sans modèle (mannequin) ne se penche
+**Vu dans Unity le 29 décembre 2026** (éditeur, au ralenti, un loup au village, un pilleur à la mine) : le choc, l'éclair rouge du pelage, les éclats, la chute et sa
+poussière partent ensemble, au contact ; le bord rouge s'allume du bon côté. Corrigés sur place : un carré rose vif sur chaque critique (la racine de l'effet du pack n'a pas de
+matière : `Effects.Unpaint`), des éclats blancs plus grands que le loup et une parade en boule jaune de trois mètres (réduits de 40 %), et l'herbe : des touffes noires, serrées et
+toutes pareilles sur la neige. Sous la neige, sept touffes sur dix sont maintenant enfouies, par plaques ; les autres montrent un bout de paille givrée (`Herbe.shader`,
+`EdsEnfoui`). Le blé et les roseaux ne changent pas.
+
+**Limites** : les sons n'ont pas été écoutés, et le réseau, la garde et la traînée n'ont pas été regardés de près. Le contact du geste est une estimation, la même que l'avance des adversaires, pas une mesure de chaque animation. Une forme simple sans modèle (mannequin) ne se penche
 pas ; le modèle du Grand Solitaire se penche mais ne se fige pas. Un coup donné au tick même d'un changement de secteur n'est pas montré ; son nombre, si.
 
 ## Le sol de la place et l'herbe (V3.26.5)

@@ -255,8 +255,8 @@ namespace EdS.Game
                 if (r.Moved == null)
                 {
                     _byId.Remove(r.Id);
+                    Rest(r);   // avant l'oubli : le corps suivant qui prend cette place ne reçoit ni recul ni poussière de celui-ci
                     Forget(r);
-                    r.Busy = r.Lit = false;
                     continue;
                 }
                 if (deltaTime <= 0f) continue;

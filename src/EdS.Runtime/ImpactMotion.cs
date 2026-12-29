@@ -151,13 +151,16 @@ namespace EdS.Runtime
 
     /// <summary>
     /// V3.27.0 : les quatre bords de l'écran (<see cref="ImpactRules.Edges"/>). Un bord ne se rallume pas plus de trois fois par seconde : touché de
-    /// nouveau plus tôt, il reste où il en est au lieu de clignoter.
+    /// nouveau plus tôt, il reste où il en est au lieu de clignoter. Les quatre ensemble non plus : des bêtes tout autour du héros ne font pas tourner
+    /// un clignotant (relecture indépendante de la PR #445).
     /// </summary>
     public sealed class HurtEdges
     {
         public const int Count = 4;
+        private readonly FlashGate _gate = new FlashGate();
         private readonly double[] _peak = new double[Count], _age = { 9, 9, 9, 9 }, _raised = { double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity };
-        private double _seconds = 0.45;
+        private double _seconds = 0.45, _asked = double.NegativeInfinity;
+        private bool _granted;
 
         /// <summary>Un coup vu par le héros : force de chaque bord (devant, droite, derrière, gauche) fois <paramref name="power"/>.</summary>
         public void Hit((double Front, double Right, double Back, double Left) sides, double power, double seconds, double now)
@@ -180,6 +183,12 @@ namespace EdS.Runtime
                 _age[side] = 0;
                 return;
             }
+            if (_asked != now)
+            {
+                _asked = now;
+                _granted = _gate.Ask(now);   // un coup qui allume deux bords ne compte qu'une fois
+            }
+            if (!_granted) return;
             _raised[side] = now;
             _peak[side] = Math.Min(1, level);
             _age[side] = 0;

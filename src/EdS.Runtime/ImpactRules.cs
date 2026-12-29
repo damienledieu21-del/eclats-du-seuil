@@ -10,7 +10,7 @@ namespace EdS.Runtime
         Full = 0,
         Soft = 1,
 
-        /// <summary>Ni pause, ni recul, ni éclair, ni secousse, ni bord d'écran ; les étincelles, les sons et les nombres restent.</summary>
+        /// <summary>Ni pause, ni recul, ni éclair (sur le corps comme autour), ni secousse, ni bord d'écran ; les étincelles, les sons et les nombres restent.</summary>
         None = 2,
     }
 

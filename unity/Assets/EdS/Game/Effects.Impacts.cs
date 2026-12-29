@@ -40,6 +40,7 @@ namespace EdS.Game
             }
             if (pool.Count >= PoolSize) return oldest;
             GameObject fx = Object.Instantiate(look.Prefab, _root, false);
+            Unpaint(fx);
             if (scaled)
                 foreach (ParticleSystem system in fx.GetComponentsInChildren<ParticleSystem>())
                 {
@@ -51,26 +52,36 @@ namespace EdS.Game
             return made;
         }
 
+        /// <summary>
+        /// Essai du 29 décembre 2026 (« un carré rose vif sur un coup critique ») : certains effets des packs ont à leur racine un système sans matière, que
+        /// Unity peint en rose. Il n'est pas dessiné ; ses enfants, qui font l'effet, le restent.
+        /// </summary>
+        private static void Unpaint(GameObject fx)
+        {
+            foreach (ParticleSystemRenderer r in fx.GetComponentsInChildren<ParticleSystemRenderer>(true))
+                if (r.renderMode != ParticleSystemRenderMode.None && r.sharedMaterial == null) r.enabled = false;
+        }
+
         // --- Coups --------------------------------------------------------------------------------------------------------------------
 
         /// <summary>Quantité de particules de cette machine (téléphone 0,5 ; PC modeste 0,6 ; 1).</summary>
         private static double Load => Application.isMobilePlatform ? 0.5 : DeviceQuality.Scene.Particles;
 
         /// <summary>
-        /// Un coup : <paramref name="push"/>, sa direction (au sol, longueur 1) ; <paramref name="lit"/> : l'éclair est permis
-        /// (<see cref="FlashGate"/>), sinon seulement les étincelles ; <paramref name="left"/> : particules encore permises à cette image.
+        /// Un coup : <paramref name="push"/>, sa direction (au sol, longueur 1) ; <paramref name="flash"/> : taille de l'éclair (1 ;
+        /// 0,5 en force douce ; 0 sans éclair, refusé par <see cref="FlashGate"/> ou force « aucune » : seulement les étincelles) ; <paramref name="left"/> : particules encore permises à cette image.
         /// </summary>
-        public void Strike(Vector3 feet, float height, Vector3 push, ImpactMatter matter, ImpactForce force, ImpactGuard guard, bool lit, ref int left)
+        public void Strike(Vector3 feet, float height, Vector3 push, ImpactMatter matter, ImpactForce force, ImpactGuard guard, float flash, ref int left)
         {
             Vector3 at = Chest(feet, height) - push * Mathf.Min(0.45f, 0.2f * height);   // là où l'arme touche, pas au milieu du corps
             bool held = guard == ImpactGuard.Blocked || guard == ImpactGuard.Parried;
-            if (lit)
+            if (flash > 0f)
             {
-                if (guard == ImpactGuard.Blocked) Blocked(feet, height);
-                else if (guard == ImpactGuard.Parried) Parry(feet, height);
-                else if (guard == ImpactGuard.Broken) GuardBroken(feet, height);
-                else if (!Pack(force >= ImpactForce.Critical ? StyleVfx.Crit : StyleVfx.Hit, at, 0f, force == ImpactForce.Light ? 0.7f : force == ImpactForce.Heavy ? 1f : 1.2f))
-                    Burst(Kind.Flash, at, 1, 0f, 0f, force == ImpactForce.Light ? 0.8f : 1.5f, force == ImpactForce.Light ? 1.1f : 2.2f, 0.09f, 0.13f, force == ImpactForce.Critical ? Gold : Tint(ImpactRules.Look(matter).Spark), 0f);
+                if (guard == ImpactGuard.Blocked) Blocked(feet, height, flash);
+                else if (guard == ImpactGuard.Parried) Parry(feet, height, 0.6f * flash);   // vu dans Unity le 29 décembre 2026 : à sa taille, une boule jaune de trois mètres
+                else if (guard == ImpactGuard.Broken) GuardBroken(feet, height, flash);
+                else if (!Pack(force >= ImpactForce.Critical ? StyleVfx.Crit : StyleVfx.Hit, at, 0f, flash * (force == ImpactForce.Light ? 0.5f : force == ImpactForce.Heavy ? 0.65f : 0.75f)))
+                    Burst(Kind.Flash, at, 1, 0f, 0f, flash * (force == ImpactForce.Light ? 0.8f : 1.5f), flash * (force == ImpactForce.Light ? 1.1f : 2.2f), 0.09f, 0.13f, force == ImpactForce.Critical ? Gold : Tint(ImpactRules.Look(matter).Spark), 0f);
             }
             MatterLook look = ImpactRules.Look(matter);
             (int sparks, int chips) = ImpactRules.Burst(HitTrial.Table, matter, force, guard, Load);

@@ -810,6 +810,7 @@ namespace EdS.Simulation.Engine
             _eventsThisTick = 0;
             _workThisTick = 0;
             _dealtThisTick.Clear();   // V3.23 : relevé des dégâts du tick qui commence
+            _impactsThisTick.Clear();   // V3.27.0 : et de ses impacts
             _scopeWork = _scopeEvents = _scopeEnqueues = 0;
             _countEvents = true;
             try
@@ -1836,7 +1837,10 @@ namespace EdS.Simulation.Engine
             target.Result.DamageAbsorbed = update.Absorbed;
             target.Result.DamageTransferred = update.Transferred;
             target.Result.DamageMitigated = mitigated;
-            NoteDealt(actor, target, checked(update.Dealt!.Value - actor.Result.DamageDealt));
+            long counted = checked(update.Dealt!.Value - actor.Result.DamageDealt);
+            NoteDealt(actor, target, counted);
+            _impactsThisTick.Add(new ImpactNote(actor.Id, target.Id, counted, defense == "parry" ? ImpactDefense.Parry
+                : defense == "guard" ? ImpactDefense.Guard : defense == "guardBroken" ? ImpactDefense.GuardBroken : ImpactDefense.None, critical, Falls(target)));
             actor.Result.DamageDealt = update.Dealt!.Value;
             actor.Result.Hits = update.Hits;
             if (critical) actor.Result.CriticalHits++;
@@ -3175,8 +3179,11 @@ namespace EdS.Simulation.Engine
         /// </summary>
         private static void NoteLethal(Fighter target, Provenance impact)
         {
-            if (target.Health == 0 && !target.IsDead && target.LethalCause is null) target.LethalCause = impact;
+            if (Falls(target)) target.LethalCause = impact;
         }
+
+        /// <summary>L'effet qui vient d'être compté est-il celui qui fait tomber <paramref name="target"/> ?</summary>
+        private static bool Falls(Fighter target) => target.Health == 0 && !target.IsDead && target.LethalCause is null;
 
         /// <summary>
         /// Écrit une ligne de jeu (lot 7.3) : un effet, avec son identité <c>eid</c> (compteur du combat, dans l'ordre de création,

@@ -244,7 +244,7 @@ namespace EdS.Runtime
             if (engine is null) throw new ArgumentNullException(nameof(engine));
             _counters.Clear();
             _dead.Clear();
-            _impacts.Reset();   // V3.27.0
+            _impacts.Reset(engine);   // V3.27.0
             foreach (string id in engine.CombatantIds)
             {
                 CombatantView view = engine.View(id);
@@ -293,7 +293,6 @@ namespace EdS.Runtime
         public void Collect(CombatEngine engine, Func<string, string?>? rejectedDetail = null)
         {
             if (engine is null) throw new ArgumentNullException(nameof(engine));
-            int index = 0;
             foreach (string id in engine.CombatantIds)
             {
                 // V2.97 (village à 15 images/s) : les compteurs et la mort seuls (CountersOf, PresenceOf), plus la vue entière de chaque
@@ -316,7 +315,7 @@ namespace EdS.Runtime
                 Count(id, before.CommandsRejected, after.CommandsRejected, FeedbackKind.Rejected, rejectedDetail);
                 bool died = dead && !_dead[id];
                 if (died) Add(new CombatFeedback(FeedbackKind.Died, id, 0, null));
-                _impacts.Note(index++, id, before, after, died);   // V3.27.0 : CombatantIds et PlaceAt ont le même ordre
+                if (died) _impacts.Died(id);   // V3.27.0 : le coup de grâce
                 _counters[id] = after;
                 _dead[id] = dead;
             }
