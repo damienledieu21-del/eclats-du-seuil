@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Text;
+using EdS.Data;
+using EdS.Data.Json;
+using EdS.Data.Zones;
 using EdS.Runtime;
 
 namespace EdS.Tools.Dungeons
@@ -12,9 +15,10 @@ namespace EdS.Tools.Dungeons
     {
         public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error)
         {
+            if (args.Count == 2 && !args[0].StartsWith('-')) return Place(args[0], args[1], output, error);
             if (args.Count != 1 || args[0].StartsWith('-'))
             {
-                error.WriteLine("Usage : eds dessous-objets <sortie.json>");
+                error.WriteLine("Usage : eds dessous-objets <sortie.json> [dessous, par exemple zone.crypte_tombeau]");
                 return 1;
             }
             string json = Json(out int objects, out int triangles);
@@ -22,6 +26,55 @@ namespace EdS.Tools.Dungeons
             output.WriteLine(objects + " objets, " + triangles + " triangles : " + args[0]);
             return 0;
         }
+
+        /// <summary>Le dessous <paramref name="zone"/> tel que l'ambiance le pose : détails, eaux, lueurs, lampes, et la boîte de chaque modèle du kit.</summary>
+        private static int Place(string path, string zone, TextWriter output, TextWriter error)
+        {
+            string data = System.IO.Path.Combine("data", "v0");
+            GameData game = GameDataLoader.Load(data).Data!;
+            IReadOnlyList<ZoneDefinition> zones = ZoneJsonReader.ReadLinked(data, AdventureSession.ZoneId, "scenarios", game, ItemJsonReader.ReadFile(ItemJsonReader.PathIn(data), game).Catalog!).Zones;
+            ZoneDefinition? found = zones.FirstOrDefault(z => z.Id == zone);
+            DungeonPlan? plan = found is null ? null : DungeonPlan.Of(found, zones);
+            if (plan is null)
+            {
+                error.WriteLine("Pas un dessous : " + zone);
+                return 1;
+            }
+            IReadOnlyList<DungeonLamp> lamps = DungeonLamps.For(plan);
+            IReadOnlyList<PlacedDetail> details = DungeonDetails.Place(plan, Array.Empty<(double, double)>(), 0.75);
+            IReadOnlyList<(int X, int Z, StallMesh Mesh)> batches = DungeonDetails.Batches(details, 24);
+            IReadOnlyList<GlintQuad> glints = DungeonGlow.Quads(plan, lamps, 0.6);
+            var sb = new StringBuilder("{\"aire\":[").Append(string.Join(",", new[] { plan.X0, plan.Z0, plan.X1, plan.Z1 }.Select(N))).Append("],\"theme\":\"").Append(plan.Theme).Append("\",\"murs\":[");
+            sb.Append(string.Join(",", plan.Walls.Concat(plan.Pillars).Select(b => "[" + N(b.X0) + "," + N(b.Z0) + "," + N(b.X1) + "," + N(b.Z1) + "]"))).Append("],\"lampes\":[");
+            sb.Append(string.Join(",", lamps.Select(l => "{\"ou\":[" + N(l.X) + "," + N(l.Height) + "," + N(l.Z) + "],\"couleur\":[" + N(l.Color.R) + "," + N(l.Color.G) + "," + N(l.Color.B) + "],\"force\":" + N(l.Power) + ",\"portee\":" + N(l.Range) + "}")));
+            sb.Append("],\"lueurs\":[").Append(string.Join(",", glints.Select(q => "[" + string.Join(",", new[] { (double)(int)q.Kind, q.X, q.Y, q.Z, q.Seed, q.Width, q.Height, q.Rise, q.Axis.X, q.Axis.Y, q.Axis.Z, q.Color.R, q.Color.G, q.Color.B }.Select(N)) + "]")));
+            sb.Append("],\"kit\":[").Append(string.Join(",", plan.Boxes.Select(b => (Box: b, Model: ModelOf(b.Id))).Where(b => b.Model != null).Select(b => "{\"modele\":\"" + b.Model + "\",\"boite\":[" + N(b.Box.X0) + "," + N(b.Box.Z0) + "," + N(b.Box.X1) + "," + N(b.Box.Z1) + "]}")));
+            // L'eau d'un bassin dans la boîte unité de son modèle (l'aperçu la pose avec lui) ; celle qui court, à sa place.
+            var look = DungeonWaters.Of(plan.Theme);
+            sb.Append("],\"eau\":{\"bord\":[").Append(Rgb(look.Edge)).Append("],\"large\":[").Append(Rgb(look.Deep)).Append("],\"ecume\":[").Append(Rgb(look.Scum)).Append(',').Append(N(look.ScumShare)).Append("],\"courant\":").Append(N(look.Flow)).Append("},\"eaux\":[");
+            sb.Append(string.Join(",", plan.Waters.Select(b =>
+            {
+                string? model = ModelOf(b.Id);
+                bool basin = DungeonWaters.Has(model), canal = SewerLooks.PieceFor(b.Id) == SewerPiece.Canal;
+                WaterSheet w = basin ? DungeonWaters.Basin(model!, -1, -1, 1, 1, 0, 1, false)
+                    : DungeonWaters.Strip(b.X0, b.Z0, b.X1, b.Z1, canal ? SewerLooks.HeightOf(SewerPiece.Canal) * DungeonWaters.CanalLevel : DungeonWaters.OpenLevel, canal ? DungeonWaters.CanalFrom : 0, canal ? DungeonWaters.CanalTo : 1);
+                return "{\"modele\":" + (basin ? "\"" + model + "\"" : "null") + ",\"boite\":[" + N(b.X0) + "," + N(b.Z0) + "," + N(b.X1) + "," + N(b.Z1) + "],\"p\":[" + string.Join(",", w.Points.Select(q => N(q.X) + "," + N(q.Y) + "," + N(q.Z) + "," + N(q.Depth))) + "],\"t\":[" + string.Join(",", w.Triangles) + "]}";
+            })));
+            sb.Append("],\"details\":[").Append(string.Join(",", batches.Select(b => MeshJson(b.Mesh)))).Append("]}\n");
+            File.WriteAllText(path, sb.ToString());
+            output.WriteLine(zone + " : " + details.Count + " détails en " + batches.Count + " maillages (" + batches.Sum(b => b.Mesh.TriangleCount) + " triangles), " + glints.Count + " lueurs, " + lamps.Count + " lampes");
+            return 0;
+        }
+
+        private static string? ModelOf(string id) => MineLooks.ModelFor(MineLooks.PieceFor(id)) ?? CaveLooks.ModelFor(CaveLooks.PieceFor(id)) ?? CryptLooks.ModelFor(CryptLooks.PieceFor(id))
+            ?? SewerLooks.ModelFor(SewerLooks.PieceFor(id)) ?? GalleryLooks.ModelFor(GalleryLooks.PieceFor(id)) ?? DrownedLooks.ModelFor(DrownedLooks.PieceFor(id));
+
+        private static string MeshJson(StallMesh m) => "{\"p\":[" + string.Join(",", m.Points.Select(q => N(q.X) + "," + N(q.Y) + "," + N(q.Z))) + "],\"n\":[" + string.Join(",", m.Normals.Select(q => N(q.X) + "," + N(q.Y) + "," + N(q.Z)))
+            + "],\"uv\":[" + string.Join(",", m.Uvs.Select(q => N(q.U) + "," + N(q.V))) + "],\"m\":[" + string.Join(",", Enumerable.Range(0, m.Points.Count).Select(k =>
+            {
+                (double wood, double metal, double relief) = DungeonMatter.At(m.Uvs[k].U, m.Uvs[k].V);
+                return N(wood) + "," + N(metal) + "," + N(m.Shines[k]) + "," + N(relief);
+            })) + "],\"t\":[" + string.Join(",", m.Triangles) + "]}";
 
         /// <summary>Tous les objets à montrer : nom, pièces et couleur de leur lueur d'état.</summary>
         public static IEnumerable<(string Name, IReadOnlyList<DungeonPiece> Pieces, (double R, double G, double B) Glow)> Objects()
@@ -66,15 +119,14 @@ namespace EdS.Tools.Dungeons
                     DungeonPiece p = pieces[i];
                     triangles += p.Mesh.TriangleCount;
                     sb.Append(i == 0 ? "" : ",").Append("{\"mouvement\":\"").Append(p.Motion).Append("\",\"luit\":").Append(p.Glow ? "1" : "0").Append(",\"pivot\":[").Append(N(p.X)).Append(',').Append(N(p.Y)).Append(',')
-                        .Append(N(p.Z)).Append("],\"p\":[").Append(string.Join(",", p.Mesh.Points.Select(q => N(q.X) + "," + N(q.Y) + "," + N(q.Z)))).Append("],\"n\":[")
-                        .Append(string.Join(",", p.Mesh.Normals.Select(q => N(q.X) + "," + N(q.Y) + "," + N(q.Z)))).Append("],\"uv\":[").Append(string.Join(",", p.Mesh.Uvs.Select(q => N(q.U) + "," + N(q.V))))
-                        .Append("],\"m\":[").Append(string.Join(",", Enumerable.Range(0, p.Mesh.Points.Count).Select(k => { (double wood, double metal, double relief) = DungeonMatter.At(p.Mesh.Uvs[k].U, p.Mesh.Uvs[k].V); return N(wood) + "," + N(metal) + "," + N(p.Mesh.Shines[k]) + "," + N(relief); })))
-                        .Append("],\"t\":[").Append(string.Join(",", p.Mesh.Triangles)).Append("]}");
+                        .Append(N(p.Z)).Append("],\"forme\":").Append(MeshJson(p.Mesh)).Append('}');
                 }
                 sb.Append("]}");
             }
             return sb.Append("\n]}\n").ToString();
         }
+
+        private static string Rgb((double R, double G, double B) c) => N(c.R) + "," + N(c.G) + "," + N(c.B);
 
         private static string N(double v) => Math.Round(v, 5).ToString(CultureInfo.InvariantCulture);
     }

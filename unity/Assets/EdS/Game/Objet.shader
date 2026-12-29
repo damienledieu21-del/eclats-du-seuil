@@ -19,8 +19,8 @@ Shader "EdS/Objet"
         _Humide ("Humidité propre", Range(0, 1)) = 0
         _Vif ("Couleurs gardées vives", Range(0, 1)) = 1
         _Code ("Peint par le code (matière dans les sommets)", Range(0, 1)) = 0
-        [HDR] _Lueur ("Lueur des cristaux", Color) = (0, 0, 0, 1)
-        [HDR] _Etat ("Lueur d'état (runes, éclats)", Color) = (0, 0, 0, 0)
+        _Lueur ("Lueur des cristaux (linéaire)", Vector) = (0, 0, 0, 1)
+        _Etat ("Lueur d'état, runes et éclats (linéaire)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Surface ("Surface", Float) = 0
         [HideInInspector] _Blend ("Mélange", Float) = 0
         [HideInInspector] _SrcBlend ("Source", Float) = 1

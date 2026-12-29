@@ -453,6 +453,9 @@ namespace EdS.Game
             else Refresh();
         }
 
+        /// <summary>V3.28.1 : où est le personnage dans un dessous (sa lanterne le suit), ou null ailleurs : les lampes proches de lui (<see cref="DungeonMood"/>).</summary>
+        public static Vector3? CaveHero { get; private set; }
+
         /// <summary>V2.60 : lanterne qui suit le personnage dans un dessous (créée au premier dessous, éteinte dehors).</summary>
         private static Light _caveLamp;
 
@@ -560,6 +563,7 @@ namespace EdS.Game
         public static void FollowCaveLamp(Transform hero)
         {
             bool on = Cave && !Memory && hero != null;
+            CaveHero = on ? hero.position : (Vector3?)null;
             if (!on)
             {
                 if (_caveLamp != null) _caveLamp.enabled = false;

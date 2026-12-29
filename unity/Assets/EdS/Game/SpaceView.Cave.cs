@@ -139,7 +139,7 @@ namespace EdS.Game
                 var points = o.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList();
                 float x0 = points.Min(p => p.x), x1 = points.Max(p => p.x), z0 = points.Min(p => p.z), z1 = points.Max(p => p.z);
                 // Le bassin garde son eau, avec ou sans le modèle de sa margelle.
-                if (piece == CavePiece.Pool) _waters.Add(Prism(o.Id + " eau", points.Select(p => new Vector3(p.x, 0.05f, p.z)).ToList(), 0.04f, _water, false));
+                if (piece == CavePiece.Pool) _waters.Add(DungeonWater(o.Id, CaveLooks.ModelFor(piece), points, false));   // V3.28.1
                 if (CaveProp(piece, o.Id, x0, z0, x1, z1)) continue;
                 // Formes de remplacement (repli sans le modèle du kit).
                 switch (piece)
@@ -277,6 +277,7 @@ namespace EdS.Game
                 StyleLook.VisibleBounds(look, out b);
                 look.transform.position += new Vector3((x0 + x1) / 2f - b.center.x, -b.min.y, (z0 + z1) / 2f - b.center.z);
             }
+            KitLook(look, model.name);   // V3.28.1
             if (piece == CavePiece.Wall || piece == CavePiece.Pillar) AddModelOccluders(look);
             if (piece == CavePiece.Crystals) CaveGlow(id, (x0 + x1) / 2f, (z0 + z1) / 2f, new Color(0.5f, 0.8f, 1f), 1.2f, 5f);
             return true;

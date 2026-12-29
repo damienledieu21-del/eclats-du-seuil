@@ -30,6 +30,7 @@ namespace EdS.Game
         {
             GameObject look = PoseModel(_root.transform, model, id, x0, z0, x1, z1, height, ground, yaw, tile);
             if (look == null) return false;
+            KitLook(look, model.name);   // V3.28.1
             if (occludes) AddModelOccluders(look);
             return true;
         }
@@ -98,7 +99,7 @@ namespace EdS.Game
                     (float)(beast ? SewerLooks.MireRange : SewerLooks.LanternRange));
             }
             // L'eau du canal et du bassin, au ras du sol, avec ou sans le modèle de sa margelle.
-            if (SewerLooks.IsWater(piece)) _waters.Add(Prism(o.Id + " eau", points.Select(p => new Vector3(p.x, 0.04f, p.z)).ToList(), 0.04f, _water, false));
+            if (SewerLooks.IsWater(piece)) _waters.Add(DungeonWater(o.Id, SewerLooks.ModelFor(piece), points, piece == SewerPiece.Canal));   // V3.28.1
             GameObject model = CryptModel(SewerLooks.Folder, SewerLooks.ModelFor(piece));
             if (model != null && SewerLooks.TileOf(piece).HasValue && Footprint(model, out float modelLong, out float modelShort))
             {

@@ -255,6 +255,7 @@ namespace EdS.Game
                 r.sharedMaterial = Faint(r.sharedMaterial, 0.28f);
                 r.sharedMaterial.EnableKeyword("_EMISSION");
                 r.sharedMaterial.SetColor("_EmissionColor", new Color(0.06f, 0.12f, 0.22f));
+                GroundRing.Dress(r, RingKind.Safe);   // V3.28.1 : un anneau fin ; sans son shader, le disque ci-dessus
                 _discs.Add((r, (float)safe.X, (float)safe.Z));   // V3.25.7
             }
             // Essai du 12.9 : la forge (enclume sombre au centre de l'atelier), où l'on fabrique. Cuisine et boulangerie (relecture de la
@@ -297,6 +298,7 @@ namespace EdS.Game
                 sill.SetColor("_EmissionColor", new Color(0.45f, 0.28f, 0.09f));
                 Renderer sr = m.Body.GetComponent<Renderer>();
                 sr.sharedMaterial = sill;
+                GroundRing.Dress(sr, RingKind.Door);   // V3.28.1 : un anneau fin à la place du disque
                 _discs.Add((sr, (float)door.X, (float)door.Z));   // V3.25.7
                 sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }

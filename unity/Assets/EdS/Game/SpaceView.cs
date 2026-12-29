@@ -243,6 +243,7 @@ namespace EdS.Game
             {
                 _rivers = new List<List<Vector3>>();
                 foreach (bool step in Cave(space, map)) yield return step;
+                DungeonDress(space);   // V3.28.1 : eaux au contour de leur margelle, lampes du lieu à la place des lumières des pièces
                 SmallCasters();   // revue Codex de la PR #265 : bougies et lanternes aussi
                 yield break;
             }

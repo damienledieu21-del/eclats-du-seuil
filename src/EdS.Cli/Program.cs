@@ -575,7 +575,7 @@ static void PrintHelp()
     Console.WriteLine("                                                 guilde, chenil, machefer, glace, concours, ponton, forge, runes, piege, enigme, photo, etal, lettre, noces-voeux, noces-lendemain ; donjons : cascade, mine, abbaye,");
     Console.WriteLine("                                                 galeries, noyees (devant l'entrée), egouts (levier du piège) (liste détaillée : eds essai-sauvegarde sans argument) ;");
     Console.WriteLine("                                                 --solitaire [--depuis AAAA-MM-JJTHH:MM] : prochaines apparitions du Grand Solitaire");
-    Console.WriteLine("  eds dessous-objets sortie.json");
+    Console.WriteLine("  eds dessous-objets sortie.json [zone.crypte_tombeau]");
     Console.WriteLine("  eds etals sortie.json [--data D] [--classe complet|modeste|telephone]");
     Console.WriteLine("  eds apercu-crue <dossier> [--data D] [--scenarios S]");
     Console.WriteLine("  eds apercu-neige <dossier> [--data D] [--scenarios S]");

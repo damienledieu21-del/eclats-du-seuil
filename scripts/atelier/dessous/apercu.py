@@ -37,7 +37,7 @@ def source(nom, deja=None):
     texte = (JEU / "Game" / nom).read_text(encoding="utf-8")
     texte = re.sub(r'^#include "([^"]+)".*$', lambda m: source(m.group(1), deja), texte, flags=re.M)
     texte = re.sub(r"(\d+\.\d+)h\b", r"\1", texte)
-    texte = re.sub(r"\((?:half|float)3?\)(?=[\w(])", "", texte)   # GLSL n'a pas ces conversions, sans effet ici
+    texte = re.sub(r"\((?:half|float)[23]?\)(?=[\w(])", "", texte)   # GLSL n'a pas ces conversions, sans effet ici
     # Les nombres posés par le jeu deviennent des uniformes.
     return re.sub(r"^(half4|float4|float) (_Eds\w+(\[\w+\])?);", r"uniform \1 \2;", texte, flags=re.M)
 
@@ -77,7 +77,7 @@ vec3 ambiance(vec3 n) { return n.y > 0.0 ? mix(cote, haut, n.y) : mix(cote, bas,
 vec3 fresnel(vec3 f0, float x) { return f0 + (1.0 - f0) * pow(1.0 - x, 5.0); }
 float eclatD(vec3 n, vec3 v, vec3 l, float lisse) { vec3 h = normalize(v + l); float r = max((1.0 - lisse) * (1.0 - lisse), 0.002), r2 = r * r, nh = clamp(dot(n, h), 0.0, 1.0), lh = clamp(dot(l, h), 0.0, 1.0);
   float d = nh * nh * (r2 - 1.0) + 1.00001; return r2 / (d * d * max(0.1, lh * lh) * (r * 4.0 + 2.0)); }
-vec3 image(vec3 c, vec3 w) { c = mix(c, brume, clamp((distance(w, oeil) - 10.0) / 30.0, 0.0, 1.0)); c *= 2.0; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
+vec3 image(vec3 c, vec3 w) { return mix(c, brume, clamp((distance(w, oeil) - 10.0) / 30.0, 0.0, 1.0)); }
 """
 
 PIXEL = LUMIERE + """
@@ -105,6 +105,25 @@ void main() {
   c += s.lueur + etat * (0.75 + 0.5 * clamp(dot(s.normale, v), 0.0, 1.0));
   o = vec4(image(c, w), 1.0);
 }"""
+
+EAU = LUMIERE + """
+uniform sampler2D _Detail; uniform vec3 bord, large; uniform vec4 ecume; uniform vec2 courant; uniform float temps;
+in vec3 w; in vec3 g; in vec4 tg; in vec2 q; in vec3 lieu; in vec3 lum; in vec3 ven; in vec4 mat; out vec4 o;
+void main() { vec3 v = normalize(oeil - w); vec4 c = EauCalcul(_Detail, w, mat.r, v, ObjetFond(vec3(0, 1, 0), fondCouleur, 1.0) + ambiance(vec3(0, 1, 0)), bord, large, ecume, courant, temps);
+  vec2 k = EauPente(w.xz, courant, temps, 1.0); vec3 n = normalize(vec3(-k.x, 1.0, -k.y)), vl = lanterne.xyz - w; float d2 = dot(vl, vl), bd = clamp(1.0 - d2 * d2 * lanterne.w * lanterne.w, 0.0, 1.0); vec3 l = vl / sqrt(d2), f = lanterneTeinte * bd * bd / d2;
+  c.rgb += f * (mix(bord, large, mat.r) * clamp(l.y, 0.0, 1.0) + pow(clamp(dot(n, normalize(l + v)), 0.0, 1.0), 300.0) * 3.0); o = vec4(image(c.rgb, w), c.a); }"""
+
+LUEUR_SOMMET = """
+uniform mat4 vp; uniform vec3 oeil, droite, haut3; uniform float temps; in vec3 p; in vec4 coin; in vec3 taille; in vec3 axe; in vec3 teinte; out vec4 k; out vec3 c;
+void main() { float force; vec3 w = LueurPlace(p, coin.xy, coin.z, coin.w, vec4(taille, 0.0), axe, oeil, droite, haut3, temps, force); k = coin; c = teinte * (force * _EdsLueurs.w * (1.0 - smoothstep(16.0, 48.0, distance(p, oeil)))); gl_Position = vp * vec4(w, 1.0); }"""
+LUEUR_PIXEL = """
+uniform float temps; in vec4 k; in vec3 c; out vec4 o;
+void main() { o = vec4(LueurForme(k.xy, k.z, k.w, c, temps), 0.0); }"""
+
+# L'exposition et la courbe de l'image, à la fin, sur la lumière linéaire (comme le jeu).
+FIN = """#version 330
+uniform sampler2D scene; in vec2 q; out vec4 o;
+void main() { vec3 c = texture(scene, q).rgb * 2.0; c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14); o = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0); }"""
 
 DECOR = LUMIERE + """
 uniform sampler2D _Detail; in vec3 w; in vec3 g; in vec4 tg; in vec2 q; in vec3 lieu; in vec3 lum; in vec3 ven; in vec4 mat; out vec4 o;
@@ -152,11 +171,17 @@ class Atelier:
     def __init__(self, largeur=520, hauteur=420):
         self.gl = moderngl.create_standalone_context(backend="egl")
         self.taille = largeur, hauteur
-        self.ms = self.gl.framebuffer([self.gl.renderbuffer(self.taille, 4, samples=4)], self.gl.depth_renderbuffer(self.taille, samples=4))
-        self.net = self.gl.framebuffer([self.gl.texture(self.taille, 4)])
+        self.ms = self.gl.framebuffer([self.gl.renderbuffer(self.taille, 4, samples=4, dtype="f2")], self.gl.depth_renderbuffer(self.taille, samples=4))
+        self.lumiere = self.gl.texture(self.taille, 4, dtype="f2")
+        self.brut, self.net = self.gl.framebuffer([self.lumiere]), self.gl.framebuffer([self.gl.texture(self.taille, 4)])
+        self.fin = self.gl.program(vertex_shader="#version 330\nin vec2 p; out vec2 q; void main() { q = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }", fragment_shader=FIN)
+        self.plein = self.gl.vertex_array(self.fin, [(self.gl.buffer(np.array([-1, -1, 3, -1, -1, 3], np.float32).tobytes()), "2f", "p")])
         corps = source("Objet.hlsl")
         self.objet = self.gl.program(vertex_shader=HLSL + self.sans_derivees(corps) + SOMMET, fragment_shader=HLSL + corps + PIXEL)
         self.decor = self.gl.program(vertex_shader=HLSL + self.sans_derivees(corps) + SOMMET, fragment_shader=HLSL + DECOR)
+        eau = corps + source("EauDessous.hlsl", {"Objet.hlsl"})
+        self.eau = self.gl.program(vertex_shader=HLSL + self.sans_derivees(corps) + SOMMET, fragment_shader=HLSL + eau + EAU)
+        self.lueur = self.gl.program(vertex_shader=HLSL + source("Lueurs.hlsl") + LUEUR_SOMMET, fragment_shader=HLSL + source("Lueurs.hlsl") + LUEUR_PIXEL)
         self.detail = self.image(JEU / "Modeles" / "Resources" / "Facades" / "facade_detail.png", False)
         self.atlas = self.image(JEU / "Interface" / "Resources" / "EdsEtals" / "etals.jpg", True, 1)   # réduite avec les autres : la moitié au moins
         self.plat = self.gl.texture((1, 1), 4, bytes([128, 128, 255, 255]))
@@ -196,21 +221,21 @@ class Atelier:
             if k in prog:
                 prog[k].value = tuple(np.asarray(v, float).reshape(-1)) if np.size(v) > 1 else float(v)
 
-    def rendre(self, dessins, oeil, cible, champ=34, avant=False, sale=(0.52, 0.44, 0.36, 0.35), lampes=None, sol=(0.085, 0.078, 0.07), lanterne=((-1.6, 2.6, -3.2), 8.0, 16.0), temps=2.0):
+    def rendre(self, dessins, oeil, cible, champ=34, avant=False, sale=(0.52, 0.44, 0.36, 0.35), lampes=None, sol=(0.085, 0.078, 0.07), lanterne=((-1.6, 2.6, -3.2), 8.0, 16.0), temps=2.0, eaux=(), lueurs=None):
         self.ms.use()
-        self.ms.clear(0.02, 0.02, 0.03, 1)
+        self.ms.clear(*lin((0.05, 0.056, 0.075)), 1)
         self.gl.enable(moderngl.DEPTH_TEST)
         self.gl.disable(moderngl.CULL_FACE)
         vp = regarde(np.asarray(oeil, float), cible, champ, self.taille[0] / self.taille[1])
         lampes = lampes if lampes is not None else [((1.9, 2.2, 1.45), (1.0, 0.62, 0.30), 7.0, 11.0)]
-        ou, teinte = np.zeros((32, 4)), np.zeros((32, 4))
+        ou, teinte = np.zeros((40, 4)), np.zeros((40, 4))
         for i, (l, c, force, portee) in enumerate(lampes):
             ou[i] = (*l, 1 / portee ** 2)
             teinte[i, :3] = lin(c) * force
         communs = dict(oeil=oeil, fondCouleur=lin((0.72, 0.78, 0.9)) * 0.9, fondVers=(-0.196, 0.9397, -0.28), haut=lin((0.15, 0.16, 0.19)), cote=lin((0.12, 0.128, 0.152)), bas=lin((0.0675, 0.072, 0.0855)),
                        brume=lin((0.05, 0.056, 0.075)), lanterne=(*lanterne[0], 1 / lanterne[2] ** 2), lanterneTeinte=lin((1.0, 0.88, 0.72)) * lanterne[1], avant=1.0 if avant else 0.0, temps=temps,
                        _EdsObjet=(1.0, 9.0, 18.0, 1.0), _EdsObjetSale=sale, _EdsObjetFond=(0.16, 0.42, 0.35, 1.0), _EdsLampesNombre=float(len(lampes)))
-        for prog in (self.objet, self.decor):
+        for prog in (self.objet, self.decor, self.eau):
             self.regle(prog, **communs)
             for nom, a in (("_EdsLampes", ou), ("_EdsLampesTeinte", teinte)):
                 if nom in prog:
@@ -230,7 +255,29 @@ class Atelier:
             r = d.get("reglage", (0.45, 0.0, 0.2, 0.0))
             self.regle(self.objet, reglage=r, base=d.get("base", (0.56, 0.55, 0.55)), lueur=d.get("lueur", (0, 0, 0)), etat=d.get("etat", (0, 0, 0)), code=0.0 if "couleur" in d else 1.0, vif=1.0 if "couleur" in d else 0.72)
             self.tableau(self.objet, d["tampon"]).render()
-        self.gl.copy_framebuffer(self.net, self.ms)
+        self.gl.enable(moderngl.BLEND)
+        self.ms.depth_mask = False
+        self.gl.blend_func = moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA
+        for e in eaux:
+            self.eau["pose"].write(np.eye(4, dtype=np.float32).tobytes())
+            self.regle(self.eau, **{k: v for k, v in e.items() if k != "tampon"})
+            self.tableau(self.eau, e["tampon"]).render()
+        if lueurs is not None:
+            self.gl.blend_func = moderngl.ONE, moderngl.ONE
+            vers = np.asarray(cible, float) - oeil
+            droite = np.cross([0, 1, 0], vers)
+            droite /= np.linalg.norm(droite)
+            haut3 = np.cross(vers, droite)
+            self.regle(self.lueur, oeil=oeil, droite=droite, haut3=haut3 / np.linalg.norm(haut3), temps=temps, _EdsLueurs=(1, 1, 1, 1))
+            self.lueur["vp"].write(vp.T.astype(np.float32).tobytes())
+            self.gl.vertex_array(self.lueur, [(lueurs, "3f 4f 3f 3f 3f", "p", "coin", "taille", "axe", "teinte")]).render()
+        self.ms.depth_mask = True
+        self.gl.disable(moderngl.BLEND)
+        self.gl.copy_framebuffer(self.brut, self.ms)
+        self.gl.disable(moderngl.DEPTH_TEST)
+        self.net.use()
+        self.lumiere.use(0)
+        self.plein.render()
         return Image.frombytes("RGB", self.taille, self.net.read(components=3)).transpose(Image.FLIP_TOP_BOTTOM)
 
     def tableau(self, prog, tampon):
@@ -242,18 +289,24 @@ class Atelier:
         return self.gl.vertex_array(prog, [(tampon, " ".join(forme), *noms)])
 
 
+def forme(atelier, q):
+    """Un maillage du jeu, coins dépliés."""
+    t = np.array(q["t"], int)
+    f = [np.array(q[nom], np.float32).reshape(-1, k)[t] for nom, k in (("p", 3), ("n", 3), ("uv", 2), ("m", 4))]
+    return f[0], atelier.tampon(f[0], f[1], np.zeros((len(t), 4), np.float32), f[2], f[3])
+
+
 def objets(atelier, chemin):
     """Les objets dessinés par le code, prêts à poser."""
     sortie = {}
     for o in json.load(open(chemin, encoding="utf-8"))["objets"]:
         pieces = []
         for q in o["pieces"]:
-            t = np.array(q["t"], int)
-            f = lambda nom, k: np.array(q[nom], np.float32).reshape(-1, k)[t]
+            t = np.array(q["forme"]["t"], int)
             if not len(t):
                 continue
-            p = f("p", 3)
-            pieces.append(dict(tampon=atelier.tampon(p, f("n", 3), np.zeros((len(t), 4), np.float32), f("uv", 2), f("m", 4)), mouvement=q["mouvement"], pivot=q["pivot"], luit=q["luit"], bornes=(p.min(0), p.max(0)), triangles=len(t) // 3))
+            p, tampon = forme(atelier, q["forme"])
+            pieces.append(dict(tampon=tampon, mouvement=q["mouvement"], pivot=q["pivot"], luit=q["luit"], bornes=(p.min(0), p.max(0)), triangles=len(t) // 3))
         sortie[o["nom"]] = pieces, lin(o["lueur"])
     return sortie
 
@@ -312,6 +365,61 @@ def kit(atelier, chemin):
                 relief=atelier.image(str(base_image) + "_normale.png", False, QUART), reglage=(nuance, cristal, lisse, humide), base=base, lueur=lueur, bornes=(p.min(0), p.max(0)))
 
 
+def lieu(atelier, chemin, maillages):
+    """Un dessous posé par « eds dessous-objets <json> <zone> » : murs droits à la place de l'enveloppe, le reste comme dans le jeu."""
+    d = json.load(open(chemin, encoding="utf-8"))
+    x0, z0, x1, z1 = d["aire"]
+    faces, normales = [], []
+
+    def quad(a, b, c, e, n):
+        faces.extend([a, b, c, a, c, e])
+        normales.extend([n] * 6)
+    quad((x0, 0, z0), (x0, 0, z1), (x1, 0, z1), (x1, 0, z0), (0, 1, 0))
+    for (a, b, c, e, dedans) in [(x0, z0, x1, z1, True)] + [(*m, False) for m in d["murs"]]:
+        s = 1 if dedans else -1
+        for p, q, n in (((a, b), (c, b), (0, 0, s)), ((a, e), (c, e), (0, 0, -s)), ((a, b), (a, e), (s, 0, 0)), ((c, b), (c, e), (-s, 0, 0))):
+            quad((p[0], 0, p[1]), (p[0], 5, p[1]), (q[0], 5, q[1]), (q[0], 0, q[1]), n)
+    zero = lambda n, k: np.zeros((n, k), np.float32)
+    atelier.sol = atelier.tampon(np.array(faces, np.float32), np.array(normales, np.float32), zero(len(faces), 4), zero(len(faces), 2), zero(len(faces), 4))
+    dessins = [dict(tampon=forme(atelier, m)[1], pose=np.eye(4)) for m in d["details"]]
+    poses = {}
+    for k in d["kit"]:
+        f = pathlib.Path(maillages) / (k["modele"] + ".npz")
+        if not f.exists():
+            continue
+        m = kit(atelier, f)
+        a, b, c, e = k["boite"]
+        bas, haut = m["bornes"]
+        t = haut - bas
+        tourne = (t[0] > t[2]) != (c - a > e - b) and abs(t[0] - t[2]) > 0.05 * max(t)
+        sx, sz = ((e - b) / t[0], (c - a) / t[2]) if tourne else ((c - a) / t[0], (e - b) / t[2])
+        sx, sz = min(sx, sz * 1.35), min(sz, sx * 1.35)
+        m["pose"] = place((a + c) / 2, 0, (b + e) / 2) @ (tour("y", 90) if tourne else np.eye(4)) @ np.diag([sx, (sx + sz) / 2, sz, 1.0])
+        dessins.append(m)
+        poses[k["modele"], tuple(k["boite"])] = m["pose"], bas, haut
+    eaux = []
+    for e in d["eaux"]:
+        p = np.array(e["p"], np.float32).reshape(-1, 4)
+        if e["modele"]:
+            trouve = poses.get((e["modele"], tuple(e["boite"])))
+            if trouve is None:
+                continue
+            pose, bas, haut = trouve
+            milieu, demi = (bas + haut) / 2, (haut - bas) / 2
+            q = np.stack([milieu[0] + p[:, 0] * demi[0], p[:, 1] * haut[1], milieu[2] + p[:, 2] * demi[2], np.ones(len(p))], 1) @ pose.T
+            p = np.concatenate([q[:, :3], p[:, 3:]], 1).astype(np.float32)
+        p = p[np.array(e["t"], int)]
+        n = len(p)
+        haut = np.tile(np.array([0, 1, 0], np.float32), (n, 1))
+        eaux.append(dict(tampon=atelier.tampon(p[:, :3], haut, zero(n, 4), zero(n, 2), np.concatenate([p[:, 3:], zero(n, 3)], 1)), bord=d["eau"]["bord"], large=d["eau"]["large"], ecume=d["eau"]["ecume"], courant=(d["eau"]["courant"], 0.0)))
+    sommets = []
+    for q in d["lueurs"]:
+        for x, y in ((-1, -1), (1, 1), (1, -1), (-1, -1), (-1, 1), (1, 1)):
+            sommets.append([q[1], q[2], q[3], x, y, q[0], q[4], q[5], q[6], q[7], *q[8:14]])
+    lampes = [(l["ou"], l["couleur"], l["force"], l["portee"]) for l in d["lampes"]]
+    return d, dessins, atelier.gl.buffer(np.array(sommets, np.float32).tobytes()), lampes, eaux
+
+
 def main():
     fichier, maillages, sortie = sys.argv[1:4]
     os.makedirs(sortie, exist_ok=True)
@@ -342,6 +450,17 @@ def main():
                 images.append((chemin.stem + " : après", atelier.rendre([d], oeil, cible)))
             for i in range(0, len(images), 16):
                 planche(images[i:i + 16], 4, os.path.join(sortie, f"kit_{i // 16 + 1}.jpg"))
+        elif demande.startswith("lieu:"):   # lieu:<json>:<x>,<z>,<lacet>[,<hauteur>] ... : ce que voit un joueur
+            _, chemin, *vues = demande.split(":")
+            grand = Atelier(1120, 630)
+            d, dessins, lueurs, lampes, eaux = lieu(grand, chemin, maillages)
+            sale = {"Mine": (0.50, 0.41, 0.33, 0.12), "Crypt": (0.50, 0.48, 0.44, 0.15), "Sewer": (0.34, 0.38, 0.24, 0.65), "Gallery": (0.44, 0.40, 0.50, 0.1), "Drowned": (0.32, 0.42, 0.36, 0.85)}.get(d["theme"], (0.48, 0.45, 0.40, 0.5))
+            for i, v in enumerate(vues):
+                x, z, lacet, *h = (float(n) for n in v.split(","))
+                oeil = np.array([x, h[0] if h else 2.4, z])
+                a = math.radians(lacet)
+                cible = oeil + [math.sin(a), -0.14 if not h else -0.3, math.cos(a)]
+                grand.rendre(dessins, oeil, cible, champ=60, sale=sale, lampes=lampes, lueurs=lueurs, eaux=eaux, lanterne=((x, 2.6, z), 8.0, 16.0), temps=7.3).save(os.path.join(sortie, pathlib.Path(chemin).stem + f"_{i + 1}.jpg"), quality=90)
         elif demande.startswith("vue:"):
             nom = demande[4:]
             pieces, lueur = prets[nom]

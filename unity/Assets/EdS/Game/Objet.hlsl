@@ -3,7 +3,7 @@
 #ifndef EDS_OBJET_INCLUDED
 #define EDS_OBJET_INCLUDED
 
-#define OBJET_LAMPES 32
+#define OBJET_LAMPES 40
 
 // Posées par le jeu (DungeonMood), les mêmes pour tous les objets ; jamais posées, elles valent 0 : ni grain, ni crasse, ni lampe.
 float4 _EdsObjet;       // force du grain (0 : aucun, téléphone), distances où il commence à s'effacer et où il n'y en a plus (m), force de la crasse
@@ -28,7 +28,7 @@ void ObjetLampes(float3 place, half3 normale, out half3 lumiere, out half3 venue
 {
     lumiere = half3(0.0h, 0.0h, 0.0h);
     venue = half3(0.0h, 0.0h, 0.0h);
-    int nombre = int(min(_EdsLampesNombre + 0.5, 32.0));   // OBJET_LAMPES
+    int nombre = int(min(_EdsLampesNombre + 0.5, 40.0));   // OBJET_LAMPES
     for (int i = 0; i < nombre; i++)
     {
         float3 vers = _EdsLampes[i].xyz - place;

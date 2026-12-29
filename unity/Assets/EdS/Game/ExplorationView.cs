@@ -32,6 +32,7 @@ namespace EdS.Game
         {
             public GameObject Root;
             public string State;
+            public bool On;   // V3.28.1 : élément d'énigme enfoncé, tiré, allumé
         }
 
         private readonly GameObject _root;
@@ -138,6 +139,7 @@ namespace EdS.Game
             if (a == null) return;
             PrewarmBells(a);   // V3.24.1 (relecture de la PR #401) : les sept notes synthétisées d'avance, une par image
             SoundBells(a);   // V3.24.1 : chaque image, pour que le coup parte avec la touche
+            Turn(deltaTime);   // V3.28.1 : leviers et dalles d'énigme en mouvement
             BreatheEchoes();   // V3.24.8 : chaque image, la lueur des Échos-souvenirs
             _sinceSync += deltaTime;
             if (_sinceSync < 0.25f && _shown.Count > 0) return;
@@ -155,7 +157,8 @@ namespace EdS.Game
                     Uncovered = StyleWorld.OnGround(new Vector3((float)m.X, 0f, (float)m.Z));
                 if (s != null && s.Root != null) Object.Destroy(s.Root);
                 DropEcho(m.Key);
-                _shown[m.Key] = new Shown { Root = Build(m), State = m.State };
+                float from = s == null ? (m.Value > 0 ? 1f : 0f) : s.On ? 1f : 0f;   // V3.28.1 : une pièce déjà là part de sa pose
+                _shown[m.Key] = new Shown { Root = Build(m, from), State = m.State, On = m.Value > 0 };
             }
             _gone.Clear();
             foreach (string key in _shown.Keys) if (!_seen.Contains(key)) _gone.Add(key);
@@ -167,7 +170,7 @@ namespace EdS.Game
             }
         }
 
-        private GameObject Build(ExplorationMark m)
+        private GameObject Build(ExplorationMark m, float from)
         {
             var holder = new GameObject("Exploration " + m.Key);
             holder.transform.SetParent(_root.transform, false);
@@ -182,7 +185,7 @@ namespace EdS.Game
             {
                 case ExplorationMarkKind.Treasure:
                 case ExplorationMarkKind.TreasureOpened:
-                    Treasure(t, m, l, w, h, color);
+                    Treasure(t, m);
                     SnowOn(t, m, l, w, h);   // V3.23.26 : sous la neige d'hiver
                     break;
                 case ExplorationMarkKind.Stone:
@@ -193,7 +196,7 @@ namespace EdS.Game
                     if (m.Kind == ExplorationMarkKind.StoneRead) Box(PrimitiveType.Cube, "signes", Gold, t, new Vector3(l * 0.6f, h * 0.35f, 0.02f), new Vector3(0f, h * 0.6f, w / 2f + 0.01f));
                     break;
                 case ExplorationMarkKind.PuzzleElement:
-                    Element(t, m, l, w, h, color);
+                    Element(t, m, color, from);
                     break;
                 case ExplorationMarkKind.Den:
                     Box(PrimitiveType.Sphere, "taniere", color, t, new Vector3(l, h * 2f, w), Vector3.zero);
@@ -253,35 +256,11 @@ namespace EdS.Game
             return true;
         }
 
-        private static void Treasure(Transform t, ExplorationMark m, float l, float w, float h, Color color)
+        /// <summary>V3.28.1 : coffres, reliquaires, urnes, sacs et caches dessinés par le code (<see cref="DungeonShapes.Treasure"/>), aux tailles d'avant.</summary>
+        private static void Treasure(Transform t, ExplorationMark m)
         {
             bool open = m.Kind == ExplorationMarkKind.TreasureOpened;
-            switch (m.Look)
-            {
-                case "urne":
-                    Box(PrimitiveType.Cylinder, "urne", color, t, new Vector3(l, h / 2f, w), new Vector3(0f, h / 2f, 0f));
-                    if (!open) Box(PrimitiveType.Sphere, "bouchon", color * 0.7f, t, new Vector3(l * 0.5f, 0.12f, w * 0.5f), new Vector3(0f, h, 0f));
-                    break;
-                case "sac":
-                case "bourse":
-                    Box(PrimitiveType.Sphere, m.Look, open ? color * 0.6f : color, t, new Vector3(l, open ? h * 0.4f : h, w), new Vector3(0f, h / 2f, 0f));
-                    break;
-                case "cache":
-                    Box(PrimitiveType.Cube, "dalle", new Color(0.5f, 0.48f, 0.44f), t, new Vector3(l, 0.12f, w), new Vector3(open ? l * 0.6f : 0f, 0.06f, 0f));
-                    if (open) Box(PrimitiveType.Cube, "trou", new Color(0.08f, 0.06f, 0.05f), t, new Vector3(l * 0.8f, 0.02f, w * 0.8f), new Vector3(0f, 0.01f, 0f));
-                    break;
-                default:   // coffre, reliquaire
-                    Box(PrimitiveType.Cube, "corps", color, t, new Vector3(l, h * 0.6f, w), new Vector3(0f, h * 0.3f, 0f));
-                    Box(PrimitiveType.Cube, "cercle", Iron, t, new Vector3(l * 1.02f, 0.06f, w * 1.02f), new Vector3(0f, h * 0.45f, 0f));
-                    Transform lid = Box(PrimitiveType.Cube, "couvercle", color * 0.85f, t, new Vector3(l, h * 0.3f, w), new Vector3(0f, h * 0.75f, 0f));
-                    if (open)
-                    {
-                        lid.localRotation = Quaternion.Euler(-70f, 0f, 0f);
-                        lid.localPosition = new Vector3(0f, h * 0.85f, -w * 0.45f);
-                    }
-                    else Box(PrimitiveType.Cube, "serrure", Gold, t, new Vector3(0.12f, 0.14f, 0.04f), new Vector3(0f, h * 0.55f, w / 2f + 0.02f));
-                    break;
-            }
+            DungeonArt.Pose("trésor/" + m.Look + (open ? "/ouvert" : ""), () => DungeonShapes.Treasure(m.Look, open), t, Color.black, 0f);
         }
 
         /// <summary>
@@ -310,40 +289,51 @@ namespace EdS.Game
             }
         }
 
-        private static void Element(Transform t, ExplorationMark m, float l, float w, float h, Color color)
+        /// <summary>
+        /// V3.28.1 : éléments d'énigme dessinés par le code (<see cref="DungeonShapes.Puzzle"/>), aux tailles et aux couleurs d'avant : la dalle gravée s'enfonce
+        /// et sa rune s'allume, le levier bascule, la pierre tourne sur son socle, le brasero prend feu.
+        /// </summary>
+        private void Element(Transform t, ExplorationMark m, Color color, float from)
         {
-            switch (m.Look)
+            bool on = m.Value > 0;
+            int rune = (int)(StallMesh.Hash(m.X * 0.71 + m.Z * 1.3) * DungeonShapes.RuneCount) % DungeonShapes.RuneCount;
+            bool lit = m.Look == "plaques" ? on : on || m.Active || m.Look == "pierres";
+            if (m.Look == "pierres") t.localRotation *= Quaternion.Euler(0f, m.Faces > 0 ? m.Value * 360f / m.Faces : 0f, 0f);   // la couronne regarde l'une des faces
+            List<(Transform At, DungeonMotion Motion)> moving = DungeonArt.Pose("énigme/" + m.Look + "/" + rune + (on ? "/on" : ""), () => DungeonShapes.Puzzle(m.Look, on, rune), t, color, lit ? 1.3f : 0.12f);
+            if (moving != null)
+                foreach ((Transform at, DungeonMotion motion) in moving)
+                    _turning.Add(new Turning { At = at, Motion = motion, Rest = at.localPosition, Pose = from, Wanted = on ? 1f : 0f });
+            if (m.Look == "braseros" && on && StyleWorld.Cave) DungeonMood.Blaze(t, (float)ExplorationLooks.Size(m.Kind, m.Look).Height);
+            else if (m.Look == "braseros" && on) Box(PrimitiveType.Sphere, "flamme", Flame, t, new Vector3(0.3f, 0.5f, 0.3f), new Vector3(0f, (float)ExplorationLooks.Size(m.Kind, m.Look).Height + 0.2f, 0f));
+        }
+
+        /// <summary>V3.28.1 : une pièce d'énigme qui bascule ou s'enfonce.</summary>
+        private sealed class Turning
+        {
+            public Transform At;
+            public DungeonMotion Motion;
+            public Vector3 Rest;
+            public float Pose, Wanted, Shown = -1f;
+        }
+
+        private readonly List<Turning> _turning = new List<Turning>();
+
+        private void Turn(float deltaTime)
+        {
+            for (int i = _turning.Count - 1; i >= 0; i--)
             {
-                case "leviers":
-                    Box(PrimitiveType.Cube, "socle", Iron, t, new Vector3(0.5f, 0.25f, 0.5f), new Vector3(0f, 0.12f, 0f));
-                    Transform arm = Box(PrimitiveType.Cylinder, "levier", color, t, new Vector3(0.1f, h / 2f, 0.1f), new Vector3(0f, 0.25f + h / 2f, 0f));
-                    arm.localRotation = Quaternion.Euler(m.Value > 0 ? 50f : -30f, 0f, 0f);   // abaissé dans l'ordre en cours
-                    break;
-                case "plaques":
-                    Box(PrimitiveType.Cube, "dalle", color, t, new Vector3(l, h, w), new Vector3(0f, h / 2f, 0f));
-                    break;
-                case "pierres":
+                Turning t = _turning[i];
+                if (t.At == null)
                 {
-                    // La pierre tourne sur son socle : la couronne gravée regarde l'une des faces (un quart de tour par face pour quatre).
-                    var pivot = new GameObject("pivot");
-                    pivot.transform.SetParent(t, false);
-                    pivot.transform.localRotation = Quaternion.Euler(0f, m.Faces > 0 ? m.Value * 360f / m.Faces : 0f, 0f);
-                    Box(PrimitiveType.Cylinder, "pierre", new Color(0.5f, 0.48f, 0.45f), pivot.transform, new Vector3(l, h / 2f, w), new Vector3(0f, h / 2f, 0f));
-                    Box(PrimitiveType.Cube, "couronne", color, pivot.transform, new Vector3(l * 0.5f, 0.3f, 0.12f), new Vector3(0f, h * 0.7f, w / 2f + 0.04f));
-                    break;
+                    _turning.RemoveAt(i);
+                    continue;
                 }
-                case "cloches":
-                    Box(PrimitiveType.Cylinder, "poteau", Iron, t, new Vector3(0.12f, h / 2f, 0.12f), new Vector3(0f, h / 2f, 0f));
-                    Box(PrimitiveType.Sphere, "cloche", m.Value > 0 ? Gold : color, t, new Vector3(l, l * 0.9f, w), new Vector3(0f, h * 0.75f, 0f));
-                    break;
-                case "braseros":
-                    Box(PrimitiveType.Cylinder, "vasque", Iron, t, new Vector3(l, h / 2f, w), new Vector3(0f, h / 2f, 0f));
-                    if (m.Value > 0) Box(PrimitiveType.Sphere, "flamme", Flame, t, new Vector3(l * 0.6f, 0.6f, w * 0.6f), new Vector3(0f, h + 0.2f, 0f));
-                    break;
-                default:   // phrase, symboles : une petite stèle, colorée quand elle compte (choisie, associée, dite)
-                    Box(PrimitiveType.Cube, "pierre", new Color(0.42f, 0.4f, 0.38f), t, new Vector3(l, h, w), new Vector3(0f, h / 2f, 0f));
-                    Box(PrimitiveType.Cube, "signe", color, t, new Vector3(l * 0.6f, h * 0.4f, 0.03f), new Vector3(0f, h * 0.6f, w / 2f + 0.02f));
-                    break;
+                t.Pose = Mathf.MoveTowards(t.Pose, t.Wanted, deltaTime / 0.4f);
+                if (t.Pose == t.Shown) continue;
+                t.Shown = t.Pose;
+                float eased = t.Pose * t.Pose * (3f - 2f * t.Pose);
+                if (t.Motion == DungeonMotion.Lever) t.At.localRotation = Quaternion.Euler(Mathf.Lerp(-30f, 50f, eased), 0f, 0f);   // abaissé dans l'ordre en cours
+                else if (t.Motion == DungeonMotion.Sink) t.At.localPosition = t.Rest + Vector3.down * (0.034f * eased);
             }
         }
 
