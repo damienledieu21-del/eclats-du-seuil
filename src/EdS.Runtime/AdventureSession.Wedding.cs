@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using EdS.Data.Story;
+using EdS.Domain.Space;
 using EdS.World;
 
 namespace EdS.Runtime
@@ -35,6 +38,48 @@ namespace EdS.Runtime
                 return _weddingScene = new WeddingScene(moment, node ?? string.Empty, n.Knows, n.IsDone(WeddingLooks.BellQuest), npc == WeddingLooks.Baker);
             }
         }
+
+        private IReadOnlyList<FilmWall>? _filmWalls;
+        private bool _filmBell;
+
+        /// <summary>
+        /// V3.25.7 : ce qui peut cacher un visage à la caméra de la cérémonie : bâtiments, puits et étals du Bourg près du parvis, panneau de la chronique et
+        /// décor des noces. Calculé une fois.
+        /// </summary>
+        public IReadOnlyList<FilmWall> WeddingWalls(bool bell)
+        {
+            if (_filmWalls != null && _filmBell == bell) return _filmWalls;
+            var more = new List<FilmWall>();
+            const double reach = 32;
+            foreach (MapObstacle o in WeddingObstacles())
+                if (o.Points.Any(p => Math.Abs(p.X - WeddingLooks.ArchX) < reach && Math.Abs(p.Z - WeddingLooks.ArchZ) < reach))
+                    more.Add(new FilmWall(o.Id, o.Points, o.Id.StartsWith("etal", StringComparison.Ordinal) ? 2.6 : o.Id == "puits" ? 2.6 : 8));
+            void Box(string id, GroundVector at, GroundVector facing, double deep, double wide, double height)
+            {
+                double x = Meters(at.X), z = Meters(at.Z), fx = Meters(facing.X), fz = Meters(facing.Z);
+                (double X, double Z) P(double f, double s) => (x + fx * f - fz * s, z + fz * f + fx * s);
+                more.Add(new FilmWall(id, new[] { P(-deep, -wide), P(deep, -wide), P(deep, wide), P(-deep, wide) }, height));
+            }
+            if (StallsBook != null) foreach (EdS.Data.Stalls.ArtisanStall s in StallsBook.Stalls) Box("etal_" + s.Id, s.At, s.Facing, 1.05, 1.5, 2.9);
+            if (ChronicleBook != null) Box("panneau_chronique", ChronicleBook.Board.At, ChronicleBook.Board.Facing, 0.28, 1.1, 2.25);
+            _filmBell = bell;
+            return _filmWalls = WeddingFilm.Scenery(bell, more);
+        }
+
+        private readonly struct MapObstacle
+        {
+            public MapObstacle(string id, IReadOnlyList<(double X, double Z)> points)
+            {
+                Id = id;
+                Points = points;
+            }
+
+            public readonly string Id;
+            public readonly IReadOnlyList<(double X, double Z)> Points;
+        }
+
+        private IEnumerable<MapObstacle> WeddingObstacles() =>
+            RegionMap is null ? Array.Empty<MapObstacle>() : RegionMap.Whole.Obstacles.Select(o => new MapObstacle(o.Id, o.Points.Select(p => (Meters(p.X), Meters(p.Z))).ToList()));
 
         private (object? Zone, bool Scene) _weddingZone;
 

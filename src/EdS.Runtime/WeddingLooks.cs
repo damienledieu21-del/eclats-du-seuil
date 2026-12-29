@@ -562,34 +562,20 @@ namespace EdS.Runtime
             return npc == Bride || npc == Groom || npc == Thibaut ? new WeddingPose(x, z, WeddingGaze.Point, PoleX, PoleZ) : new WeddingPose(x, z, WeddingGaze.Couple);
         }
 
-        /// <summary>
-        /// Plans courts : ce vers quoi la vue se tourne en douceur quand la réplique <paramref name="node"/> s'ouvre (le joueur garde la main) ; null : rien.
-        /// </summary>
-        public static WeddingGaze? Shot(string? node)
-        {
-            switch (node)
-            {
-                case EntranceNode: return WeddingGaze.Bride;
-                case SpeechNode:
-                case HisNode:
-                case EndNode: return WeddingGaze.Couple;
-                default: return null;
-            }
-        }
+        /// <summary>Où attendent les compagnons du héros pendant la cérémonie : au bout du premier rang, hors du champ, tournés vers les mariés.</summary>
+        public static readonly IReadOnlyList<(double X, double Z)> AsideSpots = new[] { (-1107.75, -33.9), (-1108.0, -32.7), (-1097.2, -40.9), (-1096.9, -39.4) };
 
-        /// <summary>Durée au plus (s) et vitesse (degrés par seconde) d'un de ces plans.</summary>
-        public const double ShotSeconds = 2.2, ShotSpeed = 75;
+        /// <summary>Distance (m) à l'autel sous laquelle un compagnon s'écarte, et son pas (m/s).</summary>
+        public const double AsideReach = 14, AsidePace = 1.9;
 
         /// <summary>
-        /// Pas du plan pendant <paramref name="deltaTime"/> : de <paramref name="yaw"/> vers <paramref name="wanted"/> (degrés), adouci à l'arrivée, sans jamais
-        /// dépasser ; 0 une fois en face.
+        /// Les disques clairs du sol (point de voyage de la place, seuils) cachés sur le parvis le jour des noces : le nom et la touche d'action restent, le
+        /// service ne change pas. Pendant la cérémonie, celui de la guilde aussi : la mariée s'y tient.
         /// </summary>
-        public static double ShotStep(double yaw, double wanted, double deltaTime)
+        public static bool HidesDisc(WeddingScene scene, double x, double z)
         {
-            double left = Locomotion.Wrap(wanted - yaw), most = ShotSpeed * Math.Max(0, deltaTime);
-            if (Math.Abs(left) < 1.5) return 0;
-            double eased = left * (1 - Math.Exp(-3.5 * Math.Max(0, deltaTime)));
-            return Math.Max(-most, Math.Min(most, eased));
+            if (scene is null) throw new ArgumentNullException(nameof(scene));
+            return (x > -1111 && x < -1083 && z > -49 && z < -28.5) || (scene.Ceremony && Math.Abs(x - GuildX) < 3 && Math.Abs(z + 40) < 3);
         }
 
         // --- Tenues et passage --------------------------------------------------------------------------------------------------------------
@@ -626,40 +612,6 @@ namespace EdS.Runtime
             }
             for (int i = 0; i < raw.Length; i++) data[i] = (float)(raw[i] / peak * 0.8);
             return data;
-        }
-    }
-
-    /// <summary>
-    /// V3.25.5 : un plan court en cours. La vue se tourne en douceur vers ce que raconte la réplique ; dès que le joueur la tourne lui-même, si peu que ce
-    /// soit, le plan est fini : jamais deux mains sur la caméra.
-    /// </summary>
-    public sealed class WeddingShot
-    {
-        private double _left;
-
-        /// <summary>Ce qui est visé ; null : aucun plan.</summary>
-        public WeddingGaze? Target { get; private set; }
-
-        /// <summary>La réplique <paramref name="node"/> vient de s'ouvrir : son plan remplace celui d'avant.</summary>
-        public void Start(string? node)
-        {
-            Target = WeddingLooks.Shot(node);
-            _left = Target.HasValue ? WeddingLooks.ShotSeconds : 0;
-        }
-
-        public void Stop() => Target = null;
-
-        /// <summary>Rotation (degrés) à donner à la vue cette image ; <paramref name="turned"/> : le joueur l'a tournée ; <paramref name="wanted"/> : vers la cible.</summary>
-        public double Step(double deltaTime, bool turned, double yaw, double wanted)
-        {
-            if (!Target.HasValue || deltaTime <= 0) return 0;
-            _left -= deltaTime;
-            if (turned || _left <= 0)
-            {
-                Stop();
-                return 0;
-            }
-            return WeddingLooks.ShotStep(yaw, wanted, deltaTime);
         }
     }
 }

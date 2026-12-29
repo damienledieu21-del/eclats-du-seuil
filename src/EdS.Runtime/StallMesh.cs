@@ -196,6 +196,21 @@ namespace EdS.Runtime
             if (!solid) Emit(at, tex, faces, true, flat);
         }
 
+        /// <summary>V3.25.7 : nappe vue d'en haut, avec ses propres coordonnées d'image (hors de l'image commune des étals).</summary>
+        public void Sheet(int nu, int nv, Func<double, double, P> shape, Func<double, double, (double U, double V)> uv)
+        {
+            int first = _points.Count;
+            for (int j = 0; j <= nv; j++)
+                for (int i = 0; i <= nu; i++) Add(_frame.At(shape(i / (double)nu, j / (double)nv)), new P(0, 1, 0), uv(i / (double)nu, j / (double)nv));
+            for (int j = 0; j < nv; j++)
+                for (int i = 0; i < nu; i++)
+                {
+                    int a = first + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
+                    bool up = P.Cross(_points[c] - _points[a], _points[d] - _points[a]).Y > 0;
+                    _triangles.AddRange(up ? new[] { a, c, d, a, d, b } : new[] { a, d, c, a, b, d });
+                }
+        }
+
         private void Emit(P[] at, (double, double)[] tex, List<(int A, int B, int C)> faces, bool flip, bool flat)
         {
             P Normal((int A, int B, int C) f) => P.Cross(at[f.B] - at[f.A], at[f.C] - at[f.A]) * (flip ? -1 : 1);

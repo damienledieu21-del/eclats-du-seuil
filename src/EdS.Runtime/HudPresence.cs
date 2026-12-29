@@ -67,6 +67,9 @@ namespace EdS.Runtime
         /// <summary>Dialogue, étal, livre ou scène ouverts.</summary>
         public bool Reading;
 
+        /// <summary>V3.25.7 : une cérémonie se joue : rien ne reste par-dessus elle, quel que soit le réglage (sauf si le joueur demande tout).</summary>
+        public bool Staged;
+
         /// <summary>Vie ou endurance pas pleine, repos, mort.</summary>
         public bool VitalsBusy;
 
@@ -232,6 +235,13 @@ namespace EdS.Runtime
         public void Update(in HudSituation s, float seconds)
         {
             float step = seconds > 0f ? Math.Min(seconds, LongestStep) : 0f;   // NaN et négatif : 0
+            Staged = s.Staged && !s.Reveal && !s.Fighting;
+            if (Staged)
+            {
+                // Tout s'efface, boussole et carte comprises ; le temps de lecture d'une nouvelle étape attend la fin.
+                for (int i = 0; i < Count; i++) _opacity[i] = Math.Max(0f, _opacity[i] - step / ReadingFadeSeconds);
+                return;
+            }
             for (int i = 0; i < Count; i++)
             {
                 var element = (HudElement)i;
@@ -254,6 +264,14 @@ namespace EdS.Runtime
                 _opacity[i] = Math.Max(rest, _opacity[i] - (1f - rest) * step / (s.Reading ? ReadingFadeSeconds : FadeSeconds));
             }
         }
+
+        /// <summary>V3.25.7 : une cérémonie se joue sous cette interface.</summary>
+        public bool Staged { get; private set; }
+
+        /// <summary>
+        /// V3.25.7 : le nom de <paramref name="id"/> pendant un dialogue : celui de qui parle, entier ; les autres, absents. Pendant une cérémonie, aucun.
+        /// </summary>
+        public static float SpokenName(bool staged, string? speaker, string? id) => !staged && speaker != null && speaker == id ? 1f : 0f;
 
         /// <summary>
         /// Opacité d'un nom au-dessus d'une tête. <paramref name="names"/> : l'opacité de <see cref="HudElement.Names"/> (1 : tous, comme avant) ;
