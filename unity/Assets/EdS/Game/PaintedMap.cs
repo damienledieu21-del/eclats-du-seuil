@@ -53,38 +53,7 @@ namespace EdS.Game
                     // V3.10 (chantier des performances, défaut 6) : la carte se peint en priorité basse (LowPriority) : le rendu passe avant.
                     // V3.11.2 (défaut 8 de l'essai joué du 9 décembre 2026) : sur un seul fil, celui qui est en priorité basse (les fils du
                     // partage gardaient la priorité normale) ; Painting compte les calculs en cours, pour le relevé des saccades.
-                    _images = new MapImages((map, width, height, cancel) =>
-                    {
-                        MapSeason season = _season;   // V3.27.1 : celle de la demande, lue sur le fil du jeu
-                        return System.Threading.Tasks.Task.Run(() =>
-                        {
-                            byte[] Seasoned(byte[] painted)
-                            {
-                                // V3.27.1 : la teinte vient après la peinture et après le cache, qui gardent l'image sans saison : un centième de seconde.
-                                if (map.Region != null && season.ByHeight)
-                                {
-                                    GroundRelief relief = GroundRelief.For(map.Whole);
-                                    season.Apply(painted, map, width, height, MapPainter.Margin, (x, z) => relief.Height(x, z));
-                                }
-                                else season.Apply(painted, map, width, height, MapPainter.Margin);
-                                return painted;
-                            }
-                            bool whole = version != null && ReferenceEquals(map.Whole, map);
-                            string key = whole ? MapImageCache.Key(map, width, height, version) : null;
-                            if (whole && MapImageCache.TryLoad(cache, key, width * height * 4, out byte[] kept)) return Seasoned(kept);
-                            System.Threading.Interlocked.Increment(ref _painting);
-                            try
-                            {
-                                byte[] pixels = LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));
-                                if (whole && !cancel.IsCancellationRequested) MapImageCache.Save(cache, key, pixels);
-                                return Seasoned(pixels);
-                            }
-                            finally
-                            {
-                                System.Threading.Interlocked.Decrement(ref _painting);
-                            }
-                        }, cancel);
-                    },
+                    _images = new MapImages((map, width, height, cancel) => Painted(map, width, height, cancel, cache, version),
                         DeviceQuality.Tier == DeviceTier.Phone || DeviceQuality.Tier == DeviceTier.Modest ? 1024 : 2048);   // V2.80
                     _images.Evicted += e =>
                     {
@@ -93,6 +62,32 @@ namespace EdS.Game
                 }
                 return _images;
             }
+        }
+
+        /// <summary>
+        /// L'image d'une carte, sur un fil de calcul : relue du cache ou peinte, puis à la saison demandée (V3.27.1, lue ici, sur le fil du jeu). La teinte vient
+        /// après le cache, qui garde l'image sans saison : un centième de seconde.
+        /// </summary>
+        private static System.Threading.Tasks.Task<byte[]> Painted(AdventureMap map, int width, int height, System.Threading.CancellationToken cancel, string cache, string version)
+        {
+            MapSeason season = _season;
+            return System.Threading.Tasks.Task.Run(() =>
+            {
+                bool whole = version != null && ReferenceEquals(map.Whole, map);
+                string key = whole ? MapImageCache.Key(map, width, height, version) : null;
+                if (whole && MapImageCache.TryLoad(cache, key, width * height * 4, out byte[] kept)) return season.Over(kept, map, width, height, MapPainter.Margin);
+                System.Threading.Interlocked.Increment(ref _painting);
+                try
+                {
+                    byte[] pixels = LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));
+                    if (whole && !cancel.IsCancellationRequested) MapImageCache.Save(cache, key, pixels);
+                    return season.Over(pixels, map, width, height, MapPainter.Margin);
+                }
+                finally
+                {
+                    System.Threading.Interlocked.Decrement(ref _painting);
+                }
+            }, cancel);
         }
 
         private static MapSeason _season;

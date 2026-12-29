@@ -56,6 +56,16 @@ namespace EdS.Runtime
             return Math.Max(Snow, pass);
         }
 
+        /// <summary>La carte peinte <paramref name="pixels"/>, teintée sur place, la neige du col posée d'après le relief de la région.</summary>
+        public byte[] Over(byte[] pixels, AdventureMap map, int width, int height, double margin)
+        {
+            if (map is null) throw new ArgumentNullException(nameof(map));
+            GroundRelief? relief = ByHeight && map.Region != null && !map.Underground && !map.Indoor && !map.Envers ? GroundRelief.For(map.Whole) : null;
+            if (relief is null) Apply(pixels, map, width, height, margin);
+            else Apply(pixels, map, width, height, margin, (x, z) => relief.Height(x, z));
+            return pixels;
+        }
+
         /// <summary>
         /// Teinte sur place les pixels RVBA de la carte <paramref name="map"/> (lignes du sud au nord, marge <paramref name="margin"/> comprise). Rien pour une pièce, un
         /// dessous ou l'Envers. <paramref name="relief"/> : la hauteur du sol, lue sur une grille lâche, ou null (la neige de la plaine partout).

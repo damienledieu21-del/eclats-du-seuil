@@ -256,7 +256,7 @@ public class V3264PlaceTests
         string hud = Script("HudView.cs"), game = Script("EdsGame.cs");
         Assert.Contains("_names.Solve(NameBoard.ModeOf(Presence.Staged, Speaker, Presence[HudElement.Names]), TalkTo, Speaker, deltaTime, _nameBlocked);", hud, StringComparison.Ordinal);
         Assert.Contains("_names.Begin();", hud, StringComparison.Ordinal);
-        Assert.Contains("_hud.TalkTo = (_adventure?.NpcInReach ?? _adventure?.TroopNpcInReach)?.Id;", game, StringComparison.Ordinal);
+        Assert.Contains("_hud.TalkTo = _adventure?.NpcToShow(_companionPrompt.Shown)?.Id;", game, StringComparison.Ordinal);
         // Un nom ne se dessine que dans Names, à la fin de l'image.
         Assert.Equal(2, Regex.Matches(hud, @"\bDrawLabel\(").Count);
         Assert.Equal(2, Regex.Matches(hud, @"\bDrawPlate\(").Count);

@@ -106,6 +106,9 @@ namespace EdS.Runtime
         /// <summary>Rayon (m) autour de la porte où rien ne se dresse : le héros s'y tient.</summary>
         public const double DoorRoom = 1.1;
 
+        /// <summary>De même à la bouche d'égout, dont les arceaux tiennent au bord du trou : hors du corps du héros, posé sur la plaque.</summary>
+        public const double HatchRoom = 0.7;
+
         /// <summary>Sol (m au-dessus du seuil) du passage, pour couvrir l'herbe et la neige qui y passeraient.</summary>
         public const double DarkFloor = 0.07;
 
