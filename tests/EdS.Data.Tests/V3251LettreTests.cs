@@ -363,7 +363,7 @@ public sealed class V3251LettreTests : IDisposable
     {
         Assert.Equal((20, "0.57.0-provisoire"), (Story.SchemaVersion, Story.ContentVersion));
         Assert.Equal("0.88.0-provisoire", V11TestData.Texts.ContentVersion);
-        Assert.Equal((48, 20), (SaveValidator.CurrentSchemaVersion, StoryValidator.CurrentSchemaVersion));
+        Assert.Equal((48, 21), (SaveValidator.CurrentSchemaVersion, StoryValidator.CurrentSchemaVersion));
     }
 
     // --- Lieux d'essai ---------------------------------------------------------------------------------------------------------------------
