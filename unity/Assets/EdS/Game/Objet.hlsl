@@ -4,6 +4,7 @@
 #define EDS_OBJET_INCLUDED
 
 #define OBJET_LAMPES 40
+#define OBJET_PRES 0.6   // m² : l'objet qui porte sa lampe (cierges, cristaux) ne brûle pas à son contact
 
 // Posées par le jeu (DungeonMood), les mêmes pour tous les objets ; jamais posées, elles valent 0 : ni grain, ni crasse, ni lampe.
 float4 _EdsObjet;       // force du grain (0 : aucun, téléphone), distances où il commence à s'effacer et où il n'y en a plus (m), force de la crasse
@@ -32,7 +33,7 @@ void ObjetLampes(float3 place, half3 normale, out half3 lumiere, out half3 venue
     for (int i = 0; i < nombre; i++)
     {
         float3 vers = _EdsLampes[i].xyz - place;
-        float d2 = max(dot(vers, vers), 0.09);
+        float d2 = max(dot(vers, vers), OBJET_PRES);
         float bord = saturate(1.0 - d2 * d2 * _EdsLampes[i].w * _EdsLampes[i].w);
         half force = (half)(bord * bord / d2);
         half3 sens = (half3)(vers / sqrt(d2));
@@ -149,7 +150,7 @@ ObjetPoint ObjetCalcul(TEXTURE2D_PARAM(details, prise), half3 cuite, half4 matie
     half face = saturate(dot(p.normale, vue));
     half souffle = 0.92h + 0.08h * (half)sin(temps * 0.9 + lieu.x * 0.7 + lieu.z * 0.9);
     half3 teinte = cuite / max(max(cuite.r, max(cuite.g, cuite.b)), 0.02h);
-    c *= 1.0h - 0.45h * cristal;
+    c *= 1.0h - 0.62h * cristal;
     half coeur = face * face * face * (0.35h + 1.1h * saturate(luma * 3.0h)), bord = (1.0h - face) * (1.0h - face) * (1.0h - face);
     p.lueur = lueurCristal * (teinte * teinte * teinte * (0.05h + 0.26h * coeur) + teinte * (0.05h * coeur * coeur + 0.07h * bord)) * (cristal * souffle * (0.8h + 0.4h * moyen));
     // Lueur posée par le code (rune, champignon, braise).

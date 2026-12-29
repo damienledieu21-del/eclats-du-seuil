@@ -83,7 +83,7 @@ Shader "EdS/EauDessous"
                     uint nombre = GetAdditionalLightsCount();
                     LIGHT_LOOP_BEGIN(nombre)
                         Light lampe = GetAdditionalLight(lightIndex, input.positionWS);
-                        half3 force = lampe.color * lampe.distanceAttenuation;
+                        half3 force = lampe.color * min(lampe.distanceAttenuation, 1.0 / OBJET_PRES);
                         half miroir = saturate(dot(normale, normalize(lampe.direction + vue)));
                         c.rgb += force * (lerp(_Bord.rgb, _Large.rgb, input.fond.x) * saturate(lampe.direction.y) + pow(miroir, 300.0h) * 3.0h);
                     LIGHT_LOOP_END

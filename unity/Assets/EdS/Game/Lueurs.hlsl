@@ -113,7 +113,7 @@ float3 LueurForme(float2 coin, float genre, float graine, float3 couleur, float 
     {
         float y = coin.y * 0.5 + 0.5, bande = 0.7 + 0.5 * LueurBruit(float2(coin.x * 3.0 + graine * 9.0, temps * 0.05));
         float d = saturate(1.0 - coin.x * coin.x);
-        return couleur * (d * d * bande * (1.0 - y) * (1.0 - y) * saturate(y * 8.0));
+        return couleur * (d * d * bande * (1.0 - y) * (1.0 - y) * smoothstep(0.0, 0.35, y) * 1.4);
     }
     if (genre < 6.5) { float croix = saturate(1.0 - abs(coin.x * coin.y) * 26.0) * saturate(1.0 - r2); return couleur * (croix * croix * 0.7 + saturate(1.0 - r2 * 9.0)); }
     if (genre < 7.5)

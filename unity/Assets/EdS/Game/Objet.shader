@@ -165,7 +165,9 @@ Shader "EdS/Objet"
                 #if defined(_ADDITIONAL_LIGHTS)
                 uint nombre = GetAdditionalLightsCount();
                 LIGHT_LOOP_BEGIN(nombre)
-                    couleur += LightingPhysicallyBased(brdf, GetAdditionalLight(lightIndex, inputData.positionWS, inputData.shadowMask), p.normale, vue) * creux;
+                    Light lampe = GetAdditionalLight(lightIndex, inputData.positionWS, inputData.shadowMask);
+                    lampe.distanceAttenuation = min(lampe.distanceAttenuation, 1.0 / OBJET_PRES);
+                    couleur += LightingPhysicallyBased(brdf, lampe, p.normale, vue) * creux;
                 LIGHT_LOOP_END
                 #endif
 

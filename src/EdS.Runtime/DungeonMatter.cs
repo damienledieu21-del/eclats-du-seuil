@@ -111,7 +111,7 @@ namespace EdS.Runtime
             ["cristaux_grotte"] = new KitMatter(0.5, 1, 0.3, 0.1, Plain, Ice),
             ["cristaux_seuil"] = new KitMatter(0.5, 1, 0.3, 0, Plain, Seuil),
             ["amas_cristal"] = new KitMatter(0.5, 1, 0.3, 0, Plain, Seuil),
-            ["eclat_geant"] = new KitMatter(0.6, 0.9, 0.3, 0, (0.8, 0.74, 0.86), (0.9, 0.5, 1.7)),
+            ["eclat_geant"] = new KitMatter(0.6, 0.9, 0.3, 0, (0.52, 0.44, 0.64), (0.9, 0.5, 1.7)),
             ["eboulis_cristal"] = new KitMatter(0.8, 0.8, 0.22, 0, (1.15, 1.1, 1.15), (0.7, 0.38, 1.3)),
             ["autel_eclats"] = new KitMatter(0.7, 1, 0.24, 0, Plain, Seuil),
             ["pilier_cristal"] = new KitMatter(0.8, 1, 0.24, 0, (1.2, 1.15, 1.2), Seuil),
