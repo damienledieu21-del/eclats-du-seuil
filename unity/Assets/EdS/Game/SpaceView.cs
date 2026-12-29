@@ -533,6 +533,7 @@ namespace EdS.Game
             SewerEntrances();   // V2.49.2 : bouche d'égout du marché et déversoir du fossé (entrées des égouts)
             GalleryEntrance();   // V2.50b : entrée des galeries entre les pierres levées
             DrownedEntrances();   // V2.50.1b : entrée des grottes noyées dans les roselières du marais
+            MouthDecor();   // V3.27.1 : les bouches de la mine, de la grotte et de la crypte, et la lanterne de chaque entrée
             LakeDecor();   // V3.15.2 : pontons, barques, séchoirs et roseaux du lac des Aubes (affichage seulement)
             CoteauxDecor(space, map);   // V3.15.5 : cuves, charrettes, moutons, chèvres et pièces du kit des coteaux absentes de la session
             FrameProbe.Lap("zone : portes, Bourg, entrées");   // V2.90 : relevé des chargements de zone
@@ -1040,6 +1041,7 @@ namespace EdS.Game
             if (_envers && EnversObstacle(obstacle)) return;   // V2.51b : arbres morts, ruines inversées, éclats noirs, autel de l'Aube
             // V3.23.13 : les côtés de la cage de la garde (obstacles bas) sont dessinés avec la cage, barreaux, toit et porte (StageFiguresView).
             if (GuardCage.IsBar(id)) return;
+            if (MouthCovers(id)) return;   // V3.27.1 : la bouche de la mine, posée avec les entrées (MouthDecor), à la place de la palissade
             List<Vector3> points = obstacle.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList();
             // V3.15.4 : falaises, cabanes du pêcheur et du bûcheron, tanière et pierres des druides prennent les modèles de leur kit ; sans eux, l'habit d'avant.
             if (ValleyObstacle(obstacle, points)) return;
