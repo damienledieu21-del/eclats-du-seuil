@@ -245,7 +245,7 @@ public sealed class V3254NocesTests : IDisposable
         g.At(Anselme, day, 11 * 60).Say(Anselme, "anselme.matin", "anselme.partir");
         Assert.Equal((Meters(g, Anselme).X, Meters(g, Anselme).Z), (g.A.Objective!.X, g.A.Objective.Z));
         g.At(who, day, 11 * 60);
-        if (!hated) Assert.Equal(P + witness + ".avant.temoin", g.Open(who).Text);
+        Assert.Equal(P + witness + ".avant.temoin", g.Open(who).Text);   // haï de la garde aussi : c'est la trêve
         g.N.Close();
         Assert.Equal("temoin", g.A.World.NpcActivity(Story.Npc(who)));
 
@@ -274,19 +274,16 @@ public sealed class V3254NocesTests : IDisposable
         g.At(Anselme, day, Vows + 20).Say(Anselme, "anselme.fete", "fete.partir");
 
         // La fête, puis le dernier mot : à lui ou à elle.
-        Moments(g, day, way == Way.Hand, hated);
+        Moments(g, day, way == Way.Hand);
         string last = hers ? Him : Her, name = hers ? "capitaine" : "brunehilde";
-        int late = hated ? 20 * 60 + 45 : 22 * 60 + 30;   // haï, la garde le chasse du bourg à 22 h (couvre-feu, règle d'avant) : il a jusque-là, ou les jours d'après
+        const int late = 22 * 60 + 30;   // haï de la garde aussi : pas de couvre-feu pendant la trêve
         g.At(last, day, late).Say(last, hers ? "capitaine.marie" : "brunehilde.mariee", name + ".adieu.rester");
         Assert.Equal("fete", g.Step);
         g.Say(last, hers ? "capitaine.marie" : "brunehilde.mariee", name + (hers ? ".adieu.gue" : ".adieu.semblant"));
         Assert.True(g.N.IsDone(Quest));
-        if (!hated)
-        {
-            g.At(Him, day, late + 10);
-            Assert.Equal(P + "capitaine.soir", g.Open(Him).Text);
-            g.N.Close();
-        }
+        g.At(Him, day, late + 10);
+        Assert.Equal(P + "capitaine.soir", g.Open(Him).Text);
+        g.N.Close();
         g.At(Her, day, late + 10);
         Assert.Equal(P + (way == Way.Hand ? "brunehilde.soir.sept" : "brunehilde.soir"), g.Open(Her).Text);
         g.N.Close();
@@ -309,7 +306,7 @@ public sealed class V3254NocesTests : IDisposable
     }
 
     /// <summary>Les quatre moments, chacun une seule fois, la partie rechargée entre eux.</summary>
-    private static void Moments(Game g, long day, bool hand, bool hated)
+    private static void Moments(Game g, long day, bool hand)
     {
         (string Npc, string Key, string Answer, string Text)[] moments =
         {
@@ -319,7 +316,6 @@ public sealed class V3254NocesTests : IDisposable
         int minute = 16 * 60;
         foreach ((string npc, string key, string answer, string text) in moments)
         {
-            if (hated && npc == Aldric) continue;
             g.At(npc, day, minute += 30).Say(npc, text, "fete.pas_encore");
             Assert.False(g.N.Knows(F + "fete." + key));
             g.Say(npc, text, answer, "fete.partir");
@@ -329,7 +325,7 @@ public sealed class V3254NocesTests : IDisposable
             Assert.DoesNotContain(after.Options, o => o.Text == P + answer);   // une seule fois
             g.N.Close();
         }
-        Assert.Equal(hated ? "buffet" : "danse", g.A.World.NpcActivity(Story.Npc(Aldric)));
+        Assert.Equal("danse", g.A.World.NpcActivity(Story.Npc(Aldric)));
     }
 
     [Fact]
@@ -526,6 +522,110 @@ public sealed class V3254NocesTests : IDisposable
         Assert.Equal("v3254_voeux", Talk(after, Anselme).Node);
     }
 
+    // --- La trêve de la garde -----------------------------------------------------------------------------------------------------------------
+
+    private static SavedCharacter Hated(bool wed, long held, bool sideQuests = false)
+    {
+        SavedCharacter h = Hero(facts: Prepared.Append(F + "temoin.thibaut").Concat(wed ? new[] { Married, F + "adieu" } : Array.Empty<string>()), step: wed ? null : "jour",
+            quests: wed ? new Dictionary<string, QuestProgress> { [Quest] = new QuestProgress(QuestProgress.Done) } : null, held: Held(held), reputation: -900);
+        if (!sideQuests) return h;
+        var left = h.Story.Quests.Where(q => q.Key is not ("quest.fleches_perdues" or "quest.garde_de_nuit")).ToDictionary(q => q.Key, q => q.Value);
+        return h.WithStory(new SavedStory(h.Story.Facts, left, guild: h.Story.Guild, reputation: h.Story.Reputation, festivals: h.Story.Festivals));
+    }
+
+    /// <summary>
+    /// Décision de Damien du 29 décembre 2026, 3 h 19 : haï de la garde, le joueur reste au bourg et parle à Aldric et à Thibaut tant que dure la
+    /// noce, célébrée ou non ; à minuit, un autre jour ou la noce remise, les règles d'avant reviennent. Réputation et commerce ne changent pas.
+    /// </summary>
+    [Fact]
+    public void Treve_de_la_garde_le_jour_des_noces_seulement_jusqu_a_minuit()
+    {
+        long day = Day.Value;
+        foreach (bool wed in new[] { false, true })
+        {
+            SavedCharacter hero = Hated(wed, wed ? day : 20);
+            foreach ((long on, int minute, bool truce, bool night) in new[]
+            {
+                (day, 1 * 60, false, true), (day, 9 * 60 + 58, false, false), (day, 10 * 60 + 1, true, false), (day, 22 * 60, true, true), (day, 23 * 60 + 58, true, true), (day, 23 * 60 + 59, true, true),
+                (day + 1, 2, false, true), (day + 1, 22 * 60 + 30, false, true), (day - 1, 22 * 60 + 30, false, true),
+            })
+            {
+                if (wed && on < day) continue;
+                WorldSession w = At(on, minute, hero, npc: Provost);
+                if (on != day && w.OccasionToday != null) continue;   // un autre jour de noce
+                Assert.Equal((truce, night && !truce ? "place_du_village" : null), (w.FeastTruce, w.CurfewSafePoint));
+                foreach (string guard in new[] { Aldric, Thibaut }) Assert.Equal(!truce, w.Narrative!.IsShunnedBy(guard));
+                Assert.Equal((-900, 0), (w.Narrative!.Reputation("guard"), w.Narrative.StandingIndex("guard")));
+            }
+            // Ils parlent vraiment, sans froideur ; hors de la trêve, non.
+            foreach ((string guard, string text) in new[] { (Aldric, wed ? "fete.buffet" : "aldric.avant"), (Thibaut, wed ? "thibaut.fete.temoin" : "thibaut.avant.temoin") })
+            {
+                WorldSession w = At(day, 22 * 60 + 5, hero, npc: guard);
+                Assert.Equal(P + text, Talk(w, guard).Text);
+                Assert.False(w.Narrative!.LastTalkCold);
+            }
+            WorldSession after = At(day + 1, Morning, hero, npc: Aldric);
+            Assert.Equal(DialogueRefusal.Shunned, after.Talk(Aldric, out _));
+        }
+    }
+
+    [Fact]
+    public void Treve_noce_remise_le_nouveau_jour_seulement()
+    {
+        SavedCharacter hero = Hated(false, 20);
+        long next = At(Day.Value + 1, 12 * 60, hero).OccasionDay(Feast)!.Value;
+        for (long d = Day.Value + 1; d <= next; d++)
+        {
+            WorldSession w = At(d, 22 * 60 + 30, hero, npc: Provost);
+            Assert.Equal((d == next, d == next ? null : "place_du_village"), (w.FeastTruce, w.CurfewSafePoint));
+        }
+        // La Nuit Rouge remet la noce : pas de trêve ce soir-là.
+        RedNight red = LunarCalendar.RedNightOf(2027, 1);
+        WorldSession night = At(Day.Value, 22 * 60 + 30, hero, red.StartUtc + 600, Provost);
+        Assert.False(night.FeastTruce);
+        Assert.Equal("place_du_village", night.CurfewSafePoint);
+    }
+
+    /// <summary>
+    /// La trêve suit la partie rechargée au milieu de la soirée, jusqu'à minuit où la garde le reconduit ; ce qu'il fait pendant la noce compte : un
+    /// recel fait baisser sa réputation comme un autre jour, et qui devient haï ce soir-là est chassé dès minuit.
+    /// </summary>
+    [Fact]
+    public void Treve_rechargee_en_pleine_soiree_puis_minuit_et_les_delits_comptent()
+    {
+        Game g = new Game(_folder, Hated(true, Day.Value)).At(Provost, Day.Value, 22 * 60 + 5);
+        g.A.Advance(3);
+        Assert.Equal(0, g.A.Expulsions);
+        g.At(Provost, Day.Value, 23 * 60 + 58);
+        for (int i = 0; i < 400 && g.A.World.Zone.Time.Day == Day.Value; i++) { Assert.Equal(0, g.A.Expulsions); g.A.Advance(0.05); }
+        Assert.Equal(Day.Value + 1, g.A.World.Zone.Time.Day);
+        g.A.Advance(0.2);
+        Assert.Equal((1, "place_du_village"), (g.A.Expulsions, g.A.World.LastSafePoint));
+
+        SavedCharacter hero = Hated(true, Day.Value);
+        SavedStory s = hero.Story;
+        hero = hero.WithStory(new SavedStory(s.Facts, s.Quests, guild: s.Guild, festivals: s.Festivals, reputation: new Dictionary<string, int> { ["guard"] = -598 }));
+        WorldSession w = At(Day.Value, 22 * 60 + 5, hero, npc: Provost);
+        Assert.NotEqual(0, w.Narrative!.StandingIndex("guard"));
+        w.Narrative.Fenced(10);
+        w.Step();
+        Assert.True(w.Narrative.Reputation("guard") <= -600);
+        Assert.Equal(0, w.Narrative.StandingIndex("guard"));
+        Assert.Null(w.CurfewSafePoint);
+        Assert.Equal("place_du_village", At(Day.Value + 1, 5, w.Save().Character!, npc: Provost).CurfewSafePoint);
+    }
+
+    /// <summary>La trêve n'offre pas de quête secondaire nouvelle à qui la garde hait (décision du 8 novembre 2026) : Aldric parle de la noce.</summary>
+    [Fact]
+    public void Treve_sans_quete_secondaire_nouvelle()
+    {
+        SavedCharacter hero = Hated(false, 20, sideQuests: true);
+        Assert.Equal("v3254_invite", Talk(At(Day.Value, 15 * 60, hero, npc: Aldric), Aldric).Node);
+        SavedStory s = hero.Story;
+        SavedCharacter known = hero.WithStory(new SavedStory(s.Facts, s.Quests, guild: s.Guild, festivals: s.Festivals));
+        Assert.Equal("demande", Talk(At(Day.Value, 15 * 60, known, npc: Aldric), Aldric).Node);   // sans haine : comme à toute fête
+    }
+
     // --- Après la fête, sans avoir dit au revoir ----------------------------------------------------------------------------------------------
 
     [Theory]
@@ -566,6 +666,114 @@ public sealed class V3254NocesTests : IDisposable
             ("pretre", "v3254_demande", "text.v3238.autre"), ("maitresse_guilde", "v3254_noces", "text.v325.brunehilde.prime"), ("maitresse_guilde", "v3254_offre", "text.v325.brunehilde.prime") })
             Assert.Contains(Story.Dialogue("dialogue." + dialogue).Node(node).Choices, c => c.Text == text);
         Assert.Equal((31, 32), (Story.Dialogue("dialogue.capitaine").Entries.Count, StoryValidator.MaxEntries));   // une entrée de libre
+    }
+
+    public enum State { Asked, Preparing, Announced, Wed }
+
+    /// <summary>
+    /// Relecture indépendante de la PR #436 : ses entrées des noces passent avant celles de la veillée, du marché et de l'accueil, et peuvent durer sans
+    /// fin (« plus tard », le dernier mot jamais dit) : la veillée, le concours des contes et l'offrande restent à une réponse, six affichées au plus.
+    /// </summary>
+    [Theory]
+    [InlineData(State.Asked, "v3254_demande", "text.v3254.anselme.demande.oui")]
+    [InlineData(State.Preparing, "v3254_prepa", "text.v3254.anselme.pret.oui")]
+    [InlineData(State.Announced, "v3254_attente", null)]
+    [InlineData(State.Wed, "v3254_attente", null)]
+    public void Chez_frere_Anselme_la_veillee_le_concours_des_contes_et_l_offrande_restent_ouverts(State state, string node, string? forward)
+    {
+        SavedCharacter hero = state switch
+        {
+            State.Asked => Hero(),
+            State.Preparing => Hero(facts: Prepared.SkipLast(1), step: "annoncer", held: new Dictionary<string, long> { [Accord] = 5 }),
+            State.Announced => Hero(facts: Prepared, step: "jour", held: Held(18)),
+            _ => Hero(facts: Prepared.Append(Married), step: "fete", held: Held(8)),
+        };
+        string[] Open(Game g)
+        {
+            DialogueView v = g.Open(Anselme);
+            Assert.Equal(node, v.Node);
+            Assert.InRange(v.Options.Count, 1, 6);
+            if (forward != null) Assert.Contains(v.Options, o => o.Text == forward);   // ce qui fait avancer la noce reste devant
+            return v.Options.Select(o => o.Text).ToArray();
+        }
+        DialogueView Pick(Game g, string text)
+        {
+            Assert.Equal(DialogueRefusal.None, g.A.World.Choose(g.N.Open!.Options.Single(o => o.Text == text).Index, out DialogueView? next, out _));
+            return next!;
+        }
+        // Le concours des contes du marché (sa semaine) : on y gagne le livre, puis la réponse disparaît.
+        Game g = new Game(_folder, hero).At(Anselme, 19, 8 * 60 + 30);
+        Assert.Contains(P + "anselme.contes", Open(g));
+        Assert.Equal("v210_marche", Pick(g, P + "anselme.contes").Node);
+        Assert.Equal("v210_marche_livre", Pick(g, "text.v210.anselme.marche.conter").Node);
+        Assert.Equal(1, g.A.World.Inventory.Count("item.livre_de_contes"));
+        g.N.Close();
+        Assert.DoesNotContain(P + "anselme.contes", Open(g));
+        g.N.Close();
+        // La veillée des contes.
+        g = new Game(_folder, hero).At(Anselme, 105, 18 * 60 + 30);
+        Assert.Contains(P + "anselme.veillee", Open(g));
+        Assert.Equal("v210_veillee", Pick(g, P + "anselme.veillee").Node);
+        Assert.Equal("v210_conte", Pick(g, "text.v210.anselme.conter").Node);
+        g.N.Close();
+        // L'offrande, un jour ordinaire : une seule fois.
+        g = new Game(_folder, hero).At(Anselme, 20, Morning);
+        long money = g.A.World.Money;
+        string[] plain = Open(g);
+        Assert.DoesNotContain(P + "anselme.contes", plain);
+        Assert.DoesNotContain(P + "anselme.veillee", plain);
+        Assert.Equal("merci", Pick(g, "text.pretre.accueil.offrande").Node);
+        Assert.Equal((money - 10, 1), (g.A.World.Money, g.N.Trust(Anselme)));
+        g.N.Close();
+        Assert.DoesNotContain("text.pretre.accueil.offrande", Open(g));
+    }
+
+    /// <summary>
+    /// Même relecture : hors du jour des noces, aucune entrée des noces qui peut durer ne cache un concours ou une réponse à effet. Restent permis : la
+    /// remarque unique du capitaine sur la cicatrice (elle attend la fin de la quête) et l'aveu de Dame Brunehilde (la quête le suppose entendu).
+    /// </summary>
+    [Fact]
+    public void Aucune_entree_des_noces_qui_dure_ne_cache_une_reponse_a_effet()
+    {
+        var hidden = new List<string>();
+        foreach (Dialogue d in Story.Dialogues)
+        {
+            HashSet<string> Reach(string from)
+            {
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                var todo = new Stack<string>(new[] { from });
+                while (todo.Count > 0)
+                    if (todo.Pop() is string n && seen.Add(n)) foreach (DialogueChoice c in d.Node(n).Choices) if (c.Next != null) todo.Push(c.Next);
+                return seen;
+            }
+            for (int i = 0; i < d.Entries.Count; i++)
+            {
+                DialogueEntry ours = d.Entries[i];
+                // « Témoin » : la seule réponse de la noce éteint l'entrée ; les autres entrées ne valent que le jour des noces.
+                if (!ours.Node.StartsWith("v3254_", StringComparison.Ordinal) || ours.Node == "v3254_temoin" || ours.Conditions.Any(c => c.Kind is ConditionKind.Festival or ConditionKind.Ceremony)) continue;
+                HashSet<string> open = Reach(ours.Node);
+                var said = open.SelectMany(n => d.Node(n).Choices).Select(c => c.Text).ToHashSet(StringComparer.Ordinal);
+                foreach (DialogueEntry after in d.Entries.Skip(i + 1).Where(e => !e.Node.StartsWith("v3254_", StringComparison.Ordinal)))
+                    foreach (DialogueChoice c in Reach(after.Node).Except(open).SelectMany(n => d.Node(n).Choices).Where(c => c.Effects.Count > 0 && !said.Contains(c.Text)))
+                        hidden.Add(after.Node);
+            }
+        }
+        Assert.Equal(new[] { "ch1_berenger_membre", "v261_propagee" }, hidden.Distinct().OrderBy(x => x, StringComparer.Ordinal));
+        Assert.Contains(Story.Dialogue("dialogue.maitresse_guilde").Node("v3254_noces").Choices, c => c.Next == "guilde");   // les rangs de la guilde aussi
+    }
+
+    /// <summary>Même relecture : passé l'heure, les mariés n'envoient plus le héros faire commencer frère Anselme ; de 19 h à 20 h, encore.</summary>
+    [Fact]
+    public void Le_soir_des_noces_les_maries_disent_juste()
+    {
+        SavedCharacter hero = Hero(facts: Prepared.Append(F + "temoin.thibaut"), step: "jour", held: Held(20));
+        foreach ((string npc, string who) in new[] { (Him, "capitaine"), (Her, "brunehilde") })
+            foreach ((int minute, string text) in new[] { (11 * 60, "matin"), (15 * 60, "matin"), (19 * 60 + 30, "matin"), (20 * 60 + 5, "tard"), (22 * 60 + 30, "tard") })
+            {
+                WorldSession w = At(Day.Value, minute, hero, npc: npc);
+                Assert.Equal(P + who + "." + text, Talk(w, npc).Text);
+                Assert.Equal(minute >= 14 * 60 && text == "matin", w.CeremonyOpen(Feast));
+            }
     }
 
     [Fact]

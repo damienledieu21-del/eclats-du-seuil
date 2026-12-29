@@ -212,6 +212,17 @@ namespace EdS.World
 
         bool INarrativeWorld.CeremonyOpen(string festival) => CeremonyOpen(festival);
 
+        /// <summary>
+        /// V3.25.4 (décision de Damien du 29 décembre 2026, 3 h 19 : « trêve de la garde le soir des noces ») : pendant une fête d'occasion, de son
+        /// début à sa fin (minuit pour une fête qui dure jusqu'au bout du jour), une faction qui hait le personnage lui parle et le couvre-feu ne
+        /// tombe pas. Ni la réputation, ni les prix, ni le commerce ne changent. Recalculée, jamais sauvegardée. Fête remise (Nuit Rouge comprise) :
+        /// pas de trêve.
+        /// </summary>
+        public bool FeastTruce => OccasionToday is Festival f && Zone.Time.Minute >= f.From
+            && (Zone.Time.Minute < f.To || f.To >= WorldClock.MinutesPerDay - 1) && !RedNightHere;   // « 23:59 », la fin au plus tard : minuit
+
+        bool INarrativeWorld.FeastTruce => FeastTruce;
+
         private Func<string, bool>? _knowsFact;
 
         /// <summary>Les faits du personnage, pour les places et les journées selon des faits (une seule fonction : ces questions viennent à chaque image).</summary>

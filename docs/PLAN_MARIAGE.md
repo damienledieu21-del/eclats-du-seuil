@@ -220,7 +220,7 @@ La cérémonie est un dialogue avec mise en scène. Le fait « mariés » n'est 
 | **Quête en cours avec un invité** | Elle passe avant les répliques de noces, comme à toute fête. Livraisons et boutiques restent joignables. |
 | **Compagnon invité** (Gaspard, Sœur Albe) | S'il suit le joueur, il reste avec lui et dit sa réplique de là. Sa place d'invité reste vide. |
 | **Combat** | Impossible de commencer la cérémonie en combat. |
-| **Course héroïque en cours** | La cérémonie est permise ; le chrono continue, comme décidé le 20 décembre. Le joueur est prévenu. |
+| **Course héroïque en cours** | La cérémonie est permise ; le chrono continue, comme décidé le 20 décembre. Le joueur est prévenu (V3.25.6, confirmé par Damien le 29 décembre 2026). |
 | **Ancienne partie** | La quête 1 s'ouvre dès que ses conditions sont remplies. Rien n'est supposé fait. |
 | **Sac plein** | Le meuble passe par le mécanisme des hauts faits, qui le remet sans perte. À couvrir par un test. |
 | **Date absente** | Repli sur le calendrier du jeu, comme les fêtes. Pas de Nuit Rouge dans ce cas. |
@@ -267,7 +267,7 @@ Les points 1 à 4 sont généraux : un second mariage ne demanderait presque que
 | **V3.25.3** | Cœur et fenêtre des étals : grande commande, échoppes v5 | M | — |
 | **V3.25.4** | Quête 2, cérémonie, fête, cas particuliers, textes | L | 1, 2, 3 |
 | **V3.25.5** | Unity : décor, cortège, table garnie, bal, sons | M | 4 |
-| **V3.25.6** | L'après : horaires, banc, répliques, Chronique, récompenses ; sauvegardes d'essai | S | 4 |
+| **V3.25.6** | L'après : horaires, banc, répliques, Chronique, récompenses, avertissement de course héroïque ; sauvegardes d'essai | S | 4 |
 
 Les PR 1, 2 et 3 peuvent avancer en parallèle. La PR 1 se joue seule : elle donne déjà quelque chose à Damien.
 

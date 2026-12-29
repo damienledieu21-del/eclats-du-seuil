@@ -13969,6 +13969,58 @@
                 "next": null
               },
               {
+                "text": "text.v3254.anselme.veillee",
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.veillee"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_veillee"
+              },
+              {
+                "text": "text.v3254.anselme.contes",
+                "conditions": [
+                  {
+                    "if": "contestRound",
+                    "id": "festival.marche",
+                    "value": 2
+                  },
+                  {
+                    "if": "contestOpen",
+                    "id": "festival.marche"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_marche"
+              },
+              {
+                "text": "text.pretre.accueil.offrande",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.pretre.offrande"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "takeMoney",
+                    "value": 10
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.pretre.offrande"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.pretre",
+                    "value": 1
+                  }
+                ],
+                "next": "merci"
+              },
+              {
                 "text": "text.v3238.autre",
                 "conditions": [],
                 "effects": [],
@@ -14073,6 +14125,58 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3254.anselme.veillee",
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.veillee"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_veillee"
+              },
+              {
+                "text": "text.v3254.anselme.contes",
+                "conditions": [
+                  {
+                    "if": "contestRound",
+                    "id": "festival.marche",
+                    "value": 2
+                  },
+                  {
+                    "if": "contestOpen",
+                    "id": "festival.marche"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_marche"
+              },
+              {
+                "text": "text.pretre.accueil.offrande",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.pretre.offrande"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "takeMoney",
+                    "value": 10
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.pretre.offrande"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.pretre",
+                    "value": 1
+                  }
+                ],
+                "next": "merci"
               },
               {
                 "text": "text.v3238.autre",
@@ -14201,6 +14305,58 @@
                 ],
                 "effects": [],
                 "next": null
+              },
+              {
+                "text": "text.v3254.anselme.veillee",
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.veillee"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_veillee"
+              },
+              {
+                "text": "text.v3254.anselme.contes",
+                "conditions": [
+                  {
+                    "if": "contestRound",
+                    "id": "festival.marche",
+                    "value": 2
+                  },
+                  {
+                    "if": "contestOpen",
+                    "id": "festival.marche"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_marche"
+              },
+              {
+                "text": "text.pretre.accueil.offrande",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.pretre.offrande"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "takeMoney",
+                    "value": 10
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.pretre.offrande"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.pretre",
+                    "value": 1
+                  }
+                ],
+                "next": "merci"
               },
               {
                 "text": "text.v3238.autre",
@@ -16409,6 +16565,12 @@
                 "next": "ch4_prime"
               },
               {
+                "text": "text.maitresse.membre.rangs",
+                "conditions": [],
+                "effects": [],
+                "next": "guilde"
+              },
+              {
                 "text": "text.maitresse.membre.partir",
                 "conditions": [
                   {
@@ -16433,6 +16595,53 @@
                   }
                 ],
                 "text": "text.v3254.brunehilde.mariee"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "ceremony",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.matin"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "dusk"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.tard"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.tard"
               },
               {
                 "conditions": [
@@ -31603,6 +31812,53 @@
                   }
                 ],
                 "text": "text.v3254.capitaine.marie"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "ceremony",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.matin"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "dusk"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.tard"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.tard"
               },
               {
                 "conditions": [
