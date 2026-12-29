@@ -188,7 +188,7 @@ public sealed class V32319MenuTests
         string prepare = prep.Substring(prep.IndexOf("internal static List<string> PrepareForBuild()", StringComparison.Ordinal));
         prepare = prepare.Substring(0, prepare.IndexOf("private const string BareKey", StringComparison.Ordinal));
         Assert.Contains("changed |= PrepareKitForBuild(kit, notes);", prepare.Substring(prepare.IndexOf("try", prepare.IndexOf("foreach (BuildKit kit", StringComparison.Ordinal), StringComparison.Ordinal)), StringComparison.Ordinal);
-        Assert.Equal(4, Regex.Matches(prepare, "catch \\(System.Exception e\\)").Count);   // V3.23.21 : la teinte de la cascade a la sienne
+        Assert.Equal(5, Regex.Matches(prepare, "catch \\(System.Exception e\\)").Count);   // V3.23.21 : la teinte de la cascade a la sienne ; essai du 28 décembre 2026 : la brume aussi
         Assert.Contains("if (SessionState.GetString(BareKey + kit.Name, \"\") == BareMark(kit.Folder, bare)) return false;", prep, StringComparison.Ordinal);
         Assert.Contains("SessionState.SetString(BareKey + kit.Name, BareMark(kit.Folder, still));", prep, StringComparison.Ordinal);
         // Revue Codex de la PR #391 : la marque tient compte du chemin et de l'empreinte de chaque texture du dossier (une texture renommée

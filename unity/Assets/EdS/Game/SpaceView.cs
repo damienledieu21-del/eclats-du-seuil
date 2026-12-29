@@ -1246,6 +1246,9 @@ namespace EdS.Game
             _plantNext = 0;
         }
 
+        /// <summary>Essai du 28 décembre 2026 : la plante toucherait un étal d'artisan ou son décor (<see cref="StallGround"/>).</summary>
+        private bool OnStall(float x, float z) => _treeMap != null && _treeMap.Stalls.Covers(x, z, StallGround.PlantMargin);
+
         /// <summary>
         /// Essai de style : quelques plantes basses semées sur le sol praticable, hors des obstacles (simple décor : elles n'arrêtent rien,
         /// le moteur ne les connaît pas). Places tirées d'une suite fixe : les mêmes à chaque lancement ; posées ensuite par <see cref="PlantStep"/>.
@@ -1276,7 +1279,7 @@ namespace EdS.Game
             for (int i = 0; i < wanted * 8 && placed < wanted; i++)
             {
                 float x = Mathf.Lerp(minX + 1f, maxX - 1f, Next()), z = Mathf.Lerp(minZ + 1f, maxZ - 1f, Next());
-                if (InObstacle(x, z, 1f) || InField(x, z, 1f) || OnSquare(x, z, 1f) || TownRules.RoadAt(x, z, _roads).Edge < 0.6) continue;
+                if (InObstacle(x, z, 1f) || InField(x, z, 1f) || OnSquare(x, z, 1f) || OnStall(x, z) || TownRules.RoadAt(x, z, _roads).Edge < 0.6) continue;
                 _plantPending.Add(("plante" + placed, new Vector3(x, Ground(x, z, 0.3f), z), 0.6f + 0.4f * Next()));   // V2.24 ; V2.91 : posée par lots
                 placed++;
             }
@@ -1306,7 +1309,7 @@ namespace EdS.Game
                     {
                         float x = (cx + Next()) * Cell, z = (cz + Next()) * Cell, size = 0.6f + 0.4f * Next();
                         if (x < minX + 1f || x > maxX - 1f || z < minZ + 1f || z > maxZ - 1f) continue;
-                        if (InObstacle(x, z, 1f) || InField(x, z, 1f) || OnSquare(x, z, 1f) || TownRules.RoadAt(x, z, _roads).Edge < 0.6) continue;
+                        if (InObstacle(x, z, 1f) || InField(x, z, 1f) || OnSquare(x, z, 1f) || OnStall(x, z) || TownRules.RoadAt(x, z, _roads).Edge < 0.6) continue;
                         _plantPending.Add(("plante_" + cx + "_" + cz + "_" + here, new Vector3(x, Ground(x, z, 0.3f), z), size));   // V2.91 : posée par lots
                         here++;
                         placed++;

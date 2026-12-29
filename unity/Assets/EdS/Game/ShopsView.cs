@@ -9,7 +9,7 @@ namespace EdS.Game
     /// <summary>
     /// Sous-lot V2.14 (décision de Damien du 9 novembre 2026) : l'affichage des vraies boutiques et du grand jour de marché, dehors, au
     /// bourg : enseignes de bois pendues à côté des portes (leur nom et « ouverte » ou « fermée » sont des étiquettes des repères), fumée de
-    /// la cheminée du fournil quand le four chauffe (effet de fumée du pack, sinon des bouffées faites par le code), étals de la place
+    /// la cheminée du fournil quand le four chauffe (fumée du jeu, sinon des bouffées faites par le code), étals de la place
     /// (tente et table garnie du pack RPG Food Props si présents, sinon une table et un auvent de couleur faits par le code) qui
     /// s'installent le matin et se démontent le soir : la structure à l'installation et au démontage, les marchandises pendant le marché,
     /// rien le reste de la semaine. Affichage seulement : le cœur reste maître des horaires, des stocks et des prix.
@@ -71,10 +71,9 @@ namespace EdS.Game
                 else if (!c.Id.StartsWith("cheminee/", System.StringComparison.Ordinal)) continue;
                 top = StyleWorld.OnGround(top);   // V2.24 : le bâtiment est sur son replat
                 var chimney = new Chimney { Id = c.Id, Top = top, Strength = (float)TownModels.SmokeStrength(c.Id) };
-                // V2.22 : une fumée légère (le feu de tisanes de Sauge) est celle du jeu, allégée ; les autres, celle du pack.
-                chimney.Pack = chimney.Strength < 1f
-                    ? Effects.Smoke(_root.transform, chimney.Top, chimney.Strength)
-                    : Effects.Ambient(StyleVfx.ForgeSmoke, _root.transform, chimney.Top);
+                // Essai du 28 décembre 2026 (« fumée presque noire en plein jour » au-dessus du fournil) : celle du pack est éclairée et sort noire,
+                // comme à la forge avant la V1.10. La fumée du jeu partout, grise ; V2.22 : allégée pour le feu de tisanes de Sauge.
+                chimney.Pack = Effects.Smoke(_root.transform, chimney.Top, chimney.Strength);
                 _chimneys.Add(chimney);
             }
             foreach (MarketStallView stall in adventure.MarketStalls()) Stall(stall, obstacles);
@@ -296,7 +295,10 @@ namespace EdS.Game
                 bool lit = c.Lit;
                 if (c.Pack != null)
                 {
-                    if (c.Pack.activeSelf != lit) c.Pack.SetActive(lit);
+                    if (c.Pack.activeSelf == lit) continue;
+                    c.Pack.SetActive(lit);
+                    // Relecture indépendante de la PR #432 : un four froid à l'arrivée éteint la fumée ; elle doit repartir quand il chauffe.
+                    if (lit) foreach (ParticleSystem smoke in c.Pack.GetComponentsInChildren<ParticleSystem>()) smoke.Play();
                     continue;
                 }
                 Smoke(c, lit, deltaTime);

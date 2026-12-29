@@ -2638,3 +2638,16 @@ Un test (`Essai2312Tests.Aucun_nouveau_reimport_general`) refuse un nouveau `Ass
 - **Air** (`AirLooks`) : couleur de la brume sous la pluie et l'orage, distances de la brume du matin, voile de l'horizon peint ; `MistBanks` : nappes basses.
 - **Crue** (`Crue.hlsl`, `FloodCover`, `FieldMask.Flood`) : les plantes que l'eau noie ne sont plus dessinées tant que la crue est haute.
 - **Rendu de contrôle** : `eds apercu-crue` et `eds apercu-neige`, puis `scripts/apercu_rendu.py` ; juger la crue sur les vues `jeu_*`, prises de la caméra du jeu.
+
+## Essai du 28 décembre 2026 : la brume du jeu construit
+
+Défauts et corrections : [ESSAI_JOUE_2026-12-28.md](ESSAI_JOUE_2026-12-28.md).
+
+**Règle : ce qui n'est allumé qu'en jouant doit être gardé exprès par la construction.** La scène construite est vide : Unity retire les variantes de shader
+qu'aucune scène ni aucun matériau du projet n'emploie, et l'éditeur, lui, les montre toujours.
+
+- **Brume** (`EdsBuildFog`, règles `BuildFog`) : avant chaque construction, « Fog Modes » passe sur « Custom » (`GraphicsSettings`, fichier non suivi) avec les
+  modes posés par les scripts ; un test refuse un `FogMode` du jeu oublié. Après, la Console dit les variantes gardées ; s'il en manque, un
+  avertissement (une fenêtre seulement si le réglage n'a pas pu être posé). « Réglage en place, shaders repris de la construction d'avant » : rien n'a été recompilé, c'est normal.
+- **Mots-clés de matériaux** (`EdsBuildShaders`) : un modèle par combinaison posée en jouant (`EdsCouleurFondu`, `EdsCouleurLueur`, `EdsCouleurVoile`).
+- **Étals** (`StallGround`, `AdventureMap.Stalls`) : aucune plante semée dans leur emprise.
