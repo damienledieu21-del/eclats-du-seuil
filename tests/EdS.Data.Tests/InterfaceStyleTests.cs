@@ -454,7 +454,9 @@ public class InterfaceStyleTests
         // Relecture de l'essai 7 : la musique est détruite en quittant l'aventure (la suivante la recrée, ambiances comprises).
         Assert.Contains("_music?.Destroy();\n            _music = null;", game.Replace("\r\n", "\n"), StringComparison.Ordinal);
         Assert.Contains("_arena.Strike(skill.SkillId, skill.IsUltimate);", game, StringComparison.Ordinal);
-        Assert.Contains("double shock = GameFeel.Shock(feedback.Kind, mine, feedback.Amount, maxHealth, boss);", game, StringComparison.Ordinal);
+        // V3.27.0 : la garde brisée et la mort font trembler la caméra ; un coup la pousse dans son sens.
+        Assert.Contains("double shock = GameFeel.Shock(feedback.Kind, mine, feedback.Amount, 0,", game, StringComparison.Ordinal);
+        Assert.Contains("_camera.Kick(parried ? -push : push,", Read("unity", "Assets", "EdS", "Game", "EdsGame.Impacts.cs"), StringComparison.Ordinal);
         Assert.Contains("foreach ((string actor, string attackId) in _arena.PlayAttacks(_combat))", game, StringComparison.Ordinal);
         // Relecture de l'essai 7 : les attaques immédiates (morsure…) font jouer leur geste avant le tour de l'assaillant.
         string arena = Read("unity", "Assets", "EdS", "Game", "ArenaView.cs");
