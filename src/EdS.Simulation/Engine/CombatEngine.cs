@@ -1840,7 +1840,8 @@ namespace EdS.Simulation.Engine
             long counted = checked(update.Dealt!.Value - actor.Result.DamageDealt);
             NoteDealt(actor, target, counted);
             _impactsThisTick.Add(new ImpactNote(actor.Id, target.Id, counted, defense == "parry" ? ImpactDefense.Parry
-                : defense == "guard" ? ImpactDefense.Guard : defense == "guardBroken" ? ImpactDefense.GuardBroken : ImpactDefense.None, critical, Falls(target)));
+                : defense == "guard" ? ImpactDefense.Guard : defense == "guardBroken" ? ImpactDefense.GuardBroken : defense == "behind" ? ImpactDefense.Behind : ImpactDefense.None,
+                critical, Falls(target), _spatial ? action.FromX ?? actor.Body!.X : (long?)null, _spatial ? action.FromZ ?? actor.Body!.Z : (long?)null));
             actor.Result.DamageDealt = update.Dealt!.Value;
             actor.Result.Hits = update.Hits;
             if (critical) actor.Result.CriticalHits++;
