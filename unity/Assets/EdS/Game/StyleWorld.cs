@@ -711,6 +711,9 @@ namespace EdS.Game
         /// <summary>Sous-lot V2.1 : lanternes et fenêtres allumées (0 à 1), selon l'heure montrée (aperçu de l'éditeur compris).</summary>
         public static float Lamps { get; private set; }
 
+        /// <summary>V3.26.3 : minute du jour montrée (essai de l'éditeur compris) ; midi sans heure du monde.</summary>
+        public static double ShownMinute => LightTuning.Light(_hasLight ? _light : DayCycle.At(12 * 60)).Minute;
+
         /// <summary>Sous-lot V2.1 : part de nuit (0 à 1), selon l'heure montrée.</summary>
         public static float NightShare { get; private set; }
 
