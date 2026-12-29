@@ -95,6 +95,7 @@ Shader "EdS/Facade"
                 half3 normalWS : TEXCOORD2;
                 half4 tangentWS : TEXCOORD3;
                 half fogFactor : TEXCOORD4;
+                float3 lieu : TEXCOORD5;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -107,6 +108,9 @@ Shader "EdS/Facade"
                 output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                // Le point, en mètres depuis le pivot du bâtiment, aux axes du monde. Jamais tiré de positionWS : le Bourg est à plus de 1 100 m de
+                // l'origine, et l'arrondi de cette grande distance faisait grésiller le détail des murs tournés vers l'est ou l'ouest.
+                output.lieu = mul((float3x3)UNITY_MATRIX_M, input.positionOS.xyz);
                 output.normalWS = normals.normalWS;
                 output.tangentWS = half4(normals.tangentWS, input.tangentOS.w * GetOddNegativeScale());
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
@@ -133,8 +137,7 @@ Shader "EdS/Facade"
                 half2 ombre = half2(0.0h, 0.0h);
                 half2 pente = half2(0.0h, 0.0h);
                 half grain = 0.0h, bosse = 0.0h, joint = 0.0h;
-                // Le point, en mètres depuis le pivot du bâtiment (il ne bouge ni ne s'étire : les axes du monde suffisent).
-                float3 lieu = input.positionWS - float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
+                float3 lieu = input.lieu;
                 float3 lieuX = ddx(lieu), lieuY = ddy(lieu);
                 // La netteté des bords se règle à part du détail ; les deux à 0 (téléphone) : rien n'est lu.
                 UNITY_BRANCH

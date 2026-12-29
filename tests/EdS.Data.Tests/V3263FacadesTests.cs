@@ -228,6 +228,9 @@ public class V3263FacadesTests
         foreach (string property in new[] { "_Surface", "_Blend", "_SrcBlend", "_DstBlend", "_SrcBlendAlpha", "_DstBlendAlpha", "_ZWrite", "_BaseColor", "_BaseMap" })
             Assert.Contains(" " + property + " (\"", shader, StringComparison.Ordinal);
         Assert.DoesNotContain("_Fade ", shader, StringComparison.Ordinal);   // il passerait pour un feuillage
+        // Essai du 29 décembre 2026 : tiré de la position dans le monde (plus de 1 100 m), le détail grésillait.
+        Assert.Contains("output.lieu = mul((float3x3)UNITY_MATRIX_M, input.positionOS.xyz);", shader, StringComparison.Ordinal);
+        Assert.Contains("float3 lieu = input.lieu;", shader, StringComparison.Ordinal);
         // La neige reste la couche à part.
         Assert.DoesNotContain("_EdsSnow", shader + Script("Facade.hlsl"), StringComparison.Ordinal);
         Assert.Equal(WinterLook.Verdict.Accepted, WinterLook.Judge("auberge", true, false, new[] { ("EdS/Facade", 2000) }));
@@ -245,6 +248,9 @@ public class V3263FacadesTests
         Assert.Contains("!image.isDataSRGB", look, StringComparison.Ordinal);
         Assert.Contains("EdsFacadeTextures.Sort();", Script("EdsStyle.Construction.cs", "Editor"), StringComparison.Ordinal);
         Assert.DoesNotContain(": AssetPostprocessor", Script("EdsFacadeTextures.cs", "Editor"), StringComparison.Ordinal);
+        // Les images arrivent après les scripts : on attend la fin de l'import, et on revérifie avant le mode Jeu.
+        Assert.Contains("EditorApplication.update += WhenReady;", Script("EdsFacadeTextures.cs", "Editor"), StringComparison.Ordinal);
+        Assert.Contains("PlayModeStateChange.ExitingEditMode", Script("EdsFacadeTextures.cs", "Editor"), StringComparison.Ordinal);
     }
 
     [Fact]

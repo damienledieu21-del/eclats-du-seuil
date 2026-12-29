@@ -15,13 +15,34 @@ namespace EdS.Editor
     {
         static EdsFacadeTextures()
         {
-            EditorApplication.delayCall += () => Sort();
+            EditorApplication.update += WhenReady;
+            // Dernier filet : avant d'entrer en mode Jeu, au cas où des images seraient arrivées sans recompilation.
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state == PlayModeStateChange.ExitingEditMode) Apply();
+            };
+        }
+
+        /// <summary>
+        /// Essai du 29 décembre 2026 : à la première ouverture, les scripts se rechargent avant la fin de l'import des images ; un seul passage (<c>delayCall</c>)
+        /// ne les trouvait pas encore. On attend que l'éditeur ait fini, puis on règle, une fois par rechargement.
+        /// </summary>
+        private static void WhenReady()
+        {
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating) return;
+            EditorApplication.update -= WhenReady;
+            Sort();
         }
 
         /// <summary>Règle les images des façades qui ne le sont pas encore.</summary>
         public static void Sort()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode || !AssetDatabase.IsValidFolder(FacadeLooks.AssetFolder)) return;
+            if (!EditorApplication.isPlayingOrWillChangePlaymode) Apply();
+        }
+
+        private static void Apply()
+        {
+            if (EditorApplication.isPlaying || !AssetDatabase.IsValidFolder(FacadeLooks.AssetFolder)) return;
             int changed = 0;
             AssetDatabase.StartAssetEditing();
             try
