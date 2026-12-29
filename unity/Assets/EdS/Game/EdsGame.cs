@@ -1206,7 +1206,7 @@ namespace EdS.Game
                 HumanBodies.Feast = a.FeastNumber;
                 StyleWorld.SetFeast(a.FeastMood);
                 _arena.Village(a.World.Zone.Time.Minute, a.RedNight);
-                _arena.Residents(a.WorldMinute(a.Combat.TickProgress), a.WardrobeSeason, a.Festive, a.MarketCrowdShown, 1.1 * a.World.Zone.Clock.DayLengthMs / 1440.0 / 1000.0, a.RedNight);
+                _arena.Residents(a.WorldMinute(a.Combat.TickProgress), a.WardrobeSeason, a.Festive, a.MarketCrowdShown, 1.1 * a.World.Zone.Clock.DayLengthMs / 1440.0 / 1000.0, a.RedNight, a.WeddingNow);
                 FrameProbe.Lap("répétition : village et habitants");
                 _camera.Blockers = _arena.CameraBlockers;
                 if (_arena.Player != null)
@@ -1440,6 +1440,7 @@ namespace EdS.Game
         private MoonView _moon;   // V3.24.7 : la lune fendue dans le ciel, rouge la Nuit Rouge
         private ChronicleView _chronicle;   // V3.24.2 : panneau de la chronique, traces de tes choix, tour du hameau
         private int _chronicleClosedAt = -1;   // V3.24.2 : image où elle s'est fermée (la touche F qui la ferme ne la rouvre pas)
+        private WeddingView _wedding;   // V3.25.5 : décor, lumières, sons et plans courts des noces
         private StallView _stall;   // V3.24.6 : étals des échoppes du joueur, clients, fenêtre de l'échoppe
         private int _stallClosedAt = -1;   // V3.24.6 : image où la fenêtre de l'échoppe s'est fermée (la touche F qui la ferme ne la rouvre pas)
         private readonly EchoSceneView _echoScene = new EchoSceneView();   // V3.24.8 : la scène d'un Écho-souvenir (F devant sa silhouette)
@@ -1548,6 +1549,8 @@ namespace EdS.Game
             _moon = null;
             _stall?.Destroy();   // V3.24.6
             _stall = null;
+            _wedding?.Destroy();   // V3.25.5
+            _wedding = null;
             _caravans?.Destroy();   // sous-lot V2.41.2
             _caravans = null;
             _exploration?.Destroy();   // V3.19
@@ -1631,7 +1634,7 @@ namespace EdS.Game
         {
             AdventureSession a = _adventure;
             if (a == null || _weatherFx == null || _camera == null) return;
-            if (!a.Sheltered) _weatherFx.Shelter(a.Map, _stall?.Covers);   // V3.23.26 : les toits de la carte montrée (la neige ne tombe pas dessous)
+            if (!a.Sheltered) _weatherFx.Shelter(a.Map, WeddingView.Covers(_stall?.Covers, _wedding));   // V3.23.26 : les toits de la carte montrée (la neige ne tombe pas dessous)
             _weatherFx.Update(_weatherLook, _weatherState, _weatherKey, _camera.Camera.transform.position, a.Sheltered,   // V2.46 : ni pluie dans un dessous
                 StyleWorld.Memory || _stage != null && _stage.Hush(a), covered, Time.deltaTime, _camera.Camera.transform.forward);
         }
@@ -2003,7 +2006,7 @@ namespace EdS.Game
             _moon.Sync(a.MoonShown, _camera.Camera, a.Indoors || a.InEnvers, Time.deltaTime);
             FrameProbe.Lap("saisons");
             if (_snowCover == null) _snowCover = new SnowCover();
-            _snowCover.Sync(Time.deltaTime, a.Sheltered, _arena.DecorRoot, CellStreamView.CurrentRoot, _stall?.SnowRoot);   // V2.44.3 : neige sur les toits, les rochers et le sol
+            _snowCover.Sync(Time.deltaTime, a.Sheltered, _arena.DecorRoot, CellStreamView.CurrentRoot, _stall?.SnowRoot, _wedding?.SnowRoot);   // V2.44.3 : neige sur les toits, les rochers et le sol
             FrameProbe.Lap("neige posée");
             HumanBodies.GameSeason = a.WardrobeSeason;   // sous-lot V2.10 : les tenues suivent la saison du calendrier
             HumanBodies.Festival = a.Festive;   // sous-lot V2.10 : jour de fête, beaux habits
@@ -2011,7 +2014,7 @@ namespace EdS.Game
             StyleWorld.SetFeast(a.FeastMood);   // sous-lot F6 : l'ambiance de la fête (lumière, brume, lanternes), dehors
             _arena.Village(a.World.Zone.Time.Minute, a.RedNight);   // sous-lot V2.3 : les villageois du décor font leurs courses (avant SyncSpace, qui les fait marcher)
             // V2.58 : les habitants suivent leur journée (minute avec la fraction du tick : marche sans à-coups, relecture de la PR #268) ; 1,1 m/s, en mètres par minute du monde (une journée du monde dure DayLengthMs).
-            _arena.Residents(a.WorldMinute(a.Combat.TickProgress), a.WardrobeSeason, a.Festive, a.MarketCrowdShown, 1.1 * a.World.Zone.Clock.DayLengthMs / 1440.0 / 1000.0, a.RedNight);
+            _arena.Residents(a.WorldMinute(a.Combat.TickProgress), a.WardrobeSeason, a.Festive, a.MarketCrowdShown, 1.1 * a.World.Zone.Clock.DayLengthMs / 1440.0 / 1000.0, a.RedNight, a.WeddingNow);
             FrameProbe.Lap("village et habitants");
             // Sous-lot V2.14 : la foule du grand jour de marché ; ses places ne sont calculées qu'une fois montrée (le premier jour de marché vu).
             bool crowd = a.MarketCrowdShown;
@@ -2042,6 +2045,8 @@ namespace EdS.Game
             _chronicle.Sync(a, GameDelta);
             if (_stall == null) _stall = new StallView();   // V3.24.6 : étals des échoppes du joueur et leurs clients
             _stall.Sync(a, GameDelta);
+            if (_wedding == null) _wedding = new WeddingView();   // V3.25.5 : le décor et la mise en scène des noces du Bourg
+            _wedding.Sync(a, _markers, _arena.Player, _photo.Active ? null : _camera, GameDelta);
             if (_caravans == null) _caravans = new CaravansView();   // sous-lot V2.41.2 : caravanes sur les routes
             _caravans.Sync(a, _camera.Camera.transform.position);
             if (_exploration == null) _exploration = new ExplorationView();   // V3.19 : trésors, pierres gravées, énigmes, traces des pistes
@@ -2110,7 +2115,8 @@ namespace EdS.Game
                 _music.Winter = _winter;
                 _music.Underwater = Time.time < _underwaterUntil;
                 SoundMixer.Underwater = _music.Underwater;   // revue de la PR #267 : ni pluie ni tonnerre sous l'eau
-                _music.Hushed = _stage != null && _stage.Hush(a);   // sous-lot V1.9.8 : le chant du souvenir
+                WeddingScene wedding = a.WeddingNow;
+                _music.Hushed = _stage != null && _stage.Hush(a) || wedding != null && wedding.Ceremony;   // sous-lot V1.9.8 : le chant du souvenir ; V3.25.5 : les vœux
                 _music.Story = a.InScene;   // sous-lot V2.9 (2e vague) : la musique des scènes de l'histoire
                 _music.Assault = Assault(a);   // sous-lot V2.9.2 : pillage ou faille en cours
                 _music.Envers = a.InEnvers;   // V2.51b : le bourdon de l'Envers à la place des nappes du monde

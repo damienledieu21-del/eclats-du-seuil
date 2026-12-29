@@ -1185,8 +1185,8 @@ namespace EdS.Game
         public void Village(int minute, bool redNight = false) => _space?.Village(minute, redNight);
 
         /// <summary>V2.58 : la journée des habitants (minute avec sa fraction, saison, fête, jour de marché, allure en m par minute du monde).</summary>
-        public void Residents(double minute, WardrobeSeason season, bool festive, bool marketDay, double metersPerMinute, bool redNight = false) =>
-            _space?.Residents(minute, season, festive, marketDay, metersPerMinute, redNight);
+        public void Residents(double minute, WardrobeSeason season, bool festive, bool marketDay, double metersPerMinute, bool redNight = false,
+            WeddingScene wedding = null) => _space?.Residents(minute, season, festive, marketDay, metersPerMinute, redNight, wedding);
 
         /// <summary>V2.58 : saluts et répliques des habitants proches.</summary>
         public void ResidentBubbles(Camera camera, Vector3 player, HudView hud) => _space?.ResidentBubbles(camera, player, hud);

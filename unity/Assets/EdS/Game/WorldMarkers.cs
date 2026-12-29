@@ -76,6 +76,11 @@ namespace EdS.Game
             /// Sous-lot V2.8 (recherche de chemin) : son trajet, qui contourne les maisons et les murs (recalculé quand sa place change) ;
             /// sans chemin, il va droit comme avant.
             /// </summary>
+            // V3.25.5 : la noce (WorldMarkers.Wedding.cs) : sa pose, le geste joué, ce qu'il porte ce jour-là.
+            public WeddingPose? Pose;
+            public VillagerActivity? Playing;
+            public List<GameObject> Worn;
+
             public readonly Walker Route = new Walker { StraightWhenBlocked = true };
         }
 
@@ -89,6 +94,9 @@ namespace EdS.Game
         /// <summary>Sous-lot V2.12 (fusion avec la V2.10) : décor des jours de fête (guirlande, bannières, étals), montré seulement pendant une fête.</summary>
         private readonly List<GameObject> _festive = new List<GameObject>();
         private bool _festiveForced;
+
+        /// <summary>V3.25.5 : tonneaux, caisses et charrettes de la place, rangés le jour des noces.</summary>
+        private readonly List<GameObject> _tidied = new List<GameObject>();
 
         /// <summary>Sous-lot V2.14 : boutiques et marché (enseignes, fumée, étals), et les repères des enseignes (leur étiquette suit l'état).</summary>
         private ShopsView _shops;
@@ -418,7 +426,7 @@ namespace EdS.Game
                 Wave5View.PlaceNear(root, Wave5Role.Banner, "bannière 1", town.CenterX, town.CenterZ, 90, 6, 0.6, obstacles, 270);
                 Wave5View.PlaceNear(root, Wave5Role.Banner, "bannière 2", town.CenterX, town.CenterZ, 270, 6, 0.6, obstacles, 90);
                 for (int i = before; i < root.childCount; i++) _festive.Add(root.GetChild(i).gameObject);
-                bool shown = _festiveForced || adventure.Festive;
+                bool shown = FestiveDecor(adventure);
                 foreach (GameObject g in _festive) g.SetActive(shown);
             }
             FrameProbe.Lap("zone : repères, décor de la 5e vague (fêtes)");
@@ -505,9 +513,12 @@ namespace EdS.Game
                     {
                         GameObject piece = Wave5View.PlaceNear(root, village[i].Role, placeId + " décor " + i, p.CenterX, p.CenterZ, village[i].Yaw + (placeId == "bourg" ? 15 : 0),
                             village[i].Distance, village[i].Clearance, obstacles, StyleRules.Variant(placeId + i, 360), 0f, i);
-                        if (village[i].Role == Wave5Role.VillageBarrel) BarrelLook.Ensure(piece);
+                        if (village[i].Role == Wave5Role.VillageBarrel) piece = BarrelLook.Ensure(piece);
+                        if (piece != null && placeId == "bourg") _tidied.Add(piece);
                     }
-            if (Place("bourg") is MapPlace town) Wave5View.PlaceNear(root, Wave5Role.VillageCart, "charrette du bourg", town.CenterX, town.CenterZ, 320, 8, 2, obstacles, 40);
+            GameObject cart = null;
+            if (Place("bourg") is MapPlace town) cart = Wave5View.PlaceNear(root, Wave5Role.VillageCart, "charrette du bourg", town.CenterX, town.CenterZ, 320, 8, 2, obstacles, 40);
+            if (cart != null) _tidied.Add(cart);
             if (Place("hameau") is MapPlace hamlet)
             {
                 Wave5View.PlaceNear(root, Wave5Role.AnimalShed, "abri à bêtes", hamlet.CenterX, hamlet.CenterZ, 120, 9, 3.2, obstacles, 300);
@@ -981,6 +992,11 @@ namespace EdS.Game
                 Vector3 at = m.Body.transform.position;
                 float dx = player.x - at.x, dz = player.z - at.z;
                 bool near = dx * dx + dz * dz < StyleRules.FaceRange * StyleRules.FaceRange;
+                if (m.Pose is WeddingPose pose && (WeddingFirm(m, pose) || !near))
+                {
+                    m.Body.transform.rotation = Quaternion.Euler(0f, (float)StyleRules.Turn(m.Body.transform.eulerAngles.y, WeddingYaw(m, pose, at, player), TurnSpeed * deltaTime), 0f);
+                    continue;
+                }
                 double target = near ? StyleRules.FaceYaw(at.x, at.z, player.x, player.z) : m.RestYaw;
                 double yaw = StyleRules.Turn(m.Body.transform.eulerAngles.y, target, TurnSpeed * deltaTime);
                 m.Body.transform.rotation = Quaternion.Euler(0f, (float)yaw, 0f);
@@ -1008,6 +1024,7 @@ namespace EdS.Game
         public void Walk(AdventureSession adventure, float deltaTime, ArenaView arena = null)
         {
             _npcAge += deltaTime;
+            if (WeddingChanged(adventure)) _npcAge = 0.5f;   // V3.25.5 : une réplique des vœux se voit tout de suite
             WalkPaths paths = adventure.PathsReady;   // sous-lot V2.8 ; V3.06 : grille refaite sur un fil de calcul (null en attendant)
             if (_npcAge >= 0.5f)
             {
@@ -1024,6 +1041,7 @@ namespace EdS.Game
                             m.Dirty = true;
                         }
                         m.Present = npc.Present;
+                        WeddingGuest(adventure, m);   // V3.25.5
                         // Sous-lot V2.3 : son activité de l'emploi du temps, sous son nom (relue avec sa place).
                         string activity = adventure.ActivityOf(npc.Id);
                         if (activity != m.Activity || m.Label == null)
@@ -1038,8 +1056,10 @@ namespace EdS.Game
             foreach (Marker m in _npcs.Values)
             {
                 Vector3 at = m.Body.transform.position;
+                WeddingWalk(adventure, m, at.x);   // V3.25.5 : le cortège contourne l'officine
+                float goX = m.Pose is WeddingPose set ? (float)set.X : (float)m.Data.X, goZ = m.Pose is WeddingPose put ? (float)put.Z : (float)m.Data.Z;
                 // V2.24 : le corps suit le sol affiché (sa hauteur au-dessus du sol reste la même).
-                var target = new Vector3((float)m.Data.X, m.Base + StyleWorld.StandHeight((float)m.Data.X, (float)m.Data.Z), (float)m.Data.Z);
+                var target = new Vector3(goX, m.Base + StyleWorld.StandHeight(goX, goZ), goZ);
                 // V3.06 (essai joué du 8 décembre 2026 : 0,14 à 0,19 s d'une image quand tous refont leur trajet à la fois) : au plus
                 // PlanBudgetMs ms par image ; un villageois dont le trajet est à refaire attend l'image suivante, tel quel.
                 if (m.Shown && planning.Elapsed.TotalMilliseconds >= PlanBudgetMs && m.Route.WouldPlan(paths, at.x, at.z, target.x, target.z)) continue;
@@ -1050,7 +1070,7 @@ namespace EdS.Game
                     (double ax, double az) = m.Route.Next(paths, at.x, at.z, target.x, target.z);
                     aim = new Vector3((float)ax, m.Base + StyleWorld.StandHeight((float)ax, (float)az), (float)az);
                 }
-                Vector3 step = Vector3.MoveTowards(at, aim, NpcWalk * deltaTime);
+                Vector3 step = Vector3.MoveTowards(at, aim, NpcWalk * (m.Pose is WeddingPose hurry ? (float)hurry.Pace : 1f) * deltaTime);
                 step.y = m.Base + StyleWorld.StandHeight(step.x, step.z);
                 bool moving = (step - at).sqrMagnitude > 1e-8f;
                 // Sous-lot V2.3.1 : parti, arrivé à la porte : il disparaît (un caché ne marche pas, il attend à la porte).
@@ -1090,7 +1110,10 @@ namespace EdS.Game
                     }
                 }
                 double bodyBefore = planning.Elapsed.TotalMilliseconds;
-                if (m.Look != null) m.Look.Update(m.Body.transform.position, false, deltaTime);
+                if (m.Look != null)
+                {
+                    if (!WeddingPlay(m, moving)) m.Look.Update(m.Body.transform.position, false, deltaTime);   // V3.25.5 : il danse ou salue
+                }
                 else if (arena != null && m.Data != null)
                 {
                     Vector3 here = m.Body.transform.position;
@@ -1104,13 +1127,19 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>Le décor ordinaire des fêtes (étal sous tente, guirlande, bannières) ; V3.25.5 : pas le jour des noces, dont le banquet prend cette place.</summary>
+        private bool FestiveDecor(AdventureSession adventure) => adventure.WeddingNow == null && (_festiveForced || adventure.Festive);
+
         /// <summary>Nœuds récoltés cachés jusqu'à leur repousse.</summary>
         public void Sync(AdventureSession adventure)
         {
             // Sous-lot V2.12 : le décor de fête suit les fêtes de la V2.10.
-            bool festive = _festiveForced || adventure.Festive;
+            bool festive = FestiveDecor(adventure);
             foreach (GameObject g in _festive)
                 if (g != null && g.activeSelf != festive) g.SetActive(festive);
+            bool usual = adventure.WeddingNow == null;
+            foreach (GameObject g in _tidied)
+                if (g != null && g.activeSelf != usual) g.SetActive(usual);
             // Sous-lot V2.14 : étals selon la phase du marché, fumée du fournil ; l'étiquette des enseignes une fois par minute du monde.
             _shops?.Sync(adventure, Time.deltaTime);
             if (_firminRoot != null) FirminStall(adventure);   // pâtisseries de Firmin : une fois par minute du monde
@@ -1245,6 +1274,7 @@ namespace EdS.Game
         public void Destroy()
         {
             _awnings.Clear();   // V2.72
+            foreach (Marker m in _npcs.Values) Undress(m);   // V3.25.5
             _shops?.Destroy();
             Object.Destroy(_root);
             foreach (Material material in _owned)

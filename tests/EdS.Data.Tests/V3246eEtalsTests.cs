@@ -518,7 +518,7 @@ public class V3246eEtalsTests
     public void Unity_montre_les_etals_sans_rien_refaire_pour_rien()
     {
         string game = File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", "EdsGame.cs")), view = File.ReadAllText(Path.Combine(Root, "unity", "Assets", "EdS", "Game", "StallView.Etals.cs"));
-        Assert.Contains("CellStreamView.CurrentRoot, _stall?.SnowRoot);", game, StringComparison.Ordinal);   // la neige sur les bâches
+        Assert.Contains("CellStreamView.CurrentRoot, _stall?.SnowRoot, _wedding?.SnowRoot);", game, StringComparison.Ordinal);   // la neige sur les bâches
         Assert.Contains("ReferenceEquals(_keyState, a.World.StallsState)", view, StringComparison.Ordinal);
         Assert.Contains("if (Refresh(s)) break;", view, StringComparison.Ordinal);
         Assert.Contains("StallLooks.Master(a.StallsBook, a.World.StallsState)", view, StringComparison.Ordinal);
@@ -557,7 +557,7 @@ public class V3246eEtalsTests
         Assert.Contains("s.Yard = Holder(\"dehors \" + s.Def.Id, _snowRoot, s);", view, StringComparison.Ordinal);
         Assert.DoesNotContain("_EdsSnow", view, StringComparison.Ordinal);
         // Sous l'orage, la neige penchée ne traverse pas la bâche : aucun flocon sur les pièces, et il en tombe devant l'étal.
-        Assert.Contains("_weatherFx.Shelter(a.Map, _stall?.Covers);", Script("EdsGame.cs"), StringComparison.Ordinal);
+        Assert.Contains("_weatherFx.Shelter(a.Map, WeddingView.Covers(_stall?.Covers, _wedding));", Script("EdsGame.cs"), StringComparison.Ordinal);
         foreach (ArtisanStall s in EchoppesTestData.Book.Value.Stalls)
         {
             (string id, IReadOnlyList<(double X, double Z)> points) = StallBuild.Cover(s);

@@ -50,7 +50,7 @@ namespace EdS.Game
         }
 
         /// <summary>L'os de la place <paramref name="place"/> (<see cref="FeastAccessories.IsBone"/>), ou null.</summary>
-        private static Transform Bone(Transform root, FeastAccessoryPlace place)
+        internal static Transform Bone(Transform root, FeastAccessoryPlace place)
         {
             foreach (Transform t in root.GetComponentsInChildren<Transform>())
                 if (FeastAccessories.IsBone(t.name, place)) return t;
