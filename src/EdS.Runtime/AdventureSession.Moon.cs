@@ -226,6 +226,15 @@ namespace EdS.Runtime
         public const int MoonLineDays = 7;
 
         /// <summary>
+        /// V3.26.1 : jours avant la Nuit Rouge où l'annonce empêche la ligne du lieu de s'effacer en promenade. Seul endroit à changer (question
+        /// posée à Damien le 29 décembre 2026) ; aujourd'hui, aussi longtemps que l'annonce elle-même.
+        /// </summary>
+        public const int MoonAlertDays = MoonLineDays;
+
+        /// <summary>V3.26.1 : Nuit Rouge en cours, ou annoncée à l'écran et à <see cref="MoonAlertDays"/> jours au plus.</summary>
+        public bool MoonAlert => RedNight || MoonLine != null && _moonLineSeen is { } seen && seen.Near;   // lu à chaque image : gardé avec la ligne
+
+        /// <summary>
         /// Ligne de l'écran (à la suite du lieu et de la fête) : « Nuit Rouge » la nuit de lune fendue, « Nuit Rouge ce soir, 19 h » ou « demain
         /// soir », « Nuit Rouge jeudi 7, 19 h » dans la semaine (heure de Paris) ; null sinon, ou sans catalogue ni date.
         /// </summary>
@@ -241,12 +250,13 @@ namespace EdS.Runtime
                 long step = FloorStep(now);
                 if (_moonLineSeen is { } seen && seen.Step == step && seen.Sky == sky && ReferenceEquals(seen.Book, _moonBook)) return seen.Line;
                 string? line = MoonLineAt(now, sky);
-                _moonLineSeen = (step, sky, _moonBook, line);
+                bool near = World.NextRedNight is RedNight next && next.StartUtc - now <= MoonAlertDays * 86400L;   // en cours : déjà commencée
+                _moonLineSeen = (step, sky, _moonBook, line, near);
                 return line;
             }
         }
 
-        private (long Step, MoonSky Sky, MoonBook Book, string? Line)? _moonLineSeen;
+        private (long Step, MoonSky Sky, MoonBook Book, string? Line, bool Near)? _moonLineSeen;
 
         private (MoonPhase Phase, RedNight Next, MoonBook Book, string Text)? _moonCalendarSeen;
 

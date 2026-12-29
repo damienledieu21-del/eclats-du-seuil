@@ -200,7 +200,7 @@ namespace EdS.Game
         private Image _compassStrip;
         private float _stripShown = -1f, _questOpen = -1f, _placeSubShown = -1f;
         private string _newsQuest, _newsStep, _newsProgress, _awaited;
-        private int _newsNight = -1, _newsOrder = int.MinValue;
+        private int _newsNight = -1, _newsMarket = -1, _newsOrder = int.MinValue;
         private string _newsWaiting;
 
         /// <summary>
@@ -212,8 +212,20 @@ namespace EdS.Game
         /// <summary>L'étape de la quête suivie passe par <paramref name="id"/>.</summary>
         public bool Awaited(string id) => id != null && id == _awaited;
 
-        /// <summary>Tous les noms sont montrés, comme avant la V3.26.1 (combat, Alt, réglage « toujours visible »).</summary>
-        public bool AllNames => Presence[HudElement.Names] >= 1f;
+        /// <summary>
+        /// Autre partie, ou retour à l'écran titre : tout se montre et rien de la partie d'avant ne compte comme déjà lu. Pas à chaque
+        /// <see cref="Hide"/> : le mode photo rend l'interface telle qu'il l'a trouvée.
+        /// </summary>
+        public void NewGame()
+        {
+            Presence.ShowAll();
+            _newsQuest = _newsStep = _newsProgress = _newsWaiting = _awaited = null;
+            _newsNight = _newsMarket = -1;
+            _newsOrder = int.MinValue;
+            _placeText = "";
+            _subZone = _subTime = _subFestival = _subMarket = null;
+            _shownResonance = _shownCharges = -1;
+        }
 
         /// <summary>Applique les opacités de l'image ; n'écrit que ce qui change.</summary>
         private void ApplyPresence()
@@ -585,54 +597,54 @@ namespace EdS.Game
         private void BuildSettings()
         {
             // Relecture : entre le bandeau « Pause » et l'indication du bas ; montré seulement sans annonce (fin de combat, défaite).
-            _settings = At(UiKit.Node(_center, "Réglages"), 450f, 567f, 560f, 606f, 0.5f, 0.5f);   // V3.26.1 : et l'interface discrète   // V2.99 : et l'aide du volume   // V2.54 : et les volumes   // V2.53.3 : et Quitter l'aventure   // V2.13 : luminosité ; V2.16 : Mon personnage
+            _settings = At(UiKit.Node(_center, "Réglages"), PausePanelLayout.CenterX, PausePanelLayout.CenterY, PausePanelLayout.Width, PausePanelLayout.Height, 0.5f, 0.5f);   // V3.26.1 : et l'interface discrète   // V2.99 : et l'aide du volume   // V2.54 : et les volumes   // V2.53.3 : et Quitter l'aventure   // V2.13 : luminosité ; V2.16 : Mon personnage
             UiKit.Fill(UiKit.Image(_settings, "Dalle", UiKit.WindowSprite(), Color.white, Image.Type.Sliced).rectTransform);
             _settingsTitle = UiText.Create(_settings, "Titre", UiFace.Title, 26f, Color.white, TextAnchor.MiddleCenter, 4f);
-            At(_settingsTitle.Rect, 280f, 34f, 500f, 36f, 0.5f, 0.5f);
+            At(_settingsTitle.Rect, 280f, PausePanelLayout.Title, 500f, PausePanelLayout.TitleHeight, 0.5f, 0.5f);
             _settingsTitle.Gold();
             _mouseMode = UiKit.Button(_settings, "Souris", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _toggleClickLook?.Invoke());
-            At(_mouseMode.Rect, 280f, 86f, 440f, 44f, 0.5f, 0.5f);
+            At(_mouseMode.Rect, 280f, PausePanelLayout.Mouse, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _invertY = UiKit.Button(_settings, "Haut-bas", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _toggleInvert?.Invoke());
-            At(_invertY.Rect, 280f, 140f, 440f, 44f, 0.5f, 0.5f);
+            At(_invertY.Rect, 280f, PausePanelLayout.Invert, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _slower = UiKit.Button(_settings, "Moins sensible", "bouton_sobre", "", UiFace.Title, 24f, UiKit.Ink, () => _stepSensitivity?.Invoke(-0.25f));
-            At(_slower.Rect, 120f, 196f, 52f, 44f, 0.5f, 0.5f);
+            At(_slower.Rect, 120f, PausePanelLayout.Sensitivity, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _sensitivity = UiText.Create(_settings, "Sensibilité", UiFace.Bold, 18f, UiKit.Dawn, TextAnchor.MiddleCenter, 6f, true);
-            At(_sensitivity.Rect, 280f, 196f, 240f, 40f, 0.5f, 0.5f);
+            At(_sensitivity.Rect, 280f, PausePanelLayout.Sensitivity, 240f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _faster = UiKit.Button(_settings, "Plus sensible", "bouton", "", UiFace.Title, 24f, new Color(0.1f, 0.05f, 0.02f), () => _stepSensitivity?.Invoke(0.25f));
-            At(_faster.Rect, 440f, 196f, 52f, 44f, 0.5f, 0.5f);
+            At(_faster.Rect, 440f, PausePanelLayout.Sensitivity, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             // Demande de Damien du 21 novembre 2026 : qualité forcée (automatique, basse, moyenne, haute), sauvegardée ; textures tout de suite,
             // le reste en relançant le jeu (le bouton le dit), avertissement en moyenne et haute sur une petite machine. Texte plus petit : il peut être long.
             // V2.99 (défauts 1 et 2 de l'essai du 3 décembre 2026) : le réglage compte au prochain lancement (plus de gel), texte court qui rétrécit s'il le faut.
             _textures = UiKit.Button(_settings, "Qualité", "bouton_sobre", "", UiFace.Bold, 15f, UiKit.Ink, DeviceQuality.Cycle);
             _textures.Text.ShrinksToFit = true;
-            At(_textures.Rect, 280f, 250f, 440f, 44f, 0.5f, 0.5f);
+            At(_textures.Rect, 280f, PausePanelLayout.Quality, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             // Sous-lot V2.13 (« le jeu est trop sombre ») : luminosité de 50 % à 200 %, par pas de 10, sauvegardée et appliquée en direct.
             _darker = UiKit.Button(_settings, "Moins lumineux", "bouton_sobre", "", UiFace.Title, 24f, UiKit.Ink, () => BrightnessSetting.Step(-1));
-            At(_darker.Rect, 120f, 304f, 52f, 44f, 0.5f, 0.5f);
+            At(_darker.Rect, 120f, PausePanelLayout.Brightness, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _brightness = UiText.Create(_settings, "Luminosité", UiFace.Bold, 18f, UiKit.Dawn, TextAnchor.MiddleCenter, 6f, true);
-            At(_brightness.Rect, 280f, 304f, 240f, 40f, 0.5f, 0.5f);
+            At(_brightness.Rect, 280f, PausePanelLayout.Brightness, 240f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _brighter = UiKit.Button(_settings, "Plus lumineux", "bouton", "", UiFace.Title, 24f, new Color(0.1f, 0.05f, 0.02f), () => BrightnessSetting.Step(1));
-            At(_brighter.Rect, 440f, 304f, 52f, 44f, 0.5f, 0.5f);
+            At(_brighter.Rect, 440f, PausePanelLayout.Brightness, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             // V2.54 (passe son) : volumes de la musique, de l'ambiance, des effets et de l'interface, par pas de 10 %, sauvegardés et entendus
             // tout de suite ; un clic sur le nom passe au canal suivant.
             _quieter = UiKit.Button(_settings, "Moins fort", "bouton_sobre", "", UiFace.Title, 24f, UiKit.Ink, () => SoundMixer.Step(-1));
-            At(_quieter.Rect, 120f, 358f, 52f, 44f, 0.5f, 0.5f);
+            At(_quieter.Rect, 120f, PausePanelLayout.Volume, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _volume = UiKit.Button(_settings, "Volume", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, SoundMixer.NextBus);
-            At(_volume.Rect, 280f, 358f, 240f, 44f, 0.5f, 0.5f);
+            At(_volume.Rect, 280f, PausePanelLayout.Volume, 240f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _louder = UiKit.Button(_settings, "Plus fort", "bouton", "", UiFace.Title, 24f, new Color(0.1f, 0.05f, 0.02f), () => SoundMixer.Step(1));
-            At(_louder.Rect, 440f, 358f, 52f, 44f, 0.5f, 0.5f);
+            At(_louder.Rect, 440f, PausePanelLayout.Volume, 52f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             // V2.99 (défaut 3 de l'essai du 3 décembre 2026) : un clic sur le nom passait au canal suivant sans que rien le dise.
             _volumeHint = UiText.Create(_settings, "Aide du volume", UiFace.Body, 13f, UiKit.Dawn, TextAnchor.MiddleCenter);
             _volumeHint.Value = SoundRules.ChannelHint;
-            At(_volumeHint.Rect, 280f, 392f, 440f, 20f, 0.5f, 0.5f);
+            At(_volumeHint.Rect, 280f, PausePanelLayout.VolumeHint, 440f, PausePanelLayout.HintHeight, 0.5f, 0.5f);
             // Sous-lot V2.16 : le créateur de personnage (corps, coiffure, couleurs).
             _creatorButton = UiKit.Button(_settings, "Mon personnage", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _openCreator?.Invoke());
-            At(_creatorButton.Rect, 280f, 488f, 440f, 44f, 0.5f, 0.5f);
+            At(_creatorButton.Rect, 280f, PausePanelLayout.Creator, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             // V3.26.1 (décision de Damien du 29 décembre 2026) : l'interface qui s'efface en promenade, ou toujours visible comme avant.
             _interface = UiKit.Button(_settings, "Interface", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, HudVisibilitySetting.Toggle);
-            At(_interface.Rect, 280f, 434f, 440f, 44f, 0.5f, 0.5f);
+            At(_interface.Rect, 280f, PausePanelLayout.Interface, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _quitButton = UiKit.Button(_settings, "Quitter l'aventure", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _quitAdventure?.Invoke());
-            At(_quitButton.Rect, 280f, 542f, 440f, 44f, 0.5f, 0.5f);
+            At(_quitButton.Rect, 280f, PausePanelLayout.Quit, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             UiKit.Show(_settings, false);
         }
 
@@ -1084,6 +1096,7 @@ namespace EdS.Game
                     _charges[i].sprite = UiKit.Sprite(lit ? "losange_on" : "losange_off");
                     _charges[i].color = lit ? Color.white : UiKit.Alpha(Color.white, 0.45f);
                 }
+                if (me.RampartCharges != _shownCharges) Presence.News(HudElement.Resonance);   // V3.26.1 : gagnée ou dépensée
                 if (_shownCharges >= 0 && me.RampartCharges > _shownCharges) UiSounds.Play(UiCue.ChargeGained);
                 _shownCharges = me.RampartCharges;
             }
@@ -1590,6 +1603,14 @@ namespace EdS.Game
             // V3.24.7 : la Nuit Rouge annoncée (« Nuit Rouge demain soir, 19 h ») ou en cours, à la suite.
             string moon = a.MoonLine;
             if (moon != null) festival = festival != null ? festival + " · " + moon : moon;
+            // V3.26.1 : du nouveau à lire si la zone, la fête (réconfort, Nuit Rouge) ou l'état du marché change ; ni l'heure seule, ni les criées
+            // de la place, qui se suivent sans arrêt.
+            int stalls = (int)a.MarketPhaseNow;
+            if (zone != _subZone || festival != _subFestival || stalls != _newsMarket)
+            {
+                _newsMarket = stalls;
+                Presence.News(HudElement.Place);
+            }
             if (zone != _subZone || time != _subTime || festival != _subFestival || market != _subMarket)
             {
                 _subZone = zone;

@@ -324,6 +324,7 @@ public sealed class V3247LuneTests : IDisposable
             Assert.True(a.World.NpcAway(a.World.Narrative!.Book.Npc("npc.colporteur_envers")));
             for (int i = 0; i < 20; i++) a.Advance(0.05);
             Assert.DoesNotContain(a.World.WorldEvents, v => v.Event.RedNight);
+            Assert.False(a.MoonAlert);   // V3.26.1 : la ligne du lieu peut s'effacer
             Assert.Null(a.MoonLine);   // décembre : la Nuit Rouge de janvier est à plus de 7 jours (ou aucune date)
         }
         AdventureSession none = At(20, 22 * 60 + 5, null);
@@ -455,6 +456,9 @@ public sealed class V3247LuneTests : IDisposable
     {
         AdventureSession eve = At(20, 12 * 60, OmenEve);
         Assert.Equal(MoonSky.Omen, eve.World.MoonSky);
+        Assert.True(eve.MoonAlert);   // V3.26.1
+        Assert.True(At(20, 12 * 60, January.StartUtc - (AdventureSession.MoonAlertDays * 86400 - 3600)).MoonAlert);   // lue avant la ligne
+        Assert.False(At(20, 12 * 60, January.StartUtc - (AdventureSession.MoonAlertDays * 86400 + 3600)).MoonAlert);
         Assert.Equal("Nuit Rouge ce soir, 19 h", eve.MoonLine);   // le 7 janvier à 16 h à Paris
         Assert.Contains(eve.DrainMessages(), m => m.StartsWith("La lune fendue se teinte", StringComparison.Ordinal));
         Assert.Equal(MoonLooks.OmenRed, eve.MoonShown.Red);
@@ -468,6 +472,7 @@ public sealed class V3247LuneTests : IDisposable
         AdventureSession day = At(20, 12 * 60, InRedNight);
         Assert.Equal(MoonSky.Omen, day.World.MoonSky);
         Assert.Equal("Nuit Rouge à la tombée de la nuit", day.MoonLine);
+        Assert.True(day.MoonAlert);   // V3.26.1
         Assert.False(day.World.MoonClosed("merchant.boulangerie"));
         Assert.True(day.World.MoonClosed("merchant.colporteur_envers"));
     }

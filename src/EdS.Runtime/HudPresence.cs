@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using EdS.Domain.Space;
+using EdS.Simulation.Engine;
 
 namespace EdS.Runtime
 {
@@ -76,8 +79,50 @@ namespace EdS.Runtime
         /// <summary>Menu des ordres ouvert, compagnon blessé, à terre ou sans place.</summary>
         public bool CompanionBusy;
 
-        /// <summary>Nuit Rouge en cours ou annoncée : la ligne qui la dit ne s'efface pas.</summary>
+        /// <summary>Au moins une Charge de Rempart : elles restent visibles tant qu'il y en a.</summary>
+        public bool ChargesBusy;
+
+        /// <summary>Nuit Rouge en cours ou annoncée (<see cref="AdventureSession.MoonAlert"/>) : la ligne qui la dit ne s'efface pas.</summary>
         public bool Alert;
+
+        /// <summary>
+        /// Lit le héros et les combattants de sa session : barres, garde, recharges, Charges, compagnons à lui blessés, ennemis engagés ou proches.
+        /// <paramref name="seen"/> : ce combattant est-il à l'écran (un ennemi calme caché ne trahit pas sa présence ; un ennemi engagé compte
+        /// toujours) ? Ajoute aux besoins déjà connus, n'en retire aucun ; rien d'alloué.
+        /// </summary>
+        public void Observe(PlayerState player, IReadOnlyList<OtherState> others, string? playerId, Func<string, bool> seen)
+        {
+            CombatantView me = player.View;
+            VitalsBusy |= me.IsDead || me.Health < me.MaxHealth || me.Endurance < me.MaxEndurance;
+            GuardBusy |= me.Guarding || me.ParryOpen || player.ParryRecoverySeconds > 0 || me.States.Count > 0;
+            ChargesBusy |= player.RampartChargesMax > 0 && me.RampartCharges > 0;
+            for (int i = 0; i < player.Slots.Count; i++) SkillsBusy |= player.Slots[i].RemainingSeconds > 0.05 && player.Slots[i].CooldownSeconds > 0;
+            for (int i = 0; i < others.Count; i++)
+            {
+                OtherState o = others[i];
+                CombatantView v = o.View;
+                if (!v.IsPresent) continue;
+                if (!o.IsEnemy)
+                {
+                    CompanionBusy |= playerId != null && v.CompanionOwner == playerId && (v.IsDead || v.Health < v.MaxHealth);
+                    continue;
+                }
+                if (v.IsDead) continue;
+                if (!(v.Position is GroundVector at) || !(me.Position is GroundVector from))
+                {
+                    Fighting |= v.Engaged;   // sans place connue : au plus sûr
+                    continue;
+                }
+                double dx = (at.X.Raw - from.X.Raw) / 10000.0, dz = (at.Z.Raw - from.Z.Raw) / 10000.0;
+                Fighting |= v.Engaged && Within(dx, dz, HudPresence.FightRange);
+                EnemyNear |= Within(dx, dz, v.Health == null ? HudPresence.DummyNearRange : HudPresence.EnemyNearRange) && seen(o.Id);
+            }
+        }
+
+        /// <summary>Un ennemi visible d'un secteur voisin (hors de la session du héros), à (<paramref name="dx"/>, <paramref name="dz"/>) mètres du héros.</summary>
+        public void ObserveNeighbour(double dx, double dz) => EnemyNear |= Within(dx, dz, HudPresence.EnemyNearRange);
+
+        private static bool Within(double dx, double dz, double range) => dx * dx + dz * dz <= range * range;
     }
 
     /// <summary>
@@ -155,6 +200,7 @@ namespace EdS.Runtime
             {
                 case HudElement.Vitals: return s.VitalsBusy;
                 case HudElement.Skills: return s.Touch || s.SkillsBusy;
+                case HudElement.Resonance: return s.ChargesBusy;
                 case HudElement.Guard: return s.GuardBusy;
                 case HudElement.Companion: return s.Touch || s.CompanionBusy;
                 case HudElement.Place: return s.Alert;
@@ -226,6 +272,26 @@ namespace EdS.Runtime
         /// <summary>1 jusqu'à <paramref name="full"/>, 0 à partir de <paramref name="none"/>, en ligne droite entre les deux (NaN : 0).</summary>
         private static double Falling(double value, double full, double none) =>
             value <= full ? 1.0 : value < none ? (none - value) / (none - full) : 0.0;
+    }
+
+    /// <summary>
+    /// V3.26.1 (relecture indépendante de la PR #439) : Alt tenu pour tout remontrer, sans rester collé après Alt+Tab. Sans le focus, la touche ne
+    /// compte pas ; au retour, elle ne compte qu'une fois vue relâchée, ou pressée de nouveau (le système peut garder l'ancien appui).
+    /// </summary>
+    public sealed class RevealKey
+    {
+        private bool _armed = true;
+
+        /// <summary>La fenêtre a perdu le focus.</summary>
+        public void Lost() => _armed = false;
+
+        /// <summary>La touche demande-t-elle toute l'interface à cette image ?</summary>
+        public bool Read(bool held, bool pressed, bool focused)
+        {
+            if (!focused) _armed = false;
+            else if (pressed || !held) _armed = true;
+            return _armed && held;
+        }
     }
 
     /// <summary>

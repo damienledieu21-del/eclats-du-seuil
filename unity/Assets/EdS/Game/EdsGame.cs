@@ -764,6 +764,7 @@ namespace EdS.Game
             _shownZone = _adventure.CurrentZone;
             _adventureHelp = null;
             _shownLevel = 0;
+            _hud?.NewGame();   // V3.26.1 : une autre partie remontre tout
             _shownQuests = _adventure.QuestsAnnounced;
             _shownLoot = _adventure.LootAnnounced;
             _shownGathers = _adventure.GathersAnnounced;
@@ -1525,6 +1526,7 @@ namespace EdS.Game
             _shownZone = null;
             _wasDefeated = false;   // V3.09 : une partie rouverte ne reprend pas une chute d'avant
             _adventure = null;
+            _hud?.NewGame();   // V3.26.1
             // Relecture de l'essai 7 : la musique est détruite ; la prochaine aventure la recrée (ses ambiances comprises).
             _music?.Destroy();
             _music = null;
@@ -2406,7 +2408,9 @@ namespace EdS.Game
 
         private void OnApplicationFocus(bool focus)
         {
-            if (!focus) _touch.Reset();
+            if (focus) return;
+            _touch.Reset();
+            _revealKey.Lost();   // V3.26.1 : Alt+Tab
         }
 
         /// <summary>Le curseur est rendu quand le jeu s'arrête (caméra à la souris libre).</summary>
@@ -3449,47 +3453,37 @@ namespace EdS.Game
         /// <summary>V3.26.1 : touche ou bouton de compétence pressé depuis la dernière image de l'interface, même refusé : la barre revient.</summary>
         private bool _skillAsked;
 
+        private readonly RevealKey _revealKey = new RevealKey();   // V3.26.1 : Alt, qui ne reste pas « tenu » après Alt+Tab
+        private readonly List<MapEnemy> _neighbours = new List<MapEnemy>();
+        private Func<string, bool> _seen;
+
         /// <summary>
         /// V3.26.1 (décision de Damien du 29 décembre 2026 : « un HUD qui s'efface ») : ce que l'interface doit savoir de cette image
         /// (<see cref="HudPresence"/>). Lecture seule, rien d'alloué. Alt (qui rend déjà le curseur) et la pause remontrent tout.
         /// </summary>
         private HudSituation Situation(PlayerState player, IReadOnlyList<OtherState> others)
         {
-            CombatantView me = player.View;
             var s = new HudSituation
             {
                 AlwaysVisible = _adventure == null || HudVisibilitySetting.Always,
                 Touch = _touch.Active,
-                Reveal = _paused || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt),
+                Reveal = _paused || _revealKey.Read(Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt),
+                    Input.GetKeyDown(KeyCode.LeftAlt) || Input.GetKeyDown(KeyCode.RightAlt), Application.isFocused),
                 Reading = AdventureCovered,
-                VitalsBusy = me.IsDead || me.Health < me.MaxHealth || me.Endurance < me.MaxEndurance,
-                GuardBusy = me.Guarding || me.ParryOpen || player.ParryRecoverySeconds > 0 || me.States.Count > 0,
                 SkillsBusy = _skillAsked || !_freeLook && !_touch.Active && !AdventureCovered && MouseShard() >= 0,
                 CompanionBusy = _companionControls.MenuOpen || _adventure?.CompanionWaitingNote() != null,
-                Alert = _adventure != null && (_adventure.RedNight || _adventure.MoonLine != null),
+                Alert = _adventure != null && _adventure.MoonAlert,
             };
             _skillAsked = false;
-            for (int i = 0; i < player.Slots.Count; i++) s.SkillsBusy |= player.Slots[i].RemainingSeconds > 0.05 && player.Slots[i].CooldownSeconds > 0;
-            for (int i = 0; i < others.Count; i++)
+            if (_seen == null) _seen = id => _arena.Shown(id);
+            s.Observe(player, others, _combat.PlayerId, _seen);
+            // Ennemis visibles des secteurs voisins : hors de la session du héros, donc absents de <c>Others</c>.
+            if (_adventure != null && _arena.Player != null)
             {
-                OtherState o = others[i];
-                CombatantView v = o.View;
-                if (!v.IsPresent) continue;
-                if (!o.IsEnemy)
-                {
-                    s.CompanionBusy |= v.CompanionOwner == _combat.PlayerId && (v.IsDead || v.Health < v.MaxHealth);
-                    continue;
-                }
-                if (v.IsDead || s.Fighting) continue;
-                if (!(v.Position is EdS.Domain.Space.GroundVector at) || !(me.Position is EdS.Domain.Space.GroundVector from))
-                {
-                    s.Fighting |= v.Engaged;   // sans place connue : au plus sûr
-                    continue;
-                }
-                double dx = (at.X.Raw - from.X.Raw) / 10000.0, dz = (at.Z.Raw - from.Z.Raw) / 10000.0, d2 = dx * dx + dz * dz;
-                if (v.Engaged && d2 <= HudPresence.FightRange * HudPresence.FightRange) s.Fighting = true;
-                double near = v.Health == null ? HudPresence.DummyNearRange : HudPresence.EnemyNearRange;
-                s.EnemyNear |= d2 <= near * near && _arena.Shown(o.Id);
+                Vector3 here = _arena.Player.position;
+                _neighbours.Clear();
+                _arena.CrowdEnemies(_sectorCrowd, _neighbours, null);
+                for (int i = 0; i < _neighbours.Count; i++) s.ObserveNeighbour(_neighbours[i].X - here.x, _neighbours[i].Z - here.z);
             }
             return s;
         }
@@ -3568,7 +3562,8 @@ namespace EdS.Game
                 _hud.Adventure(a, AdventureEnemies(), facing, open, _touch.DrawerOpen, _camera.Yaw);   // V3.00 : la boussole suit la vue
                 string notice = !a.MustContinue ? null
                     : a.Text(a.World.IsDefeated ? "text.ui.defeated" : a.Stranded ? "text.ui.stranded" : "text.ui.session_over");
-                _hud.Center(_paused && open && !(_creator != null && _creator.Open) ? "Pause" : null, notice, AdventureHint());   // V2.96 (défaut 3) : pas sur le créateur
+                _hud.Center(_paused && open && !(_creator != null && _creator.Open) ? "Pause" : null, notice,
+                    _paused && _touch.Active ? null : AdventureHint());   // V3.26.1 : au téléphone, le panneau de la pause couvre la place de l'indication ; V2.96 (défaut 3) : pas sur le créateur
                 _hud.Settings(_paused && open && notice == null && !(_creator != null && _creator.Open), _camera.ClickLook, _camera.InvertY, _camera.Sensitivity, true);
                 bool heroicPanel = _hud.Heroic(open ? a.HeroicRunNow : null);   // essai du 21 décembre 2026 : la course héroïque a son panneau (PC)
                 _hud.Clock(heroicPanel ? a.WorldStateLineOnly : a.WorldStateLine);   // V2.5 : « En cours : … » ; V2.6 : « Cicatrice du Seuil · palier 2 sur 4 » ; V3.23.14 : le Grand Solitaire d'abord

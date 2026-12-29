@@ -1200,7 +1200,7 @@ namespace EdS.Game
                 _screens.Add(screen);
                 _opacities.Add(opacity);
             }
-            _layout.Solve(h, hud.AllNames ? 1 : 0);   // V3.26.1 : en promenade, un nom gêné se tait au lieu de s'empiler
+            _layout.Solve(h, 1);
             for (int i = 0; i < _shown.Count; i++)
                 if (_layout.Shown(i))
                     hud.Label(_screens[i] + new Vector3(0f, (float)_layout.OffsetY(i), 0f), _shown[i].Label ?? _shown[i].Data.Name,

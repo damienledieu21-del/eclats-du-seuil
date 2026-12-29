@@ -1,4 +1,7 @@
+using System.Text.RegularExpressions;
+using EdS.Domain.Space;
 using EdS.Runtime;
+using EdS.Simulation.Engine;
 
 namespace EdS.Data.Tests;
 
@@ -65,6 +68,7 @@ public class V3261InterfaceDiscreteTests
             (new() { SkillsBusy = true }, new[] { HudElement.Skills }),
             (new() { GuardBusy = true }, new[] { HudElement.Guard }),
             (new() { CompanionBusy = true }, new[] { HudElement.Companion }),
+            (new() { ChargesBusy = true }, new[] { HudElement.Resonance }),
             (new() { Alert = true }, new[] { HudElement.Place }),
             (new() { Touch = true }, new[] { HudElement.Skills, HudElement.Companion }),   // ce qui se touche ne disparaît jamais
         };
@@ -199,14 +203,176 @@ public class V3261InterfaceDiscreteTests
     public void Les_alertes_ne_s_effacent_jamais_et_le_combat_se_montre_dans_la_meme_image()
     {
         string hud = Script("HudView.cs"), game = Script("EdsGame.cs");
-        foreach (string alert in new[] { "_target", "_chip", "_clock", "_messages", "_hintPlate", "_notice", "_dangerTop", "_dangerBottom", "_heroic", "_levelUp", "_screen" })
-            Assert.DoesNotContain("UiKit.Group(" + alert + ")", hud, StringComparison.Ordinal);
+        foreach (string alert in new[] { "_target", "_chip", "_clock", "_messages", "_hintPlate", "_hint", "_notice", "_dangerTop", "_dangerBottom", "_heroic", "_levelUp", "_banner", "_screen", "_center", "_plates", "_floats", "_canvas" })
+        {
+            Assert.Matches(@"\b" + alert + @"\b", hud);   // le nom existe toujours : le refus porte sur quelque chose
+            Assert.DoesNotMatch(Grouped(alert), hud);
+        }
+        // Le refus voit bien les trois écritures, et ne confond pas un nom plus long.
+        foreach (string written in new[] { "UiKit.Group(_clock)", "UiKit.Group(_clock, true)", "UiKit.Group(_clock.Rect)", "UiKit.Group( _clock )" }) Assert.Matches(Grouped("_clock"), written);
+        Assert.DoesNotMatch(Grouped("_clock"), "UiKit.Group(_clockFace)");
         foreach (string star in new[] { "_objectivePin", "_destinationPin", "_stars" })
             Assert.Contains("UiKit.Group(" + star + ", true);", hud, StringComparison.Ordinal);
         int update = game.IndexOf("_hud.Presence.Update(Situation(player, others), deltaTime);", StringComparison.Ordinal);
         Assert.True(update > 0 && update < game.IndexOf("_hud.Overhead(at, other", StringComparison.Ordinal)
             && update < game.IndexOf("_hud.Player(player, deltaTime);", StringComparison.Ordinal));
-        Assert.Contains("Alert = _adventure != null && (_adventure.RedNight || _adventure.MoonLine != null)", game, StringComparison.Ordinal);
+        Assert.Contains("Alert = _adventure != null && _adventure.MoonAlert,", game, StringComparison.Ordinal);
+        Assert.Contains("s.Observe(player, others, _combat.PlayerId, _seen);", game, StringComparison.Ordinal);
+        Assert.Contains("_arena.CrowdEnemies(_sectorCrowd, _neighbours, null);", game, StringComparison.Ordinal);
+        Assert.Contains("_layout.Solve(h, 1);", Script("WorldMarkers.cs"), StringComparison.Ordinal);   // un nom gêné monte d'un cran, en promenade aussi
+    }
+
+    private static string Grouped(string name) => @"UiKit\.Group\(\s*" + name + @"\s*[,).]";
+
+    private static CombatantView Fighter(string id, double x, long? health = 100, bool engaged = false) => new()
+    {
+        Id = id, Health = health, MaxHealth = health == null ? null : 100, Endurance = 50, MaxEndurance = 50, Engaged = engaged,
+        Position = new GroundVector(EdS.Domain.Numerics.Fixed.FromRaw((long)(x * 10000)), EdS.Domain.Numerics.Fixed.FromRaw(0)),
+    };
+
+    private static HudSituation Seen(CombatantView me, IReadOnlyList<SkillSlot> slots, double parry, bool shown, params OtherState[] others)
+    {
+        var s = new HudSituation();
+        s.Observe(new PlayerState(me, 100, 5, slots, null, parry), others, "heros", _ => shown);
+        return s;
+    }
+
+    private static HudSituation Near(CombatantView enemy, bool shown = true) =>
+        Seen(Fighter("heros", 0), Array.Empty<SkillSlot>(), 0, shown, new OtherState(enemy, true, null));
+
+    [Fact]
+    public void La_situation_se_lit_sur_le_heros_et_les_combattants()
+    {
+        HudSituation calm = Seen(Fighter("heros", 0), Array.Empty<SkillSlot>(), 0, true);
+        Assert.Equal(default, calm);
+        // Ennemi calme : proche et à l'écran ; engagé : même hors de vue, jusqu'à la portée d'un combat.
+        Assert.True(Near(Fighter("loup", 21.9)).EnemyNear);
+        Assert.False(Near(Fighter("loup", 22.1)).EnemyNear);
+        Assert.False(Near(Fighter("loup", 10), shown: false).EnemyNear);
+        Assert.True(Near(Fighter("loup", 44, engaged: true), shown: false).Fighting);
+        Assert.False(Near(Fighter("loup", 46, engaged: true)).Fighting);
+        Assert.False(Near(Fighter("mannequin", 7, health: null)).EnemyNear);
+        Assert.True(Near(Fighter("mannequin", 5, health: null)).EnemyNear);
+        CombatantView dead = Fighter("loup", 1, engaged: true), absent = Fighter("loup", 1, engaged: true), nowhere = Fighter("loup", 1, engaged: true);
+        dead.IsDead = true;
+        absent.IsPresent = false;
+        nowhere.Position = null;
+        Assert.Equal(default, Near(dead));
+        Assert.Equal(default, Near(absent));
+        Assert.True(Near(nowhere).Fighting);
+        // Le héros : barres, garde, Charges, recharges.
+        CombatantView hurt = Fighter("heros", 0, health: 99), tired = Fighter("heros", 0), charged = Fighter("heros", 0), guarding = Fighter("heros", 0);
+        tired.Endurance = 49;
+        charged.RampartCharges = 1;
+        guarding.Guarding = true;
+        Assert.True(Seen(hurt, Array.Empty<SkillSlot>(), 0, true).VitalsBusy);
+        Assert.True(Seen(tired, Array.Empty<SkillSlot>(), 0, true).VitalsBusy);
+        Assert.True(Seen(charged, Array.Empty<SkillSlot>(), 0, true).ChargesBusy);
+        Assert.True(Seen(guarding, Array.Empty<SkillSlot>(), 0, true).GuardBusy);
+        Assert.True(Seen(Fighter("heros", 0), Array.Empty<SkillSlot>(), 0.3, true).GuardBusy);
+        Assert.True(Seen(Fighter("heros", 0), new[] { new SkillSlot(0, "skill.a", "A", false, 5, 8, 3, null) }, 0, true).SkillsBusy);
+        Assert.False(Seen(Fighter("heros", 0), new[] { new SkillSlot(0, "skill.a", "A", false, 5, 8, 0, null) }, 0, true).SkillsBusy);
+        // Compagnon blessé : le mien seulement.
+        CombatantView mine = Fighter("cendre", 1, health: 60), other = Fighter("garde", 1, health: 60);
+        mine.CompanionOwner = "heros";
+        Assert.True(Seen(Fighter("heros", 0), Array.Empty<SkillSlot>(), 0, true, new OtherState(mine, false, null)).CompanionBusy);
+        Assert.False(Seen(Fighter("heros", 0), Array.Empty<SkillSlot>(), 0, true, new OtherState(other, false, null)).CompanionBusy);
+    }
+
+    [Fact]
+    public void Un_ennemi_visible_d_un_secteur_voisin_compte()
+    {
+        var s = new HudSituation();
+        s.ObserveNeighbour(20, 10);
+        Assert.False(s.EnemyNear);
+        s.ObserveNeighbour(-15, 15);
+        Assert.True(s.EnemyNear);
+        s.ObserveNeighbour(500, 0);
+        Assert.True(s.EnemyNear);   // un suivant plus loin n'efface rien
+    }
+
+    [Fact]
+    public void Charges_de_Rempart_visibles_tant_qu_il_y_en_a()
+    {
+        HudPresence p = Calm();
+        Run(p, new HudSituation { ChargesBusy = true }, 120f);
+        Assert.Equal(1f, p[HudElement.Resonance]);
+        Run(p, default, 5f);
+        Assert.Equal(0f, p[HudElement.Resonance]);
+        Assert.Contains("if (me.RampartCharges != _shownCharges) Presence.News(HudElement.Resonance);", Script("HudView.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Alt_ne_reste_pas_tenu_apres_Alt_Tab()
+    {
+        var alt = new RevealKey();
+        Assert.True(alt.Read(true, true, true));
+        Assert.True(alt.Read(true, false, true));
+        Assert.False(alt.Read(true, false, false));   // Alt+Tab
+        Assert.False(alt.Read(true, false, true));    // au retour, le système croit encore la touche tenue
+        Assert.False(alt.Read(false, false, true));   // vue relâchée : réarmée
+        Assert.True(alt.Read(true, false, true));
+        alt.Lost();                                   // le jeu ne tournait pas pendant la perte du focus
+        Assert.False(alt.Read(true, false, true));
+        Assert.True(alt.Read(true, true, true));      // pressée de nouveau
+        Assert.Contains("_revealKey.Lost();", Script("EdsGame.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Panneau_de_la_pause_rangees_separees_et_jamais_sur_l_indication()
+    {
+        float bottom = 0f;
+        foreach ((float center, float height) in PausePanelLayout.Rows)
+        {
+            Assert.True(center - height / 2f >= bottom + 1f, $"rangée à {center}");
+            bottom = center + height / 2f;
+        }
+        Assert.True(bottom <= PausePanelLayout.Height - 12f);
+        string hint = string.Join(" ", Enumerable.Repeat("parler à Maître Eudes", 8));   // deux lignes : la plus haute
+        foreach (float width in new[] { 1440f, 1728f, 1920f, 2560f, 3840f })
+        {
+            var pc = new HudLayoutV21();
+            pc.Update(width, 1080f, UiInsets.None, false, HudMode.Adventure, true, true);
+            UiBox panel = PausePanelLayout.Box(width);
+            UiBox prompt = pc.PromptFor(hint, out PlateFit fit);
+            Assert.Equal(2, fit.Lines);
+            foreach (UiBox place in new[] { prompt, pc[HudPart.PromptWide], pc[HudPart.Prompt] })
+                Assert.False(panel.Overlaps(place, 8f), $"PC {width} : {panel} sur {place}");
+            for (int i = 0; i < 7; i++) Assert.False(panel.Overlaps(pc.Skill(i)));
+            Assert.False(panel.Overlaps(pc[HudPart.Compass]) || panel.Overlaps(pc[HudPart.Announce]) || panel.Overlaps(pc[HudPart.Target]));
+        }
+        // Téléphone : agrandi de 1,4, il reste dans l'écran, et l'indication se tait pendant la pause.
+        UiBox phone = PausePanelLayout.Box(2220f, 1.4f);
+        Assert.True(phone.Y >= 0f && phone.Bottom <= 1080f, phone.ToString());
+        Assert.Contains("_paused && _touch.Active ? null : AdventureHint());", Script("EdsGame.cs"), StringComparison.Ordinal);
+        string hud = Script("HudView.cs");
+        foreach (string row in new[] { "Title", "Mouse", "Invert", "Sensitivity", "Quality", "Brightness", "Volume", "VolumeHint", "Interface", "Creator", "Quit" })
+            Assert.Contains("PausePanelLayout." + row + ",", hud, StringComparison.Ordinal);
+    }
+
+    /// <summary>Une autre partie remontre tout ; le mode photo (simple <c>Hide</c>) ne change rien.</summary>
+    [Fact]
+    public void Autre_partie_tout_se_remontre_mais_pas_apres_une_photo()
+    {
+        HudPresence p = Calm();
+        p.ShowAll();
+        foreach (HudElement e in All) Assert.Equal(1f, p[e]);
+        string hud = Script("HudView.cs"), game = Script("EdsGame.cs");
+        Assert.Equal(2, Regex.Matches(game, @"_hud\?\.NewGame\(\);").Count);   // ouverture d'une partie, fermeture
+        int at = hud.IndexOf("public void NewGame()", StringComparison.Ordinal);
+        string body = hud.Substring(at, hud.IndexOf("\n        }", at, StringComparison.Ordinal) - at);
+        Assert.Contains("Presence.ShowAll();", body, StringComparison.Ordinal);
+        foreach (string field in new[] { "_newsQuest", "_newsStep", "_newsProgress", "_placeText", "_newsNight" }) Assert.Contains(field + " = ", body, StringComparison.Ordinal);
+        Assert.Contains("public void Hide() => UiKit.Show(_canvas, false);", hud, StringComparison.Ordinal);
+    }
+
+    /// <summary>Zone, fête et marché réveillent la ligne du lieu ; l'heure seule et les criées de la place, non.</summary>
+    [Fact]
+    public void Ligne_du_lieu_ni_l_heure_ni_les_criees_ne_la_reveillent()
+    {
+        string hud = Script("HudView.cs");
+        Assert.Contains("if (zone != _subZone || festival != _subFestival || stalls != _newsMarket)", hud, StringComparison.Ordinal);
+        Assert.Equal(AdventureSession.MoonLineDays, AdventureSession.MoonAlertDays);   // question posée à Damien : rien ne change d'ici là
     }
 
     [Fact]
