@@ -157,6 +157,37 @@ public class V3264PlaceTests
     }
 
     [Fact]
+    public void Deux_loups_cote_a_cote_gardent_leur_place_et_aucun_ennemi_ne_perd_son_nom()
+    {
+        var b = new NameBoard();
+        int swaps = 0;
+        bool? first = null;
+        for (int f = 0; f < 600; f++)
+        {
+            double sway = 0.3 * Math.Sin(f * 0.4);
+            Once(b, NameMode.Discreet, new[] { new Tag("loup a", 500, 300, 5 + sway, NameRole.Enemy), new Tag("loup b", 505, 302, 5 - sway, NameRole.Enemy) });
+            bool above = b.OffsetY(0) < b.OffsetY(1);
+            if (first is bool was && was != above) swaps++;
+            first = above;
+        }
+        Assert.Equal(0, swaps);
+        // Aucune place nulle part : un ennemi reste à la sienne, une personne s'efface.
+        b = new NameBoard();
+        Once(b, NameMode.All, new[] { new Tag("loup", 500, 300, 5, NameRole.Enemy), new Tag("firmin", 100, 300, 2) }, blocked: (i, dy) => true);
+        Assert.Equal((1f, 0.0, 0f), (b.Opacity(0), b.OffsetY(0), b.Opacity(1)));
+    }
+
+    [Fact]
+    public void Un_compagnon_au_milieu_de_l_ecran_ne_prend_pas_la_place_d_une_personne_proche()
+    {
+        var b = new NameBoard();
+        Once(b, NameMode.Discreet, new[] { new Tag("lison", 500, 300, 3, NameRole.Ally, 0.0), new Tag("firmin", 700, 300, 1.5) });
+        Assert.Equal("firmin", b.Focus);
+        Once(b, NameMode.Discreet, new[] { new Tag("lison", 500, 300, 3, NameRole.Ally, 0.0) }, seconds: 1f);
+        Assert.Equal("lison", b.Focus);
+    }
+
+    [Fact]
     public void Foule_au_hasard_jamais_deux_noms_qui_se_touchent_ni_un_nom_a_moitie_qui_dure()
     {
         var random = new Random(3264);

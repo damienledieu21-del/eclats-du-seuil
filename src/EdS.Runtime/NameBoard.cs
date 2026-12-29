@@ -85,7 +85,7 @@ namespace EdS.Runtime
         {
             public string Key;
             public string? Text;
-            public double X, Y, W, H, Distance, OffCentre, WorldX, WorldZ, Dy;
+            public double X, Y, W, H, Distance, OffCentre, WorldX, WorldZ, Dy, Held;
             public NameRole Role;
             public bool Twin, Wanted, Placed;
             public float Opacity;
@@ -94,7 +94,7 @@ namespace EdS.Runtime
         private struct Known
         {
             public float Opacity;
-            public double Dy;
+            public double Dy, Held;
             public int Frame;
         }
 
@@ -184,9 +184,10 @@ namespace EdS.Runtime
             }
         }
 
-        /// <summary>L'ordre des places : le rôle, puis la distance (un nom montré à l'image d'avant garde un peu d'avance), puis l'ordre des propositions.</summary>
+        /// <summary>L'ordre des places : le rôle, puis la distance (celle retenue, <see cref="HeldOf"/>), puis l'ordre des propositions.</summary>
         private void Sort()
         {
+            for (int i = 0; i < _count; i++) _items[i].Held = HeldOf(_items[i]);
             for (int i = 0; i < _count; i++)
             {
                 int j = i - 1;
@@ -202,10 +203,15 @@ namespace EdS.Runtime
         private bool Before(int a, int b)
         {
             ref Item x = ref _items[a], y = ref _items[b];
-            return x.Role != y.Role ? x.Role > y.Role : Rank(x) < Rank(y);
+            return x.Role != y.Role ? x.Role > y.Role : x.Held < y.Held;
         }
 
-        private double Rank(in Item it) => _known.TryGetValue(it.Key, out Known k) && k.Opacity > 0f ? it.Distance - KeepMetres : it.Distance;
+        /// <summary>
+        /// La distance qui classe un nom : celle retenue aux images d'avant, tant que la vraie n'en est pas à plus de <see cref="KeepMetres"/> (relecture : deux
+        /// loups côte à côte échangeaient leur place à chaque pas). Un nom nouveau vient après ceux déjà montrés à la même distance.
+        /// </summary>
+        private double HeldOf(in Item it) => !_known.TryGetValue(it.Key, out Known k) || !(k.Opacity > 0f) ? it.Distance
+            : Math.Abs(it.Distance - k.Held) <= KeepMetres ? k.Held : it.Distance;
 
         /// <summary>Le même personnage, ou le même texte au même endroit, déjà proposé avec plus d'importance.</summary>
         private bool Twin(int n)
@@ -233,6 +239,8 @@ namespace EdS.Runtime
             }
             string? best = null;
             double bestScore = double.MaxValue;
+            bool someone = false;   // une personne proche : un compagnon, toujours au milieu de l'écran, ne prend pas sa place
+            for (int i = 0; i < _count; i++) someone |= _items[i].Role == NameRole.Person && !string.IsNullOrEmpty(_items[i].Text) && _items[i].Distance <= NearRange;
             for (int n = 0; n < _count; n++)
             {
                 ref Item it = ref _items[_order[n]];
@@ -242,7 +250,7 @@ namespace EdS.Runtime
                     _focus = talkTo;   // celui à qui F parlerait, déjà montré ou non pour une autre raison : personne d'autre
                     return;
                 }
-                if (it.Role >= NameRole.Own) continue;
+                if (it.Role >= NameRole.Own || someone && it.Role == NameRole.Ally) continue;
                 bool kept = it.Key == _focus;
                 double wide = kept ? KeepFactor : 1.0;
                 bool aimed = it.OffCentre <= AimOffCentre * wide && it.Distance <= AimRange * wide;   // NaN : faux
@@ -278,7 +286,9 @@ namespace EdS.Runtime
                     dy = o.Y + o.Dy + side * ((it.H + o.H) / 2 + Touch) - it.Y;
                 }
             }
-            return false;
+            // Relecture : la vie et le coup annoncé d'un ennemi, un allié en danger, la cible : jamais perdus faute de place, quitte à se toucher.
+            it.Dy = 0;
+            return it.Role >= NameRole.Enemy;
         }
 
         private int InTheWay(int n, in Item it, double dy)
@@ -319,7 +329,7 @@ namespace EdS.Runtime
                 it.Opacity = Urgent(it, mode) ? 1f : before <= 0f && Waits(it) ? 0f : Math.Min(1f, before + step / FadeIn);
             }
             for (int i = 0; i < _count; i++)
-                if (!_items[i].Twin) _known[_items[i].Key] = new Known { Opacity = _items[i].Opacity, Dy = _items[i].Dy, Frame = _frame };
+                if (!_items[i].Twin) _known[_items[i].Key] = new Known { Opacity = _items[i].Opacity, Dy = _items[i].Dy, Held = _items[i].Held, Frame = _frame };
             _gone.Clear();
             foreach (KeyValuePair<string, Known> entry in _known)
                 if (entry.Value.Frame != _frame) _gone.Add(entry.Key);   // hors de l'écran : il reviendra en fondu

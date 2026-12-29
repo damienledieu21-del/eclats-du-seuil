@@ -369,6 +369,8 @@ def batiment(nom, donnees, couleur):
     ecrire = lambda d: np.clip(0.5 + reduire(d, 2) / (2 * PORTEE), 0, 1)
     masque = np.stack([reduire(lueur, 2), ecrire(d_vitre), reduire(np.where(vitre_pleine, fins, 0), 2), ecrire(d_relief)], -1)
     masque = np.round(masque * 255).astype(np.uint8)
+    # Une traverse ou une ogive loin de tout verre garde la lueur d'un mur : au-dessus de 0,5 sans vitre, c'est la marque de la vitrine (FacadeVitrine).
+    masque[..., 0] = np.where(masque[..., 1] <= 26, np.minimum(masque[..., 0], 127), masque[..., 0])
     if nom == VITRINE:
         cases(masque, code)
     matieres = np.concatenate([code, carte[2::4, 2::4]], 0).astype(np.uint8)          # ligne 0 : v = 0

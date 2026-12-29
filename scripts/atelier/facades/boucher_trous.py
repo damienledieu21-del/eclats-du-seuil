@@ -226,6 +226,11 @@ def ajouts(nom):
 
 # --- Le maillage -----------------------------------------------------------------------------------------------------------------------------------------
 
+def nombre(geometrie):
+    """Faces de l'élément `Geometry`."""
+    return int((np.array(enfant(geometrie, b"PolygonVertexIndex").props[0]) < 0).sum())
+
+
 def allonger(geometrie, faces, livrees):
     """Remplace dans l'élément `Geometry` tout ce qui suit les faces livrées par `faces`."""
     def tableau(*noms):
@@ -303,9 +308,12 @@ def main():
     for nom, livrees in LIVRES.items():
         chemin = glob.glob(os.path.join(source, "*", nom + ".fbx"))[0]
         livre, version = parse_fbx.parse(chemin)
+        faces = ajouts(nom)
+        # Un modèle refait par l'atelier n'a plus ce compte : couper à LIVRES perdrait ses faces.
+        compte = nombre(enfant(livre, b"Objects", b"Geometry"))
+        assert compte in (livrees, livrees + len(faces)), (nom, "a", compte, "faces ; attendu", livrees, "ou", livrees + len(faces), ": mettre LIVRES à jour")
         allonger(enfant(livre, b"Objects", b"Geometry"), [], livrees)      # sans les ajouts d'un lancement d'avant
         fichier, _ = parse_fbx.parse(chemin)
-        faces = ajouts(nom)
         allonger(enfant(fichier, b"Objects", b"Geometry"), faces, livrees)
         encode_bin.write(chemin, copie(fichier, encode_bin), version)
         change = pareil(livre, parse_fbx.parse(chemin)[0])
