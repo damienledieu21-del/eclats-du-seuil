@@ -86,7 +86,9 @@ Shader "EdS/Ciel"
                 float3 panorama = photo * _Tint.rgb * 4.59479 * _Exposure;
                 float3 ciel = CielCouleur(normalize(input.vers), min(photo * _Photo, 8.0), _Soleil.xyz, _Horizon.rgb, _Haut.rgb, _Clair.rgb, _Sombre.rgb,
                     _Lueur.rgb, _LueurForce, _Couvert, _Etoiles, _Time.y);
-                return half4(lerp(ciel, panorama, _Panorama), 1.0);
+                // Le ras du ciel garde la couleur de la brume ; à 1 (l'Envers), le panorama seul, jusqu'en bas.
+                float part = _Panorama < 0.999 ? _Panorama * smoothstep(0.0, 0.16, normalize(input.vers).y) : 1.0;
+                return half4(lerp(ciel, panorama, part), 1.0);
             }
             ENDHLSL
         }

@@ -271,7 +271,7 @@ namespace EdS.Game
             Color fogNow = Tone(LightValue.FogR) * catalog.FogShift * Tint(weather.FogTint) * Tint(_feast.FogTint);
             fogNow = Tint(AirLooks.Fog(new StyleTint(fogNow.r, fogNow.g, fogNow.b), weather, light.Night));
             HorizonVeil = (float)AirLooks.HorizonVeil(weather);
-            RenderSettings.fogColor = Color.Lerp(fogNow, ScarCold * (0.4f + 0.6f * ambient), _scarFade * 0.7f);
+            RenderSettings.fogColor = Color.Lerp(fogNow, ScarCold * (0.4f + 0.6f * Mathf.Min(1f, (float)light.AmbientLevel * ambient) * (float)weather.Ambient), _scarFade * 0.7f);
             if (_scarFade > 0.01f) RenderSettings.fog = true;
             if (redMoon > 0f) RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, RenderSettings.fogColor * Tint(MoonLooks.FogTint), redMoon);   // V3.24.7
             HorizonHaze = _hourSky ? V(LightValue.HorizonHaze) : 0f;

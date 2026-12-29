@@ -214,6 +214,8 @@ public class V3262LumiereTests
         double[] clear = Light(720), cloudy = Light(720, WeatherKind.Cloudy), storm = Light(720, WeatherKind.Storm);
         Assert.True(cloudy[(int)LightValue.Sun] < 0.4 * clear[(int)LightValue.Sun] && storm[(int)LightValue.Sun] < cloudy[(int)LightValue.Sun]);
         Assert.Equal(0, clear[(int)LightValue.Cover], 6);
+        Assert.True(clear[(int)LightValue.Panorama] > 0.2);
+        Assert.Equal(0, storm[(int)LightValue.Panorama], 2);   // plus de photo de beau temps sous l'orage
         Assert.True(cloudy[(int)LightValue.Cover] > 0.5 && storm[(int)LightValue.Cover] > 0.9);
         Assert.True(storm[(int)LightValue.Shine] >= 0.89);   // sol mouillé
         Assert.True(Snow(storm, 720, false).G > 100);   // le sol se lit sous l'orage en plein jour

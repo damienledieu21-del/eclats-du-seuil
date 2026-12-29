@@ -39,7 +39,7 @@ namespace EdS.Game
         private readonly List<Material> _nightMaterials = new List<Material>();
         private Material _windowGlass, _lanternGlow, _wispGlow, _owlGlow;
         private GameObject _nightRoot;
-        private float _lampSort = 1f, _shownLamps = -1f, _shownNight = -1f;
+        private float _lampSort = 1f, _shownLamps = -1f, _shownForce = -1f, _shownNight = -1f;
         /// <summary>V2.59 : distances, lanternes toujours allumées et lanternes retenues, gardées d'une relecture à l'autre.</summary>
         private double[] _lampDistances = new double[0];
         private bool[] _lampAlways = new bool[0];
@@ -223,9 +223,10 @@ namespace EdS.Game
             float lamps = StyleWorld.Lamps, night = StyleWorld.NightShare;
             StyleCatalog catalog = StyleCatalog.Loaded;
             float strength = catalog != null ? catalog.LanternIntensity : 1.6f;
-            if (Mathf.Abs(lamps - _shownLamps) > 0.002f)
+            if (Mathf.Abs(lamps - _shownLamps) > 0.002f || Mathf.Abs(StyleWorld.LanternForce - _shownForce) > 0.01f)
             {
                 _shownLamps = lamps;
+                _shownForce = StyleWorld.LanternForce;
                 SetGlow(_lanternGlow, Color.Lerp(new Color(0.25f, 0.2f, 0.12f), LanternColor, lamps), Lit(LanternColor, lamps * StyleWorld.LanternForce * 1.7f));
                 if (_windowGlass != null) SetGlow(_windowGlass, Color.Lerp(WindowDay, WindowNight, lamps), Lit(WindowNight, lamps * StyleWorld.LanternForce));
             }

@@ -19,7 +19,7 @@ namespace EdS.Game
         private bool _hasArch, _hasPole, _modelsAsked, _modelsPlaced;
         private Material _stuff, _glass;
         private readonly List<Light> _lights = new List<Light>();
-        private float _lampsShown = -1f, _since = 1f;
+        private float _lampsShown = -1f, _forceShown = -1f, _since = 1f;
         private bool _near;
 
         private WeddingScene _scene;
@@ -263,8 +263,9 @@ namespace EdS.Game
         private void Lanterns()
         {
             float lamps = _near ? StyleWorld.Lamps : 0f;
-            if (_glass == null || Mathf.Abs(lamps - _lampsShown) < 0.01f) return;
+            if (_glass == null || Mathf.Abs(lamps - _lampsShown) < 0.01f && Mathf.Abs(StyleWorld.LanternForce - _forceShown) < 0.01f) return;
             _lampsShown = lamps;
+            _forceShown = StyleWorld.LanternForce;
             StallView.Shine(_glass, lamps);
             if (_haloStuff != null) _haloStuff.SetFloat("_Intensity", lamps * (float)LampGlow.Halo);
             if (_poolStuff != null) _poolStuff.SetFloat("_Intensity", lamps * (float)LampGlow.Pool);

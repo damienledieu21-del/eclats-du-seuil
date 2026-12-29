@@ -135,6 +135,7 @@ namespace EdS.Runtime
             Scale(v, LightValue.CloudR, w.AmbientTint, 1 - 0.28 * cover);
             Scale(v, LightValue.CloudShadeR, w.AmbientTint, 1 - 0.18 * cover);
             v[(int)LightValue.Glow] *= clear * clear;
+            v[(int)LightValue.Panorama] *= clear * clear;   // relecture : la photo est de beau temps
             v[(int)LightValue.Stars] *= clear * clear;
             v[(int)LightValue.Cover] = Clamp(v[(int)LightValue.Cover] + cover);
             v[(int)LightValue.Exposure] += w.Exposure;

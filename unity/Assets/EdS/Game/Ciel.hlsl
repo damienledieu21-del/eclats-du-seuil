@@ -40,7 +40,8 @@ float3 CielCouleur(float3 vers, float3 photo, float3 soleil, float3 horizon, flo
     nuage = lerp(nuage * 0.92, 1.0, couvert * 0.94);
     relief = lerp(relief, gris * 0.8, couvert);
     float3 nuages = lerp(sombre, clair, relief) + lueur * halo * 0.35 * relief;
-    if (etoiles > 0.001) ciel += float3(0.8, 0.88, 1.0) * CielEtoiles(vers, temps) * etoiles * smoothstep(0.03, 0.3, y);
+    // Au-dessus des crêtes seulement : les montagnes peintes, voilées, laissent passer un peu du ciel.
+    if (etoiles > 0.001) ciel += float3(0.8, 0.88, 1.0) * CielEtoiles(vers, temps) * etoiles * smoothstep(0.14, 0.34, y);
     ciel = lerp(ciel, nuages, nuage);
     return lerp(horizon, ciel, smoothstep(0.0, 0.16, vers.y));
 }
