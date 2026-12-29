@@ -244,7 +244,7 @@ namespace EdS.Game
             // V3.24.7 : la Nuit Rouge rougit la lumière de la nuit (et la brume, et la lune plus bas), jamais le jour.
             float redMoon = RedMoon * (float)light.Night;
             StyleTint redSnow = LinearColor.ToLinear(MoonLooks.SnowTint);   // V3.26.2 : un facteur d'écran, porté en lumière
-            Shader.SetGlobalVector(RedSnowId, new Vector4((float)redSnow.R, (float)redSnow.G, (float)redSnow.B, (float)MoonLooks.SnowShareOf(redMoon)));
+            Shader.SetGlobalVector(RedSnowId, new Vector4((float)(redSnow.R * MoonLooks.SnowLevel), (float)(redSnow.G * MoonLooks.SnowLevel), (float)(redSnow.B * MoonLooks.SnowLevel), (float)MoonLooks.SnowShareOf(redMoon)));
             Shader.SetGlobalVector(SnowSunId, Hue(LightValue.SnowSunR, V(LightValue.SnowWrap)));
             Shader.SetGlobalVector(SnowShadeId, Hue(LightValue.SnowShadeR, 1f));
             Color horizonTint = Tone(LightValue.HorizonR) * ambientTint;

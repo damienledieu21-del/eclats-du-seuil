@@ -166,6 +166,10 @@ public class V3262LumiereTests
         Assert.Equal(1, v[(int)LightValue.Stars]);
         Assert.Equal(0, Light(720)[(int)LightValue.Stars]);
         Assert.Equal(0, Light(0, WeatherKind.Storm)[(int)LightValue.Stars], 2);
+        // La neige de la Nuit Rouge reste sombre : plus terne et moins claire que celle d'une nuit ordinaire.
+        StyleTint red = LinearColor.ToLinear(MoonLooks.SnowTint);
+        Assert.InRange(LinearColor.Light(red) * MoonLooks.SnowLevel, 0.35, 0.6);
+        Assert.Contains("redSnow.R * MoonLooks.SnowLevel", Script("StyleWorld.cs"), StringComparison.Ordinal);
     }
 
     [Fact]
