@@ -2309,6 +2309,8 @@ Affichage en **formes simples**, sans modèle acheté ni obstacle (`unity/Assets
 **Lieux d'essai** (outil `eds essai-sauvegarde --lieu …`, menu « Essais ») : `chronique` (devant le panneau, procès fini à l'exil : les
 exploits déjà faits y sont sans jour), `tour-du-hameau` (la tour debout, devant Gilles), `revanche-parjure` et `revanche-carriere` (devant
 maître Josse, qui offre « La revanche de la bande » ; les feux brûlent sur la crête). Tests : `V3242LieuxEssaiTests`.
+V3.25.1 : `lettre` (à la guilde, devant Aubin, qui propose « La lettre de trente ans »), `lettre-elle` et `lettre-lui` (à l'auberge, devant le
+capitaine, juste avant la demande).
 
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; formes simples à remplacer
 par des modèles si Damien le veut ; la page de la chronique est un onglet du livre depuis la V3.24.9 (voir plus bas) ; le décor ne suit pas encore la pente du terrain sous chaque pièce (posé sur le sol au point d'ancrage).

@@ -78,6 +78,7 @@ Référence figée : `tests/EdS.Data.Tests/Fixtures/reference-0.40.0-contenu-0.6
 | Formules | `docs/FORMULES.md` | `grep -rn "Fixed" src/EdS.Domain` |
 | Textes, ton, PNJ | `docs/ECRITURE.md` | `grep -n "Gaspard" docs/ECRITURE.md` |
 | Monde, zones | `docs/MONDE.md`, `docs/ARCHITECTURE_MONDE.md`, `src/EdS.World` | `grep -rn "ZoneValidator" src` |
+| Grand mariage du Bourg (V3.25), les dix idées voulues pour les Vallons | `docs/PLAN_MARIAGE.md`, `docs/IDEES_VALLONS_2812.md` | `grep -n "V3.25" docs/PLAN_MARIAGE.md` |
 | Grande carte (4 × 3 km, cases, étages) | `docs/PLAN_GRANDE_CARTE.md` | `grep -n "V2.26" docs/PLAN_GRANDE_CARTE.md` |
 | Combat dans l'espace | `docs/COMBAT_ESPACE.md` | `grep -n "portée" docs/COMBAT_ESPACE.md` |
 | Réseau, serveur | `docs/RESEAU.md`, `src/EdS.Net`, `src/EdS.Server` | `grep -n "Version" src/EdS.Net/Protocol.cs` |

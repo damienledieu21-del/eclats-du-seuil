@@ -85,7 +85,7 @@ public class V11MarchandsTests : IDisposable
             }
         // Tous les objets ont une valeur, sauf la ferrure (objet de quête) et l'Éclat du Seuil du personnage (sous-lot V1.2) : ils ne se vendent pas.
         Assert.Equal(new[] { "item.eclat_du_seuil_endormi", "item.trophee_des_trois_bornes", "item.mantelet_des_trois_bornes", "item.appel_de_l_aurochs", "item.ferrure", "item.miche_du_matin", "item.croc_de_croc_gris", "item.chat_de_rosalie", "item.seau_d_eau_du_moulin", "item.bourse_d_eclats", "item.bourse_de_renart", "item.corde_de_cloche", "item.huile_de_lampe", "item.pierre_benie", "item.sac_d_eclats", "item.lettre_mouillee", "item.sac_de_pommes",
-            "item.lettre_de_rosalie", "item.lettre_de_thibaut", "item.registre_de_garde", "item.cor_de_la_tour", "item.oeil_de_verre", "item.carnet_de_renart", "item.v323.bourse_des_fermes", "item.v323.lettre_au_sceau", "item.v323.piece_d_ambre",
+            "item.lettre_de_rosalie", "item.lettre_de_thibaut", "item.registre_de_garde", "item.cor_de_la_tour", "item.oeil_de_verre", "item.carnet_de_renart", "item.v323.bourse_des_fermes", "item.v323.lettre_au_sceau", "item.v325.lettre_cachetee", "item.v323.piece_d_ambre",
             "item.chapelet_de_l_aube", "item.coquille_de_souffle", "item.jeu_des_trois_feux",
             "item.meuble_cadre_des_vallons",   // V3.24.9 : récompense de l'album complet, ni vendue ni achetée
             "item.meuble_enseigne_du_maitre",   // V3.24.6d : trophée du maître artisan, ni vendu ni acheté
