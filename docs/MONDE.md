@@ -3597,6 +3597,10 @@ le héros peut finir la quête, mais Aldric et Thibaut ne lui parlent pas à la 
 **Pendant la noce, une quête en cours ou une offre d'un invité passe avant sa réplique de fête**, comme à toute fête ; jamais avant ce qui fait avancer
 la noce. Gaspard, dont le dialogue est plein (32 entrées), n'a que deux répliques à son accueil. Chez le capitaine, 31 entrées sur 32.
 
+**Chez frère Anselme**, la veillée, le concours des contes et l'offrande restent à une réponse, à toutes les étapes (relecture indépendante de la PR #436) :
+ses entrées des noces peuvent durer sans fin et passent avant celles de ses fêtes. Le soir des noces, quand la cérémonie ne peut plus commencer, les mariés
+le disent aussi.
+
 **Lieux d'essai** : `noces-offre`, `noces-anselme`, `noces-temoin`, `noces-aldric`, `noces-thibaut`, `noces-prevot`, `noces-pret`, `noces-matin`, `noces-voeux`,
 `noces-voeux-lui` (l'autre chemin), `noces-fete`, `noces-adieu`.
 
