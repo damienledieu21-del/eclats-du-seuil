@@ -3211,6 +3211,8 @@ namespace EdS.Game
             if (feedback.Kind == FeedbackKind.Died && !struck) _arena.Slay(id, Vector3.zero);   // mort d'un dégât qui dure : il tombe sans être poussé
             if (_effects == null || !(_arena.Feet(id) is Vector3 feet)) return;
             if (feedback.Kind == FeedbackKind.DamageTaken && !struck) _effects.Bleed(feet, _arena.Height(id));
+            // Une garde qui cède faute d'endurance n'a pas de coup pour la montrer (relecture indépendante de la PR #445).
+            else if (feedback.Kind == FeedbackKind.GuardBroken && !struck) _effects.GuardBroken(feet, _arena.Height(id), (float)ImpactRules.Scale(ImpactSetting.Strength));
             else if (feedback.Kind == FeedbackKind.Died && !_arena.IsGhost(id)) _effects.Death(feet);   // sous-lot V2.9.1 : un écho se défait en braises (EchoGhosts)
         }
 

@@ -95,6 +95,7 @@ namespace EdS.Runtime
         private readonly Dictionary<string, double> _usual = new Dictionary<string, double>(StringComparer.Ordinal);
         private CombatEngine? _seen;
         private long _seenTick;
+        private bool _seenFinished;
 
         /// <summary>Repart du tick courant du moteur : rien de ce qui a déjà eu lieu n'est rendu.</summary>
         public void Reset()
@@ -129,9 +130,12 @@ namespace EdS.Runtime
         /// <summary>Les coups du tick, une fois tous les combattants relevés ; un tick déjà lu ne l'est pas deux fois.</summary>
         public void Close(CombatEngine engine)
         {
-            bool again = ReferenceEquals(_seen, engine) && _seenTick == engine.CurrentTick;
+            // Le dernier tick d'un combat n'avance pas CurrentTick (relecture indépendante de la PR #445) : c'est la fin du combat qui le distingue du
+            // précédent, sinon le coup qui tue passerait pour déjà lu.
+            bool again = ReferenceEquals(_seen, engine) && _seenTick == engine.CurrentTick && _seenFinished == engine.IsFinished;
             _seen = engine;
             _seenTick = engine.CurrentTick;
+            _seenFinished = engine.IsFinished;
             if (_changes.Count == 0) return;
             if (!again) Read(engine);
             Release();

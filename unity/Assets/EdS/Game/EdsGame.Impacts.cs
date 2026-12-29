@@ -181,11 +181,12 @@ namespace EdS.Game
             if (!hit.Lethal && !parried) _arena.Hurt(hit.Target, hit.Guard == ImpactGuard.Blocked);
 
             ImpactMatter body = due.Matter ?? ImpactRules.MatterOf(hit.Target, _arena.IsGhost(hit.Target)), matter = ImpactRules.Struck(body, hit.Guard);
-            bool lit = (mine || metres < 12f) && _flashes.Ask(Time.time, ImpactRules.Vital(force, hit.Guard));
+            float flash = (float)ImpactRules.Scale(strength);
+            bool lit = flash > 0f && (mine || metres < 12f) && _flashes.Ask(Time.time, ImpactRules.Vital(force, hit.Guard));
             if (lit && !parried)
                 _arena.Flare(hit.Target, ImpactRules.Look(matter), (float)(table[ImpactValue.FlashPower] * ImpactRules.Scale(strength)
                     * (force == ImpactForce.Light || hit.Guard == ImpactGuard.Blocked ? 0.5 : 1)));
-            _effects?.Strike(feet, _arena.Height(hit.Target), push, matter, force, hit.Guard, lit, ref _particlesLeft);
+            _effects?.Strike(feet, _arena.Height(hit.Target), push, matter, force, hit.Guard, lit ? flash : 0f, ref _particlesLeft);
             if (byHero && force != ImpactForce.Light && _trail != null) _trail.Strengthen(ImpactRules.Scale(strength));
 
             _camera.Kick(parried ? -push : push, ImpactRules.KickMetres(table, hit, force, onHero, byHero, strength), table[ImpactValue.CameraSeconds],

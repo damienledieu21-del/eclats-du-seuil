@@ -2798,7 +2798,7 @@ Chantier 3 validé par Damien le 29 décembre 2026. Affichage et son seulement ;
 - **Sons** : souffle de l'arme, choc de la matière, grave du poids ; enregistrements du projet pour la chair, le bouclier, la parade et l'épée, 56 bruitages calculés
   au chargement pour le reste. Variante et hauteur changent à chaque fois ; le volume baisse avec la distance (rien au-delà de 28 m).
 - **Réglage** : pause, « Force des impacts : pleine / douce / aucune » (`PlayerPrefs` `eds.impacts`). Douce : tout à moitié. Aucune : ni pause, ni recul, ni éclair
-  de matière, ni secousse (scènes comprises), ni bord d'écran, ni traînée ; restent les étincelles, les sons et les nombres. Le jeu n'avait pas d'autre réglage de ce genre.
+  (de matière ou autour du coup), ni secousse (scènes comprises), ni bord d'écran, ni traînée ; restent les étincelles, les sons et les nombres. Le jeu n'avait pas d'autre réglage de ce genre.
 
 **Coût** (compté, pas mesuré sur la GTX 470 ni l'i5-760) :
 

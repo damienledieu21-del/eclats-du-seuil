@@ -80,6 +80,25 @@ public sealed class V3270CoupsTests
             (criticals, blocks, parries));
     }
 
+    /// <summary>Relecture indépendante de la PR #445 : le dernier tick n'avance pas l'horloge du moteur ; le coup qui finit le combat se perdait.</summary>
+    [Theory]
+    [InlineData("espace_meute")]
+    [InlineData("meute_a_vaincre")]
+    public void Le_coup_qui_finit_le_combat_est_releve(string scenario)
+    {
+        RealtimeCombat combat = Fight(scenario);
+        List<string> dead = new(), struck = new();
+        Play(combat, 20000, (feedback, impacts) =>
+        {
+            if (!combat.IsFinished) return;
+            dead.AddRange(feedback.Where(f => f.Kind == FeedbackKind.Died).Select(f => f.CombatantId));
+            struck.AddRange(impacts.Where(h => h.Lethal).Select(h => h.Target));
+        });
+        Assert.True(combat.IsFinished);
+        Assert.NotEmpty(dead);
+        Assert.Equal(dead, struck);
+    }
+
     [Fact]
     public void Relever_les_coups_ne_change_pas_un_octet_du_journal()
     {
@@ -431,6 +450,30 @@ public sealed class V3270CoupsTests
         for (int i = 3; i < rises.Count; i++) Assert.True(rises[i] - rises[i - 3] > 0.98);
         edges.Clear();
         Assert.Equal(0, edges[1]);
+    }
+
+    [Fact]
+    public void Des_coups_de_tous_les_cotes_ne_font_pas_tourner_un_clignotant()
+    {
+        var edges = new HurtEdges();
+        const double frame = 0.02;
+        var rises = new List<double>();
+        int n = 0;
+        for (double now = 0; now < 5; now += frame)
+        {
+            edges.Advance(frame);
+            double[] before = { edges[0], edges[1], edges[2], edges[3] };
+            int side = n++ / 3 % 4;
+            edges.Hit((side == 0 ? 1 : 0, side == 1 ? 1 : 0, side == 2 ? 1 : 0, side == 3 ? 1 : 0), 0.55, 0.45, now);
+            // Deux coups à moins de FlashGate.Instant l'un de l'autre ne font qu'un allumage.
+            if (Enumerable.Range(0, 4).Any(i => edges[i] > before[i] + 0.01) && (rises.Count == 0 || now - rises[^1] > FlashGate.Instant + 1e-9)) rises.Add(now);
+        }
+        Assert.True(rises.Count >= 12, rises.Count.ToString());
+        for (int i = 3; i < rises.Count; i++) Assert.True(rises[i] - rises[i - 3] > 0.98);
+        // Un coup de biais allume deux bords d'un même geste.
+        var slanted = new HurtEdges();
+        slanted.Hit((0.7, 0.7, 0, 0), 0.55, 0.45, 10);
+        Assert.True(slanted[0] > 0 && slanted[1] > 0);
     }
 
     // --- Sons -----------------------------------------------------------------------------------------------------------------------
