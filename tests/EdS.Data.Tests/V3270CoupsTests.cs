@@ -487,7 +487,7 @@ public sealed class V3270CoupsTests
         Assert.Contains("Unpaint(fx);", Script("Effects.cs"), StringComparison.Ordinal);
         string grass = Script("Herbe.shader");
         // La même règle dans les trois passes (Bent) ; le blé, les roseaux et les cailloux n'y sont pas soumis.
-        Assert.Contains("float hors = EdsEnfoui(pivot, uv);", grass, StringComparison.Ordinal);
+        Assert.Contains("float hors = EdsEnfoui(pivot, uv), large", grass, StringComparison.Ordinal);
         Assert.Contains("if (_SolPart < 0.5 || uv.y < -0.5) return 1.0;", grass, StringComparison.Ordinal);
         Assert.Contains("saturate(givre * 1.2h) * _SolPart * (1.0h - caillou)", grass, StringComparison.Ordinal);
     }
