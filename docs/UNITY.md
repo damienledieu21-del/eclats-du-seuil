@@ -2699,3 +2699,45 @@ Décision de Damien du 29 décembre 2026, 1 h 14 : « un HUD qui s'efface ». Af
 
 À regarder : la place du Bourg après 15 s de marche ; le retour de l'interface à l'approche d'un loup ; le pli de la quête ; les noms dans la foule du
 marché ; la boussole et le titre de la quête sur la neige de jour ; le panneau de la pause, resserré, avec une ligne de plus (PC et téléphone).
+
+## La lumière de la place (V3.26.2)
+
+Décision de Damien du 29 décembre 2026 : la place du Bourg d'abord, en deux ambiances soignées à égalité, **plein jour d'hiver** et **soir** (20 h 30).
+Affichage seulement. Le projet est en espace **Linéaire** : `EdS.Runtime/LightTable.cs` est la table unique du dehors (six moments du jour, puis le temps et
+la neige du sol), testée par `V3262LumiereTests` ; `StyleWorld.Refresh` l'applique. Pièces, dessous, souvenir et Envers gardent leurs réglages et le rendu
+« Neutral ». Les curseurs du catalogue s'ajoutent en écart à leurs valeurs d'origine.
+
+| Réglage | Plein jour | Soir |
+|---|---|---|
+| Soleil (couleur, force, hauteur) | (1 ; 0,91 ; 0,76), 2,7, celle du catalogue | (1 ; 0,63 ; 0,37), 2,6, 12° |
+| Ambiance haut | (0,60 ; 0,69 ; 0,86) | (0,52 ; 0,48 ; 0,66) |
+| Ambiance côtés | (0,61 ; 0,64 ; 0,70) | (0,58 ; 0,50 ; 0,58) |
+| Ambiance sol, puis sol enneigé | (0,42 ; 0,40 ; 0,37), (0,80 ; 0,80 ; 0,82) | (0,42 ; 0,35 ; 0,36), (0,68 ; 0,57 ; 0,60) |
+| Brume | (0,80 ; 0,87 ; 0,96), 45 à 620 m | (0,88 ; 0,63 ; 0,57), 35 à 500 m |
+| Exposition, contraste, saturation, éclat | 0,35, 0, 8, 0,25 | 0,35, 0, 6, 0,40 |
+| Haut du ciel | (0,20 ; 0,41 ; 0,76) | (0,30 ; 0,38 ; 0,63) |
+| Neige au soleil, à l'ombre (teintes) | (1 ; 0,985 ; 0,95), (0,80 ; 0,90 ; 1,08) | (1 ; 0,74 ; 0,72), (0,86 ; 0,84 ; 1,04) |
+| Brillance du sol | 0,12 (0,9 mouillé) | 0,6 |
+
+- **Ce que l'espace Linéaire faussait** : les nombres écrits dans les shaders (givre, neige, glace, gravier, fleurs) étaient des couleurs d'écran ; la teinte de
+  saison, la neige rouge et la teinte des couches du terrain sont des facteurs que Unity ne convertit pas ; l'ambre des lueurs [HDR] pâlissait ; les lampes et
+  le soleil, au-dessus de 1, éclairaient moins ; la neige était bornée à 0,95, donc grise une fois les tons rendus. Règle : une `Color` de lumière, d'ambiance,
+  de brume ou de matière reste une couleur d'écran ; un `Vector4`, une globale, une couleur [HDR] ou un nombre de shader passe par `LinearColor`.
+- **Neige** (`NeigeLumiere.hlsl`) : elle prend la clarté du soleil et la teinte de la table, jamais l'or du soleil ; les lanternes proches l'éclairent (quatre au plus).
+- **Ciel** (`Ciel.shader`, `Ciel.hlsl`) : couleurs de l'heure, nuages du panorama recolorés, lueur autour du soleil, étoiles ; au ras du sol, exactement la brume.
+  Sans ce shader, le panorama teinté d'avant.
+- **Tons** (`SceneTones`) : courbe de la famille « AgX », écrite ici, calculée une fois dans une table lue par « Color Lookup » d'URP après « Neutral ». Table
+  absente ou refusée : « Neutral » seul.
+- **Lanternes et fenêtres** : allumées de 19 h 15 à 20 h 30 (avant : de 20 h à 21 h 30).
+
+**Régler en direct** (éditeur, mode Jeu ; sans effet dans le jeu construit) : `EdS.Game.LightTuning.Set("soleil.force", 2.4)` change ce qui est montré,
+`Set("soir.soleil.force", 2.4)` la ligne du soir ; `Reset(nom)`, `ResetAll()` ; `Names()` liste noms et valeurs ; `ShowMinute(1230)` montre 20 h 30 (-1 : l'heure
+du monde). Moments : `nuit`, `avantaube`, `aube`, `jour`, `soir`, `tombee`.
+
+**Photos de contrôle** : héros sur la place, `EdS.Game.LightTour.Take("étiquette")` ou menu « Éclats du Seuil → Essais → Lumière → Photos de la place » : quatre
+points de vue, cinq ambiances (midi, soir, aube, nuit, pluie), 20 images dans `Logs/Vitrine/<étiquette>/`. Heure et temps forcés à l'affichage seulement ; les
+passants restent ceux de l'heure du monde, et la partie s'enregistre comme d'habitude : prendre une partie d'essai (`--lieu bourg`).
+
+**Limites** : rien n'a été vu dans Unity. Les six shaders ont été compilés hors de Unity avec les fichiers d'URP 6000.3 (DXC), et les couleurs jugées sur un rendu de
+contrôle simplifié. Les feuillages enneigés gardent la lumière dorée ; la rivière reflète encore le ciel de jour ; intérieurs, dessous et Envers n'ont pas été
+réglés de nouveau pour l'espace Linéaire.
