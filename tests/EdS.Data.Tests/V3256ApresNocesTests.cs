@@ -161,28 +161,26 @@ public sealed class V3256ApresNocesTests : IDisposable
     }
 
     /// <summary>
-    /// Relecture indépendante de la PR #438 : personne ne raconte l'après pendant la fête elle-même, quelles que soient les quêtes du joueur ; Mathurin
-    /// y propose encore ses peaux, puis retrouve la réponse le lendemain.
+    /// Relecture indépendante de la PR #438 : pendant la fête elle-même, personne ne raconte l'après, quelles que soient les quêtes du joueur. Mathurin,
+    /// dont l'offre des peaux passe avant sa réplique de fête, répond alors par cette réplique ; le lendemain, il raconte.
     /// </summary>
     [Fact]
     public void Pendant_la_fete_personne_ne_raconte_l_apres()
     {
-        SavedCharacter toasted = Wed(Day.Value, "thibaut", F + "fete.toast");
+        SavedCharacter toasted = Wed(Day.Value, "thibaut", F + "fete.toast", "fact.met.aubergiste");   // le toast se porte avec lui
         foreach (SavedCharacter hero in new[] { toasted, Later(toasted) })
             foreach (int minute in new[] { 17 * 60, 22 * 60 })
-                foreach ((string npc, string _) in Folk)
+                foreach ((string npc, string _) in Folk.Where(f => f.Npc != Mathurin))
                     Assert.DoesNotContain(new Game(_folder, hero).At(npc, Day.Value, minute).Open(npc).Options, o => o.Text == P + "depuis");
-        DialogueView feast = new Game(_folder, toasted).At(Mathurin, Day.Value, 17 * 60).Open(Mathurin);
-        Assert.Equal("v3256_accueil_fete", feast.Node);
-        Assert.Contains(feast.Options, o => o.Text == "text.aubergiste.accueil.accepter");
-        DialogueView after = new Game(_folder, toasted).At(Mathurin, Day.Value + 1, 10 * 60).Open(Mathurin);
-        Assert.Equal("accueil", after.Node);
-        Assert.Contains(after.Options, o => o.Text == P + "depuis");
-        // Le même accueil, à cette réponse près.
-        Dialogue d = Story.Dialogue("dialogue.aubergiste");
-        DialogueNode usual = d.Node("accueil"), party = d.Node("v3256_accueil_fete");
-        Assert.Equal(usual.Choices.Where(c => c.Text != P + "depuis").Select(c => (c.Text, c.Next)), party.Choices.Select(c => (c.Text, c.Next)));
-        Assert.Equal((usual.Text, string.Join("|", usual.Lines.Select(l => l.Text))), (party.Text, string.Join("|", party.Lines.Select(l => l.Text))));
+        foreach ((long day, string text) in new[] { (Day.Value, "text.v3254.mathurin.fete"), (Day.Value + 1, P + "mathurin") })
+        {
+            Game g = new Game(_folder, toasted).At(Mathurin, day, 17 * 60);
+            DialogueView view = g.Open(Mathurin);
+            Assert.Equal("accueil", view.Node);
+            Assert.Contains(view.Options, o => o.Text == "text.aubergiste.accueil.accepter");   // l'offre des peaux, comme avant
+            Assert.Equal(DialogueRefusal.None, g.A.World.Choose(view.Options.Single(o => o.Text == P + "depuis").Index, out DialogueView? next, out _));
+            Assert.Equal(text, next!.Text);
+        }
     }
 
     /// <summary>Aucune entrée nouvelle, donc rien de caché : les réponses s'ajoutent, sans effet, à des accueils qui gardent les leurs ; bornes tenues.</summary>
