@@ -50,6 +50,12 @@ namespace EdS.Runtime
         /// </summary>
         public const float BackAlpha = 0.82f;
 
+        /// <summary>
+        /// V3.26.1 : opacité du cuir des panneaux du HUD (vie, cible, quête, lieu, compagnon). Le projet Unity mélange en espace linéaire : à 0,86,
+        /// la neige éclaircissait trop le fond (contraste de 2,7 pour l'or) ; à 0,96, tous les textes d'un panneau gardent 4,5 au moins, même sur du blanc pur (testé).
+        /// </summary>
+        public const float PanelAlpha = 0.96f;
+
         /// <summary>Hauteur d'une ligne, en part de la taille de police.</summary>
         public const float LineHeight = 1.2f;
 

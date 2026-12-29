@@ -1349,6 +1349,8 @@
       "text.ui.hud.settings.title": "Réglages",
       "text.ui.hud.settings.camera_click": "Caméra : clic gauche maintenu",
       "text.ui.hud.settings.camera_free": "Caméra : souris libre (sans clic)",
+      "text.ui.hud.settings.interface_discreet": "Interface : discrète",
+      "text.ui.hud.settings.interface_always": "Interface : toujours visible",
       "text.ui.hud.settings.invert_on": "Haut-bas : inversé",
       "text.ui.hud.settings.invert_off": "Haut-bas : normal",
       "text.ui.hud.settings.sensitivity": "Sensibilité {0}",
