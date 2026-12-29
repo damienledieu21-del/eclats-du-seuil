@@ -2074,7 +2074,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
   - Construire le jeu pour ce PC ; Régler le projet pour ce PC ; Préparer l'essai de style ; Préparer et lancer l'essai ; Lancer l'essai (déjà préparé) ; Vérifier l'essai ; Sauvegarder le dossier des ressources ;
   - Créer la scène de démarrage ; Configurer le rendu URP ; Préparer l'interface (TextMeshPro) ; Appliquer l'icône de l'application ; Importer les personnages MakeHuman ; Textures intégrées des modèles (Sketchfab) ; Textures des bâtiments (netteté en qualité Basse) ; Textures : chargement progressif (lancement plus court) ; Shaders : relever en jouant (lancement plus court) ; Poses calmes des villageois (sans tout préparer) ;
   - **Mesures** → Construire le jeu de mesure (Profiler), Analyser le relevé du lancement (Profiler), Rapport du catalogue (tailles par famille) ;
-  - **Essais** → seize sous-menus (V3.24.7 : « Lune fendue ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
+  - **Essais** → dix-sept sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
 
 | Sous-menu de « Essais » | Ancien début du nom | Entrées |
 |---|---|---|
@@ -2087,6 +2087,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
 | Météo | Essai de la météo : | Pluie fine ; Averse ; Orage ; Brume du matin ; Ciel couvert ; Temps clair ; Temps du monde (ne plus forcer) ; V3.24.5, date d'essai donnée au cœur : Printemps (crue des gués) ; Été (incendie des champs) ; Date réelle (ne plus forcer) |
 | Lune fendue | (nouveau, V3.24.7) | date d'essai donnée au cœur, avec la sauvegarde d'essai « lune » : Nuit Rouge ; Veille (la lune rosit) ; Date réelle (ne plus forcer) |
 | Nuit | Essai de la nuit : | Avancer la partie à 21 h 55 ; Avancer la partie à 4 h 55 ; Avancer la partie à minuit |
+| Lumière | (nouveau, V3.26.2) | affichage seul, le héros sur la place du Bourg : Photos de la place ; Montrer midi ; Montrer le soir (20 h 30) ; Table et heure du monde |
 | Saisons | Essai des saisons : | Printemps ; Été ; Automne ; Hiver ; Saison du monde (ne plus forcer) |
 | Animaux | Essai des animaux : | L'aube des cerfs ; Le crépuscule des lièvres ; La brume (loups gris et échos) |
 | Bêtes qui se promènent | Essai des bêtes qui se promènent : | Le matin (harde, meute, sangliers) ; Le crépuscule (lièvres) |

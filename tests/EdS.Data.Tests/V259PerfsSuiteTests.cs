@@ -125,7 +125,7 @@ public sealed class V259PerfsSuiteTests
         Assert.True(glass >= 0);
         string body = night.Substring(glass, night.IndexOf("return _windowGlass;", glass, StringComparison.Ordinal) - glass);
         Assert.Contains("_shownLamps = -1f;", body);
-        Assert.Contains("if (Mathf.Abs(lamps - _shownLamps) > 0.002f)", night);
+        Assert.Contains("if (Mathf.Abs(lamps - _shownLamps) > 0.002f || Mathf.Abs(StyleWorld.LanternForce - _shownForce) > 0.01f)", night);   // V3.26.2 : la force aussi
         string game = Script("Game", "EdsGame.cs");
         Assert.Contains("_hud.Clock(TrainingClock(elapsed));", game);
         Assert.DoesNotContain("return string.Format(a.Text(", game);
