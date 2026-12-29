@@ -72,7 +72,7 @@ namespace EdS.Tools.Dungeons
         private static string MeshJson(StallMesh m) => "{\"p\":[" + string.Join(",", m.Points.Select(q => N(q.X) + "," + N(q.Y) + "," + N(q.Z))) + "],\"n\":[" + string.Join(",", m.Normals.Select(q => N(q.X) + "," + N(q.Y) + "," + N(q.Z)))
             + "],\"uv\":[" + string.Join(",", m.Uvs.Select(q => N(q.U) + "," + N(q.V))) + "],\"m\":[" + string.Join(",", Enumerable.Range(0, m.Points.Count).Select(k =>
             {
-                (double wood, double metal, double relief) = DungeonMatter.At(m.Uvs[k].U, m.Uvs[k].V);
+                (double wood, double metal, double relief) = PropMatter.At(m.Uvs[k].U, m.Uvs[k].V);
                 return N(wood) + "," + N(metal) + "," + N(m.Shines[k]) + "," + N(relief);
             })) + "],\"t\":[" + string.Join(",", m.Triangles) + "]}";
 

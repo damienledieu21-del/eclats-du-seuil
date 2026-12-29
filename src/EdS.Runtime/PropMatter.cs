@@ -39,7 +39,7 @@ namespace EdS.Runtime
     /// réglage du shader pour chaque modèle du kit. Trois images livrées sont presque unies (éboulis de grotte, parois de grotte et de mine : un écart de 1 à 4
     /// sur 255) : la nuance et la teinte leur rendent des pierres différentes.
     /// </summary>
-    public static class DungeonMatter
+    public static class PropMatter
     {
         private const int Step = 128, Side = StallAtlas.Size / Step;
 

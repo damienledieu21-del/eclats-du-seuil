@@ -38,7 +38,7 @@ namespace EdS.Game
             if (source.HasProperty("_Surface") && source.GetFloat("_Surface") > 0.5f || source.HasProperty("_AlphaClip") && source.GetFloat("_AlphaClip") > 0.5f) return null;
             Shader shader = Find(PropName, "EdS/Objet");
             if (shader == null || Detail == null) return null;
-            KitMatter matter = DungeonMatter.Of(model);
+            KitMatter matter = PropMatter.Of(model);
             var kit = new Material(shader) { name = source.name + " (dessous)", enableInstancing = source.enableInstancing };
             kit.SetTexture("_BaseMap", source.GetTexture("_BaseMap"));
             if (source.HasProperty("_BumpMap") && source.GetTexture("_BumpMap") != null) kit.SetTexture("_BumpMap", source.GetTexture("_BumpMap"));
@@ -70,9 +70,9 @@ namespace EdS.Game
             _stuff = new Material(shader) { name = "Objets des dessous" };
             _stuff.SetTexture("_BaseMap", image);
             _stuff.SetTexture("_Detail", Detail);
-            (double r, double g, double b) = DungeonMatter.CodeTint;
+            (double r, double g, double b) = PropMatter.CodeTint;
             _stuff.SetColor("_BaseColor", new Color((float)r, (float)g, (float)b).gamma);
-            _stuff.SetFloat("_Vif", (float)DungeonMatter.CodeVivid);
+            _stuff.SetFloat("_Vif", (float)PropMatter.CodeVivid);
             _stuff.SetFloat("_Code", 1f);
             _stuff.SetFloat("_Nuance", 0.45f);
             _stuff.SetFloat("_Smoothness", 0.2f);
@@ -117,7 +117,7 @@ namespace EdS.Game
                 normals[i] = new Vector3((float)q.X, (float)q.Y, (float)q.Z);
                 (double u, double v) = built.Uvs[i];
                 uv[i] = new Vector2((float)u, (float)v);
-                (double wood, double metal, double relief) = DungeonMatter.At(u, v);
+                (double wood, double metal, double relief) = PropMatter.At(u, v);
                 colors[i] = new Color((float)wood, (float)metal, (float)built.Shines[i], (float)relief);
             }
             var triangles = new int[built.Triangles.Count];

@@ -10,7 +10,7 @@ préparer, rien à réimporter. **Rien n'a encore été vu dans Unity** : les im
 |---|---|---|
 | La lumière de remplissage tombe d'aplomb (70°) : elle est portée par le « soleil » depuis la V2.94. L'ambiance (0,16) était réglée avant l'espace Linéaire : convertie, elle ne vaut plus que 0,02 | dessus d'un objet **plus de 20 fois** plus clair que son dessous : d'où le blanc sur le dessus, le noir sur les flancs | `EdS/Objet` : la même lumière, répartie presque également (0,42 en haut, 0,16 en bas) |
 | Images livrées en 1 024 px, au quart sur le PC de Damien : 256 px pour un bassin de 16 m | un point de l'image : jusqu'à 6 cm | grain de pierre ou de bois à deux échelles, calculé de près (images des façades, V3.26.3) |
-| Quatre images presque unies (éboulis et paroi de grotte, paroi de mine, grille de crypte) | écart de 1 à 4 sur 255 | grandes nuances et teinte par modèle (`DungeonMatter`) |
+| Quatre images presque unies (éboulis et paroi de grotte, paroi de mine, grille de crypte) | écart de 1 à 4 sur 255 | grandes nuances et teinte par modèle (`PropMatter`) |
 | Ni arête usée, ni creux, ni pied sale | | courbure lue à l'écran, crasse du thème sur 75 cm, ombre de contact, humidité, poussière mince par plaques |
 
 ## Ce qui est fait

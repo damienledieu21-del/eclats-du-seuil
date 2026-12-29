@@ -154,13 +154,13 @@ public sealed class V3281DessousObjetsTests
         foreach (StallCell c in StallAtlas.All)
         {
             (double u, double v) = StallAtlas.Uv(c, 0.5, 0.5);
-            Assert.Equal(DungeonMatter.OfCell(c.Name), DungeonMatter.At(u, v));
+            Assert.Equal(PropMatter.OfCell(c.Name), PropMatter.At(u, v));
         }
-        Assert.Equal((1.0, 0.0), (DungeonMatter.OfCell("poutre").Wood, DungeonMatter.OfCell("poutre").Metal));
-        Assert.True(DungeonMatter.OfCell("fer").Metal > 0.5 && DungeonMatter.OfCell("verre_vert").Relief == 0);
+        Assert.Equal((1.0, 0.0), (PropMatter.OfCell("poutre").Wood, PropMatter.OfCell("poutre").Metal));
+        Assert.True(PropMatter.OfCell("fer").Metal > 0.5 && PropMatter.OfCell("verre_vert").Relief == 0);
         // Chaque réglage est celui d'un modèle livré.
         string[] kits = { "Grotte", "Mines", "Crypte", "Egouts", "Galeries", "Noyees" };
-        Assert.All(DungeonMatter.Tuned, m => Assert.Contains(kits, k => File.Exists(Root("unity", "Assets", "EdS", "Modeles", "Resources", k, m + ".fbx"))));
+        Assert.All(PropMatter.Tuned, m => Assert.Contains(kits, k => File.Exists(Root("unity", "Assets", "EdS", "Modeles", "Resources", k, m + ".fbx"))));
     }
 
     // --- Détails ---------------------------------------------------------------------------------------------------------------------------------

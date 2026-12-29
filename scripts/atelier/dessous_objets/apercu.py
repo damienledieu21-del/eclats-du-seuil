@@ -349,10 +349,10 @@ def planche(images, colonnes, chemin):
 
 
 def kit(atelier, chemin):
-    """Un modèle du kit, son image au quart et son réglage (DungeonMatter.cs, lu tel quel)."""
+    """Un modèle du kit, son image au quart et son réglage (PropMatter.cs, lu tel quel)."""
     d = np.load(chemin)
     nom = pathlib.Path(chemin).stem
-    texte = (RACINE / "src" / "EdS.Runtime" / "DungeonMatter.cs").read_text(encoding="utf-8")
+    texte = (RACINE / "src" / "EdS.Runtime" / "PropMatter.cs").read_text(encoding="utf-8")
     noms = dict(Plain=(1, 1, 1), Dark=(0, 0, 0), Seuil=(1.15, 0.62, 2.1), Ice=(0.5, 1.15, 1.9))
     trouve = re.search(r'\["' + nom + r'"\] = new KitMatter\((.*)\),\n', texte)
     nuance, cristal, lisse, humide, base, lueur = eval("(" + trouve.group(1) + ")", noms) if trouve else (0.7, 0, 0.2, 0, (1, 1, 1), (0, 0, 0))
