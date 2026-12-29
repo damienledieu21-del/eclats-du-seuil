@@ -3036,6 +3036,7 @@ namespace EdS.Game
                 }
                 else if (o.Renderer != null && o.Renderer.enabled != o.Cut > 0.5f) o.Renderer.enabled = o.Cut > 0.5f;
             }
+            FadeProps(camera, player, deltaTime);   // V3.27.1 : les petits meubles aussi
             FrameProbe.Lap("décor : coupe et eau");
         }
 

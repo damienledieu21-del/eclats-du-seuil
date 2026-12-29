@@ -158,6 +158,7 @@ namespace EdS.Game
             if (_stuff == null) _stuff = StallView.NewStuff();
             StallView.Show(built, name, anchor, _stuff, !DeviceQuality.Light);
             _keepsakes.Add(anchor.gameObject);
+            SpaceView.Prop(anchor.gameObject);   // V3.27.1 : le banc s'efface devant la caméra
         }
 
         private void Forget()

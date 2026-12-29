@@ -137,13 +137,20 @@ namespace EdS.Game
             if (_decorKey != scene.DecorKey)
             {
                 _decorKey = scene.DecorKey;
-                Raise(ref _decor, "décor", WeddingBuild.Decor(scene, !_hasArch, !_hasPole, Ground), Stuff(), true);
+                Raise(ref _decor, "décor", WeddingBuild.Decor(scene, !_hasArch, !_hasPole, Ground, false), Stuff(), true);
+                foreach ((string id, StallMesh prop) in WeddingBuild.Props(scene, Ground))
+                {
+                    // V3.27.1 : chaque banc et le tonneau à part, pour s'effacer seuls devant la caméra.
+                    StallView.Show(prop, id, _decor.transform, Stuff(), true);
+                    SpaceView.Prop(_decor.transform.GetChild(_decor.transform.childCount - 1).gameObject);
+                }
                 return;
             }
             if (_tableKey != scene.TableKey)
             {
                 _tableKey = scene.TableKey;
                 Raise(ref _table, "banquet", WeddingBuild.Table(scene, Ground), Stuff(), !DeviceQuality.Light);
+                SpaceView.Prop(_table);
                 return;
             }
             string glow = scene.CopperLanterns ? "cuivre" : "fer";
