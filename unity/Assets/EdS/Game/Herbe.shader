@@ -75,6 +75,17 @@ Shader "EdS/Herbe"
             return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
         }
 
+        // V3.27.0 (essai joué du 29 décembre 2026 : « touffes noires et serrées sur la neige ») : ce qui dépasse d'une touffe du pré quand la neige couvre le
+        // sol. Sept sur dix sont enfouies, les autres montrent le bout de leurs brins. Le blé, les roseaux et les cailloux gardent leur taille.
+        float EdsEnfoui(float3 pivot, float2 uv)
+        {
+            if (_SolPart < 0.5 || uv.y < -0.5) return 1.0;
+            // Par plaques, comme le vent balaie la neige : beaucoup ici, rien là.
+            float vent = SAMPLE_TEXTURE2D_LOD(_EdsSolBruit, sampler_EdsSolBruit, pivot.xz / SOL_MOYEN, 0.0).r;
+            float sort = saturate(Hash(pivot.xz * 1.37 + 5.1) * 0.8 + (vent - 0.5) * 1.1 + 0.08);
+            return lerp(1.0, sort < 0.6 ? 0.0 : 0.35 + (sort - 0.6), saturate(EdsSnowAt(pivot.y) * 1.7 - 0.1));
+        }
+
         // Brin couché par le vent : rafales qui traversent le pré, plus un léger frémissement propre à chaque brin. Le même dans toutes
         // les passes, pour que la profondeur (occlusion ambiante, préparation de la profondeur) colle à l'image.
         float3 Bent(float3 positionOS, float2 uv, out float3 pivot)
@@ -83,12 +94,13 @@ Shader "EdS/Herbe"
             float3 positionWS = TransformObjectToWorld(positionOS);
             // Essai réaliste 5 : au loin, la touffe s'abaisse en douceur jusqu'à disparaître à la limite de dessin.
             float fade = saturate((_FadeEnd - distance(pivot, _WorldSpaceCameraPos)) / max(0.01, _FadeEnd - _FadeStart));
-            positionWS = pivot + (positionWS - pivot) * float3(1.0, fade, 1.0);
+            float hors = EdsEnfoui(pivot, uv), large = hors > 0.02 ? lerp(0.6, 1.0, hors) : 0.0;   // enfouie : un point, rien à dessiner
+            positionWS = pivot + (positionWS - pivot) * float3(large, fade * hors, large);
             float h = saturate(uv.y);   // les têtes de fleurs (uv.y = 2) bougent comme les pointes ; les cailloux (-1) ne bougent pas
             float t = _Time.y * _WindSpeed;
             float gust = sin(t + pivot.x * 0.21 + pivot.z * 0.17) * 0.5 + 0.5;
             float shiver = sin(t * 4.1 + uv.x * 6.2831 + pivot.x * 1.3) * 0.15;
-            float bend = (gust * 0.8 + shiver) * _Wind * h * h * 0.25;
+            float bend = (gust * 0.8 + shiver) * _Wind * h * h * 0.25 * hors;
             positionWS.xz += float2(0.8, 0.6) * bend;
             positionWS.y -= bend * bend * 0.5;
             return positionWS;
@@ -196,7 +208,11 @@ Shader "EdS/Herbe"
                 // (moins noir qu'avant).
                 half3 halfDir = normalize(sun.direction + view);
                 half sheen = pow(saturate(dot(normalWS, halfDir)), 24.0h) * _Sheen * haut * lerp(1.0h, 0.5h, max(_SolPart, caillou));
-                half3 color = EdsSeason(input.color, normalWS.y * haut, input.positionWS.y) * light * lerp(0.62h, 1.0h, haut) + sun.color * sun.shadowAttenuation * sheen * 0.35h;
+                half3 brin = EdsSeason(input.color, normalWS.y * haut, input.positionWS.y);
+                // V3.27.0 : les brins qui dépassent de la neige sont de la paille pâle, givrée au pied, pas du vert noirci.
+                brin = lerp(brin, lerp(half3(0.66h, 0.66h, 0.66h), half3(0.52h, 0.41h, 0.24h), haut) * lerp(0.85h, 1.15h, saturate(dot(input.color, half3(3.0h, 3.0h, 3.0h)))),
+                    saturate(givre * 1.2h) * _SolPart * (1.0h - caillou));
+                half3 color = brin * light * lerp(0.62h, 1.0h, haut) + sun.color * sun.shadowAttenuation * sheen * 0.35h;
                 color = EdsNeigeRouge(color, EdsSnowAt(input.positionWS.y) * 1.54h);   // essai du 22 décembre 2026 : le givre ne reste pas rose la Nuit Rouge
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1.0h);

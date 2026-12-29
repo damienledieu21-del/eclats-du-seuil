@@ -40,6 +40,7 @@ namespace EdS.Game
             }
             if (pool.Count >= PoolSize) return oldest;
             GameObject fx = Object.Instantiate(look.Prefab, _root, false);
+            Unpaint(fx);
             if (scaled)
                 foreach (ParticleSystem system in fx.GetComponentsInChildren<ParticleSystem>())
                 {
@@ -49,6 +50,16 @@ namespace EdS.Game
             PackEffect made = fx.AddComponent<PackEffect>();
             pool.Add(made);
             return made;
+        }
+
+        /// <summary>
+        /// Essai du 29 décembre 2026 (« un carré rose vif sur un coup critique ») : certains effets des packs ont à leur racine un système sans matière, que
+        /// Unity peint en rose. Il n'est pas dessiné ; ses enfants, qui font l'effet, le restent.
+        /// </summary>
+        private static void Unpaint(GameObject fx)
+        {
+            foreach (ParticleSystemRenderer r in fx.GetComponentsInChildren<ParticleSystemRenderer>(true))
+                if (r.renderMode != ParticleSystemRenderMode.None && r.sharedMaterial == null) r.enabled = false;
         }
 
         // --- Coups --------------------------------------------------------------------------------------------------------------------
@@ -67,9 +78,9 @@ namespace EdS.Game
             if (flash > 0f)
             {
                 if (guard == ImpactGuard.Blocked) Blocked(feet, height, flash);
-                else if (guard == ImpactGuard.Parried) Parry(feet, height, flash);
+                else if (guard == ImpactGuard.Parried) Parry(feet, height, 0.6f * flash);   // vu dans Unity le 29 décembre 2026 : à sa taille, une boule jaune de trois mètres
                 else if (guard == ImpactGuard.Broken) GuardBroken(feet, height, flash);
-                else if (!Pack(force >= ImpactForce.Critical ? StyleVfx.Crit : StyleVfx.Hit, at, 0f, flash * (force == ImpactForce.Light ? 0.7f : force == ImpactForce.Heavy ? 1f : 1.2f)))
+                else if (!Pack(force >= ImpactForce.Critical ? StyleVfx.Crit : StyleVfx.Hit, at, 0f, flash * (force == ImpactForce.Light ? 0.5f : force == ImpactForce.Heavy ? 0.65f : 0.75f)))
                     Burst(Kind.Flash, at, 1, 0f, 0f, flash * (force == ImpactForce.Light ? 0.8f : 1.5f), flash * (force == ImpactForce.Light ? 1.1f : 2.2f), 0.09f, 0.13f, force == ImpactForce.Critical ? Gold : Tint(ImpactRules.Look(matter).Spark), 0f);
             }
             MatterLook look = ImpactRules.Look(matter);

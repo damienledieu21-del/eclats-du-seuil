@@ -476,6 +476,22 @@ public sealed class V3270CoupsTests
         Assert.True(slanted[0] > 0 && slanted[1] > 0);
     }
 
+    /// <summary>
+    /// Vu dans Unity le 29 décembre 2026 : l'effet « critique » du pack a une racine sans matière, que Unity peignait en carré rose ; et la neige laissait
+    /// dépasser des touffes noires, serrées et toutes pareilles.
+    /// </summary>
+    [Fact]
+    public void Ni_carre_rose_ni_touffes_noires_sur_la_neige()
+    {
+        Assert.Contains("if (r.renderMode != ParticleSystemRenderMode.None && r.sharedMaterial == null) r.enabled = false;", Script("Effects.Impacts.cs"), StringComparison.Ordinal);
+        Assert.Contains("Unpaint(fx);", Script("Effects.cs"), StringComparison.Ordinal);
+        string grass = Script("Herbe.shader");
+        // La même règle dans les trois passes (Bent) ; le blé, les roseaux et les cailloux n'y sont pas soumis.
+        Assert.Contains("float hors = EdsEnfoui(pivot, uv);", grass, StringComparison.Ordinal);
+        Assert.Contains("if (_SolPart < 0.5 || uv.y < -0.5) return 1.0;", grass, StringComparison.Ordinal);
+        Assert.Contains("saturate(givre * 1.2h) * _SolPart * (1.0h - caillou)", grass, StringComparison.Ordinal);
+    }
+
     // --- Sons -----------------------------------------------------------------------------------------------------------------------
 
     [Fact]

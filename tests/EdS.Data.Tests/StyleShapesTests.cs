@@ -243,7 +243,7 @@ public class StyleShapesTests
         // Herbe : touffes fleuries, abaissement au loin, réglages par défaut repris une fois.
         Assert.Contains("Graphics.RenderMeshInstanced(parameters, cell.Flowers ? _flowers : _mesh, 0, items);", grass, StringComparison.Ordinal);
         Assert.Contains("material.SetFloat(\"_FadeEnd\", distance);", grass, StringComparison.Ordinal);
-        Assert.Contains("positionWS = pivot + (positionWS - pivot) * float3(1.0, fade, 1.0);", shader, StringComparison.Ordinal);
+        Assert.Contains("positionWS = pivot + (positionWS - pivot) * float3(large, fade * hors, large);", shader, StringComparison.Ordinal);
         Assert.Contains("if (input.uv.y > 1.5)", shader, StringComparison.Ordinal);
         Assert.Contains("material.CopyPropertiesFromMaterial(new Material(shader));", editor, StringComparison.Ordinal);
     }

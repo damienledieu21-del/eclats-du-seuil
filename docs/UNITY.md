@@ -2830,7 +2830,13 @@ Seuil → Essais → Impacts ». Ni dégât, ni vie, ni sauvegarde. La Console d
 7. La traînée part-elle de la lame ? Avec l'épée du paladin, elle suit le bras, faute d'os d'épée connu.
 8. F9 pendant un combat à cinq ennemis, avant et après ; « Aucune » dans la pause ; la rangée de plus dans le panneau, au PC et au téléphone.
 
-**Limites** : rien n'a été vu ni entendu dans Unity. Le contact du geste est une estimation, la même que l'avance des adversaires, pas une mesure de chaque animation. Quand
+**Vu dans Unity le 29 décembre 2026** (éditeur, au ralenti, un loup au village, un pilleur à la mine) : le choc, l'éclair rouge du pelage, les éclats, la chute et sa
+poussière partent ensemble, au contact ; le bord rouge s'allume du bon côté. Corrigés sur place : un carré rose vif sur chaque critique (la racine de l'effet du pack n'a pas de
+matière : `Effects.Unpaint`), des éclats blancs plus grands que le loup et une parade en boule jaune de trois mètres (réduits de 40 %), et l'herbe : des touffes noires, serrées et
+toutes pareilles sur la neige. Sous la neige, sept touffes sur dix sont maintenant enfouies, par plaques ; les autres montrent un bout de paille givrée (`Herbe.shader`,
+`EdsEnfoui`). Le blé et les roseaux ne changent pas.
+
+**Limites** : les sons n'ont pas été écoutés, et le réseau, la garde et la traînée n'ont pas été regardés de près. Le contact du geste est une estimation, la même que l'avance des adversaires, pas une mesure de chaque animation. Quand
 un coup touche plusieurs cibles au même tick, le critique va au plus gros coup : le moteur en garde le nombre, pas la cible. Une forme simple sans modèle (mannequin) ne se penche
 pas ; le modèle du Grand Solitaire se penche mais ne se fige pas. Un coup donné au tick même d'un changement de secteur n'est pas montré ; son nombre, si.
 

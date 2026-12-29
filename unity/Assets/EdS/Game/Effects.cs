@@ -103,6 +103,7 @@ namespace EdS.Game
             VfxLook look = catalog != null ? catalog.Effect(kind) : null;
             if (look == null) return null;
             GameObject fx = Object.Instantiate(look.Prefab, at, Quaternion.Euler(0f, look.Yaw, 0f), parent);
+            Unpaint(fx);
             if (Mathf.Abs(look.Scale - 1f) > 0.01f)
             {
                 fx.transform.localScale = fx.transform.localScale * look.Scale;
