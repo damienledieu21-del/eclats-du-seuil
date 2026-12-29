@@ -150,6 +150,14 @@ namespace EdS.Game
             return struck;
         }
 
+        /// <summary>Un coup de cette image a-t-il tué <paramref name="id"/> ? (Un saignement peut finir ce qu'un coup du même tick a commencé.)</summary>
+        private bool FelledNow(string id)
+        {
+            foreach (Impact hit in _impacts)
+                if (hit.Lethal && hit.Target == id) return true;
+            return false;
+        }
+
         private void ShowImpact(in DueImpact due)
         {
             Impact hit = due.Hit;

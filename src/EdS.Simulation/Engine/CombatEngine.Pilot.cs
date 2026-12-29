@@ -326,13 +326,14 @@ namespace EdS.Simulation.Engine
     /// <summary>V3.27.0 : un impact direct (coup, compétence, frappe de réaction) du dernier tick joué, blessant ou non.</summary>
     public readonly struct ImpactNote
     {
-        public ImpactNote(string source, string target, long amount, ImpactDefense defense, bool critical)
+        public ImpactNote(string source, string target, long amount, ImpactDefense defense, bool critical, bool lethal)
         {
             Source = source;
             Target = target;
             Amount = amount;
             Defense = defense;
             Critical = critical;
+            Lethal = lethal;
         }
 
         public string Source { get; }
@@ -342,6 +343,9 @@ namespace EdS.Simulation.Engine
         public long Amount { get; }
         public ImpactDefense Defense { get; }
         public bool Critical { get; }
+
+        /// <summary>Le premier effet qui amène la cible à zéro (cause mortelle du moteur) : ni un coup d'avant, ni un coup porté à un corps déjà tombé.</summary>
+        public bool Lethal { get; }
     }
 
     public sealed class CombatantCounters
@@ -394,7 +398,7 @@ namespace EdS.Simulation.Engine
         private readonly List<ImpactNote> _impactsThisTick = new List<ImpactNote>();
 
         /// <summary>
-        /// V3.27.0 (revue Codex de la PR #445) : impacts directs du dernier tick joué, dans l'ordre, chacun avec sa défense et son critique : les
+        /// V3.27.0 (revue Codex de la PR #445) : impacts directs du dernier tick joué, dans l'ordre, chacun avec sa défense, son critique et s'il tue : les
         /// compteurs n'en donnent pas le détail (une parade réussie n'est comptée qu'une fois, pour tous les impacts de sa fenêtre). Ni les
         /// esquives, ni les dégâts qui durent. Relevé d'observation, comme <see cref="DealtLastTick"/> : ni journal, ni instantané.
         /// </summary>
