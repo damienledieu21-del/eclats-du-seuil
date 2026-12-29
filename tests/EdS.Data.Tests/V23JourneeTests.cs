@@ -95,7 +95,7 @@ public sealed class V23JourneeTests : IDisposable
     public void Histoire_livree_en_schema_9_avec_les_emplois_du_temps()
     {
         StoryBook book = Shipped.Value;
-        Assert.Equal((20, 20, "0.56.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((20, 21, "0.57.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
         string[] scheduled =
         {
             "npc.boulanger", "npc.odile", "npc.maelle", "npc.apprentie", "npc.archer_garde", "npc.capitaine", "npc.gaspard", "npc.armurier",
@@ -122,7 +122,9 @@ public sealed class V23JourneeTests : IDisposable
         Assert.InRange(lines.Count, 60, 400);   // V3.23.8 : 314 (une réplique « il y a du travail » par offre du nœud « Autre chose à me demander ? ») ; V2.57 (27 novembre 2026) : 264 (saisons, corruption, suites des quêtes) ; lot C (17 novembre 2026) : 183 (abris et retrouvailles des voyageurs et d'Huguet, PNJ de la ville)   // V2.10 : 160 (répliques de fête) ; V2.7 : 145 (répliques selon la réputation)   // V2.3.1 : 110 (répliques des PNJ qui changent de lieu)
         // V1.9.10 : chaque réplique exige « déjà rencontré » ; hors les retrouvailles, elle porte une activité. V3.23.8 : sauf les répliques
         // du nœud « Autre chose à me demander ? » (« il y a du travail », sous les conditions d'une offre), qui ne se disent pas en arrivant.
-        lines = lines.Where(l => !l.Text.StartsWith("text.v3238.", StringComparison.Ordinal)).ToList();
+        // V3.25.1 : ni celles d'une étape de « La lettre de trente ans » (la quête suppose les deux déjà rencontrés).
+        lines = lines.Where(l => !l.Text.StartsWith("text.v3238.", StringComparison.Ordinal)
+            && !l.Conditions.Any(c => c.Kind == ConditionKind.QuestAt && c.Id == "quest.v325.lettre_de_trente_ans")).ToList();
         Assert.All(lines, l => Assert.Contains(l.Conditions, c => c.Kind == ConditionKind.Fact));
         Assert.All(lines, l => Assert.True((l.Text.StartsWith("text.v1910.", StringComparison.Ordinal) || l.Text.StartsWith("text.v1911.", StringComparison.Ordinal)) || l.Conditions.Any(c => c.Kind == ConditionKind.Activity)
             // V2.7 : ou un palier de réputation, ou les retrouvailles d'un PNJ nouveau (Gaut le receleur).

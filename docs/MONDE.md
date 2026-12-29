@@ -3451,3 +3451,114 @@ sceau : à la chapelle, la pierre de l'Héroïque, au milieu des cierges, ne pre
   quête ou non, en plein combat (un ennemi engagé, ou calme à moins de 5 m), le seau de l'incendie à la main, et pendant une course héroïque
   **dans son donjon** (dehors, il répond : la course peut rester lancée longtemps, et ce silence n'est pas une de ses règles). S'il a une quête
   pour le héros, l'indication et la touche disent pourquoi il se tait (`TroopSilenceText`), quand rien d'autre n'est à portée. Un compagnon qui attend à son poste, hors de la troupe active, est un PNJ comme les autres.
+
+## La lettre de trente ans (V3.25.1)
+
+Première quête du [grand mariage](PLAN_MARIAGE.md) (décisions de Damien du 28 décembre 2026), `quest.v325.lettre_de_trente_ans`, secondaire.
+Données et textes seulement : aucun format ne change.
+
+- **Conditions** : « La tour et le camp » finie, premier contrat fini, sa paie choisie
+  (`quest.premier_contrat`, `fact.ch1.contrat.berenger`), aveu de Dame Brunehilde entendu
+  (`fact.ch1.maitresse.berenger`), et sort de Mâchefer réglé : `fact.v323.machefer.verdict` ou `fact.ch4.chef.abattu`. Les conditions se
+  cumulent : ce « ou » fait deux entrées chez Aubin. Rang G suffisant.
+- **Étapes** : `remettre` (le choix), `capitaine`, `brunehilde`, `nuit_capitaine`, `nuit_brunehilde`, `demande`. Chacune attend un fait. Le choix
+  apprend d'avance les faits du chemin qui ne sert pas : ses étapes se franchissent seules, et le journal comme l'étoile de la carte montrent
+  toujours la bonne personne.
+- **Le choix** : `fact.v325.brunehilde.d_abord` (elle fera la demande) ou `fact.v325.capitaine.d_abord` (il la refera). Il ne change ni la
+  réponse, ni ce qu'on gagne.
+- **La nuit d'attente** : celui qui a lu en second ne donne sa réponse que la nuit (condition `phase`, de 22 h à 5 h), et la demande ne se fait
+  qu'à l'auberge (condition `inPlace`), où le capitaine mange de 12 h 30 à 14 h et boit sa chope de 20 h 30 à 21 h 30 : au plus tôt, c'est donc
+  le midi d'après (décision de Damien du 29 décembre 2026).
+- **La demande** : dans le dialogue du capitaine, à sa table de l'auberge. Le fait `fact.v325.demande` est appris en donnant la parole à celui
+  qui répond : interrompue avant, la scène reprend au début. La quête 2 pourra s'ouvrir sur `questDone`.
+- **Dame Brunehilde n'est pas montrée à l'auberge** : aucun format actuel ne change la place d'un PNJ selon un fait. Elle est racontée dans le
+  texte ; à la guilde, à cette heure, elle dit qu'elle ferme son registre et qu'elle arrive. La V3.25.2 (places selon un fait) permettra de la
+  montrer.
+- **Autres quêtes** : une entrée de plus chez le capitaine (30 sur 32) et chez Dame Brunehilde, après tout ce qui se rend ou se décide, avant
+  les attentes et les offres ; celles-ci restent à une réponse (« Autre chose à me demander ? », la prime du Grand Borgne).
+- **Gains** : 900 points d'expérience, 20 de réputation auprès des villageois et de la garde, un point de confiance de chacun, et le texte de la
+  lettre dans les découvertes. Aucune puissance, aucune pièce.
+- **Lieux d'essai** : `lettre` (devant Aubin, à 19 h 30), `lettre-elle` et `lettre-lui` (à l'auberge, juste avant la demande). Tests :
+  `V3251LettreTests`.
+
+## Fêtes d'occasion, places et journées selon des faits (V3.25.2)
+
+Le cœur du [grand mariage au village](FEUILLE_DE_ROUTE.md) (décisions de Damien du 28 décembre 2026) : le mariage attend le joueur, et passe avant une
+grande fête pendant un jour du monde. Tout est général : un second mariage ne demanderait que des données. **Rien n'est encore livré dans
+`story.json`** (la quête et la cérémonie viennent en V3.25.4) ; format : [DONNEES.md](DONNEES.md) (histoire, version 21).
+
+### Le jour
+
+- Une réponse de dialogue **demande** la fête (effet `appoint`) : son jour du monde est retenu, et le premier retenu reste.
+- Règle pure (`OccasionRules.Next`), sans tirage ni mémoire. Un jour est **possible** s'il n'a ni Nuit Rouge, ni veille, de minuit à l'aube du
+  lendemain (dates réelles projetées) ; ni marché ; ni fête qui ne dure que ce jour du monde (une fête annuelle sans date réelle : elle serait perdue
+  pour l'année). **Jamais oublié.** Il est **idéal** s'il n'a non plus :
+  - ni attaque, ni incendie au calendrier (événements `raid` et `fire` de la zone, de l'annonce à la fin ; un incendie seulement à ses saisons, à une
+    date réelle connue). Le personnage n'y change rien : une attaque que ses faits ou son niveau lui épargnent gêne aussi le jour. C'est voulu : un
+    fait appris ou un niveau gagné le matin même ne fait ni disparaître ni surgir la noce, même après un rechargement ;
+  - ni averse, ni orage aux heures `clear`.
+- **Trois jours, puis on accepte** (décision de Damien du 29 décembre 2026, 0 h 52) : à partir du lendemain de la demande, le premier jour idéal des
+  **trois premiers jours possibles**. Aucun : le moins gêné de ces trois jours, l'averse ou l'orage plutôt que l'attaque, puis le premier. Un jour
+  exclu ne compte pas parmi les trois.
+- **Le jour annoncé ne change pas parce qu'on s'en approche**, ni pour un fait appris, ni après un rechargement au même instant.
+- **Report** : pas célébrée, la fête cherche de même dès le lendemain, sans fin et sans pénalité. Une longue absence se calcule d'un coup.
+- **Attente mesurée** avec les événements livrés (196 demandes à chacune de 3 dates réelles, et sans date) : **2,3 à 2,6 jours du monde** en moyenne
+  (7 à 8 h réelles de jeu, sans dormir) ; la plus longue : 7 jours sans Nuit Rouge, 16 quand elle et sa veille tombent là. Avant cette décision : 6
+  jours en moyenne.
+- `WorldSession.OccasionDay(fête)` donne le jour, `OccasionMark(fête, jour)` ce qui gêne un jour, `NextFestival` l'annonce.
+
+### Ce jour-là
+
+- Elle passe **avant toute autre fête**, toute la journée : à ses heures elle bat son plein, en dehors la place est calme. La grande fête reprend le
+  lendemain, son édition, ses jours et sa monnaie intacts (`FeastDay` ne change pas).
+- **Condition `ceremony`** : la fête bat son plein, pas encore célébrée, à ses heures de cérémonie, le personnage dehors (zone de l'histoire), hors
+  combat, hors Nuit Rouge, aucun boss du monde annoncé ou présent, aucune attaque ni incendie en cours. Elle ne garde que le début : une cérémonie commencée va au bout.
+- **Attaque ou incendie à l'heure de la cérémonie** (un jour accepté sans être idéal) : elle attend, sans pénalité, et s'ouvre dès que c'est fini ou
+  repoussé ; des bandits qui traînent après la fin ne comptent plus. Si ses heures passent, la fête revient au prochain jour choisi : jamais perdue,
+  jamais bloquée.
+- **Effet `celebrate`** : le fait `done` est appris et le jour devient celui de la célébration ; la fête finit à son heure et ne revient plus.
+  Interrompue avant, la cérémonie reprend au début, sans rien payer deux fois (la réponse demande `notFact` de ce fait).
+- La Nuit Rouge, le refuge pendant une attaque et la troupe passent toujours avant la place d'un invité.
+
+### Places et journées selon des faits
+
+- Un invité peut avoir plusieurs places (avant et après les vœux) : la première dont les faits conviennent. Aucune : il suit sa journée.
+- `npcs[].schedules` remplace la journée d'un PNJ quand ses faits conviennent. Un PNJ n'est toujours qu'à un seul endroit ; pendant un dialogue
+  ouvert, il garde sa place.
+
+### Date réelle et sauvegarde
+
+- **Sauvegarde inchangée (version 48)** : seuls les jours retenus sont gardés, dans `story.festivals` (clés « fête » et « fête.piste »), avec le fait
+  `done`. Tout le reste se recalcule ; une partie rechargée au même instant a la même fête.
+- Le jour est jugé **une fois par jour du monde** et suit le personnage par les portes (`CarryOccasionDays`, comme le verdict de la nuit) : l'heure
+  resynchronisée par l'hôte ne fait ni commencer ni cesser une fête en pleine journée. Il est rejugé si un jour retenu change ou si la date réelle devient connue.
+- Si la date réelle a sauté entre deux parties et que la Nuit Rouge tombe ce jour-là, la fête est remise. Sans date : pas de Nuit Rouge, et le
+  calendrier du jeu.
+
+### Limites connues
+
+- Après un saut de date, un jour déjà annoncé peut changer (plus tôt ou plus tard) : le texte d'annonce doit lire `OccasionDay`, pas le retenir.
+- Deux fêtes d'occasion demandées en même temps : le jour de la seconde peut bouger quand celui de la première passe.
+- Un vrai jour de fête ne change pas les clients des étals d'artisan (leur tirage lit les fêtes du calendrier).
+
+## Grande commande des sept métiers (V3.25.3)
+
+Le cœur de la préparation des noces (décisions de Damien du 28 décembre 2026). Format : [DONNEES.md](DONNEES.md) (échoppes, version 5). **Rien n'est
+encore livré dans `stalls.json`** : la commande des noces vient avec la quête (V3.25.4). Seuls les textes de l'interface sont déjà là.
+
+- **Ouverte par des faits** (`facts`, `notFacts`), sans délai ni tirage. Une part par échoppe, **nécessaire** ou qui **embellit**.
+- Chaque part se remet **une seule fois**, au prévôt du marché ou à l'étal de son échoppe, **louée ou non** :
+  - **de ta main** (à l'étal si l'échoppe est louée, puis au sac) : cuivre, réputation de métier si l'échoppe est louée, faits `fact` et `hand` ;
+  - **par l'artisan** : tu paies le prix d'étal (palier neutre), sans récompense ; fait `fact` seul.
+- **Le village complète** : `days` jours du monde après le jour retenu par l'histoire, les pièces nécessaires qui manquent arrivent, où que soit le
+  joueur ; `village.fact` dit que la fête sera plus modeste. Aucune échoppe n'est obligatoire et l'histoire ne se bloque jamais. Tant que le
+  jour n'est pas retenu, le village attend ; le validateur exige que l'histoire le retienne en ouvrant la commande.
+- Des pièces achetées ou trouvées ne sont pas « de ta main » : acheter pour redonner ne rapporte rien.
+- **Pause** (`pausedBy`) : une commande ou une commande croisée ne se propose pas pendant que la grande commande est ouverte ; celle déjà prise se
+  livre toujours. La grande commande doit alors avoir des `notFacts` qui la ferment. Le plan parlait de `notFacts` : un fait ne s'oublie jamais, la commande aurait disparu pour toujours au lieu d'attendre.
+- **À l'écran** : « [Grande commande] … » chez le prévôt ouvre les parts qui manquent, par pages. Toujours six réponses au plus : au-delà,
+  son menu principal aussi va par pages (« La suite… »), aucune question ne disparaît. Plusieurs grandes commandes ouvertes se suivent ; la fenêtre de l'étal montre ce qui est attendu de cette échoppe, avec son bouton. Le bouton donne tes pièces si elles
+  sont prêtes, sinon il commande à l'artisan (le prix est écrit dessus).
+- **Sauvegarde inchangée (version 48)** : tout l'état est dans les faits de l'histoire et le jour retenu dans `story.festivals`.
+
+Limite connue : la place de la ligne dans la fenêtre de l'étal n'a pas été vue à l'écran (compilée seulement).

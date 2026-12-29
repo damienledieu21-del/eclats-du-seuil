@@ -25,7 +25,9 @@ namespace EdS.World
         public int Weekday => WorldCalendar.WeekdayOf(Zone.Time.Day);
 
         /// <summary>La fête qui bat son plein maintenant, ou null (sans histoire : jamais).</summary>
-        public Festival? Festival => Narrative?.Book.FestivalAt(Zone.Time.Day, Zone.Time.Minute, CivilDateOfDay(Zone.Time.Day));
+        /// <remarks>V3.25.2 : le jour d'une fête d'occasion, elle seule compte, à ses heures : les autres reprennent le lendemain.</remarks>
+        public Festival? Festival => OccasionToday is Festival o ? (Zone.Time.Minute >= o.From && Zone.Time.Minute < o.To ? o : null)
+            : Narrative?.Book.FestivalAt(Zone.Time.Day, Zone.Time.Minute, CivilDateOfDay(Zone.Time.Day));
 
         /// <summary>La fête du jour (à n'importe quelle heure), ou null : l'annonce du matin, l'affichage.</summary>
         public Festival? FestivalToday => FestivalOnDay(Zone.Time.Day);
@@ -37,7 +39,8 @@ namespace EdS.World
         public Festival? CalendarFestival => Narrative is Narrative n && CivilDateOfDay(Zone.Time.Day) is CivilDate d ? n.Book.CalendarFestivalOn(d) : null;
 
         /// <summary>Fêtes aux vraies dates : la fête du jour du monde <paramref name="day"/> (date réelle de ce jour si l'hôte l'a fournie), ou null.</summary>
-        public Festival? FestivalOnDay(long day) => Narrative?.Book.FestivalOn(day, CivilDateOfDay(day));
+        /// <remarks>V3.25.2 : une fête d'occasion d'abord.</remarks>
+        public Festival? FestivalOnDay(long day) => OccasionOn(day) ?? Narrative?.Book.FestivalOn(day, CivilDateOfDay(day));
 
         /// <summary>Fêtes aux vraies dates : tour de la rotation des concours de la fête <paramref name="festival"/> aujourd'hui.</summary>
         public int FestivalRound(string festival) =>
@@ -57,13 +60,17 @@ namespace EdS.World
             // Relecture indépendante de la PR #174 : la semaine qui vient jour par jour (fêtes de la semaine, fête en cours), puis la prochaine
             // occurrence de chaque fête datée calculée directement (plus de recherche sur toute une année de jours du monde).
             (Festival Festival, long Day)? best = null;
+            // V3.25.2 : le prochain jour d'une fête d'occasion est déjà calculé (au-delà de la semaine cherchée jour par jour).
+            foreach (Festival o in n.Book.Occasions)
+                if (OccasionDay(o.Id) is long at && (at > Zone.Time.Day || (at == Zone.Time.Day && Zone.Time.Minute < o.To)) && (best is null || at < best.Value.Day)) best = (o, at);
             long near = CivilUtcSeconds is null ? WorldCalendar.DaysPerYear : WorldCalendar.DaysPerWeek;
             for (long day = Zone.Time.Day; day <= Zone.Time.Day + near; day++)
-                if (FestivalOnDay(day) is Festival f && (day > Zone.Time.Day || Zone.Time.Minute < f.To)) { best = (f, day); break; }
+                if (best != null && best.Value.Day <= day) break;
+                else if (FestivalOnDay(day) is Festival f && (day > Zone.Time.Day || Zone.Time.Minute < f.To)) { best = (f, day); break; }
             if (CivilUtcSeconds is null || !(CivilDateOfDay(Zone.Time.Day) is CivilDate today)) return best;
             foreach (Festival f in n.Book.Festivals)
             {
-                if (f.CalendarOnly || f.Weekday != null) continue;
+                if (f.CalendarOnly || f.Weekday != null || f.Occasion != null) continue;
                 if (!f.HasDate)
                 {
                     // Revue Codex de la PR #174 (3e tour) : une fête annuelle sans date garde le calendrier du jeu, même quand l'heure civile est
@@ -118,7 +125,7 @@ namespace EdS.World
 
         /// <summary>Sous-lot V2.10 : place de fête du PNJ <paramref name="npc"/> si une fête bat son plein et qu'il y est invité, ou null.</summary>
         /// <remarks>Correctifs du 21 décembre 2026 : la Nuit Rouge passe avant la fête : plus d'invité sur la place jusqu'à l'aube.</remarks>
-        private FestivalGuest? GuestNow(Npc npc) => Festival?.Guest(npc.Id) is FestivalGuest guest && !RedNightHere ? guest : null;
+        private FestivalGuest? GuestNow(Npc npc) => Festival?.Guest(npc.Id, Knowing) is FestivalGuest guest && !RedNightHere ? guest : null;
 
         /// <summary>Sous-lot V2.10 : le personnage a déjà concouru à la fête <paramref name="festival"/> aujourd'hui.</summary>
         public bool Contested(string festival) => Narrative is Narrative n && !ContestOpen(festival, n.ContestDay(festival));

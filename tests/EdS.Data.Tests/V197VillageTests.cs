@@ -139,7 +139,7 @@ public class V197VillageTests
     [Fact]
     public void Histoire_en_schema_7_avec_skipQuest()
     {
-        Assert.Equal((20, 20), (StoryValidator.CurrentSchemaVersion, Story.Value.SchemaVersion));   // V3.24.7 : schéma 20 (lune) ; V3.24.6b : schéma 19 ;   // V2.7 : schéma 12 (réputation) ;   // V2.6.1 : schéma 11 ; V2.3.1 : schéma 10   // V2.2 : schéma 8 (weather) ; V2.3 : schéma 9
+        Assert.Equal((21, 20), (StoryValidator.CurrentSchemaVersion, Story.Value.SchemaVersion));   // V3.24.7 : schéma 20 (lune) ; V3.24.6b : schéma 19 ;   // V2.7 : schéma 12 (réputation) ;   // V2.6.1 : schéma 11 ; V2.3.1 : schéma 10   // V2.2 : schéma 8 (weather) ; V2.3 : schéma 9
         Assert.Equal(EffectKind.SkipQuest, StoryValidator.Effects["skipQuest"]);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "story.schema.json"))
             .IsValid(System.Text.Json.JsonDocument.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory))).RootElement));
@@ -181,7 +181,7 @@ public class V197VillageTests
         StoryLoadResult read = Read(root);
         Assert.True(read.IsValid, read.Report.ToString());
         Assert.Equal(6, read.Story!.SchemaVersion);
-        root["schemaVersion"] = 21;   // V3.24.7 : la version 20 ; V3.24.6b : la version 19 ; V3.23 : la version 18 ; V2.57 : la version 17 ; pistes de concours : la version 16 ;   // concours de pâtisserie : la version 15 ; fêtes aux vraies dates : la version 14 est la version courante ; V2.10 : la version 13 est la version courante ; V2.7 : la version 12 ; V2.2 : la version 8 est la version courante ; V2.3 : la version 9 ; V2.3.1 : la version 10 ; V2.6.1 : la version 11
+        root["schemaVersion"] = 22;   // V3.25.2 : la version 21 ; V3.24.7 : la version 20 ; V3.24.6b : la version 19 ; V3.23 : la version 18 ; V2.57 : la version 17 ; pistes de concours : la version 16 ;   // concours de pâtisserie : la version 15 ; fêtes aux vraies dates : la version 14 est la version courante ; V2.10 : la version 13 est la version courante ; V2.7 : la version 12 ; V2.2 : la version 8 est la version courante ; V2.3 : la version 9 ; V2.3.1 : la version 10 ; V2.6.1 : la version 11
         Assert.Contains(Read(root).Report.Errors, e => e.Path == "$.schemaVersion" && e.Code == ValidationCode.UnsupportedSchemaVersion);
     }
 
@@ -360,7 +360,7 @@ public class V197VillageTests
     public void Cinq_quetes_du_village_livrees()
     {
         StoryBook book = Story.Value;
-        Assert.Equal(new[] { Opening, Chat, Puits, Garde, Champignons, Contrat }, book.Quests.TakeLast(40).SkipLast(34).Select(q => q.Id));   // V3.24.8 : le nom gratté ; V3.24.2 : la revanche de la bande ; V3.23.27 : la mémoire du Grand Solitaire à la fin ; V3.23 : le procès de Mâchefer ensuite, puis le dressage et le louveteau ; V3.20 : la quête du Serment de Galeran à la fin ; V2.7 : puis les six quêtes de faction   // ajoutées à la fin (V2.6.1 : la quête des cicatrices après elles) ; V2.28d (3) : la quête du cheval
+        Assert.Equal(new[] { Opening, Chat, Puits, Garde, Champignons, Contrat }, book.Quests.TakeLast(41).SkipLast(35).Select(q => q.Id));   // V3.24.8 : le nom gratté ; V3.24.2 : la revanche de la bande ; V3.23.27 : la mémoire du Grand Solitaire à la fin ; V3.23 : le procès de Mâchefer ensuite, puis le dressage et le louveteau ; V3.20 : la quête du Serment de Galeran à la fin ; V2.7 : puis les six quêtes de faction   // ajoutées à la fin (V2.6.1 : la quête des cicatrices après elles) ; V2.28d (3) : la quête du cheval
         Assert.All(new[] { Chat, Puits, Garde, Champignons, Contrat }, q => Assert.Equal(QuestCategory.Side, book.Quest(q).Category));
         Assert.Equal(new long?[] { null, 2, 3, 4, 5 }, new[] { Chat, Puits, Garde, Champignons, Contrat }
             .Select(q => book.Quest(q).Requires.FirstOrDefault(c => c.Kind == ConditionKind.LevelAtLeast)?.Value));

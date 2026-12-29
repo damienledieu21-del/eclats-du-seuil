@@ -127,7 +127,46 @@ namespace EdS.Data.Json
                 ["festivals"] = (v, p) => n.Festivals = input.ReadLimitedList(v, p, StoryValidator.MaxFestivals,   // sous-lot V2.10 (schéma 13)
                     c => $"{c} fêtes, au plus {StoryValidator.MaxFestivals}.", (e, ip) => input.Text(e, ip)),
                 ["present"] = (v, p) => n.Present = Terms(input, v, p, "if"),   // V3.23 (schéma 18)
+                ["schedules"] = (v, p) => n.Schedules = List(input, v, p, StoryValidator.MaxScheduleVariants, ReadVariant),   // V3.25.2 (schéma 21)
             }) ? n : null;
+        }
+
+        /// <summary>V3.25.2 (schéma 21) : une journée d'un PNJ selon des faits.</summary>
+        private static ScheduleVariantData? ReadVariant(JsonInput input, JsonElement element, string path)
+        {
+            var x = new ScheduleVariantData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["facts"] = (v, p) => x.Facts = Facts(input, v, p),
+                ["notFacts"] = (v, p) => x.NotFacts = Facts(input, v, p),
+                ["slots"] = (v, p) => x.Slots = List(input, v, p, StoryValidator.MaxScheduleSlots, ReadSlot),
+            }) ? x : null;
+        }
+
+        /// <summary>V3.25.2 (schéma 21) : une liste de faits.</summary>
+        private static List<string?>? Facts(JsonInput input, JsonElement element, string path) =>
+            input.ReadLimitedList(element, path, StoryValidator.MaxTerms, c => $"{c} faits, au plus {StoryValidator.MaxTerms}.", (e, ip) => input.Text(e, ip));
+
+        /// <summary>V3.25.2 (schéma 21) : l'occasion d'une fête.</summary>
+        private static FestivalOccasionData? ReadOccasion(JsonInput input, JsonElement element, string path)
+        {
+            var o = new FestivalOccasionData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["done"] = (v, p) => o.Done = input.Text(v, p),
+                ["ceremony"] = (v, p) => o.Ceremony = ReadHours(input, v, p),
+                ["clear"] = (v, p) => o.Clear = ReadHours(input, v, p),
+            }) ? o : null;
+        }
+
+        private static FestivalHoursData? ReadHours(JsonInput input, JsonElement element, string path)
+        {
+            var h = new FestivalHoursData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["from"] = (v, p) => h.From = input.Text(v, p),
+                ["to"] = (v, p) => h.To = input.Text(v, p),
+            }) ? h : null;
         }
 
         private static FestivalDateData? ReadFestivalDate(JsonInput input, JsonElement element, string path)
@@ -157,7 +196,8 @@ namespace EdS.Data.Json
                 ["from"] = (v, p) => f.From = input.Text(v, p),
                 ["to"] = (v, p) => f.To = input.Text(v, p),
                 ["rounds"] = (v, p) => f.Rounds = input.Int32(v, p),
-                ["guests"] = (v, p) => f.Guests = List(input, v, p, StoryValidator.MaxFestivalGuests, ReadGuest),
+                ["guests"] = (v, p) => f.Guests = List(input, v, p, StoryValidator.MaxGuestPlaces, ReadGuest),
+                ["occasion"] = (v, p) => f.Occasion = ReadOccasion(input, v, p),   // V3.25.2 (schéma 21)
             }) ? f : null;
         }
 
@@ -169,6 +209,8 @@ namespace EdS.Data.Json
                 ["npc"] = (v, p) => g.Npc = input.Text(v, p),
                 ["position"] = (v, p) => g.Position = ScenarioJsonReader.ReadPoint(input, v, p),
                 ["activity"] = (v, p) => g.Activity = input.Text(v, p),
+                ["facts"] = (v, p) => g.Facts = Facts(input, v, p),   // V3.25.2 (schéma 21)
+                ["notFacts"] = (v, p) => g.NotFacts = Facts(input, v, p),
             }) ? g : null;
         }
 

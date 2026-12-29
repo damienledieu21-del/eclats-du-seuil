@@ -213,6 +213,12 @@ Guérin (mari de Mahaut, déjà nommé au chapitre 3) : passait des caisses dans
 Celui-qui-Attend : toujours sans visage ni nom. L'Envers lui sert d'antichambre ; il y installe les voix des morts aimés (une femme chante la chanson des meuniers dans le moulin renversé) pour faire venir les vivants. Ne jamais dire qui il est (décision de Damien du 27 novembre 2026 : il reste un mystère).
 
 
+## 3 nonies bis. La lettre de trente ans (V3.25.1)
+
+**Bérenger et Brunehilde**, il y a trente ans : il lui a écrit pour lui demander sa main (« Si c'est non, ne dis rien »). La lettre a glissé entre deux pages d'un registre de la guilde. Elle a cru qu'il n'écrivait plus ; il a pris son silence pour un non ; aucun n'a posé la question. *Lui* : prépare ses phrases comme une ronde, les perd en route, ne se plaint pas. *Elle* : lit debout, décide vite, cache sa joie derrière le travail (« c'est une réunion de travail »). Ils se tutoient ; « vieux bouc » est tendre. L'ordre de « noter, ne pas sortir » reste le secret du capitaine : on n'y touche pas ici.
+
+**Aubin, l'intendant de la guilde** : recompte tout deux fois, préfère les choses qui ne répondent pas ; tutoie. *Cache* : il a honte que la lettre ait dormi dans ses registres.
+
 ## 3 decies. Le procès de Mâchefer (V3.23)
 
 **Ancel, dit Mâchefer, dans la cage de la garde** (même fiche qu'au chapitre 4, après sa capture). Il parle enfin, mais seulement à « celui qui l'a pris » : il marchande sa vie (la cache de la bande et la lettre des Rassembleurs contre la route plutôt que la corde). Toujours ricaneur, plus las que brutal ; tient à sa parole comme à la seule chose qui lui reste. *Sait* : l'homme d'Ambre qui dit « nous », la première pièce gardée (jamais dépensée : « on ne dépense pas la première pièce d'un marché qui pue »). *Tics* : « Je ne suis que le chien » ; compte les barreaux la nuit. Absent de la cage après le verdict (exil ou carrière d'Ambre). Le capitaine, Thibaut et maître Josse en parlent selon le verdict ; le reflet de Mâchefer, dans l'Envers, recompte un butin où manque toujours la première pièce. Textes : `text.v323.machefer.*`, proposés par Claude, à relire par Damien.

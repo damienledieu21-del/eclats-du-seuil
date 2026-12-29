@@ -2,7 +2,7 @@
   "$schema": "../../schemas/story.schema.json",
   "schemaVersion": 20,
   "kind": "story",
-  "contentVersion": "0.56.0-provisoire",
+  "contentVersion": "0.57.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -11733,6 +11733,24 @@
               {
                 "conditions": [
                   {
+                    "if": "questDone",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "chope"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v325.aubergiste.apres"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "activity",
                     "id": "npc.aubergiste",
                     "step": "pipe"
@@ -11962,6 +11980,24 @@
                   }
                 ],
                 "text": "text.v3247.lune.aubergiste.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "chope"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v325.aubergiste.apres"
               },
               {
                 "conditions": [
@@ -13769,6 +13805,15 @@
             "conditions": [
               {
                 "if": "questActive",
+                "id": "quest.v325.lettre_de_trente_ans"
+              }
+            ],
+            "node": "v325_lettre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
                 "id": "quest.prime_du_borgne"
               }
             ],
@@ -13952,6 +13997,26 @@
                 "effects": [],
                 "next": null
               }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.apres"
+              }
             ]
           },
           {
@@ -13963,6 +14028,26 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.apres"
               }
             ]
           },
@@ -14109,12 +14194,382 @@
             "id": "ch1_berenger_aveu",
             "text": "text.ch1.maitresse.berenger_aveu",
             "choices": []
+          },
+          {
+            "id": "v325_lettre",
+            "text": "text.v325.brunehilde.lettre",
+            "choices": [
+              {
+                "text": "text.v325.brunehilde.lettre.premiere",
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "remettre"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "takeItem",
+                    "id": "item.v325.lettre_cachetee",
+                    "value": 1
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.lettre.remise"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.lettre.brunehilde"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.brunehilde.d_abord"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.nuit.brunehilde"
+                  }
+                ],
+                "next": "v325_dame_premiere"
+              },
+              {
+                "text": "text.v325.brunehilde.lettre.seconde",
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "brunehilde"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "takeItem",
+                    "id": "item.v325.lettre_cachetee",
+                    "value": 1
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.lettre.brunehilde"
+                  }
+                ],
+                "next": "v325_dame_seconde"
+              },
+              {
+                "text": "text.v325.brunehilde.nuit.reponse",
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "nuit_brunehilde"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.nuit.brunehilde"
+                  }
+                ],
+                "next": "v325_dame_nuit"
+              },
+              {
+                "text": "text.v325.brunehilde.nuit.trois_nuits",
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "nuit_brunehilde"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.nuit.brunehilde"
+                  }
+                ],
+                "next": "v325_dame_nuit"
+              },
+              {
+                "text": "text.v325.brunehilde.prime",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.prime_du_borgne"
+                  },
+                  {
+                    "if": "guildRankAtLeast",
+                    "id": "g"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 15
+                  }
+                ],
+                "effects": [],
+                "next": "ch4_prime"
+              },
+              {
+                "text": "text.maitresse.membre.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "capitaine"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.lettre.va_lui_dire"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "nuit_capitaine"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.nuit.de_lui"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "nuit_brunehilde"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.nuit"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "nuit_brunehilde"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.nuit.avant"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "demande"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.demande.chope"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "demande"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "chope"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.demande.chope"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "demande"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.demande.avant"
+              }
+            ]
+          },
+          {
+            "id": "v325_dame_premiere",
+            "text": "text.v325.brunehilde.premiere",
+            "choices": [
+              {
+                "text": "text.v325.brunehilde.semblant",
+                "conditions": [],
+                "effects": [],
+                "next": "v325_dame_semblant"
+              }
+            ]
+          },
+          {
+            "id": "v325_dame_semblant",
+            "text": "text.v325.brunehilde.marche",
+            "choices": [
+              {
+                "text": "text.v325.brunehilde.marche.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v325_dame_seconde",
+            "text": "text.v325.brunehilde.seconde",
+            "choices": [
+              {
+                "text": "text.v325.brunehilde.seconde.que_dire",
+                "conditions": [],
+                "effects": [],
+                "next": "v325_dame_une_nuit"
+              }
+            ]
+          },
+          {
+            "id": "v325_dame_une_nuit",
+            "text": "text.v325.brunehilde.une_nuit",
+            "choices": [
+              {
+                "text": "text.v325.brunehilde.une_nuit.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v325_dame_nuit",
+            "text": "text.v325.brunehilde.nuit.oui",
+            "choices": [
+              {
+                "text": "text.v325.brunehilde.nuit.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
       {
         "id": "dialogue.intendant_guilde",
         "entries": [
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v325.lettre_de_trente_ans"
+              },
+              {
+                "if": "questDone",
+                "id": "quest.tour_et_camp"
+              },
+              {
+                "if": "questDone",
+                "id": "quest.premier_contrat"
+              },
+              {
+                "if": "fact",
+                "id": "fact.ch1.contrat.berenger"
+              },
+              {
+                "if": "fact",
+                "id": "fact.ch1.maitresse.berenger"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v323.machefer.verdict"
+              }
+            ],
+            "node": "v325_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v325.lettre_de_trente_ans"
+              },
+              {
+                "if": "questDone",
+                "id": "quest.tour_et_camp"
+              },
+              {
+                "if": "questDone",
+                "id": "quest.premier_contrat"
+              },
+              {
+                "if": "fact",
+                "id": "fact.ch1.contrat.berenger"
+              },
+              {
+                "if": "fact",
+                "id": "fact.ch1.maitresse.berenger"
+              },
+              {
+                "if": "fact",
+                "id": "fact.ch4.chef.abattu"
+              }
+            ],
+            "node": "v325_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v325.lettre_de_trente_ans"
+              }
+            ],
+            "node": "v325_attente"
+          },
           {
             "conditions": [
               {
@@ -14182,11 +14637,141 @@
               {
                 "conditions": [
                   {
+                    "if": "questDone",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.intendant_guilde",
+                    "step": "reserve"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.intendant_guilde"
+                  }
+                ],
+                "text": "text.v325.aubin.apres"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "fact",
                     "id": "fact.met.intendant_guilde"
                   }
                 ],
                 "text": "text.v1911.intendant_guilde.retrouvailles"
+              }
+            ]
+          },
+          {
+            "id": "v325_offre",
+            "text": "text.v325.aubin.offre",
+            "choices": [
+              {
+                "text": "text.v325.aubin.offre.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "do": "giveItem",
+                    "id": "item.v325.lettre_cachetee",
+                    "value": 1
+                  }
+                ],
+                "next": "v325_accepte"
+              },
+              {
+                "text": "text.v325.aubin.offre.pourquoi",
+                "conditions": [],
+                "effects": [],
+                "next": "v325_pourquoi"
+              },
+              {
+                "text": "text.v325.aubin.offre.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v325_pourquoi",
+            "text": "text.v325.aubin.pourquoi",
+            "choices": [
+              {
+                "text": "text.v325.aubin.offre.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "do": "giveItem",
+                    "id": "item.v325.lettre_cachetee",
+                    "value": 1
+                  }
+                ],
+                "next": "v325_accepte"
+              },
+              {
+                "text": "text.v325.aubin.offre.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v325_accepte",
+            "text": "text.v325.aubin.accepte",
+            "choices": [
+              {
+                "text": "text.intendant.membre.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v325_attente",
+            "text": "text.v325.aubin.attente",
+            "choices": [
+              {
+                "text": "text.intendant.membre.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "remettre"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.intendant_guilde"
+                  }
+                ],
+                "text": "text.v325.aubin.attente.remettre"
               }
             ]
           }
@@ -25145,6 +25730,15 @@
             "conditions": [
               {
                 "if": "questActive",
+                "id": "quest.v325.lettre_de_trente_ans"
+              }
+            ],
+            "node": "v325_lettre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
                 "id": "quest.tour_silencieuse"
               }
             ],
@@ -25453,6 +26047,24 @@
                   }
                 ],
                 "text": "text.v3247.lune.capitaine.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "chope"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v325.capitaine.apres"
               },
               {
                 "conditions": [
@@ -25831,6 +26443,24 @@
                   }
                 ],
                 "text": "text.v3247.lune.capitaine.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
+                    "step": "chope"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v325.capitaine.apres"
               }
             ]
           },
@@ -26975,6 +27605,364 @@
                   }
                 ],
                 "text": "text.v3238.capitaine.autre"
+              }
+            ]
+          },
+          {
+            "id": "v325_lettre",
+            "text": "text.v325.capitaine.lettre",
+            "choices": [
+              {
+                "text": "text.v325.capitaine.lettre.premier",
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "remettre"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.lettre.remise"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.lettre.capitaine"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.capitaine.d_abord"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.nuit.capitaine"
+                  }
+                ],
+                "next": "v325_cap_premier"
+              },
+              {
+                "text": "text.v325.capitaine.lettre.second",
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "capitaine"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.lettre.capitaine"
+                  }
+                ],
+                "next": "v325_cap_second"
+              },
+              {
+                "text": "text.v325.capitaine.nuit.courte",
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "nuit_capitaine"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.nuit.capitaine"
+                  }
+                ],
+                "next": "v325_cap_nuit"
+              },
+              {
+                "text": "text.v325.capitaine.nuit.venez",
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "nuit_capitaine"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.nuit.capitaine"
+                  }
+                ],
+                "next": "v325_cap_nuit"
+              },
+              {
+                "text": "text.v325.capitaine.demande.elle",
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "demande"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.brunehilde.d_abord"
+                  },
+                  {
+                    "if": "inPlace",
+                    "id": "auberge"
+                  }
+                ],
+                "effects": [],
+                "next": "v325_demande_elle"
+              },
+              {
+                "text": "text.v325.capitaine.demande.lui",
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "demande"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.capitaine.d_abord"
+                  },
+                  {
+                    "if": "inPlace",
+                    "id": "auberge"
+                  }
+                ],
+                "effects": [],
+                "next": "v325_demande_lui"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              },
+              {
+                "text": "text.ch4.capitaine.accueil.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "brunehilde"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v325.capitaine.lettre.a_porter"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "nuit_capitaine"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v325.capitaine.nuit"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "nuit_capitaine"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v325.capitaine.nuit.avant"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "nuit_brunehilde"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v325.capitaine.nuit.d_elle"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "demande"
+                  },
+                  {
+                    "if": "inPlace",
+                    "id": "auberge"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v325.capitaine.demande.chope"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "demande"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v325.capitaine.demande.avant"
+              }
+            ]
+          },
+          {
+            "id": "v325_cap_premier",
+            "text": "text.v325.capitaine.premier",
+            "choices": [
+              {
+                "text": "text.v325.capitaine.premier.que_faire",
+                "conditions": [],
+                "effects": [],
+                "next": "v325_cap_a_elle"
+              }
+            ]
+          },
+          {
+            "id": "v325_cap_a_elle",
+            "text": "text.v325.capitaine.a_elle",
+            "choices": [
+              {
+                "text": "text.v325.capitaine.a_elle.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v325_cap_second",
+            "text": "text.v325.capitaine.second",
+            "choices": [
+              {
+                "text": "text.v325.capitaine.second.attend",
+                "conditions": [],
+                "effects": [],
+                "next": "v325_cap_une_nuit"
+              }
+            ]
+          },
+          {
+            "id": "v325_cap_une_nuit",
+            "text": "text.v325.capitaine.une_nuit",
+            "choices": [
+              {
+                "text": "text.v325.capitaine.une_nuit.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v325_cap_nuit",
+            "text": "text.v325.capitaine.nuit.conseil",
+            "choices": [
+              {
+                "text": "text.v325.capitaine.nuit.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v325_demande_elle",
+            "text": "text.v325.demande.elle",
+            "choices": [
+              {
+                "text": "text.v325.demande.elle.a_vous",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.demande"
+                  }
+                ],
+                "next": "v325_demande_elle_oui"
+              }
+            ]
+          },
+          {
+            "id": "v325_demande_elle_oui",
+            "text": "text.v325.demande.elle.oui",
+            "choices": [
+              {
+                "text": "text.v325.demande.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v325_demande_lui",
+            "text": "text.v325.demande.lui",
+            "choices": [
+              {
+                "text": "text.v325.demande.lui.a_elle",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.demande"
+                  }
+                ],
+                "next": "v325_demande_lui_oui"
+              }
+            ]
+          },
+          {
+            "id": "v325_demande_lui_oui",
+            "text": "text.v325.demande.lui.oui",
+            "choices": [
+              {
+                "text": "text.v325.demande.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
               }
             ]
           }
@@ -37749,6 +38737,125 @@
             "value": 500
           }
         ]
+      },
+      {
+        "id": "quest.v325.lettre_de_trente_ans",
+        "name": "text.v325.quest.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "questDone",
+            "id": "quest.tour_et_camp"
+          },
+          {
+            "if": "questDone",
+            "id": "quest.premier_contrat"
+          },
+          {
+            "if": "fact",
+            "id": "fact.ch1.contrat.berenger"
+          },
+          {
+            "if": "fact",
+            "id": "fact.ch1.maitresse.berenger"
+          }
+        ],
+        "steps": [
+          {
+            "id": "remettre",
+            "text": "text.v325.quest.remettre",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.lettre.remise"
+            },
+            "effects": [
+              {
+                "do": "giveXp",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "id": "capitaine",
+            "text": "text.v325.quest.capitaine",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.lettre.capitaine"
+            },
+            "effects": []
+          },
+          {
+            "id": "brunehilde",
+            "text": "text.v325.quest.brunehilde",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.lettre.brunehilde"
+            },
+            "effects": []
+          },
+          {
+            "id": "nuit_capitaine",
+            "text": "text.v325.quest.nuit_capitaine",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.nuit.capitaine"
+            },
+            "effects": []
+          },
+          {
+            "id": "nuit_brunehilde",
+            "text": "text.v325.quest.nuit_brunehilde",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.nuit.brunehilde"
+            },
+            "effects": []
+          },
+          {
+            "id": "demande",
+            "text": "text.v325.quest.demande",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.demande"
+            },
+            "effects": [
+              {
+                "do": "discover",
+                "id": "discovery.v325.lettre"
+              },
+              {
+                "do": "giveXp",
+                "value": 300
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 400
+          },
+          {
+            "do": "reputation",
+            "id": "villagers",
+            "value": 20
+          },
+          {
+            "do": "reputation",
+            "id": "guard",
+            "value": 20
+          },
+          {
+            "do": "trust",
+            "id": "npc.capitaine",
+            "value": 1
+          },
+          {
+            "do": "trust",
+            "id": "npc.maitresse_guilde",
+            "value": 1
+          }
+        ]
       }
     ],
     "discoveries": [
@@ -37995,6 +39102,10 @@
       {
         "id": "discovery.v3248.epilogue_garde",
         "text": "text.v3248.discovery.epilogue_garde"
+      },
+      {
+        "id": "discovery.v325.lettre",
+        "text": "text.v325.discovery.lettre"
       }
     ],
     "scenes": [

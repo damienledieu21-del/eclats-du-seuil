@@ -108,18 +108,19 @@ namespace EdS.World
         /// (<see cref="StallOrder.Facts"/>, une maison reconstruite) ne compte parmi elles que si <paramref name="knows"/> les connaît tous.
         /// </summary>
         public static StallOrder? Offer(ArtisanStall stall, string zone, long day, string season, Func<string, long?> feastEdition,
-            IReadOnlyDictionary<string, long> taken, Func<string, bool>? knows = null)
+            IReadOnlyDictionary<string, long> taken, Func<string, bool>? knows = null,
+            Func<string?, bool>? paused = null)
         {
             if (stall is null) throw new ArgumentNullException(nameof(stall));
             if (feastEdition is null) throw new ArgumentNullException(nameof(feastEdition));
             if (taken is null) throw new ArgumentNullException(nameof(taken));
             foreach (StallOrder o in stall.Orders)
-                if (o.Festival != null && o.InSeason(season) && o.Known(knows) && feastEdition(o.Festival) is long edition
+                if (o.Festival != null && o.InSeason(season) && o.Known(knows) && paused?.Invoke(o.PausedBy) != true && feastEdition(o.Festival) is long edition
                     && !(taken.TryGetValue(o.Festival, out long had) && had == edition))
                     return o;
             var random = new Pcg32(Loot.Fnv1a(DayKey(zone, stall.Id, day) + "/order"), Loot.Fnv1a("stall-order:" + stall.Id));
             if ((int)random.NextBounded(100) >= stall.OrderPercent) return null;
-            List<StallOrder> ordinary = stall.Orders.Where(o => o.Festival is null && o.InSeason(season) && o.Known(knows)).ToList();
+            List<StallOrder> ordinary = stall.Orders.Where(o => o.Festival is null && o.InSeason(season) && o.Known(knows) && paused?.Invoke(o.PausedBy) != true).ToList();
             if (ordinary.Count == 0) return null;
             int total = ordinary.Sum(o => o.Weight);
             int roll = (int)random.NextBounded((uint)total);
@@ -136,11 +137,12 @@ namespace EdS.World
         /// avec la chance <see cref="StallsBook.CrossPercent"/>, une de celles de la saison dont les échoppes sont toutes louées
         /// (<paramref name="rented"/>) et les faits connus, tirée selon les poids ; null : aucune. Même entrée, même offre.
         /// </summary>
-        public static StallCrossOrder? CrossOffer(StallsBook book, string zone, long day, string season, Func<string, bool> rented, Func<string, bool>? knows = null)
+        public static StallCrossOrder? CrossOffer(StallsBook book, string zone, long day, string season, Func<string, bool> rented, Func<string, bool>? knows = null,
+            Func<string?, bool>? paused = null)
         {
             if (book is null) throw new ArgumentNullException(nameof(book));
             if (zone is null) throw new ArgumentNullException(nameof(zone));
-            List<StallCrossOrder> open = book.CrossOrders.Where(o => o.Open(season, rented, knows)).ToList();
+            List<StallCrossOrder> open = book.CrossOrders.Where(o => o.Open(season, rented, knows) && paused?.Invoke(o.PausedBy) != true).ToList();
             if (open.Count == 0) return null;
             var random = new Pcg32(Loot.Fnv1a(zone + "/stall-cross/" + day.ToString(System.Globalization.CultureInfo.InvariantCulture)), Loot.Fnv1a("stall-cross"));
             if ((int)random.NextBounded(100) >= book.CrossPercent) return null;

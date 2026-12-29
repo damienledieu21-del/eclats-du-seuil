@@ -259,7 +259,7 @@ public class V17GuildeTests : IDisposable
     public void Histoire_en_schema_4_avec_rang_et_points_de_guilde()
     {
         StoryBook book = ShippedStory.Value;
-        Assert.Equal(StoryValidator.CurrentSchemaVersion, book.SchemaVersion);   // V1.9.3b : schéma 5, formes du schéma 4 inchangées
+        Assert.Equal(StoryValidator.Schema20, book.SchemaVersion);   // V1.9.3b : schéma 5, formes du schéma 4 inchangées
         Assert.Equal((ObjectiveKind.GuildRank, "e"), (book.Quest("quest.registres_de_l_archiviste").Steps[0].Objective.Kind, book.Quest("quest.registres_de_l_archiviste").Steps[0].Objective.Id));
         Dialogue archiviste = book.Dialogue("dialogue.archiviste");
         Assert.Contains(archiviste.Nodes.SelectMany(n => n.Choices).SelectMany(c => c.Effects), e => e.Kind == EffectKind.GiveGuildPoints && e.Value == 20);

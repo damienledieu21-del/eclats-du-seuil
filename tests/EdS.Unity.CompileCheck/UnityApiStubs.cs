@@ -158,7 +158,8 @@ namespace UnityEngine
     public sealed class Shader : Object { public static Shader Find(string n) => null; public static float GetGlobalFloat(string n) => 0f; public static Vector4 GetGlobalVector(string n) => default; public static int PropertyToID(string n) => 0; public static void SetGlobalColor(int id, Color c) { } public static void SetGlobalFloat(int id, float f) { } public static void SetGlobalVector(int id, Vector4 v) { } public bool isSupported => false; public int GetPropertyCount() => 0; public string GetPropertyName(int i) => ""; public UnityEngine.Rendering.ShaderPropertyType GetPropertyType(int i) => default; public int subshaderCount => 0; public UnityEngine.Rendering.ShaderTagId FindSubshaderTagValue(int subshaderIndex, UnityEngine.Rendering.ShaderTagId tagName) => default; }
     public sealed class ShaderVariantCollection : Object { public int shaderCount => 0; public int variantCount => 0; public int warmedUpVariantCount => 0; public bool isWarmedUp => false; public void WarmUp() { } public bool WarmUpProgressively(int variantCount) => true; }
     public static class Resources { public static void UnloadAsset(Object o) { } public static AsyncOperation UnloadUnusedAssets() => null; public static T Load<T>(string path) where T : Object => default; public static ResourceRequest LoadAsync<T>(string path) where T : Object => null; public static T GetBuiltinResource<T>(string path) where T : Object => default; }
-    public class Material : Object { public Material(Shader s) { } public Material(Material source) { } public void CopyPropertiesFromMaterial(Material m) { } public Shader shader { get; set; } public bool enableInstancing { get; set; } public float GetFloat(string n) => 0f; public bool HasProperty(string n) => false; public bool HasProperty(int id) => false; public void SetVector(int id, Vector4 v) { } public void SetColor(string n, Color c) { } public void SetColor(int id, Color c) { } public Color GetColor(string n) => default; public string[] GetTexturePropertyNames() => null; public void SetTexture(string n, Texture t) { } public Texture GetTexture(string n) => null; public void SetTextureOffset(string n, Vector2 v) { } public void SetTextureOffset(int id, Vector2 v) { } public void SetTextureScale(string n, Vector2 v) { } public void SetFloat(string n, float f) { } public void SetFloat(int id, float f) { } public void EnableKeyword(string k) { } public void DisableKeyword(string k) { } public bool IsKeywordEnabled(string k) => false; public int renderQueue { get; set; } public Vector2 GetTextureScale(string n) => default; public Vector2 GetTextureOffset(string n) => default; public string[] shaderKeywords { get; set; } public void SetOverrideTag(string tag, string value) { } public void SetVector(string n, Vector4 v) { } }
+    [System.Flags] public enum MaterialGlobalIlluminationFlags { None = 0, RealtimeEmissive = 1, BakedEmissive = 2, AnyEmissive = 3, EmissiveIsBlack = 4 }
+    public class Material : Object { public MaterialGlobalIlluminationFlags globalIlluminationFlags { get; set; } public Material(Shader s) { } public Material(Material source) { } public void CopyPropertiesFromMaterial(Material m) { } public Shader shader { get; set; } public bool enableInstancing { get; set; } public float GetFloat(string n) => 0f; public bool HasProperty(string n) => false; public bool HasProperty(int id) => false; public void SetVector(int id, Vector4 v) { } public void SetColor(string n, Color c) { } public void SetColor(int id, Color c) { } public Color GetColor(string n) => default; public string[] GetTexturePropertyNames() => null; public void SetTexture(string n, Texture t) { } public Texture GetTexture(string n) => null; public void SetTextureOffset(string n, Vector2 v) { } public void SetTextureOffset(int id, Vector2 v) { } public void SetTextureScale(string n, Vector2 v) { } public void SetFloat(string n, float f) { } public void SetFloat(int id, float f) { } public void EnableKeyword(string k) { } public void DisableKeyword(string k) { } public bool IsKeywordEnabled(string k) => false; public int renderQueue { get; set; } public Vector2 GetTextureScale(string n) => default; public Vector2 GetTextureOffset(string n) => default; public string[] shaderKeywords { get; set; } public void SetOverrideTag(string tag, string value) { } public void SetVector(string n, Vector4 v) { } }
     public class Texture : Object { public int width => 0; public int height => 0; public TextureWrapMode wrapMode { get; set; } public static uint streamingTextureCount => 0; public static uint nonStreamingTextureCount => 0; public static ulong currentTextureMemory => 0; public static ulong desiredTextureMemory => 0; public static ulong nonStreamingTextureMemory => 0; public static ulong totalTextureMemory => 0; }
     public enum TextureWrapMode { Repeat, Clamp, Mirror, MirrorOnce }
     public static class ImageConversion { public static bool LoadImage(Texture2D tex, byte[] data) => false; public static bool LoadImage(Texture2D tex, byte[] data, bool markNonReadable) => false; }
@@ -286,7 +287,9 @@ namespace UnityEngine.Rendering
     public enum ReflectionProbeTimeSlicingMode { AllFacesAtOnce, IndividualFaces, NoTimeSlicing }
     public enum ReflectionProbeClearFlags { Skybox = 1, SolidColor = 2 }
     public enum ShadowCastingMode { Off, On, TwoSided, ShadowsOnly }
-    public static class GraphicsSettings { public static RenderPipelineAsset currentRenderPipeline => null; public static RenderPipelineAsset defaultRenderPipeline { get; set; } }
+    public struct ShaderKeyword { public ShaderKeyword(string name) { } }
+    public struct ShaderKeywordSet { public bool IsEnabled(ShaderKeyword keyword) => false; }
+    public static class GraphicsSettings { public static UnityEngine.Object GetGraphicsSettings() => null; public static RenderPipelineAsset currentRenderPipeline => null; public static RenderPipelineAsset defaultRenderPipeline { get; set; } }
 }
 namespace UnityEngine.Rendering.Universal
 {
@@ -379,6 +382,11 @@ namespace UnityEngine.SceneManagement
     public struct Scene { public string path => ""; public bool isDirty => false; public UnityEngine.GameObject[] GetRootGameObjects() => null; }
     public static class SceneManager { public static Scene GetActiveScene() => default; public static int sceneCount => 0; }
 }
+namespace UnityEditor.Rendering
+{
+    public struct ShaderSnippetData { public string passName => ""; }
+    public struct ShaderCompilerData { public UnityEngine.Rendering.ShaderKeywordSet shaderKeywordSet => default; }
+}
 namespace UnityEditor.Build.Reporting
 {
     public sealed class BuildReport { public BuildSummary summary => default; }
@@ -390,6 +398,7 @@ namespace UnityEditor.Build
     public interface IOrderedCallback { int callbackOrder { get; } }
     public interface IPreprocessBuildWithReport : IOrderedCallback { void OnPreprocessBuild(UnityEditor.Build.Reporting.BuildReport report); }
     public interface IPostprocessBuildWithReport : IOrderedCallback { void OnPostprocessBuild(UnityEditor.Build.Reporting.BuildReport report); }
+    public interface IPreprocessShaders : IOrderedCallback { void OnProcessShader(UnityEngine.Shader shader, UnityEditor.Rendering.ShaderSnippetData snippet, System.Collections.Generic.IList<UnityEditor.Rendering.ShaderCompilerData> data); }
     public class BuildFailedException : Exception { public BuildFailedException(string message) : base(message) { } }
 }
 namespace UnityEditor.Build

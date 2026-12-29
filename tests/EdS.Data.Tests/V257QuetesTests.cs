@@ -212,7 +212,7 @@ public partial class V257QuetesTests
     {
         StoryBook book = Story.Value;
         Assert.Equal(20, book.SchemaVersion);   // V3.24.7 : 20 (lune) ; V3.24.6b : 19
-        Assert.Equal(20, StoryValidator.CurrentSchemaVersion);   // V3.24.7 : condition de lune ; V3.24.6b : 128 PNJ et dialogues
+        Assert.Equal(21, StoryValidator.CurrentSchemaVersion);   // V3.24.7 : condition de lune ; V3.24.6b : 128 PNJ et dialogues
         Assert.Equal("quest.le_cheval_de_la_ferme", book.Quests[46].Id);   // les quêtes d'avant gardent leur rang
         Assert.Equal(Quetes, book.Quests.Skip(47).Take(Quetes.Length).Select(q => q.Id));   // V3.20 : la quête du Serment de Galeran ensuite
         Assert.All(Quetes, q => Assert.Equal(QuestCategory.Side, book.Quest(q).Category));

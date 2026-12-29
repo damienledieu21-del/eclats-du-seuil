@@ -33,9 +33,10 @@
         17,
         18,
         19,
-        20
+        20,
+        21
       ],
-      "description": "Version 20 (V3.24.7, nuits de lune fendue) : condition moon (id : red, la Nuit Rouge bat son plein ; omen, la veille annoncée ou le jour de la Nuit Rouge avant la nuit du monde) ; 12 répliques par nœud (8 avant) ; les versions 18 et 19 restent lues. Version 19 (V3.24.6b, une échoppe pour chaque métier : prévôt du marché, commis des métiers) : au plus 128 PNJ et 128 dialogues (64 avant). Version 18 (V3.23, le procès de Mâchefer) : présence d'un PNJ sous conditions (npcs[].present) ; au plus 96 quêtes (64 avant). Version 17 (V2.57) : condition season (spring, summer, autumn, winter), conditions corruptionAtLeast et corruptionBelow (value : terres corrompues aujourd'hui) ; reach, defeat, defeatFamily et inPlace visent aussi les zones reliées (intérieurs, dessous, Envers). Version 16 (décision de Damien du 16 novembre 2026) : lane facultatif sur une condition contestOpen et un effet contest (piste de concours [a-z0-9_]{1,32}, avec son propre « un par fête et par an »). Version 15 (concours de pâtisserie) : condition hasSigned (id : pâtisserie de concours, quality facultative normal, superior ou masterwork) et effet present (id, quality obligatoire ; réponse de dialogue qui demande hasSigned du même objet et de la même qualité). Version 14 (fêtes aux vraies dates) : date facultative d'une fête annuelle (month, day, days de 7 à 14). Version 13 (sous-lot V2.10) : fêtes du bourg (section festivals ; festivals d'un PNJ de passage ; conditions festival et contestOpen ; effet contest). Version 12 (sous-lot V2.7) : réputation (conditions reputationAtLeast, reputationBelow, standing, standingAtLeast ; effet reputation ; section reputation). Version 11 (sous-lot V2.6.1) : 32 répliques par dialogue (16 en version 10 et avant), objectif purify, conditions scarsAtLeast et scarsBelow ; les versions 4 à 10 restent lues."
+      "description": "Version 21 (V3.25.2, un grand mariage au village) : fête d'occasion (festivals[].occasion : done, ceremony, clear ; ni weekday, ni season, ni date), effets appoint (id, lane facultatif) et celebrate (id), condition ceremony (id) ; facts et notFacts facultatifs sur un invité (plusieurs places pour un même PNJ ; 32 places et 16 invités au plus) ; npcs[].schedules : journées selon des faits ; la version 20 reste lue. Version 20 (V3.24.7, nuits de lune fendue) : condition moon (id : red, la Nuit Rouge bat son plein ; omen, la veille annoncée ou le jour de la Nuit Rouge avant la nuit du monde) ; 12 répliques par nœud (8 avant) ; les versions 18 et 19 restent lues. Version 19 (V3.24.6b, une échoppe pour chaque métier : prévôt du marché, commis des métiers) : au plus 128 PNJ et 128 dialogues (64 avant). Version 18 (V3.23, le procès de Mâchefer) : présence d'un PNJ sous conditions (npcs[].present) ; au plus 96 quêtes (64 avant). Version 17 (V2.57) : condition season (spring, summer, autumn, winter), conditions corruptionAtLeast et corruptionBelow (value : terres corrompues aujourd'hui) ; reach, defeat, defeatFamily et inPlace visent aussi les zones reliées (intérieurs, dessous, Envers). Version 16 (décision de Damien du 16 novembre 2026) : lane facultatif sur une condition contestOpen et un effet contest (piste de concours [a-z0-9_]{1,32}, avec son propre « un par fête et par an »). Version 15 (concours de pâtisserie) : condition hasSigned (id : pâtisserie de concours, quality facultative normal, superior ou masterwork) et effet present (id, quality obligatoire ; réponse de dialogue qui demande hasSigned du même objet et de la même qualité). Version 14 (fêtes aux vraies dates) : date facultative d'une fête annuelle (month, day, days de 7 à 14). Version 13 (sous-lot V2.10) : fêtes du bourg (section festivals ; festivals d'un PNJ de passage ; conditions festival et contestOpen ; effet contest). Version 12 (sous-lot V2.7) : réputation (conditions reputationAtLeast, reputationBelow, standing, standingAtLeast ; effet reputation ; section reputation). Version 11 (sous-lot V2.6.1) : 32 répliques par dialogue (16 en version 10 et avant), objectif purify, conditions scarsAtLeast et scarsBelow ; les versions 4 à 10 restent lues."
     },
     "kind": {
       "const": "story"
@@ -105,6 +106,11 @@
                 "uniqueItems": true,
                 "items": { "type": "string", "pattern": "^festival(\\.[a-z0-9_]+)+$" },
                 "description": "Sous-lot V2.10 (schéma 13) : PNJ de passage (un colporteur), là seulement pendant ces fêtes ; facultatives (absentes : toujours là)."
+              },
+              "schedules": {
+                "type": "array", "minItems": 1, "maxItems": 4,
+                "items": { "type": "object", "additionalProperties": false, "required": ["slots"], "properties": { "facts": { "$ref": "#/$defs/facts" }, "notFacts": { "$ref": "#/$defs/facts" }, "slots": { "$ref": "#/properties/data/properties/npcs/items/properties/schedule" } } },
+                "description": "V3.25.2 (schéma 21) : journées selon les faits du personnage, dans l'ordre : la première dont les faits conviennent remplace schedule (obligatoire alors : la journée quand aucune ne convient) ; chacune a au moins un fait voulu ou exclu."
               },
               "schedule": {
                 "type": "array",
@@ -477,9 +483,19 @@
               "calendarOnly": { "type": "boolean", "description": "Fêtes aux vraies dates (schéma 14) : fête du calendrier seulement (nom et date ; contenu à écrire) : ni weekday, season, day, from, to, rounds, ni invités ; elle s'affiche au calendrier sans mettre le monde en fête. Les autres fêtes demandent from, to et guests (validateur)." },
               "date": { "type": "object", "additionalProperties": false, "required": ["month", "day", "days"], "properties": { "month": { "type": "integer", "minimum": 1, "maximum": 12 }, "day": { "type": "integer", "minimum": 1, "maximum": 31 }, "days": { "type": "integer", "minimum": 7, "maximum": 14 } }, "description": "Fêtes aux vraies dates (schéma 14) : premier jour réel et durée en jours réels (heure de Paris), utilisés quand l'hôte fournit la date ; sinon, le jour du calendrier du jeu." },
               "rounds": { "type": "integer", "minimum": 1, "maximum": 8, "description": "Tours de la rotation des concours (le tour d'une occurrence : son rang modulo ce nombre ; condition contestRound)." },
+              "occasion": {
+                "type": "object", "additionalProperties": false, "required": ["done", "ceremony"],
+                "properties": {
+                  "done": { "type": "string", "pattern": "^fact(\\.[a-z0-9_]+)+$", "description": "Fait appris par l'effet celebrate, et par lui seul." },
+                  "ceremony": { "$ref": "#/$defs/hours", "description": "Heures où la cérémonie peut commencer (condition ceremony), dans celles de la fête." },
+                  "clear": { "$ref": "#/$defs/hours", "description": "Heures sans averse ni orage, si possible ; absentes : le temps ne compte pas." }
+                },
+                "description": "V3.25.2 (schéma 21) : fête d'occasion, demandée par l'effet appoint ; son jour se calcule (premier jour calme dès le lendemain, reporté tant qu'elle n'est pas célébrée) et passe avant toute autre fête."
+              },
               "guests": {
                 "type": "array",
-                "maxItems": 16,
+                "maxItems": 32,
+                "description": "16 invités au plus. V3.25.2 (schéma 21) : facts et notFacts : place selon les faits du personnage (la première qui convient ; aucune : il suit sa journée), 32 places au plus.",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
@@ -487,7 +503,9 @@
                   "properties": {
                     "npc": { "type": "string", "pattern": "^npc(\\.[a-z0-9_]+)+$" },
                     "position": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
-                    "activity": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 32 }
+                    "activity": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 32 },
+                    "facts": { "$ref": "#/$defs/facts" },
+                    "notFacts": { "$ref": "#/$defs/facts" }
                   }
                 }
               }
@@ -542,6 +560,8 @@
     }
   },
   "$defs": {
+    "facts": { "type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true, "items": { "type": "string", "pattern": "^fact(\\.[a-z0-9_]+)+$" } },
+    "hours": { "type": "object", "additionalProperties": false, "required": ["from", "to"], "properties": { "from": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" }, "to": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$" } } },
     "condition": {
       "type": "object",
       "additionalProperties": false,
@@ -581,7 +601,8 @@
             "season",
             "corruptionAtLeast",
             "corruptionBelow",
-            "moon"
+            "moon",
+            "ceremony"
           ]
         },
         "id": {
@@ -638,7 +659,9 @@
             "skipQuest",
             "reputation",
             "contest",
-            "present"
+            "present",
+            "appoint",
+            "celebrate"
           ]
         },
         "id": {
@@ -658,7 +681,7 @@
         "lane": {
           "type": "string",
           "pattern": "^[a-z0-9_]{1,32}$",
-          "description": "Schéma 16 : piste du concours (contestOpen, contest) ; absente : le concours principal de la fête."
+          "description": "Schéma 16 : piste du concours (contest) ; absente : le concours principal de la fête. Schéma 21 : jour retenu à part (appoint) ; absente : la fête d'occasion elle-même."
         }
       }
     },

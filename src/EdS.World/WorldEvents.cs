@@ -175,6 +175,19 @@ namespace EdS.World
             return o != null && o.Day == day ? o : null;
         }
 
+        /// <summary>
+        /// V3.25.2 : une occurrence de <paramref name="e"/>, de son annonce à sa fin, touche les minutes absolues [<paramref name="from"/>,
+        /// <paramref name="to"/>), au plus un jour ; <paramref name="counts"/> : occurrences comptées (null : toutes).
+        /// </summary>
+        public static bool Touches(string zone, string weatherZone, WorldEventDefinition e, long from, long to, Func<EventOccurrence, bool>? counts = null)
+        {
+            if (e is null) throw new ArgumentNullException(nameof(e));
+            if (to <= from || to - from > WorldClock.MinutesPerDay) throw new ArgumentOutOfRangeException(nameof(to));
+            foreach (long w in WindowsAround(e, Math.Max(0, from) / WorldClock.MinutesPerDay))
+                if (InWindow(zone, weatherZone, e, w) is EventOccurrence o && o.AnnounceAt < to && from < o.EndAt && counts?.Invoke(o) != false) return true;
+            return false;
+        }
+
         /// <summary>Clé du registre d'un personnage pour l'événement <paramref name="eventId"/> de la zone <paramref name="zone"/>.</summary>
         public static string RegistryKey(string zone, string eventId) => ZoneValidator.EventRegistryKey(zone, eventId);
     }
@@ -484,6 +497,9 @@ namespace EdS.World
                     return refuge;
             return null;
         }
+
+        /// <summary>V3.25.2 : une attaque est en cours : commencée, ni repoussée, ni arrivée à sa fin (des bandits qui traînent après ne comptent plus).</summary>
+        public bool RaidUnderway => _runs.Values.Any(r => r is { Started: true, Closed: false, Ending: false, Refused: false } && r.Occurrence.Event.Kind == WorldEventKind.Raid);
 
         private static bool Settled(Run r) => r.Closed || (r.Ending && r.Slots.All(s => s.Dead || s.Gone));
 

@@ -40,6 +40,64 @@ namespace EdS.Data.Story
         public static int SeasonIndex(string? season) => season is null ? -1 : Seasons.ToList().IndexOf(season);
     }
 
+    /// <summary>
+    /// V3.25.2 (histoire en schéma 21) : condition par les faits du personnage, comme celle d'un événement du monde (zones en schéma 20) : tous
+    /// les faits <see cref="Facts"/> appris, aucun de <see cref="NotFacts"/>. Vide : toujours vraie.
+    /// </summary>
+    public sealed class FactGate
+    {
+        public static readonly FactGate Always = new FactGate(Array.Empty<string>(), Array.Empty<string>());
+
+        public IReadOnlyList<string> Facts { get; }
+        public IReadOnlyList<string> NotFacts { get; }
+
+        internal FactGate(IEnumerable<string> facts, IEnumerable<string> notFacts)
+        {
+            Facts = Frozen.List(facts, nameof(facts));
+            NotFacts = Frozen.List(notFacts, nameof(notFacts));
+        }
+
+        public bool IsAlways => Facts.Count == 0 && NotFacts.Count == 0;
+
+        /// <summary>Vraie pour un personnage dont <paramref name="knows"/> dit les faits appris.</summary>
+        public bool Allows(Func<string, bool> knows)
+        {
+            if (knows is null) throw new ArgumentNullException(nameof(knows));
+            for (int i = 0; i < Facts.Count; i++) if (!knows(Facts[i])) return false;
+            for (int i = 0; i < NotFacts.Count; i++) if (knows(NotFacts[i])) return false;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// V3.25.2 (histoire en schéma 21, « un grand mariage au village ») : une fête d'occasion (<c>occasion</c>) : ni jour de la semaine, ni date.
+    /// Un dialogue la demande (effet <c>appoint</c>, le jour est gardé dans <c>story.festivals</c>) ; dès le lendemain, elle a lieu le premier
+    /// jour calme (<c>EdS.World.OccasionRules</c>), et revient au prochain jour calme tant qu'elle n'est pas célébrée (effet
+    /// <c>celebrate</c>, qui apprend <see cref="Done"/>). Ce jour-là, elle passe avant toute autre fête.
+    /// </summary>
+    public sealed class FestivalOccasion
+    {
+        /// <summary>Fait appris quand elle est célébrée (effet <c>celebrate</c>, et lui seul) : elle finit à son heure et ne revient plus.</summary>
+        public string Done { get; }
+
+        /// <summary>Heures (minutes du jour, fin exclue) où la cérémonie peut commencer (condition <c>ceremony</c>).</summary>
+        public int CeremonyFrom { get; }
+        public int CeremonyTo { get; }
+
+        /// <summary>Heures (minutes du jour, fin comprise) sans averse ni orage, si possible ; null : le temps ne compte pas.</summary>
+        public int? ClearFrom { get; }
+        public int? ClearTo { get; }
+
+        internal FestivalOccasion(string done, int ceremonyFrom, int ceremonyTo, int? clearFrom, int? clearTo)
+        {
+            Done = done;
+            CeremonyFrom = ceremonyFrom;
+            CeremonyTo = ceremonyTo;
+            ClearFrom = clearFrom;
+            ClearTo = clearTo;
+        }
+    }
+
     /// <summary>Sous-lot V2.10 : un invité d'une fête : le PNJ, sa place sur la place du bourg et son activité pendant la fête.</summary>
     public sealed class FestivalGuest
     {
@@ -47,11 +105,15 @@ namespace EdS.Data.Story
         public GroundVector Position { get; }
         public string Activity { get; }
 
-        internal FestivalGuest(string npc, GroundVector position, string activity)
+        /// <summary>V3.25.2 (schéma 21) : quand cette place est la sienne (avant ou après les vœux) ; toujours par défaut.</summary>
+        public FactGate When { get; }
+
+        internal FestivalGuest(string npc, GroundVector position, string activity, FactGate? when = null)
         {
             Npc = npc;
             Position = position;
             Activity = activity;
+            When = when ?? FactGate.Always;
         }
     }
 
@@ -109,8 +171,20 @@ namespace EdS.Data.Story
             Guests = Frozen.List(guests, nameof(guests));
         }
 
+        /// <summary>
+        /// V3.25.2 (schéma 21) : fête d'occasion, ou null. Son jour dépend du personnage (<c>WorldSession.OccasionDay</c>) : pour
+        /// <see cref="OnDay(long)"/>, elle n'a lieu aucun jour.
+        /// </summary>
+        public FestivalOccasion? Occasion { get; private set; }
+
+        internal Festival WithOccasion(FestivalOccasion? occasion)
+        {
+            Occasion = occasion;
+            return this;
+        }
+
         /// <summary>La fête a lieu le jour <paramref name="day"/> du monde (à ses heures).</summary>
-        public bool OnDay(long day) => CalendarOnly ? false : Weekday is int w ? WorldCalendar.WeekdayOf(day) == w
+        public bool OnDay(long day) => CalendarOnly || Occasion != null ? false : Weekday is int w ? WorldCalendar.WeekdayOf(day) == w
             : WorldCalendar.SeasonIndexOf(day) == Season && WorldCalendar.DayOfSeason(day) == Day;
 
         /// <summary>La fête bat son plein au jour <paramref name="day"/>, à la minute <paramref name="minute"/>.</summary>
@@ -189,8 +263,16 @@ namespace EdS.Data.Story
         }
 
 
-        /// <summary>Invité <paramref name="npc"/>, ou null.</summary>
+        /// <summary>Invité <paramref name="npc"/>, ou null (V3.25.2 : sa première place, quels que soient les faits).</summary>
         public FestivalGuest? Guest(string npc) => Guests.FirstOrDefault(g => g.Npc == npc);
+
+        /// <summary>V3.25.2 : place de l'invité <paramref name="npc"/> d'après les faits appris : la première qui convient, ou null.</summary>
+        public FestivalGuest? Guest(string npc, Func<string, bool> knows)
+        {
+            for (int i = 0; i < Guests.Count; i++)
+                if (Guests[i].Npc == npc && Guests[i].When.Allows(knows)) return Guests[i];
+            return null;
+        }
     }
 
     /// <summary>Sous-lot V2.10 (schéma 13) : une fête telle que lue, avant validation.</summary>
@@ -211,6 +293,24 @@ namespace EdS.Data.Story
 
         /// <summary>Fêtes aux vraies dates (version 14) : fête du calendrier seulement (nom et date, contenu à écrire).</summary>
         public bool? CalendarOnly { get; set; }
+
+        /// <summary>V3.25.2 (version 21) : fête d'occasion.</summary>
+        public FestivalOccasionData? Occasion { get; set; }
+    }
+
+    /// <summary>V3.25.2 (version 21) : l'occasion d'une fête telle que lue.</summary>
+    public sealed class FestivalOccasionData
+    {
+        public string? Done { get; set; }
+        public FestivalHoursData? Ceremony { get; set; }
+        public FestivalHoursData? Clear { get; set; }
+    }
+
+    /// <summary>V3.25.2 : des heures « HH:MM », de <c>from</c> à <c>to</c>.</summary>
+    public sealed class FestivalHoursData
+    {
+        public string? From { get; set; }
+        public string? To { get; set; }
     }
 
     public sealed class FestivalDateData
@@ -225,5 +325,9 @@ namespace EdS.Data.Story
         public string? Npc { get; set; }
         public PointData? Position { get; set; }
         public string? Activity { get; set; }
+
+        /// <summary>V3.25.2 (version 21) : faits voulus, faits exclus ; facultatifs.</summary>
+        public List<string?>? Facts { get; set; }
+        public List<string?>? NotFacts { get; set; }
     }
 }

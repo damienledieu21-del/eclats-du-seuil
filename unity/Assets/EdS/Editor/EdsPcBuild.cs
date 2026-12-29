@@ -98,6 +98,7 @@ namespace EdS.Game.Editor
             if (ok)
             {
                 Debug.Log("Éclats du Seuil : " + message);
+                if (EdsBuildFog.Problem != null) EditorUtility.DisplayDialog("Éclats du Seuil", "Attention : " + EdsBuildFog.Problem, "OK");
                 EditorUtility.RevealInFinder(output);
             }
             else EditorUtility.DisplayDialog("Éclats du Seuil", message, "OK");

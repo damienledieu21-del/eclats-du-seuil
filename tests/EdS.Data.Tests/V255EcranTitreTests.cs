@@ -389,12 +389,13 @@ public sealed class V255EcranTitreTests
             string path = Path.Combine(dir, "vallons.json");
             File.WriteAllText(path, "principal");
             File.WriteAllText(EdS.World.SaveStore.BackupPath(path), "secours");
-            File.WriteAllText(path + EdS.World.SaveStore.AsideSuffix, "ancienne mise de côté");   // remplacée
+            File.WriteAllText(path + EdS.World.SaveStore.AsideSuffix, "ancienne mise de côté");   // jamais écrasée
             Assert.Equal(2, EdS.World.SaveStore.SetAside(path));
             Assert.False(File.Exists(path));
             Assert.False(File.Exists(EdS.World.SaveStore.BackupPath(path)));
-            Assert.Equal("principal", File.ReadAllText(path + ".ancienne"));
-            Assert.Equal("secours", File.ReadAllText(path + ".bak.ancienne"));
+            Assert.Equal("ancienne mise de côté", File.ReadAllText(path + ".ancienne"));
+            Assert.Equal("principal", File.ReadAllText(path + ".ancienne.2"));
+            Assert.Equal("secours", File.ReadAllText(path + ".bak.ancienne.2"));
             // Plus rien à reprendre : nouvelle partie, sans problème.
             EdS.World.SaveReadResult read = EdS.World.SaveStore.Read(path);
             Assert.Null(read.Save);

@@ -298,6 +298,9 @@ namespace EdS.Runtime
         /// <summary>La sauvegarde trouvée était illisible (ainsi que sa copie) : nouvelle partie, motif dans <see cref="SaveProblem"/>.</summary>
         public string? SaveProblem { get; }
 
+        /// <summary>La sauvegarde vient d'une version plus récente du jeu (<see cref="SaveReadResult.FromNewer"/>).</summary>
+        public bool SaveFromNewer { get; }
+
         /// <summary>
         /// V3.23.11 (sauvegarde v40) : regard du personnage quand la partie chargée a repris à la place exacte de la sauvegarde (là où l'on
         /// avait quitté, ou une sauvegarde d'essai) ; null : reprise au point sûr. L'interface y tourne la caméra derrière lui, une fois, au chargement.
@@ -344,6 +347,7 @@ namespace EdS.Runtime
             SavePath = savePath;
             SaveReadResult read = SaveStore.Read(savePath);
             SaveProblem = read.Problem;
+            SaveFromNewer = read.FromNewer;
             IsNewGame = read.Save is null;   // sous-lot V2.16 : le créateur de personnage s'ouvre à la création du héros
             // Sous-lot V1.2 : un nouveau personnage porte son équipement de départ (l'Éclat du Seuil ; pour le Bastion, l'épée et l'écu).
             // Sous-lot V1.9.6 : il commence l'ouverture (le réveil, tutoriel), avec deux potions de soin pour son étape « boire » (emportées dès
@@ -410,8 +414,10 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Charge le monde de <paramref name="dataDirectory"/> (<c>data/v0</c>) et <paramref name="scenariosDirectory"/>, et reprend la
-        /// sauvegarde <paramref name="savePath"/> (absente ou illisible : nouvelle partie, l'illisible est signalée et remplacée à la
-        /// première sauvegarde). Toute donnée refusée lève <see cref="InvalidDataException"/> avec les messages du validateur.
+        /// sauvegarde <paramref name="savePath"/>. Absente : nouvelle partie. Illisible (<see cref="SaveProblem"/>) : la session est préparée comme
+        /// une nouvelle partie sans rien écrire, et c'est à l'hôte de ne pas la jouer (<see cref="AdventureRefusal.RequireReadableSave"/>), sans quoi
+        /// sa première sauvegarde remplacerait le fichier. Données refusées, ou sauvegarde que les données ne permettent pas de reprendre :
+        /// <see cref="InvalidDataException"/> (préfixe <see cref="AdventureRefusal.SavePrefix"/> pour la sauvegarde).
         /// </summary>
         public static AdventureSession Load(string dataDirectory, string scenariosDirectory, string savePath) =>
             Load(dataDirectory, scenariosDirectory, savePath, WorldSession.ArrivalRings);
@@ -454,7 +460,9 @@ namespace EdS.Runtime
             StoryLoadResult story = StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(dataDirectory), catalogTexts, definition, catalog,
                 zones.Zones.Skip(1).ToList(), progression.LevelCap, RebuildJsonReader.DeclaredFacts(rebuildsPath)
                     // V3.22 : les faits des rares nommées et de l'arène (premières victoires) peuvent servir de conditions à l'histoire.
-                    .Concat(RaresJsonReader.DeclaredFacts(RaresJsonReader.PathIn(dataDirectory))).Concat(ArenaJsonReader.DeclaredFacts(ArenaJsonReader.PathIn(dataDirectory))).ToList());
+                    .Concat(RaresJsonReader.DeclaredFacts(RaresJsonReader.PathIn(dataDirectory))).Concat(ArenaJsonReader.DeclaredFacts(ArenaJsonReader.PathIn(dataDirectory)))
+                    .Concat(StallsJsonReader.DeclaredFacts(StallsJsonReader.PathIn(dataDirectory)))   // V3.25.3 : les pièces d'une grande commande
+                    .ToList());
             // V3.23.27 (métiers, version 5) : les nœuds des donjons sont vérifiés dans l'aire de leur zone reliée.
             CraftingLoadResult crafting = CraftingJsonReader.ReadFile(CraftingJsonReader.PathIn(dataDirectory), catalogTexts, definition, catalog, zones.Zones.Skip(1).ToList());
             StoryBook storyBook = Need(story.Story, "histoire", () => story.Report);
@@ -546,43 +554,70 @@ namespace EdS.Runtime
             string arenaPath = ArenaJsonReader.PathIn(dataDirectory);
             ArenaLoadResult? arena = File.Exists(arenaPath) && !(ArenaZoneOf(arenaPath) is string arenaZone && zones.Zones.All(z => z.Id != arenaZone))
                 ? ArenaJsonReader.ReadFile(arenaPath, zones.Zones, catalog, storyBook, catalogTexts, scenariosDirectory, data, progression.LevelCap) : null;
-            var session = new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
-                merchantBook, guildBook, savePath, arrivalRings,
-                seasons is null ? null : Need(seasons.Book, "saisons", () => seasons.Report), worldBosses?.Book is WorldBossBook wb ? wb : null,
-                fishing is null ? null : Need(fishing.Book, "pêche", () => fishing.Report),
-                feasts is null ? null : Need(feasts.Book, "fêtes", () => feasts.Report),
-                rebuilds is null ? null : Need(rebuilds.Book, "lieux reconstruits", () => rebuilds.Report),
-                home is null ? null : Need(home.Book, "maison du joueur", () => home.Report), caravanBook,
-                corruption is null ? null : Need(corruption.Book, "corruption", () => corruption.Report),
-                collections is null ? null : Need(collections.Book, "collections", () => collections.Report),
-                exploration is null ? null : Need(exploration.Book, "exploration", () => exploration.Report),
-                dungeons is null ? null : Need(dungeons.Book, "donjons", () => dungeons.Report),
-                rares is null ? null : Need(rares.Book, "rares nommées", () => rares.Report),
-                arena is null ? null : Need(arena.Book, "arène du camp", () => arena.Report), civilUtcSeconds);
-            if (companionCatalog != null) session.UseCompanionCatalog(companionCatalog);
-            // V3.24.2 : chronique du Bourg (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les zones
-            // reliées, les textes et l'histoire.
-            string chroniclePath = ChronicleJsonReader.PathIn(dataDirectory);
-            if (File.Exists(chroniclePath))
+            AdventureSession BuildSession(string path)
             {
-                ChronicleLoadResult chronicle = ChronicleJsonReader.ReadFile(chroniclePath, zones.Zones, catalogTexts, storyBook, collections?.Book);
-                session.UseChronicleBook(Need(chronicle.Book, "chronique du Bourg", () => chronicle.Report));
-            }
-            // V3.24.6 : échoppes d'artisan (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les zones
-            // reliées, les textes, l'histoire (commis, fêtes), les objets, les métiers (pièces de ta main) et les fêtes d'Orsédia (activités).
-            string stallsPath = StallsJsonReader.PathIn(dataDirectory);
-            if (File.Exists(stallsPath))
-            {
-                StallsLoadResult stalls = StallsJsonReader.ReadFile(stallsPath, zones.Zones, new StallsReferences
+                var session = new AdventureSession(data, progression, catalog, played, catalogTexts, storyBook, craftingBook,
+                    merchantBook, guildBook, path, arrivalRings,
+                    seasons is null ? null : Need(seasons.Book, "saisons", () => seasons.Report), worldBosses?.Book is WorldBossBook wb ? wb : null,
+                    fishing is null ? null : Need(fishing.Book, "pêche", () => fishing.Report),
+                    feasts is null ? null : Need(feasts.Book, "fêtes", () => feasts.Report),
+                    rebuilds is null ? null : Need(rebuilds.Book, "lieux reconstruits", () => rebuilds.Report),
+                    home is null ? null : Need(home.Book, "maison du joueur", () => home.Report), caravanBook,
+                    corruption is null ? null : Need(corruption.Book, "corruption", () => corruption.Report),
+                    collections is null ? null : Need(collections.Book, "collections", () => collections.Report),
+                    exploration is null ? null : Need(exploration.Book, "exploration", () => exploration.Report),
+                    dungeons is null ? null : Need(dungeons.Book, "donjons", () => dungeons.Report),
+                    rares is null ? null : Need(rares.Book, "rares nommées", () => rares.Report),
+                    arena is null ? null : Need(arena.Book, "arène du camp", () => arena.Report), civilUtcSeconds);
+                if (companionCatalog != null) session.UseCompanionCatalog(companionCatalog);
+                // V3.24.2 : chronique du Bourg (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les zones
+                // reliées, les textes et l'histoire.
+                string chroniclePath = ChronicleJsonReader.PathIn(dataDirectory);
+                if (File.Exists(chroniclePath))
                 {
-                    Texts = catalogTexts, Story = storyBook, Items = catalog, Crafting = craftingBook, Feasts = feasts?.Book,
-                    WorldFacts = File.Exists(rebuildsPath) ? storyBook.WorldFacts : null,   // V3.24.6c : les maisons reconstruites (sans chantiers, données d'essai réduites : non vérifiées)
-                    Fishing = fishing?.Book,   // V3.24.6d : un poisson pêché est de ta main
-                });
-                session.UseStallsBook(Need(stalls.Book, "échoppes", () => stalls.Report));
+                    ChronicleLoadResult chronicle = ChronicleJsonReader.ReadFile(chroniclePath, zones.Zones, catalogTexts, storyBook, collections?.Book);
+                    session.UseChronicleBook(Need(chronicle.Book, "chronique du Bourg", () => chronicle.Report));
+                }
+                // V3.24.6 : échoppes d'artisan (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), contre les zones
+                // reliées, les textes, l'histoire (commis, fêtes), les objets, les métiers (pièces de ta main) et les fêtes d'Orsédia (activités).
+                string stallsPath = StallsJsonReader.PathIn(dataDirectory);
+                if (File.Exists(stallsPath))
+                {
+                    StallsLoadResult stalls = StallsJsonReader.ReadFile(stallsPath, zones.Zones, new StallsReferences
+                    {
+                        Texts = catalogTexts, Story = storyBook, Items = catalog, Crafting = craftingBook, Feasts = feasts?.Book,
+                        WorldFacts = File.Exists(rebuildsPath) ? storyBook.WorldFacts : null,   // V3.24.6c : les maisons reconstruites (sans chantiers, données d'essai réduites : non vérifiées)
+                        Fishing = fishing?.Book,   // V3.24.6d : un poisson pêché est de ta main
+                    });
+                    session.UseStallsBook(Need(stalls.Book, "échoppes", () => stalls.Report));
+                }
+                if (moonBook != null) session.UseMoonBook(moonBook);   // V3.24.7 : nuits de lune fendue
+                return session;
             }
-            if (moonBook != null) session.UseMoonBook(moonBook);   // V3.24.7 : nuits de lune fendue
-            return session;
+
+            try
+            {
+                return BuildSession(savePath);
+            }
+            catch (Exception e) when (!(e is IOException || e is UnauthorizedAccessException)
+                && (File.Exists(savePath) || File.Exists(SaveStore.BackupPath(savePath))))
+            {
+                // La sauvegarde est-elle en cause (objet, quête… que ces données ne connaissent pas) ? Oui si la même ouverture réussit sans elle
+                // (un chemin où il n'y a rien ; ouvrir n'écrit rien). Sinon ce sont les données, et l'erreur d'origine remonte.
+                if (e.Message.StartsWith(AdventureRefusal.SavePrefix, StringComparison.Ordinal)) throw;
+                bool saveInCause;
+                try
+                {
+                    BuildSession(savePath + ".absente");
+                    saveInCause = true;
+                }
+                catch (Exception)
+                {
+                    saveInCause = false;
+                }
+                if (!saveInCause) throw;
+                throw new InvalidDataException(AdventureRefusal.SavePrefix + " : " + e.Message, e);
+            }
         }
 
         /// <summary>
@@ -710,6 +745,7 @@ namespace EdS.Runtime
             // V3.24.7 (relecture indépendante de la PR #416) : le verdict de la nuit en cours (lune fendue ou non) suit le personnage jusqu'à
             // l'aube (hors sauvegarde : seul un rechargement l'efface).
             if (World != null) world.CarryMoonNight(World.MoonNightKept);
+            if (World != null) world.CarryOccasionDays(World.OccasionDaysKept);   // V3.25.2 : et le jour de la noce jugé aujourd'hui
             if (World != null) world.CarryComfort(World.ComfortUntilMinute);   // sous-lot F7 : le réconfort d'un plat suit le personnage (hors sauvegarde)
             // V2.53.2 (relecture indépendante de la PR #230) : l'attente de l'atelier de la maison suit le personnage d'une session à l'autre
             // (porte, retour à la maison, halte) ; hors sauvegarde (décision de Damien du 20 novembre 2026) : seul un rechargement l'efface.
@@ -770,7 +806,7 @@ namespace EdS.Runtime
             // cadence de la sauvegarde automatique (pas à chaque tick), pour qu'une reprise après un arrêt brutal ne rende pas un temps ancien.
             bool boons = !MustContinue && (World.BoonAt(BoonKind.Meal) != null || World.BoonAt(BoonKind.Elixir) != null || World.BoonAt(BoonKind.Weapon) != null);
             AnnounceStranded();   // sous-lot V2.28b (2b) : un refus survenu hors d'un tick est dit aussi
-            if (Dialogue is null) _provostPage = ProvostPage.Main;   // V3.24.6d : dialogue refermé (en s'éloignant) : le prévôt reprend au début
+            if (Dialogue is null) (_provostPage, _provostFirst) = (ProvostPage.Main, 0);   // V3.24.6d : dialogue refermé (en s'éloignant) : le prévôt reprend au début
             // Sous-lot F7 : réconfort d'un plat de fête, hors combat (monde) ; revue Codex de la PR #223 : relu avant chaque tick du lot.
             Combat.ComfortSource = () => World.ComfortWanted;
             Combat.SnowSource = () => World.SnowWanted;   // sous-lot V2.44.2 : la neige ralentit hors des chemins, hors combat
@@ -2078,7 +2114,7 @@ namespace EdS.Runtime
 
         public void CloseDialogue()
         {
-            _provostPage = ProvostPage.Main;
+            (_provostPage, _provostFirst) = (ProvostPage.Main, 0);
             World.Narrative?.Close();
         }
 
@@ -2601,7 +2637,7 @@ namespace EdS.Runtime
         /// qu'aucun créneau ne mène ici, sa place de sa première fête.
         /// </summary>
         private GroundVector DayPlace(Npc npc) =>
-            npc.Zone == HereKey ? npc.Position : npc.Schedule.FirstOrDefault(s => s.Zone == HereKey)?.Position
+            npc.Zone == HereKey ? npc.Position : npc.AllSlots.FirstOrDefault(s => s.Zone == HereKey)?.Position
                 ?? (HereKey is null ? _story.FirstInvitation(npc.Id)?.Position : null) ?? npc.Position;
 
         /// <summary>
@@ -2970,7 +3006,8 @@ namespace EdS.Runtime
                             // échoppes ; le sol montait de 0,8 m à côté de la boulangerie et enterrait son panier : seuls les pains dépassaient.
                             // Chaque étal a son replat, comme les PNJ et les ateliers.
                             .Concat(_stallsBook is null ? Enumerable.Empty<(double, double)>()
-                                : _stallsBook.Stalls.Where(s => s.Zone == _zone.Id).Select(s => (Meters(s.At.X), Meters(s.At.Z)))));
+                                : _stallsBook.Stalls.Where(s => s.Zone == _zone.Id).Select(s => (Meters(s.At.X), Meters(s.At.Z)))),
+                        _stallsBook is null ? null : new StallGround(_stallsBook.Stalls.Where(s => s.Zone == _zone.Id)));
 
         private static double Meters(Fixed f) => f.Raw / 10000.0;
 

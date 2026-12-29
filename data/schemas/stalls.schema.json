@@ -15,12 +15,13 @@
       "type": "string"
     },
     "schemaVersion": {
-      "description": "Version 4 (V3.24.6d) : fraîcheur « goods[].freshPercent » et commandes croisées « cross ». Version 3 (V3.24.6c) : faits voulus par une commande « orders[].facts ». Version 2 (V3.24.6b) : prévôt du marché « provost ». La version 1 (V3.24.6, sans prévôt : on loue à l'étal) et les versions 2 et 3 sont encore lues.",
+      "description": "Version 5 (V3.25.3) : grandes commandes « grand » et « pausedBy » sur une commande ou une commande croisée. Version 4 (V3.24.6d) : fraîcheur « goods[].freshPercent » et commandes croisées « cross ». Version 3 (V3.24.6c) : faits voulus par une commande « orders[].facts ». Version 2 (V3.24.6b) : prévôt du marché « provost ». La version 1 (V3.24.6, sans prévôt : on loue à l'étal) et les versions 2 et 3 sont encore lues.",
       "enum": [
         1,
         2,
         3,
-        4
+        4,
+        5
       ]
     },
     "kind": {
@@ -61,6 +62,44 @@
               "type": "integer",
               "minimum": 100,
               "maximum": 300
+            }
+          }
+        },
+        "grand": {
+          "description": "V3.25.3 (version 5, un grand mariage au village) : grandes commandes (provost obligatoire), ouvertes par des faits (facts tous connus, notFacts aucun), sans délai, livrées pièce par pièce, une seule fois chacune : de ta main (reward, reputation si l'échoppe est louée, faits fact et hand) ou par l'artisan (prix d'étal, fait fact). Une part par échoppe, au moins une nécessaire (needed) ; reward dépasse le prix d'étal. village : days jours après le jour retenu par l'histoire (effet appoint, « festival » ou « festival.lane »), les pièces nécessaires qui manquent arrivent, et fact est appris.",
+          "type": "array", "minItems": 1, "maxItems": 4,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["id", "from", "facts", "village", "parts"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 64 },
+              "from": { "type": "string", "pattern": "^text(\\.[a-z0-9_]+)+$", "maxLength": 200 },
+              "facts": { "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "pattern": "^fact(\\.[a-z0-9_]+)+$", "maxLength": 200 } },
+              "notFacts": { "type": "array", "minItems": 1, "maxItems": 4, "uniqueItems": true, "items": { "type": "string", "pattern": "^fact(\\.[a-z0-9_]+)+$", "maxLength": 200 } },
+              "village": {
+                "type": "object", "additionalProperties": false, "required": ["festival", "days", "fact"],
+                "properties": {
+                  "festival": { "type": "string", "pattern": "^festival(\\.[a-z0-9_]+)+$" },
+                  "lane": { "type": "string", "pattern": "^[a-z0-9_]{1,32}$" },
+                  "days": { "type": "integer", "minimum": 1, "maximum": 28 },
+                  "fact": { "type": "string", "pattern": "^fact(\\.[a-z0-9_]+)+$", "maxLength": 200 }
+                }
+              },
+              "parts": {
+                "type": "array", "minItems": 2, "maxItems": 7,
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["stall", "item", "count", "needed", "reward", "reputation", "fact", "hand"],
+                  "properties": {
+                    "stall": { "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 64 },
+                    "item": { "type": "string", "pattern": "^item(\\.[a-z0-9_]+)+$" },
+                    "count": { "type": "integer", "minimum": 1, "maximum": 20 },
+                    "needed": { "type": "boolean" },
+                    "reward": { "type": "integer", "minimum": 1, "maximum": 100000 },
+                    "reputation": { "type": "integer", "minimum": 0, "maximum": 200 },
+                    "fact": { "type": "string", "pattern": "^fact(\\.[a-z0-9_]+)+$", "maxLength": 200 },
+                    "hand": { "type": "string", "pattern": "^fact(\\.[a-z0-9_]+)+$", "maxLength": 200 }
+                  }
+                }
+              }
             }
           }
         },
@@ -135,6 +174,7 @@
                       }
                     }
                   },
+                  "pausedBy": { "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 64, "description": "V3.25.3 (version 5) : grande commande pendant laquelle celle-ci ne se propose pas." },
                   "days": {
                     "type": "integer",
                     "minimum": 1,
@@ -495,6 +535,7 @@
                         "superior"
                       ]
                     },
+                    "pausedBy": { "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 64, "description": "V3.25.3 (version 5) : grande commande pendant laquelle celle-ci ne se propose pas." },
                     "days": {
                       "type": "integer",
                       "minimum": 1,

@@ -87,7 +87,7 @@ public class FetesVraiesDatesTests
     public void Fetes_annuelles_datees_dans_l_histoire_livree()
     {
         StoryBook b = Story.Value;
-        Assert.Equal(StoryValidator.CurrentSchemaVersion, b.SchemaVersion);
+        Assert.Equal(StoryValidator.Schema20, b.SchemaVersion);
         Assert.Equal((9, 15, 14), (b.Festival("festival.moissons").Month, b.Festival("festival.moissons").StartDay, b.Festival("festival.moissons").Days));
         Assert.Equal((11, 15, 14), (b.Festival("festival.veillee").Month, b.Festival("festival.veillee").StartDay, b.Festival("festival.veillee").Days));
         Assert.Equal((4, 10, 14), (b.Festival("festival.foire").Month, b.Festival("festival.foire").StartDay, b.Festival("festival.foire").Days));

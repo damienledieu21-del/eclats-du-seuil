@@ -77,6 +77,14 @@ namespace EdS.Game.Editor
         internal static List<string> PrepareForBuild()
         {
             var notes = new List<string>();
+            try
+            {
+                EdsBuildFog.Prepare();   // essai du 28 décembre 2026 : sans ce réglage, le jeu construit n'a aucune brume
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("Éclats du Seuil : réglage de la brume impossible (" + e.Message + ") ; la construction continue.");
+            }
             // Relecture indépendante de la PR #391 : une étape qui échoue (shader introuvable, modèle illisible…) ne doit jamais empêcher la
             // construction : elle est notée dans la Console et la construction continue.
             try

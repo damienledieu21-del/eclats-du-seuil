@@ -196,7 +196,7 @@ public sealed class V3247LuneTests : IDisposable
     public void Histoire_schema_20_condition_moon()
     {
         StoryBook story = V11TestData.Book(V11TestData.Zone());
-        Assert.Equal((20, "0.56.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
+        Assert.Equal((20, "0.57.0-provisoire"), (story.SchemaVersion, story.ContentVersion));
         Npc peddler = story.Npc("npc.colporteur_envers");
         Assert.Equal(new[] { (ConditionKind.Moon, "red") }, peddler.Present.Select(c => (c.Kind, c.Id)));
         Assert.Equal("Vesprin, colporteur de l'Envers", V11TestData.Texts.Get(peddler.Name));
@@ -210,7 +210,7 @@ public sealed class V3247LuneTests : IDisposable
             Assert.True(V11TestData.Texts.Has(node.Lines[0].Text), node.Lines[0].Text);
         }
         // Versions 18 et 19 encore lues ; la condition « moon » y est refusée ; un état de lune inconnu refusé.
-        Assert.Equal((20, 19, 18, 12, 8), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema19, StoryValidator.Schema18, StoryValidator.MaxLines,
+        Assert.Equal((21, 19, 18, 12, 8), (StoryValidator.CurrentSchemaVersion, StoryValidator.Schema19, StoryValidator.Schema18, StoryValidator.MaxLines,
             StoryValidator.MaxLinesBefore20));
         JsonObject Story() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
         StoryLoadResult Read(JsonObject s) => StoryJsonReader.ReadStory(s.ToJsonString(), V11TestData.Texts, V11TestData.Zone(), V11TestData.ItemsCatalog, V16TestData.Interiors);
@@ -238,7 +238,8 @@ public sealed class V3247LuneTests : IDisposable
                 foreach (JsonNode? node in dialogue!["nodes"]!.AsArray())
                     if (node!["lines"] is JsonArray lines)
                         foreach (JsonNode? line in lines.ToList())
-                            if (line!["conditions"]!.AsArray().Any(c => (string?)c!["if"] == "moon")) lines.Remove(line);
+                            if (line!["conditions"]!.AsArray().Any(c => (string?)c!["if"] == "moon")
+                                || ((string)line["text"]!).StartsWith("text.v325.", StringComparison.Ordinal)) lines.Remove(line);   // V3.25.1 : la lettre de trente ans, venue après
             return s;
         }
         StoryLoadResult v19 = Read(WithoutMoon(19));
