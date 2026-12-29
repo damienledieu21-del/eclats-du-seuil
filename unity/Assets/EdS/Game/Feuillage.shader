@@ -96,13 +96,13 @@ Shader "EdS/Feuillage"
         half3 EdsSeason(half3 albedo, half up, float y)
         {
             albedo = lerp(albedo, albedo * _EdsSeasonTint.rgb * 2.0h, _EdsSeasonTint.a);
-            half snow = EdsSnowAt(y);
+            half snow = EdsSnowAt(y);   // V3.26.2 : givre et neige en lumière (espace Linéaire), plus en couleurs d'écran
             // V3.16 (défaut 6 de l'essai complet du 10 décembre 2026 : « fougères et touffes d'herbe vert vif posées sur la neige ») : sous la
             // neige, tout le végétal est givré, terne et pâli, même ses faces dressées (avant : seules les faces tournées vers le haut
             // blanchissaient, et les brins droits restaient d'un vert vif sur la neige).
             half luma = dot(albedo, half3(0.3h, 0.59h, 0.11h));
-            half3 frost = lerp(albedo, half3(luma, luma, luma) * half3(0.82h, 0.86h, 0.9h) + 0.28h, saturate(snow * 0.85h));
-            return lerp(frost, half3(0.86h, 0.87h, 0.88h), saturate(snow * saturate(up * 1.5h - 0.3h)));
+            half3 frost = lerp(albedo, half3(luma, luma, luma) * half3(0.64h, 0.7h, 0.78h) + 0.16h, saturate(snow * 0.85h));
+            return lerp(frost, half3(0.78h, 0.8h, 0.82h), saturate(snow * saturate(up * 1.5h - 0.3h)));
         }
 
 

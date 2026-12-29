@@ -50,7 +50,7 @@ namespace EdS.Game
         private Transform _snowRoot;
         private Material _stuff, _glass;
         private StallBudget _budget;
-        private float _since = 1f, _lampsShown = -1f;
+        private float _since = 1f, _lampsShown = -1f, _forceShown = -1f;
         private string _zone;
 
         // Relecture indépendante de la PR #408 : les clés ne se refont (chaînes) que si l'état des échoppes, la zone ou le catalogue changent de
@@ -353,8 +353,9 @@ namespace EdS.Game
         private void Lanterns()
         {
             float lamps = StyleWorld.Lamps;
-            if (_stands.Count == 0 || Mathf.Abs(lamps - _lampsShown) < 0.01f) return;
+            if (_stands.Count == 0 || Mathf.Abs(lamps - _lampsShown) < 0.01f && Mathf.Abs(StyleWorld.LanternForce - _forceShown) < 0.01f) return;
             _lampsShown = lamps;
+            _forceShown = StyleWorld.LanternForce;
             if (_glass != null) Shine(_glass, lamps);
             int lit = 0;
             foreach (Stand s in _byDistance)
@@ -363,7 +364,7 @@ namespace EdS.Game
                 bool on = lamps > 0.02f && lit < _budget.Lights && s.Distance < LanternReach;
                 if (on) lit++;
                 if (s.Lantern.enabled != on) s.Lantern.enabled = on;
-                if (on) s.Lantern.intensity = 1.6f * lamps;
+                if (on) s.Lantern.intensity = 1.6f * StyleWorld.LanternForce * lamps;   // V3.26.2 : force en espace Linéaire
             }
         }
 

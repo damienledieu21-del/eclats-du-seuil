@@ -113,7 +113,7 @@ namespace EdS.Runtime
         public const string EchoShader = "EdS/Echo";
         public const string RiftShader = "EdS/Faille";
         public static readonly IReadOnlyList<string> GameShaders = new[] { EchoShader, RiftShader, "EdS/Eau", "EdS/Herbe", "EdS/Feuillage", "EdS/Particule", "EdS/Annonce", "EdS/Neige",   // V2.44.3 : neige posée sur le décor
-            "EdS/Crue", "EdS/Berge", "EdS/CielOrage" };   // essai du 22 décembre 2026 : la crue, les berges, les nuages d'orage
+            "EdS/Crue", "EdS/Berge", "EdS/CielOrage", "EdS/Ciel" };   // essai du 22 décembre 2026 : la crue, les berges, les nuages d'orage
 
         private const string A1 = Root + "/Sketchfab/Animaux/";
         private const string A2 = Root + "/Sketchfab/Animaux2/";

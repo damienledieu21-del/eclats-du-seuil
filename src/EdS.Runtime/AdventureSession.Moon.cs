@@ -75,6 +75,12 @@ namespace EdS.Runtime
         public const double SnowShare = 1;
 
         /// <summary>
+        /// V3.26.2 (espace Linéaire) : la clarté gardée par cette neige. La nuit est plus lumineuse qu'avant : sans elle, la neige sortait vers (165, 60, 65),
+        /// de nouveau rose vif ; avec elle, (99, 36, 40), le rouge sombre voulu (mesuré dans Unity le 29 décembre 2026).
+        /// </summary>
+        public const double SnowLevel = 0.42;
+
+        /// <summary>
         /// Part de la teinte rouge dans la neige pour un rouge <paramref name="red"/> de la nuit (0 à 1) : rien jusqu'à celui de la veille
         /// (<see cref="OmenRed"/> : la lune se teinte à peine, la neige reste bleu nuit), tout la Nuit Rouge.
         /// </summary>

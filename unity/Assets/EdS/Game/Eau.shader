@@ -43,6 +43,7 @@ Shader "EdS/Eau"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "NeigeRouge.hlsl"
+            #include "NeigeLumiere.hlsl"
 
             TEXTURE2D(_Ripples);
             SAMPLER(sampler_Ripples);
@@ -156,12 +157,12 @@ Shader "EdS/Eau"
                     float2 p = input.positionWS.xz;
                     half n = (half)(Noise(p * 0.09) * 0.65 + Noise(p * 0.37) * 0.35);
                     half cover = _EdsIce >= 0.999h ? 1.0h : smoothstep(n - 0.04h, n + 0.04h, _EdsIce * 1.08h);
-                    half crack = (half)smoothstep(0.47, 0.5, abs(Noise(p * 0.8) - 0.5) + 0.02) * 0.25h;
-                    half3 ice = lerp(half3(0.62h, 0.74h, 0.80h), half3(0.86h, 0.92h, 0.95h), n) - crack;
+                    half crack = (half)smoothstep(0.47, 0.5, abs(Noise(p * 0.8) - 0.5) + 0.02) * 0.18h;
+                    half3 ice = lerp(half3(0.34h, 0.51h, 0.60h), half3(0.71h, 0.83h, 0.89h), n) - crack;   // V3.26.2 : nombres en lumière
                     ice *= ambient + sun.color * saturate(sun.direction.y) * 0.7h;
                     ice = lerp(ice, sky, 0.12h);
                     half snow = saturate(_EdsSnow * (0.6h + 0.6h * (half)Noise(p * 0.21)));
-                    ice = lerp(ice, EdsNeigeRouge(half3(0.93h, 0.93h, 0.91h) * (ambient + sun.color * saturate(sun.direction.y)), 1.0h), snow);   // rouge sombre la Nuit Rouge
+                    ice = lerp(ice, EdsNeigeRouge(half3(0.82h, 0.84h, 0.86h) * (EdsNeigeOmbre(ambient) + EdsNeigeSoleil(sun.color) * EdsNeigeFace(sun.direction.y) * 0.85h), 1.0h), snow);   // rouge sombre la Nuit Rouge
                     color = lerp(color, ice, cover);
                     alpha = lerp(alpha, 0.96h, cover);
                 }

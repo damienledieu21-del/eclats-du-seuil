@@ -93,7 +93,9 @@ namespace EdS.Game
             _last = look;
             Shown = look;
             HasLook = true;
-            Shader.SetGlobalColor(TintId, new Color(look.R, look.G, look.B, look.Strength));
+            // V3.26.2 : un facteur (0,5 : rien ne change), pas une couleur : porté en lumière ici, il ne dépend pas de la conversion de Unity.
+            StyleTint tint = LinearColor.SeasonFactor(look.R, look.G, look.B);
+            Shader.SetGlobalVector(TintId, new Vector4((float)tint.R, (float)tint.G, (float)tint.B, look.Strength));
             // V3.23.26 : la neige fraîche posée par la chute, jamais moins que celle de la saison (plaine et col séparés).
             (float ground, float pass) = Ground(look);
             _sentGround = ground;
@@ -104,6 +106,9 @@ namespace EdS.Game
             // V2.44.3 : neige du col au-dessus de sa limite (quantité, limite, fondu), lue par l'herbe, le feuillage et la neige posée.
             Shader.SetGlobalVector(PassId, new Vector4(pass, look.SnowLine, SeasonLook.SnowBand, 0f));
         }
+
+        /// <summary>V3.26.2 : neige montrée au sol de la plaine (0 à 1) : elle renvoie la lumière (<see cref="LightTable"/>).</summary>
+        public static float GroundSnow => HasLook ? Mathf.Clamp01(_sentGround) : 0f;
 
         /// <summary>V2.44.3 : neige la plus forte montrée (plaine ou col) ; 0 : rien à couvrir. V3.23.26 : la neige fraîche posée comprise.</summary>
         public static float SnowShown
@@ -171,7 +176,7 @@ namespace EdS.Game
             _outside = false;   // relecture de la PR #399
             _sentGround = 0f;
             _sentPass = 0f;
-            Shader.SetGlobalColor(TintId, new Color(0.5f, 0.5f, 0.5f, 0f));
+            Shader.SetGlobalVector(TintId, new Vector4(0.5f, 0.5f, 0.5f, 0f));
             Shader.SetGlobalFloat(SnowId, 0f);
             Shader.SetGlobalFloat(IceId, 0f);
             Shader.SetGlobalVector(SeasonId, Vector4.zero);

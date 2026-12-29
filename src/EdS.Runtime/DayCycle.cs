@@ -147,6 +147,9 @@ namespace EdS.Runtime
         /// <summary>Hauteur du soleil levant ou couchant (degrés).</summary>
         public const double LowSun = 7;
 
+        /// <summary>V3.26.2 : minute du plein soir (20 h 30), et hauteur du soleil (degrés) : assez haut pour toucher la place entre les maisons, ombres longues.</summary>
+        public const double EveningMinute = 1230, EveningSun = 12;
+
         /// <summary>
         /// Ambiance la plus faible de la nuit, en part de celle du catalogue : la nuit reste lisible (on voit les chemins, les loups, les
         /// maisons). Provisoire, réglable.
@@ -164,6 +167,8 @@ namespace EdS.Runtime
         private static readonly StyleTint DuskFog = new StyleTint(0.9, 0.6, 0.5);
 
         /// <summary>
+        /// V3.26.2 : dehors, les couleurs et les forces montrées viennent de <see cref="LightTable"/> ; d'ici, le jeu prend la hauteur du soleil, la lune, les
+        /// lanternes et la part de nuit (les teintes et les niveaux ne servent plus qu'au ciel de secours, sans le shader du ciel).
         /// Images clés de la journée, dans l'ordre des minutes ; entre deux, une courbe lisse. Pleine nuit de 22 h 30 à 4 h 15 ; aube rose
         /// vers 6 h ; plein jour (réglages du catalogue) de 7 h 30 à 18 h 30 ; crépuscule orangé vers 20 h 30. La lune prend le relais du soleil
         /// quand il est sous l'horizon (la lumière passe par un creux bref et doux, l'ambiance tient la scène lisible).
@@ -176,7 +181,7 @@ namespace EdS.Runtime
             new Key(360, 0.55, DawnTint, LowSun, 0, 0.82, DawnAmbient, DawnFog, 0.68, -0.08, -3),
             new Key(450, 1, StyleTint.White, LowSun, 1, 1, StyleTint.White, StyleTint.White, 1, 0, 0),
             new Key(1110, 1, StyleTint.White, LowSun, 1, 1, StyleTint.White, StyleTint.White, 1, 0, 0),
-            new Key(1230, 0.6, DuskTint, LowSun, 0, 0.85, DuskAmbient, DuskFog, 0.66, -0.06, 4),
+            new Key(EveningMinute, 0.6, DuskTint, EveningSun, 0, 0.85, DuskAmbient, DuskFog, 0.66, -0.06, 4),
             new Key(MoonRises, 0, DuskTint, LowSun, 0, 0.74, NightBlue, NightFog, 0.38, -0.18, -8),
             new Key(1350, 0.55, MoonTint, MoonHeight, 0, NightAmbient, NightBlue, NightFog, 0.32, -0.15, -12),
             new Key(1440, 0.55, MoonTint, MoonHeight, 0, NightAmbient, NightBlue, NightFog, 0.32, -0.15, -12),
@@ -204,14 +209,14 @@ namespace EdS.Runtime
         }
 
         /// <summary>
-        /// Lanternes et fenêtres : elles s'allument de 20 h à 21 h 30 et s'éteignent de 5 h 30 à 6 h 30 (le jour, éteintes). Courbe lisse.
+        /// Lanternes et fenêtres : elles s'allument de 19 h 15 à 20 h 30 (V3.26.2 : au soleil couchant, avant : de 20 h à 21 h 30) et s'éteignent de 5 h 30 à 6 h 30 (le jour, éteintes). Courbe lisse.
         /// </summary>
         public static double Lamps(double minute)
         {
             if (minute < 330) return 1;
             if (minute < 390) return 1 - Smooth((minute - 330) / 60);
-            if (minute < 1200) return 0;
-            if (minute < 1290) return Smooth((minute - 1200) / 90);
+            if (minute < 1155) return 0;
+            if (minute < EveningMinute) return Smooth((minute - 1155) / 75);
             return 1;
         }
 

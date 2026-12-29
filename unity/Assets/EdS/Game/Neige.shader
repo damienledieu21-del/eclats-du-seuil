@@ -6,7 +6,7 @@ Shader "EdS/Neige"
 {
     Properties
     {
-        _SnowColor ("Couleur de la neige", Color) = (0.88, 0.9, 0.93, 1)
+        _SnowColor ("Couleur de la neige", Color) = (0.93, 0.94, 0.95, 1)
         _Slope ("Pente qui garde la neige (normale y)", Range(0, 1)) = 0.45
         [HideInInspector] _Sol ("Nappe du sol : hauteur (m), écart au loin (pixels, m au plus), chemins (0 ou 1)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Chemins ("Peinture du sol (chemins dans l'alpha)", 2D) = "black" {}
@@ -32,12 +32,14 @@ Shader "EdS/Neige"
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "NeigeRouge.hlsl"
+            #include "NeigeLumiere.hlsl"
             #include "NeigeSol.hlsl"
 
             TEXTURE2D(_Chemins); SAMPLER(sampler_Chemins);
@@ -122,18 +124,32 @@ Shader "EdS/Neige"
                 // V3.16 (défaut 6 de l'essai complet du 10 décembre 2026 : « neige des hauteurs : sol blanc uniforme, surexposé, sans relief ») :
                 // moins de lumière renvoyée (la neige était plus claire que le blanc de l'écran au soleil), des ombres bleutées, le relief
                 // marqué par la pente (plus sombre sur les faces moins à plat) et un grain doux (congères, traces du vent).
-                half direct = saturate(dot(normal, sun.direction)) * sun.shadowAttenuation;
-                half3 light = SampleSH(normal) * half3(0.80h, 0.86h, 0.96h) * 0.85h + sun.color * direct * 0.75h;
+                // V3.26.2 (espace Linéaire) : blanche au soleil, bleutée à l'ombre, rosée le soir (NeigeLumiere.hlsl) ; les lanternes proches l'éclairent.
+                half direct = EdsNeigeFace(dot(normal, sun.direction)) * sun.shadowAttenuation;
+                half3 light = EdsNeigeOmbre(SampleSH(normal)) + EdsNeigeSoleil(sun.color) * direct * 0.85h;
+                #if defined(_ADDITIONAL_LIGHTS)
+                    uint lampes = min((uint)GetAdditionalLightsCount(), 4u);
+                    for (uint i = 0u; i < lampes; i++)
+                    {
+                        Light lampe = GetAdditionalLight(i, input.positionWS);
+                        light += lampe.color * (lampe.distanceAttenuation * saturate(dot(normal, lampe.direction)));
+                    }
+                #endif
                 half relief = lerp(0.72h, 1.0h, smoothstep(_Slope, 1.0h, normal.y));
                 half grain = 0.9h + 0.1h * (half)Noise(p * 0.23) + 0.04h * (half)Noise(p * 9.7);
                 half3 color = _SnowColor.rgb * light * relief * grain;
                 // Éclat discret des cristaux au soleil.
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                color += sun.color * pow(saturate(dot(normal, normalize(sun.direction + view))), 80.0h) * 0.15h * sun.shadowAttenuation;
+                half miroir = saturate(dot(normal, normalize(sun.direction + view)));
+                color += sun.color * (pow(miroir, 80.0h) * 0.15h + pow(miroir, 16.0h) * 0.12h * _EdsGroundShine.a) * sun.shadowAttenuation;
+                // V3.26.2 : le soir et sur un sol mouillé, vue de biais, la neige tassée renvoie un peu du bas du ciel.
+                half rasant = 1.0h - saturate(dot(normal, view));
+                color = lerp(color, _EdsGroundShine.rgb, rasant * rasant * rasant * rasant * 0.55h * _EdsGroundShine.a);
                 // Essai du 22 décembre 2026 (« la neige vire au rose bonbon ») : le blanc renvoyait à la fois la lune rouge et l'ombre bleue de la nuit.
                 // La Nuit Rouge, elle garde sa clarté et son relief, dans un rouge sombre et terne (MoonLooks.SnowTint).
                 color = EdsNeigeRouge(color, 1.0h);
-                color = min(color, half3(0.95h, 0.96h, 0.98h));   // jamais plus clair que le blanc de l'écran
+                // V3.26.2 : bornée en lumière (le rendu des tons la porte au blanc de l'écran sans l'écraser), sans changer de teinte.
+                color *= min(1.0h, 2.0h / max(max(color.r, max(color.g, color.b)), 0.001h));
                 color = MixFog(color, input.fogFactor);
                 return half4(color, alpha);
             }
