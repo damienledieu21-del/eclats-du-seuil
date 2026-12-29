@@ -31,6 +31,7 @@ Shader "EdS/Berge"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "NeigeRouge.hlsl"
+            #include "NeigeLumiere.hlsl"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
@@ -92,7 +93,7 @@ Shader "EdS/Berge"
                 // Mouillée près de l'eau, plus claire et sèche vers le pré ; des graviers clairs par endroits.
                 albedo *= lerp(1.25h, 0.72h, saturate(input.alpha));
                 half gravier = smoothstep(0.7h, 0.86h, (half)Noise(p * 17.0)) * smoothstep(0.45h, 0.7h, (half)Noise(p * 0.8 + 31.0));
-                albedo = lerp(albedo, half3(0.34h, 0.32h, 0.28h) * (0.75h + 0.5h * grain), gravier * 0.7h);
+                albedo = lerp(albedo, half3(0.095h, 0.084h, 0.064h) * (0.75h + 0.5h * grain), gravier * 0.7h);
                 half3 normal = normalize(input.normalWS);
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 half3 light = SampleSH(normal) + sun.color * saturate(dot(normal, sun.direction)) * sun.shadowAttenuation;
@@ -100,7 +101,7 @@ Shader "EdS/Berge"
                 // L'hiver, la neige de la plaine (ou du col) la couvre, sauf au ras de l'eau.
                 half neigeDuCol = _EdsSnowPass.x * saturate((input.positionWS.y - (_EdsSnowPass.y - _EdsSnowPass.z)) / max(_EdsSnowPass.z, 0.01));
                 half snow = saturate(max(_EdsSnow, neigeDuCol) * 1.3h * smoothstep(0.35h, 0.8h, normal.y + (grain - 0.5h) * 0.3h) * smoothstep(-0.24, -0.08, input.positionWS.y));
-                half3 white = half3(0.86h, 0.87h, 0.88h) * (SampleSH(normal) * half3(0.80h, 0.86h, 0.96h) * 0.85h + sun.color * saturate(dot(normal, sun.direction)) * sun.shadowAttenuation * 0.75h);
+                half3 white = half3(0.82h, 0.84h, 0.86h) * (EdsNeigeOmbre(SampleSH(normal)) + EdsNeigeSoleil(sun.color) * EdsNeigeFace(dot(normal, sun.direction)) * sun.shadowAttenuation * 0.85h);
                 white = EdsNeigeRouge(white, 1.0h);
                 color = MixFog(lerp(color, white, snow), input.fogFactor);
                 return half4(color, alpha);

@@ -56,13 +56,13 @@ Shader "EdS/Herbe"
         half3 EdsSeason(half3 albedo, half up, float y)
         {
             albedo = lerp(albedo, albedo * _EdsSeasonTint.rgb * 2.0h, _EdsSeasonTint.a);
-            half snow = EdsSnowAt(y);
+            half snow = EdsSnowAt(y);   // V3.26.2 : givre et neige en lumière (espace Linéaire), plus en couleurs d'écran
             // V3.16 (défaut 6 de l'essai complet du 10 décembre 2026 : « fougères et touffes d'herbe vert vif posées sur la neige ») : sous la
             // neige, tout le végétal est givré, terne et pâli, même ses faces dressées (avant : seules les faces tournées vers le haut
             // blanchissaient, et les brins droits restaient d'un vert vif sur la neige).
             half luma = dot(albedo, half3(0.3h, 0.59h, 0.11h));
-            half3 frost = lerp(albedo, half3(luma, luma, luma) * half3(0.82h, 0.86h, 0.9h) + 0.28h, saturate(snow * 0.85h));
-            return lerp(frost, half3(0.86h, 0.87h, 0.88h), saturate(snow * saturate(up * 1.5h - 0.3h)));
+            half3 frost = lerp(albedo, half3(luma, luma, luma) * half3(0.64h, 0.7h, 0.78h) + 0.16h, saturate(snow * 0.85h));
+            return lerp(frost, half3(0.78h, 0.8h, 0.82h), saturate(snow * saturate(up * 1.5h - 0.3h)));
         }
 
 
@@ -108,6 +108,7 @@ Shader "EdS/Herbe"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "NeigeRouge.hlsl"
+            #include "NeigeLumiere.hlsl"
 
             struct Attributes
             {
@@ -148,7 +149,7 @@ Shader "EdS/Herbe"
                 if (input.uv.y > 1.5)
                 {
                     float pick = Hash(pivot.xz * 3.1 + input.uv.x * 41.0);
-                    output.color = pick < 0.4 ? half3(0.93, 0.92, 0.86) : pick < 0.7 ? half3(0.96, 0.8, 0.22) : pick < 0.88 ? half3(0.6, 0.42, 0.82) : half3(0.38, 0.52, 0.92);
+                    output.color = pick < 0.4 ? half3(0.85, 0.83, 0.71) : pick < 0.7 ? half3(0.91, 0.6, 0.04) : pick < 0.88 ? half3(0.32, 0.15, 0.64) : half3(0.12, 0.23, 0.83);
                 }
                 output.height = h;
                 output.positionWS = positionWS;
@@ -167,7 +168,10 @@ Shader "EdS/Herbe"
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half diffuse = saturate(dot(normalWS, sun.direction)) * 0.8h + 0.2h;
                 half back = pow(saturate(dot(-view, sun.direction)), 3.0h) * _Translucency * input.height;
-                half3 light = sun.color * sun.shadowAttenuation * (diffuse + back) + SampleSH(normalWS);
+                // V3.26.2 : l'herbe givrée prend la même lumière que la neige du sol (ni jaune au soleil, ni grise à l'ombre).
+                half givre = saturate(EdsSnowAt(input.positionWS.y) * 1.3h);
+                half3 ambiance = SampleSH(normalWS);
+                half3 light = lerp(sun.color, EdsNeigeSoleil(sun.color), givre) * sun.shadowAttenuation * (diffuse + back) + lerp(ambiance, EdsNeigeOmbre(ambiance), givre);
                 // Essai réaliste 5 : léger reflet du soleil sur les brins ; le pied des touffes, à l'ombre des autres brins, plus sombre
                 // (moins noir qu'avant).
                 half3 halfDir = normalize(sun.direction + view);
