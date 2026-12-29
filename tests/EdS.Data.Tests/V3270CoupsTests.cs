@@ -99,7 +99,7 @@ public sealed class V3270CoupsTests
         Play(combat, 20000, (feedback, impacts) =>
         {
             counted += feedback.Where(f => f.Kind == FeedbackKind.PerfectParry).Sum(f => f.Amount);
-            shown.AddRange(impacts.Select(h => $"{h.Source}>{h.Target} {h.Amount} {h.Guard} {h.Critical} {h.Lethal}"));
+            shown.AddRange(impacts.Select(h => $"{h.Source}>{h.Target} {h.Amount} {h.Guard} {h.Critical} {h.Lethal} {h.Behind}"));
         });
         var log = new MemoryCombatLog();
         combat.WriteLog(log);
@@ -116,7 +116,7 @@ public sealed class V3270CoupsTests
             JsonElement e = json.RootElement;
             if (!e.TryGetProperty("event", out JsonElement kind) || kind.GetString() != "damage" || !e.TryGetProperty("defense", out JsonElement defense)) continue;
             ImpactGuard guard = defense.GetString() switch { "parry" => ImpactGuard.Parried, "guard" => ImpactGuard.Blocked, "guardBroken" => ImpactGuard.Broken, _ => ImpactGuard.None };
-            written.Add($"{e.GetProperty("source").GetString()}>{e.GetProperty("target").GetString()} {e.GetProperty("amount").GetInt64()} {guard} {e.GetProperty("critical").GetBoolean()} {causes.Contains(e.GetProperty("eid").GetInt64())}");
+            written.Add($"{e.GetProperty("source").GetString()}>{e.GetProperty("target").GetString()} {e.GetProperty("amount").GetInt64()} {guard} {e.GetProperty("critical").GetBoolean()} {causes.Contains(e.GetProperty("eid").GetInt64())} {defense.GetString() == "behind"}");
         }
         Assert.True(written.Count >= 5);
         Assert.Equal(written, shown);
