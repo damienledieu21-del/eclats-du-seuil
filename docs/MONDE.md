@@ -3596,7 +3596,7 @@ des vœux, attaque du soir, Nuit Rouge, partie rechargée à chaque étape et à
 **La trêve de la garde** (décision de Damien du 29 décembre 2026, 3 h 19 ; `WorldSession.FeastTruce`) : pendant une fête d'occasion, de son début (10 h) à minuit, la
 garde parle à qui elle hait, sans froideur, et le couvre-feu ne tombe pas. Règle recalculée du jour de la fête : aucun format, rien dans la sauvegarde. Ni
 la réputation, ni les prix, ni le refus de commercer ne changent ; un délit compte comme un autre jour, et ses suites reprennent à minuit. Elle n'offre pas de quête
-secondaire nouvelle (décision du 8 novembre 2026). Noce remise, Nuit Rouge comprise : pas de trêve. Aucun texte nouveau.
+secondaire nouvelle, ni à l'accueil, ni par une réponse, ni par une réplique du moment (décision du 8 novembre 2026). Noce remise, Nuit Rouge comprise : pas de trêve. Aucun texte nouveau.
 
 **Pendant la noce, une quête en cours ou une offre d'un invité passe avant sa réplique de fête**, comme à toute fête ; jamais avant ce qui fait avancer
 la noce. Gaspard, dont le dialogue est plein (32 entrées), n'a que deux répliques à son accueil. Chez le capitaine, 31 entrées sur 32.
