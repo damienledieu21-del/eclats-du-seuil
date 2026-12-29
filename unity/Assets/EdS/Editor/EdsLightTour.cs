@@ -20,6 +20,23 @@ namespace EdS.Game.Editor
         [MenuItem("Éclats du Seuil/Essais/Lumière/Table et heure du monde", false, 315)]
         private static void World() => Say(LightTuning.ResetAll());
 
+        // V3.26.3 : les façades des bâtiments de l'atelier (FacadeTuning).
+        [MenuItem("Éclats du Seuil/Essais/Façades/Sans le détail de près", false, 316)]
+        private static void Plain()
+        {
+            FacadeTuning.Set("nettete", 0);
+            Say(FacadeTuning.Set("detail", 0));
+        }
+
+        [MenuItem("Éclats du Seuil/Essais/Façades/Détail renforcé", false, 317)]
+        private static void Strong() => Say(FacadeTuning.Set("detail", 1.6));
+
+        [MenuItem("Éclats du Seuil/Essais/Façades/Toutes les fenêtres allumées (la nuit)", false, 318)]
+        private static void AllWindows() => Say(FacadeTuning.Set("fenetres.part", 1));
+
+        [MenuItem("Éclats du Seuil/Essais/Façades/Réglages du jeu", false, 319)]
+        private static void Facades() => Say(FacadeTuning.ResetAll() + "\n" + FacadeTuning.Names());
+
         private static void Say(string text) => UnityEngine.Debug.Log(text);
     }
 }

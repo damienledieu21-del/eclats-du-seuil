@@ -2074,7 +2074,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
   - Construire le jeu pour ce PC ; Régler le projet pour ce PC ; Préparer l'essai de style ; Préparer et lancer l'essai ; Lancer l'essai (déjà préparé) ; Vérifier l'essai ; Sauvegarder le dossier des ressources ;
   - Créer la scène de démarrage ; Configurer le rendu URP ; Préparer l'interface (TextMeshPro) ; Appliquer l'icône de l'application ; Importer les personnages MakeHuman ; Textures intégrées des modèles (Sketchfab) ; Textures des bâtiments (netteté en qualité Basse) ; Textures : chargement progressif (lancement plus court) ; Shaders : relever en jouant (lancement plus court) ; Poses calmes des villageois (sans tout préparer) ;
   - **Mesures** → Construire le jeu de mesure (Profiler), Analyser le relevé du lancement (Profiler), Rapport du catalogue (tailles par famille) ;
-  - **Essais** → dix-sept sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
+  - **Essais** → dix-huit sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière » ; V3.26.3 : « Façades ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
 
 | Sous-menu de « Essais » | Ancien début du nom | Entrées |
 |---|---|---|
@@ -2088,6 +2088,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
 | Lune fendue | (nouveau, V3.24.7) | date d'essai donnée au cœur, avec la sauvegarde d'essai « lune » : Nuit Rouge ; Veille (la lune rosit) ; Date réelle (ne plus forcer) |
 | Nuit | Essai de la nuit : | Avancer la partie à 21 h 55 ; Avancer la partie à 4 h 55 ; Avancer la partie à minuit |
 | Lumière | (nouveau, V3.26.2) | affichage seul, le héros sur la place du Bourg : Photos de la place ; Montrer midi ; Montrer le soir (20 h 30) ; Table et heure du monde |
+| Façades | (nouveau, V3.26.3) | affichage seul, mode Jeu : Sans le détail de près ; Détail renforcé ; Toutes les fenêtres allumées (la nuit) ; Réglages du jeu |
 | Saisons | Essai des saisons : | Printemps ; Été ; Automne ; Hiver ; Saison du monde (ne plus forcer) |
 | Animaux | Essai des animaux : | L'aube des cerfs ; Le crépuscule des lièvres ; La brume (loups gris et échos) |
 | Bêtes qui se promènent | Essai des bêtes qui se promènent : | Le matin (harde, meute, sangliers) ; Le crépuscule (lièvres) |
@@ -2742,3 +2743,36 @@ passants restent ceux de l'heure du monde, et la partie s'enregistre comme d'hab
 **Limites** : rien n'a été vu dans Unity. Les six shaders ont été compilés hors de Unity avec les fichiers d'URP 6000.3 (DXC), et les couleurs jugées sur un rendu de
 contrôle simplifié. Les feuillages enneigés gardent la lumière dorée ; la rivière reflète encore le ciel de jour ; intérieurs, dessous et Envers n'ont pas été
 réglés de nouveau pour l'espace Linéaire.
+
+## Les façades de la place (V3.26.3)
+
+Accord de Damien du 29 décembre 2026 (« place vitrine ») : les bâtiments de l'atelier étaient flous de près et leurs fenêtres restaient noires la nuit.
+Affichage seulement. Quinze modèles de `Modeles/Batiments` portent maintenant le shader `EdS/Facade` : auberge, chapelle, grange, moulin, tour et les dix
+maisons (dont la boulangerie, l'épicerie, la mercerie, la guilde, l'herboristerie). Ni la carrière, ni les étals, ni le puits, ni les ruines.
+
+- **Rien à préparer** : le matériau est fait en jouant (`SpaceView.FacadeLook`) à partir de l'ancien ; ni « Préparer l'essai de style », ni modèle à réimporter. À
+  l'ouverture, Unity importe 31 petites images (`Modeles/Resources/Facades`), puis `EdsFacadeTextures` les règle une fois (jamais
+  par un `AssetPostprocessor`). Sans le shader, ou avant ce réglage, l'ancienne matière reste.
+- **Bords nets** : la couleur cuite (2 048 px pour toute une maison, 512 px sur le PC de Damien, textures « au quart ») se lit un peu à côté du bord, du bon côté :
+  bois, enduit, pierres, joints et vitres se touchent sur un pixel de l'écran. Un masque de 1 024 px par bâtiment donne la distance au bord ; il échappe à la limite de textures.
+- **Détail de près** : bois, enduit, pierre, tuile, dans une seule image de 512 px (un relief par canal, neutre), posé à l'échelle du monde d'après la matière du
+  point, le bois dans le sens de chaque poutre. Plein jusqu'à 8 m, plus rien à 25 m. Téléphone : aucun détail.
+- **Fenêtres** : au rythme de `StyleWorld.Lamps` et de `LanternForce`, comme celles du reste du Bourg. Les trois quarts au souper, une sur dix à 3 h, les
+  lève-tôt avant l'aube (`FacadeLooks.LitShare`) ; chaque fenêtre a son rang, toujours le même. L'auberge garde 85 % des siennes, l'herboristerie 60 %, la
+  boulangerie 30 % ; un jour de noces, 95 % partout. La lanterne des modèles de l'auberge et de l'épicerie s'allume aussi. Le jour, les vitres renvoient un peu de ciel.
+- **Neige** : toujours la couche à part `EdS/Neige`. **Fondu** d'un bâtiment qui cache le héros : comme avant, sans variante de plus.
+- **Coût** : la passe éclairée a 48 variantes écrites, hors brume et instances ; URP et Unity retirent ce que le projet n'emploie pas (rendu par grappes,
+  instances) : il doit en rester 24 par état de la brume (sans, linéaire, exponentielle), soit 72, plus 3 pour l'ombre et la profondeur. Mémoire :
+  1,8 Mo par bâtiment présent (masque 1,3, matières 0,5) et 1,3 Mo de détail, soit 29 Mo au plus si les quinze sont là. Une lecture d'image de plus de loin, six de près.
+- **Refaire les images** : `scripts/atelier/facades/` (voir son paragraphe dans `scripts/atelier/README.md`). Un nouveau bâtiment s'ajoute à `FacadeLooks.Windows`.
+
+**Régler en direct** (éditeur, mode Jeu) : `EdS.Game.FacadeTuning.Set("detail", 0.6)`, `"nettete"`, `"debut"`, `"fin"` (mètres), `"fenetres.force"`,
+`"fenetres.part"` (1 : toutes) ; `ResetAll()`, `Names()` ; ou « Éclats du Seuil → Essais → Façades ».
+
+**À regarder** : l'auberge et la boulangerie à 3 m, de face puis de biais (le bois et les pierres ne doivent ni grouiller ni scintiller en marchant) ; le passage de 25 à
+8 m, sans saut ; la place à 20 h 30, puis à 23 h et à 3 h ; une maison qui devient transparente devant le héros ; un toit sous la neige ; F9 devant une façade,
+avec et sans le détail (menu « Sans le détail de près »).
+
+**Limites** : rien n'a été vu dans Unity. Le shader a été compilé hors de Unity avec les fichiers d'URP 6000.3 (DXC : Direct3D et Vulkan, pas le compilateur FXC de
+Direct3D 11) ; l'aspect a été jugé sur un calcul refait hors de Unity (`apercu.py`), à la lumière simplifiée. Les maisons du kit du Bourg (`Modeles/Decor`), le
+puits, les étals et la roue du moulin gardent leur matière. Avec des textures au quart, les enseignes peintes restent illisibles et les croisillons un peu sombres.

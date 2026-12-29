@@ -170,3 +170,21 @@ python3 -I villageois/planche_villageois.py <rendus> docs/cartes
 ```
 
 Squelette : la v3.0 de Tripo (« v3.0-20260909 ») n'existe que dans son API v3 (`openapi.tripo3d.ai`), fermée au réseau des sessions de Claude ; l'API v2 refuse ce numéro (HTTP 400, sans dépense). Le kit a donc le squelette bipède par défaut de l'API v2 (« v1.0-20240301 », celui des corps debout des donjons), avec les noms de Mixamo. Le préréglage bipède de la v2.5, qui a échoué pour le golem et le spectre, n'est pas employé.
+
+## Façades des bâtiments (V3.26.3)
+
+Le dossier `facades/` tire de la couleur cuite et du maillage de chaque bâtiment les images lues par le shader `EdS/Facade`. Tout est calculé ici : ni service, ni
+téléchargement, ni dépense ; les images sont à nous.
+
+```bash
+B=unity/Assets/EdS/Modeles/Batiments ; R=unity/Assets/EdS/Modeles/Resources/Facades
+v/bin/python -I facades/maillages.py $B <travail>             # dans Blender : <travail>/<modèle>.npz (lecture seule des .fbx)
+python3 facades/masques.py $B <travail> $R <planches>          # numpy, Pillow, scipy : masques, matières, fenetres.json, planches de contrôle
+python3 facades/details.py $R planche.jpg                      # l'image de détail (bois, enduit, pierre, tuile)
+# Aperçu avant / après hors de Unity : passes de Blender, puis le calcul du shader refait en numpy (à garder égal à Facade.hlsl).
+v/bin/python -I facades/apercu_passes.py $B <vues> "pres=auberge_vallons;-0.6,-7.4,1.9;0.4,-4.2,3.1;55"
+python3 facades/apercu.py $B $R <vues> pres.jpg pres 0 2       # 0 : jour, 1 : nuit ; 2 : textures au quart
+```
+
+Après `masques.py`, reporter le nombre de fenêtres dans `FacadeLooks.Windows` (vérifié par `V3263FacadesTests`). La classification suit les couleurs franches de
+l'atelier : regarder les planches (jaune : vitre, brun : bois, bleu foncé : moellon, bleu clair : pierre de taille, crème : enduit, orange : tuile, rose : fer).

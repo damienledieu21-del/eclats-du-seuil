@@ -89,6 +89,7 @@ namespace EdS.Game.Editor
             // construction : elle est notée dans la Console et la construction continue.
             try
             {
+                EdS.Editor.EdsFacadeTextures.Sort();   // V3.26.3 : masques et détail des façades de l'atelier
                 EdS.Editor.EdsSharpTextures.Sort();   // essai du 23 décembre 2026 : logo, titre et étals nets, même si l'éditeur vient de s'ouvrir
                 if (!AssetDatabase.IsValidFolder(Root))
                 {

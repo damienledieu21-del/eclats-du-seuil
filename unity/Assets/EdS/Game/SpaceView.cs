@@ -1437,6 +1437,7 @@ namespace EdS.Game
             // Revue Codex de la PR #145 : les exceptions d'orientation de l'atelier (la grange) valent aussi pour les bâtiments du bourg.
             facing = TownModels.OwnFacing(id, facing);
             GameObject model = PlaceModel(kind, id, x0, z0, x1, z1, own.Model, facing, TownModels.OwnFit(facing), false, true);
+            FacadeLook(model, own.Model.name);   // V3.26.3 : bords nets, détail de près, fenêtres du soir
             OwnParts(own, model, facing);
             return true;
         }
@@ -1462,6 +1463,7 @@ namespace EdS.Game
             (int X, int Z) facing = TownModels.OwnFacing(id, TownRules.FacingOf(id, x0, z0, x1, z1, _roads, _doors));
             StyleBuilding kind = StyleRules.FenceFor(id) == StyleFence.Palisade ? StyleBuilding.Stall : StyleBuilding.None;
             GameObject model = PlaceModel(kind, id, x0, z0, x1, z1, own.Model, facing, TownModels.OwnFit(facing), false, true);
+            FacadeLook(model, own.Model.name);   // V3.26.3 : le moulin et la tour ; sans effet sur les palissades, les ruines et la carrière
             OwnParts(own, model, facing);
             Gate(id, model, openGate);   // V2.25.2 : vantaux et chaînes de la barrière du moulin
             if (StyleRules.Key(id) == "frontdetaille") _quarryFront = (x0, z0, x1, z1, facing);

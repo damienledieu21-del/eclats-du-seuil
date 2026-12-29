@@ -61,6 +61,7 @@ namespace EdS.Game
 
         public void Destroy()
         {
+            FacadeLight.Party = false;
             Forget();
             if (_root != null) Object.Destroy(_root);
         }
@@ -91,6 +92,7 @@ namespace EdS.Game
         public void Sync(AdventureSession a, WorldMarkers markers, ArenaView arena, EdS.Runtime.ICombatClient combat, CameraRig camera, float deltaTime, StallView stalls)
         {
             WeddingScene scene = a?.WeddingNow;
+            FacadeLight.Party = scene != null;   // V3.26.3 : les fenêtres du Bourg restent allumées le soir des noces
             if (scene == null)
             {
                 if (_scene != null) Forget();
