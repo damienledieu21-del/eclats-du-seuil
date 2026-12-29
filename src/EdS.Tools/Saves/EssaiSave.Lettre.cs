@@ -6,8 +6,8 @@ namespace EdS.Tools.Saves
     /// <summary>
     /// V3.25.1 (« La lettre de trente ans », docs/PLAN_MARIAGE.md) : trois lieux d'essai. « lettre » : à la guilde, devant Aubin, la quête à
     /// prendre (procès de Mâchefer fini, premier contrat fait, aveu de Dame Brunehilde entendu). « lettre-elle » et « lettre-lui » : à l'auberge,
-    /// devant le capitaine à l'heure de sa chope, à la dernière étape : la lettre donnée d'abord à Dame Brunehilde (elle fait la demande) ou
-    /// d'abord au capitaine (il la refait), pour voir les deux scènes sans attendre la nuit puis le soir. Outil seulement.
+    /// devant le capitaine à table (midi ou soir ; ici le soir), à la dernière étape : la lettre donnée d'abord à Dame Brunehilde (elle fait la demande) ou
+    /// d'abord au capitaine (il la refait), pour voir les deux scènes sans attendre la nuit puis le repas. Outil seulement.
     /// </summary>
     public static partial class EssaiSave
     {
@@ -28,7 +28,7 @@ namespace EdS.Tools.Saves
         {
             new EssaiPlace(LetterPlace, "zone.guilde", "salle_commune",
                 "à la Maison de la Guilde, devant Aubin, l'intendant, à 19 h 30 : il propose « La lettre de trente ans » ; Dame Brunehilde est au coin du feu, dans la même salle ; "
-                + "le capitaine est à son poste près du gué, et à l'auberge de 20 h 30 à 21 h 30",
+                + "le capitaine est à son poste près du gué, et à l'auberge de 12 h 30 à 14 h et de 20 h 30 à 21 h 30",
                 new EssaiTarget("Aubin, l'intendant", AubinX, AubinZ, 3), Minute: LetterMinute, AlsoDone: new[] { ProcesQuest }, AlsoFacts: LetterFacts()),
             new EssaiPlace(LetterHerPlace, "zone.auberge", "coin_du_feu",
                 "à l'auberge, devant le capitaine et sa chope, à 20 h 35 : dernière étape de « La lettre de trente ans », lettre donnée d'abord à Dame Brunehilde : c'est elle qui fait la demande",

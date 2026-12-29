@@ -3457,7 +3457,8 @@ sceau : à la chapelle, la pierre de l'Héroïque, au milieu des cierges, ne pre
 Première quête du [grand mariage](PLAN_MARIAGE.md) (décisions de Damien du 28 décembre 2026), `quest.v325.lettre_de_trente_ans`, secondaire.
 Données et textes seulement : aucun format ne change.
 
-- **Conditions** : « La tour et le camp » finie, premier contrat fait (`fact.ch1.contrat.berenger`), aveu de Dame Brunehilde entendu
+- **Conditions** : « La tour et le camp » finie, premier contrat fini, sa paie choisie
+  (`quest.premier_contrat`, `fact.ch1.contrat.berenger`), aveu de Dame Brunehilde entendu
   (`fact.ch1.maitresse.berenger`), et sort de Mâchefer réglé : `fact.v323.machefer.verdict` ou `fact.ch4.chef.abattu`. Les conditions se
   cumulent : ce « ou » fait deux entrées chez Aubin. Rang G suffisant.
 - **Étapes** : `remettre` (le choix), `capitaine`, `brunehilde`, `nuit_capitaine`, `nuit_brunehilde`, `demande`. Chacune attend un fait. Le choix
@@ -3466,7 +3467,8 @@ Données et textes seulement : aucun format ne change.
 - **Le choix** : `fact.v325.brunehilde.d_abord` (elle fera la demande) ou `fact.v325.capitaine.d_abord` (il la refera). Il ne change ni la
   réponse, ni ce qu'on gagne.
 - **La nuit d'attente** : celui qui a lu en second ne donne sa réponse que la nuit (condition `phase`, de 22 h à 5 h), et la demande ne se fait
-  qu'à l'heure de la chope (20 h 30 à 21 h 30) : c'est donc toujours un autre soir.
+  qu'à l'auberge (condition `inPlace`), où le capitaine mange de 12 h 30 à 14 h et boit sa chope de 20 h 30 à 21 h 30 : au plus tôt, c'est donc
+  le midi d'après (décision de Damien du 29 décembre 2026).
 - **La demande** : dans le dialogue du capitaine, à sa table de l'auberge. Le fait `fact.v325.demande` est appris en donnant la parole à celui
   qui répond : interrompue avant, la scène reprend au début. La quête 2 pourra s'ouvrir sur `questDone`.
 - **Dame Brunehilde n'est pas montrée à l'auberge** : aucun format actuel ne change la place d'un PNJ selon un fait. Elle est racontée dans le

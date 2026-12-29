@@ -23,8 +23,8 @@ public sealed class V3251LettreTests : IDisposable
     private const string Letter = EssaiSave.LetterQuest, Item = "item.v325.lettre_cachetee";
     private const string Aubin = "npc.intendant_guilde", Her = "npc.maitresse_guilde", Him = "npc.capitaine", Innkeeper = "npc.aubergiste";
 
-    /// <summary>L'heure de la chope du capitaine, sa nuit, et celle du jour où l'on passe à la guilde.</summary>
-    private const int Evening = 20 * 60 + 40, Night = 23 * 60, Morning = 10 * 60;
+    /// <summary>L'heure de la chope du capitaine, sa nuit, le matin où l'on passe à la guilde, et son repas à l'auberge.</summary>
+    private const int Evening = 20 * 60 + 40, Night = 23 * 60, Morning = 10 * 60, Noon = 13 * 60;
 
     private static readonly string Scenarios = Path.Combine(AppContext.BaseDirectory, "scenarios");
     private static readonly RedNight January = LunarCalendar.RedNightOf(2027, 1);
@@ -205,7 +205,10 @@ public sealed class V3251LettreTests : IDisposable
         Assert.Equal("text.v325.brunehilde.demande.avant", g.At(Her, 21, Morning).Open(Her).Text);
         // À l'heure de la chope, chez elle, elle ferme son registre : elle arrive.
         Assert.Equal("text.v325.brunehilde.demande.chope", g.At(Her, 21, Evening).Open(Her).Text);
-        g.At(Him, 21, Evening);
+        // Le midi aussi (décision de Damien du 29 décembre 2026) : à l'auberge devant sa soupe, pas avant à son poste.
+        Assert.DoesNotContain("text.v325.capitaine.demande.lui", g.At(Him, 21, Morning).Answers(Him));
+        Assert.Equal("text.v325.brunehilde.demande.chope", g.At(Her, 21, Noon).Open(Her).Text);
+        g.At(Him, 21, Noon);
         Assert.DoesNotContain("text.v325.capitaine.demande.elle", g.Answers(Him));
         g.Say(Him, "text.v325.capitaine.demande.chope", "text.v325.capitaine.demande.lui", "text.v325.demande.lui.a_elle", "text.v325.demande.partir");
         Finished(g);
@@ -230,6 +233,8 @@ public sealed class V3251LettreTests : IDisposable
         Assert.Equal("membre", First(Hero(Known.Where(f => f != "fact.ch1.contrat.berenger"))));
         Assert.Equal("membre", First(Hero(Known.Where(f => f != "fact.ch1.maitresse.berenger"))));
         Assert.Equal("membre", First(Hero(camp: false)));
+        // La paie du premier contrat pas encore choisie : le capitaine doit pouvoir la rappeler, la lettre attend.
+        Assert.Equal("membre", First(Hero(quests: new Dictionary<string, QuestProgress> { ["quest.premier_contrat"] = new QuestProgress(QuestProgress.Reward) })));
         // Aubin la propose aussi à l'auberge, à l'heure de sa soupe.
         Assert.Equal("v325_offre", new Game(_folder, Hero()).At(Aubin, 20, 12 * 60 + 15).Open(Aubin).Node);
     }
@@ -258,8 +263,13 @@ public sealed class V3251LettreTests : IDisposable
         foreach (Dialogue d in new[] { him, her })
         {
             int letter = d.Entries.ToList().FindIndex(e => e.Node == "v325_lettre");
-            Assert.All(d.Entries.Skip(letter + 1), e => Assert.DoesNotContain(e.Conditions, c => c.Kind == ConditionKind.QuestAt
-                && c.Id != "quest.bourg_d_aube" && c.Id != "quest.premier_contrat"));   // finies avant : l'inscription, et le premier contrat (fact.ch1.contrat.berenger)
+            // Les seules étapes placées après sont celles de quêtes que la lettre suppose finies, leur récompense choisie comprise.
+            // « Le Bourg d'Aube » : son étape « guilde » est l'inscription, déjà faite (l'offre d'Aubin demande le rang G par l'aveu de Brunehilde).
+            HashSet<string> done = DoneBefore(story, Letter);
+            Assert.Contains("quest.premier_contrat", done);
+            done.Add("quest.bourg_d_aube");
+            Assert.All(d.Entries.Skip(letter + 1), e => Assert.DoesNotContain(e.Conditions,
+                c => c.Kind is ConditionKind.QuestAt or ConditionKind.QuestReward && !done.Contains(c.Id)));
         }
         // Le capitaine, la lettre en cours : l'offre de « Sous les pavés » se prend encore ; Brunehilde : la prime du Borgne.
         Game g = Accepted();
@@ -269,6 +279,17 @@ public sealed class V3251LettreTests : IDisposable
         g.At(Her, 20, 17 * 60);
         Assert.Contains("text.v325.brunehilde.prime", g.Answers(Her));
         Assert.Contains("text.v325.brunehilde.lettre.premiere", g.Answers(Her));
+    }
+
+    /// <summary>Les quêtes que <paramref name="quest"/> suppose finies, de proche en proche.</summary>
+    private static HashSet<string> DoneBefore(StoryBook story, string quest)
+    {
+        var done = new HashSet<string>(StringComparer.Ordinal);
+        var todo = new Stack<string>(new[] { quest });
+        while (todo.Count > 0)
+            foreach (StoryCondition c in story.Quest(todo.Pop()).Requires.Where(c => c.Kind == ConditionKind.QuestDone))
+                if (done.Add(c.Id)) todo.Push(c.Id);
+        return done;
     }
 
     [Fact]
@@ -311,6 +332,9 @@ public sealed class V3251LettreTests : IDisposable
         foreach (string npc in new[] { Aubin, Her, Him })
             Assert.All(story.Festivals, f => Assert.DoesNotContain(f.Guests, x => x.Npc == npc));
         Assert.Equal(("chope", "zone.auberge"), (story.Npc(Him).SlotAt(Evening)!.Activity, story.Npc(Him).SlotAt(Evening)!.Zone));
+        Assert.Equal(("taverne", "zone.auberge"), (story.Npc(Him).SlotAt(Noon)!.Activity, story.Npc(Him).SlotAt(Noon)!.Zone));
+        Assert.Equal(new[] { "zone.auberge", "zone.auberge", null, null },
+            new[] { 12 * 60 + 30, 13 * 60 + 59, 12 * 60 + 29, 14 * 60 }.Select(m => story.Npc(Him).SlotAt(m)!.Zone));
         Assert.Equal("poste", story.Npc(Him).SlotAt(Night)!.Activity);
     }
 

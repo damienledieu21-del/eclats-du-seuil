@@ -14394,6 +14394,25 @@
                   {
                     "if": "activity",
                     "id": "npc.capitaine",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.demande.chope"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "demande"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.capitaine",
                     "step": "chope"
                   },
                   {
@@ -14495,6 +14514,10 @@
                 "id": "quest.tour_et_camp"
               },
               {
+                "if": "questDone",
+                "id": "quest.premier_contrat"
+              },
+              {
                 "if": "fact",
                 "id": "fact.ch1.contrat.berenger"
               },
@@ -14518,6 +14541,10 @@
               {
                 "if": "questDone",
                 "id": "quest.tour_et_camp"
+              },
+              {
+                "if": "questDone",
+                "id": "quest.premier_contrat"
               },
               {
                 "if": "fact",
@@ -27686,9 +27713,8 @@
                     "id": "fact.v325.brunehilde.d_abord"
                   },
                   {
-                    "if": "activity",
-                    "id": "npc.capitaine",
-                    "step": "chope"
+                    "if": "inPlace",
+                    "id": "auberge"
                   }
                 ],
                 "effects": [],
@@ -27707,9 +27733,8 @@
                     "id": "fact.v325.capitaine.d_abord"
                   },
                   {
-                    "if": "activity",
-                    "id": "npc.capitaine",
-                    "step": "chope"
+                    "if": "inPlace",
+                    "id": "auberge"
                   }
                 ],
                 "effects": [],
@@ -27797,9 +27822,8 @@
                     "step": "demande"
                   },
                   {
-                    "if": "activity",
-                    "id": "npc.capitaine",
-                    "step": "chope"
+                    "if": "inPlace",
+                    "id": "auberge"
                   },
                   {
                     "if": "fact",
@@ -38722,6 +38746,10 @@
           {
             "if": "questDone",
             "id": "quest.tour_et_camp"
+          },
+          {
+            "if": "questDone",
+            "id": "quest.premier_contrat"
           },
           {
             "if": "fact",
