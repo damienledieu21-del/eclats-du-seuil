@@ -27,7 +27,8 @@ namespace EdS.Game
             Shader.SetGlobalVector(WindowsId, new Vector4(window.r * force, window.g * force, window.b * force, part));
             DeviceTier tier = Application.isMobilePlatform ? DeviceTier.Phone : DeviceQuality.Tier;
             float from = Of(tuned, 2, Near), to = Mathf.Max(from + 0.5f, Of(tuned, 3, Far));
-            Shader.SetGlobalVector(DetailId, new Vector4(Of(tuned, 0, (float)FacadeLooks.Detail(tier)), from, to, Of(tuned, 1, 1f)));
+            float detail = (float)FacadeLooks.Detail(tier);
+            Shader.SetGlobalVector(DetailId, new Vector4(Of(tuned, 0, detail), from, to, Of(tuned, 1, detail > 0f ? 1f : 0f)));   // sans détail (téléphone), pas de bords nets non plus
             Shader.SetGlobalFloat(BlurId, (float)FacadeLooks.Blur(MachineTier.BuildingMipLimit(DeviceQuality.Limit, DeviceQuality.Vram, DeviceQuality.Ram, Application.isMobilePlatform)));
         }
 

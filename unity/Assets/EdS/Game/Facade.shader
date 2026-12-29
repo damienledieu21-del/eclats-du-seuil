@@ -136,8 +136,9 @@ Shader "EdS/Facade"
                 // Le point, en mètres depuis le pivot du bâtiment (il ne bouge ni ne s'étire : les axes du monde suffisent).
                 float3 lieu = input.positionWS - float3(UNITY_MATRIX_M._m03, UNITY_MATRIX_M._m13, UNITY_MATRIX_M._m23);
                 float3 lieuX = ddx(lieu), lieuY = ddy(lieu);
+                // La netteté des bords se règle à part du détail ; les deux à 0 (téléphone) : rien n'est lu.
                 UNITY_BRANCH
-                if (force > 0.002h)
+                if (pres * max((half)_EdsFacade.x, (half)_EdsFacade.w) > 0.002h)
                 {
                     float pixel = max(length(uvx), length(uvy));
                     FacadeBord b = FacadeNet(TEXTURE2D_ARGS(_Masque, sampler_Masque), uv, SAMPLE_TEXTURE2D_LOD(_Masque, sampler_Masque, uv, 0).a, pixel, _EdsFlou, pres * (half)_EdsFacade.w);

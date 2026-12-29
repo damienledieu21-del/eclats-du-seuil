@@ -712,7 +712,16 @@ namespace EdS.Game
         public static float Lamps { get; private set; }
 
         /// <summary>V3.26.3 : minute du jour montrée (essai de l'éditeur compris) ; midi sans heure du monde.</summary>
-        public static double ShownMinute => LightTuning.Light(_hasLight ? _light : DayCycle.At(12 * 60)).Minute;
+        public static double ShownMinute
+        {
+            get
+            {
+                DayLight light = _hasLight ? _light : DayCycle.At(12 * 60);
+                StyleCatalog catalog = StyleCatalog.Loaded;
+                if (Application.isEditor && catalog != null && catalog.PreviewHour >= 0f) light = DayCycle.At(catalog.PreviewHour * 60f);
+                return LightTuning.Light(light).Minute;
+            }
+        }
 
         /// <summary>Sous-lot V2.1 : part de nuit (0 à 1), selon l'heure montrée.</summary>
         public static float NightShare { get; private set; }
