@@ -58,7 +58,7 @@ public class V3249AlbumCompletTests
         Assert.Equal(LotCModels.ForItem("item.trophee_brisaille"), LotCModels.ForItem(Piece));   // repli à l'écran : le socle des trophées ; V3.24.10 : son propre modèle d'abord (V32410CadreVallonsTests)
         Assert.False(LotCModels.Find("C_IN1_G0_03")!.Linked);   // le tableau des contrats de la guilde n'est pas détourné
         Assert.DoesNotContain(Catalog.Trophies, t => t.Piece == Piece);
-        Assert.Equal(2, Catalog.Exploits.Count(x => x.Reward?.Piece != null));   // avec l'enseigne du maître artisan (V3.24.6d), les seuls hauts faits qui remettent un meuble
+        Assert.Equal(3, Catalog.Exploits.Count(x => x.Reward?.Piece != null));   // avec l'enseigne du maître artisan (V3.24.6d) et le banc des noces (V3.25.6), les seuls hauts faits qui remettent un meuble
         // Aucun format de sauvegarde ne change.
         Assert.Equal(48, SaveValidator.CurrentSchemaVersion);
     }
@@ -83,10 +83,11 @@ public class V3249AlbumCompletTests
         Assert.Equal(3, v3.Book!.SchemaVersion);
     }
 
-    /// <summary>V3.24.6d : sans le haut fait et le titre du maître artisan (version 5), pour relire le catalogue livré dans une version d'avant.</summary>
+    /// <summary>V3.24.6d : sans le haut fait et le titre du maître artisan (version 5), ni ceux des noces (V3.25.6 : un meuble, version 4), pour relire le catalogue livré dans une version d'avant.</summary>
     internal static void WithoutMasterStalls(JsonObject root)
     {
-        foreach ((string list, string id) in new[] { ("exploits", "exploit.v3246d_maitre_artisan"), ("titles", "title.v3246d.maitre_artisan") })
+        foreach ((string list, string id) in new[] { ("exploits", "exploit.v3246d_maitre_artisan"), ("titles", "title.v3246d.maitre_artisan"),
+                     ("exploits", "exploit.v3256.des_noces_au_bourg"), ("titles", "title.v3256.temoin_des_noces") })
         {
             JsonArray a = root["data"]![list]!.AsArray();
             a.Remove(a.Single(x => (string)x!["id"]! == id));
@@ -221,8 +222,8 @@ public class V3249AlbumCompletTests
                      "text.v3249.exploit.album_complet.text", "text.v3249.titre.album_complet" })
             Assert.True(Texts.Has(key), key);
         Assert.Contains("{0}", Texts.Get("text.ui.v3249.collections.piece"), StringComparison.Ordinal);
-        Assert.Equal("0.89.0-provisoire", Texts.ContentVersion);
-        Assert.Equal("0.15.0-provisoire", Catalog.ContentVersion);   // V3.24.7 : 0.14.0 (Nuit Rouge) ; V3.24.8 : 0.13.0 (Échos qui racontent)
+        Assert.Equal("0.90.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.16.0-provisoire", Catalog.ContentVersion);   // V3.24.7 : 0.14.0 (Nuit Rouge) ; V3.24.8 : 0.13.0 (Échos qui racontent)
         // Le texte du haut fait dit le vrai nombre de cartes.
         Assert.Contains(Postcards.All.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Texts.Get("text.v3249.exploit.album_complet.text"), StringComparison.Ordinal);
         Assert.True(JournalLayout.Lines(Texts.Get("text.v3249.exploit.album_complet.text"), 16, 600) <= 3);

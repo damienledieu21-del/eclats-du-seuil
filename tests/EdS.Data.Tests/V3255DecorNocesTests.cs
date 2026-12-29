@@ -378,6 +378,8 @@ public sealed class V3255DecorNocesTests : IDisposable
         Sound(WeddingBuild.Bouquet(), "bouquet", 700);
         Sound(WeddingBuild.Crown(), "couronne", 700);
         Sound(WeddingBuild.Favour(), "fleur du témoin", 700);
+        Sound(WeddingBuild.KeptBench(), "banc des noces", 900);   // V3.25.6 : ce qui reste le lendemain
+        Sound(WeddingBuild.KeptHorseshoes(), "fers de la guilde", 1500);
         StallMesh one = WeddingBuild.Decor(Scene(null, true, All), false, false, Slope), two = WeddingBuild.Decor(Scene(null, true, All), false, false, Slope);
         Assert.Equal(one.Points.Select(p => (p.X, p.Y, p.Z)), two.Points.Select(p => (p.X, p.Y, p.Z)));
         Assert.True(WeddingBuild.LowestGarland(Slope) > 2.3, "une guirlande trop basse");

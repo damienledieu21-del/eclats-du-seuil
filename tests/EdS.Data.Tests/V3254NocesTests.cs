@@ -48,10 +48,10 @@ public sealed class V3254NocesTests : IDisposable
 
     private static StoryBook Story => Shipped.Value;
 
-    private static readonly string[] Prepared = { F + "accord", F + "temoin", F + "aldric_prevenu", F + "thibaut_prevenu", F + "piece_montee", F + "alliances", F + "bancs", F + "annoncees" };
+    internal static readonly string[] Prepared = { F + "accord", F + "temoin", F + "aldric_prevenu", F + "thibaut_prevenu", F + "piece_montee", F + "alliances", F + "bancs", F + "annoncees" };
 
     /// <summary>Un héros de rang G, « La lettre de trente ans » finie.</summary>
-    private static SavedCharacter Hero(bool hers = true, IEnumerable<string>? facts = null, string? step = null, IDictionary<string, QuestProgress>? quests = null,
+    internal static SavedCharacter Hero(bool hers = true, IEnumerable<string>? facts = null, string? step = null, IDictionary<string, QuestProgress>? quests = null,
         IReadOnlyDictionary<string, long>? held = null, int reputation = 0, long money = 5_000, bool pieces = false)
     {
         var q = new Dictionary<string, QuestProgress>(quests ?? new Dictionary<string, QuestProgress>());
@@ -73,7 +73,7 @@ public sealed class V3254NocesTests : IDisposable
     }
 
     /// <summary>La partie : toujours reprise de sa sauvegarde, à côté d'un PNJ, à un jour et une heure donnés, là où il est vraiment.</summary>
-    private sealed class Game
+    internal sealed class Game
     {
         private readonly string _path;
         private SavedCharacter _hero;
@@ -350,12 +350,12 @@ public sealed class V3254NocesTests : IDisposable
     // --- La cérémonie ----------------------------------------------------------------------------------------------------------------------
 
     /// <summary>Le jour de la noce du premier jour qui convient, sans date réelle.</summary>
-    private static readonly Lazy<long> Day = new(() => At(20, 12 * 60, Hero(facts: Prepared, step: "jour", held: Held(20))).OccasionDay(Feast)!.Value);
+    internal static readonly Lazy<long> Day = new(() => At(20, 12 * 60, Hero(facts: Prepared, step: "jour", held: Held(20))).OccasionDay(Feast)!.Value);
 
-    private static Dictionary<string, long> Held(long day) => new() { [Accord] = Math.Max(0, day - 2), [Feast] = day };
+    internal static Dictionary<string, long> Held(long day) => new() { [Accord] = Math.Max(0, day - 2), [Feast] = day };
 
     /// <summary>Une session dehors, sans aventure : à deux pas de <paramref name="npc"/> s'il est donné.</summary>
-    private static WorldSession At(long day, int minute, SavedCharacter hero, long? utc = null, string? npc = null)
+    internal static WorldSession At(long day, int minute, SavedCharacter hero, long? utc = null, string? npc = null)
     {
         WorldSession Open(GroundVector? at) => V3252TestData.Open(new WorldSave("zone.vallons", V3252TestData.TickAt(day, minute) - 1, 0, new[] { PlayerCharacters.PlacesKey }, hero), utc, Story, at);
         WorldSession w = Open(null);
@@ -380,7 +380,7 @@ public sealed class V3254NocesTests : IDisposable
         return w;
     }
 
-    private static DialogueView Talk(WorldSession w, string npc)
+    internal static DialogueView Talk(WorldSession w, string npc)
     {
         Assert.Equal(DialogueRefusal.None, w.Talk(npc, out DialogueView? view));
         return view!;

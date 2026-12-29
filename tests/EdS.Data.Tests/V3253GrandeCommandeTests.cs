@@ -412,6 +412,7 @@ public sealed class V3253GrandeCommandeTests
             else AddGrand(root);
             return root.ToJsonString();
         });
+        V257TestData.ChronicleWithoutNoces(data);   // V3.25.6 : la noce d'essai remplace celle du jeu
         string scenarios = Path.Combine(AppContext.BaseDirectory, "scenarios");
         JsonObject save = JsonNode.Parse(EssaiSave.Build(ScenarioTestData.DataDirectory, scenarios, place).Text)!.AsObject();
         JsonObject story = save["data"]!["character"]!["story"]!.AsObject();

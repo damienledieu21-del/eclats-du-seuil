@@ -95,7 +95,7 @@ public sealed class V23JourneeTests : IDisposable
     public void Histoire_livree_en_schema_9_avec_les_emplois_du_temps()
     {
         StoryBook book = Shipped.Value;
-        Assert.Equal((21, 21, "0.58.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((21, 21, "0.59.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
         string[] scheduled =
         {
             "npc.boulanger", "npc.odile", "npc.maelle", "npc.apprentie", "npc.archer_garde", "npc.capitaine", "npc.gaspard", "npc.armurier",
@@ -124,7 +124,7 @@ public sealed class V23JourneeTests : IDisposable
         // du nœud « Autre chose à me demander ? » (« il y a du travail », sous les conditions d'une offre), qui ne se disent pas en arrivant.
         // V3.25.1 : ni celles d'une étape de « La lettre de trente ans » (la quête suppose les deux déjà rencontrés).
         // V3.25.4 : ni celles des noces, sous une fête, un fait ou une étape de la quête (tests V3254NocesTests).
-        lines = lines.Where(l => !l.Text.StartsWith("text.v3238.", StringComparison.Ordinal) && !l.Text.StartsWith("text.v3254.", StringComparison.Ordinal)
+        lines = lines.Where(l => !l.Text.StartsWith("text.v3238.", StringComparison.Ordinal) && !l.Text.StartsWith("text.v3254.", StringComparison.Ordinal) && !l.Text.StartsWith("text.v3256.", StringComparison.Ordinal)
             && !l.Conditions.Any(c => c.Kind == ConditionKind.QuestAt && c.Id == "quest.v325.lettre_de_trente_ans")).ToList();
         Assert.All(lines, l => Assert.Contains(l.Conditions, c => c.Kind == ConditionKind.Fact));
         Assert.All(lines, l => Assert.True((l.Text.StartsWith("text.v1910.", StringComparison.Ordinal) || l.Text.StartsWith("text.v1911.", StringComparison.Ordinal)) || l.Conditions.Any(c => c.Kind == ConditionKind.Activity)
@@ -489,7 +489,7 @@ public sealed class V23JourneeTests : IDisposable
                 // Le nœud est celui d'une entrée de dialogue (accueil, mot d'après, réplique du temps) : la réplique se dit en arrivant. Seule
                 // exception (V3.23.8) : « Autre chose à me demander ? » (v3238_autre), dont la réplique dit s'il reste une offre.
                 // V3.25.4 : ni les noces, dont la suite redit un choix fait plus tôt (le témoin, la lettre, le mot de la cérémonie).
-                if (node.Id != "v3238_autre" && !node.Id.StartsWith("v3254_", StringComparison.Ordinal)) Assert.Contains(d.Entries, e => e.Node == node.Id);
+                if (node.Id != "v3238_autre" && !node.Id.StartsWith("v3254_", StringComparison.Ordinal) && node.Id != "v3256_noces") Assert.Contains(d.Entries, e => e.Node == node.Id);
                 foreach (DialogueLine line in node.Lines)
                     foreach (StoryCondition c in line.Conditions.Where(c => c.Kind == ConditionKind.Activity))
                     {

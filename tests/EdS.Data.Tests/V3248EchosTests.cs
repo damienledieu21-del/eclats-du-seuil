@@ -167,7 +167,7 @@ public sealed class V3248EchosTests
     public void Collections_chronique_et_objet()
     {
         CollectionsBook collections = CollectionsJsonReader.ReadFile(CollectionsJsonReader.PathIn(DataDirectory), Texts, ItemsCatalog).Book!;
-        Assert.Equal("0.15.0-provisoire", collections.ContentVersion);
+        Assert.Equal("0.16.0-provisoire", collections.ContentVersion);
         Exploit treize = collections.Exploits.Single(e => e.Id == "exploit.v3248.echos_qui_racontent");
         Assert.Equal((WorldSession.EchoesAllFact, "title.v3248.temoin_de_la_rupture", true), (treize.When.Facts.Single(), treize.Reward!.Title, treize.Hidden));
         Exploit nom = collections.Exploits.Single(e => e.Id == "exploit.v3248.le_nom_gratte");
@@ -176,7 +176,7 @@ public sealed class V3248EchosTests
         Assert.Equal((long)Book.All.Count, collections.Exploits.Single(e => e.Id == "exploit.enfant_des_vallons").When.AtLeast);
         Assert.Equal("Témoin de la Rupture", Texts.Get(collections.Title("title.v3248.temoin_de_la_rupture")!.Name));
         ChronicleBook chronicle = ChronicleJsonReader.ReadFile(ChronicleJsonReader.PathIn(DataDirectory), new[] { Zone() }, Texts, V257QuetesTests.ShippedStory).Book!;
-        Assert.Equal("0.3.0-provisoire", chronicle.ContentVersion);
+        Assert.Equal("0.4.0-provisoire", chronicle.ContentVersion);
         Assert.Equal(new[] { WorldSession.EchoesAllFact, "fact.v3248.nom.rendu", "fact.v3248.nom.garde" },
             new[] { "echos_qui_racontent", "nom_rendu", "nom_garde" }.Select(id => chronicle.Entry(id)!.Fact));
         Assert.True(ItemsCatalog.TryGetItem(Sword, out var sword));
