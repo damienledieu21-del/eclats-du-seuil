@@ -2683,6 +2683,7 @@ namespace EdS.Game
                     _paused = true;
                 }
             }
+            else if (_combat.IsFinished) TakeImpacts();   // revue Codex de la PR #445 : le coup de grâce attend encore son contact
 
             player = _combat.Player();
             _arena.Sync(_combat, player, null);

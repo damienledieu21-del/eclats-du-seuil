@@ -64,16 +64,12 @@ namespace EdS.Runtime
         public double DirectionX { get; }
         public double DirectionZ { get; }
 
-        internal Impact AsCritical() => new Impact(Source, Target, Amount, Part, Habit, Guard, true, Lethal, Behind, DirectionX, DirectionZ);
-
         internal Impact AsLethal() => new Impact(Source, Target, Amount, Part, Habit, Guard, Critical, true, Behind, DirectionX, DirectionZ);
     }
 
     /// <summary>
-    /// V3.27.0 : les coups d'un tick, relevés dans le moteur sans rien y changer : <see cref="CombatEngine.DealtLastTick"/> dit qui a blessé qui,
-    /// les compteurs disent ce qui a été gardé, paré ou critique. Les coups directs d'un tick sont comptés avant les dégâts qui durent (phases
-    /// « Resolution » puis « Periodic ») : les <c>Hits</c> premiers relevés d'un auteur sont donc ses coups. Quand un même auteur touche plusieurs
-    /// cibles au même tick, le critique est donné à ses plus gros coups : le moteur en garde le nombre, pas la cible.
+    /// V3.27.0 : les coups d'un tick, tels que le moteur les relève (<see cref="CombatEngine.ImpactsLastTick"/> : auteur, cible, défense et critique de
+    /// chacun), avec leur direction et leur poids pour l'affichage. Rien n'y revient.
     /// </summary>
     internal sealed class ImpactTracker
     {
@@ -82,50 +78,30 @@ namespace EdS.Runtime
 
         private const int MaxAuthors = 256;
 
-        private sealed class Change
-        {
-            public int Index;
-            public long Hits, Criticals, Blocks, Parries, Breaks;
-            public bool Died;
-        }
-
         private readonly List<Impact> _pending = new List<Impact>();
-        private readonly Dictionary<string, Change> _changes = new Dictionary<string, Change>(StringComparer.Ordinal);
-        private readonly Stack<Change> _free = new Stack<Change>();
+        private readonly List<string> _died = new List<string>();
         private readonly Dictionary<string, double> _usual = new Dictionary<string, double>(StringComparer.Ordinal);
         private CombatEngine? _seen;
         private long _seenTick;
         private bool _seenFinished;
 
-        /// <summary>Repart du tick courant du moteur : rien de ce qui a déjà eu lieu n'est rendu.</summary>
-        public void Reset()
+        /// <summary>Repart de l'état courant du moteur : rien de ce qui a déjà eu lieu n'est rendu.</summary>
+        public void Reset(CombatEngine engine)
         {
-            _seen = null;
+            Seen(engine);
             _usual.Clear();
-            Release();
+            _died.Clear();
         }
 
-        private void Release()
+        private void Seen(CombatEngine engine)
         {
-            foreach (Change change in _changes.Values) _free.Push(change);
-            _changes.Clear();
+            _seen = engine;
+            _seenTick = engine.CurrentTick;
+            _seenFinished = engine.IsFinished;
         }
 
-        /// <summary>Ce qui a bougé pour le combattant de rang <paramref name="index"/> pendant ce tick.</summary>
-        public void Note(int index, string id, CombatantCounters before, CombatantCounters after, bool died)
-        {
-            if (after.Hits == before.Hits && after.Blocks == before.Blocks && after.PerfectParries == before.PerfectParries
-                && after.GuardBreaks == before.GuardBreaks && !died) return;
-            Change change = _free.Count > 0 ? _free.Pop() : new Change();
-            change.Index = index;
-            change.Hits = after.Hits - before.Hits;
-            change.Criticals = after.CriticalHits - before.CriticalHits;
-            change.Blocks = after.Blocks - before.Blocks;
-            change.Parries = after.PerfectParries - before.PerfectParries;
-            change.Breaks = after.GuardBreaks - before.GuardBreaks;
-            change.Died = died;
-            _changes[id] = change;
-        }
+        /// <summary><paramref name="id"/> est mort pendant ce tick.</summary>
+        public void Died(string id) => _died.Add(id);
 
         /// <summary>Les coups du tick, une fois tous les combattants relevés ; un tick déjà lu ne l'est pas deux fois.</summary>
         public void Close(CombatEngine engine)
@@ -133,96 +109,48 @@ namespace EdS.Runtime
             // Le dernier tick d'un combat n'avance pas CurrentTick (relecture indépendante de la PR #445) : c'est la fin du combat qui le distingue du
             // précédent, sinon le coup qui tue passerait pour déjà lu.
             bool again = ReferenceEquals(_seen, engine) && _seenTick == engine.CurrentTick && _seenFinished == engine.IsFinished;
-            _seen = engine;
-            _seenTick = engine.CurrentTick;
-            _seenFinished = engine.IsFinished;
-            if (_changes.Count == 0) return;
-            if (!again) Read(engine);
-            Release();
+            Seen(engine);
+            if (!again && engine.ImpactsLastTick.Count > 0) Read(engine);
+            _died.Clear();
         }
 
         private void Read(CombatEngine engine)
         {
             int first = _pending.Count;
-            foreach (DealtDamage dealt in engine.DealtLastTick)
-            {
-                if (!_changes.TryGetValue(dealt.Source, out Change? source) || source.Hits <= 0) continue;   // un dégât qui dure
-                source.Hits--;
-                Add(engine, dealt.Source, source, dealt.Target, dealt.Amount);
-            }
-            // Un coup gardé ou paré jusqu'à ne plus blesser n'est pas dans le relevé des dégâts.
-            foreach (KeyValuePair<string, Change> held in _changes)
-            {
-                Change change = held.Value;
-                while (change.Parries > 0 || change.Blocks > 0)
-                {
-                    string? striker = Striker(engine, held.Key, change);
-                    if (striker is null) break;
-                    Change by = _changes[striker];
-                    by.Hits--;
-                    if (!Add(engine, striker, by, held.Key, 0)) break;
-                }
-            }
-            foreach (KeyValuePair<string, Change> pair in _changes)
-            {
-                for (long i = 0; i < pair.Value.Criticals && MarkCritical(first, pair.Key); i++) { }
-                if (!pair.Value.Died) continue;
+            IReadOnlyList<ImpactNote> notes = engine.ImpactsLastTick;
+            for (int i = 0; i < notes.Count; i++) Add(engine, notes[i]);
+            foreach (string dead in _died)
                 for (int i = _pending.Count - 1; i >= first; i--)
-                    if (_pending[i].Target == pair.Key)
+                    if (_pending[i].Target == dead)
                     {
                         _pending[i] = _pending[i].AsLethal();
                         break;
                     }
-            }
             if (_pending.Count > MaxPending) _pending.RemoveRange(0, _pending.Count - MaxPending);
         }
 
-        /// <summary>Ajoute un coup ; faux s'il n'a rien consommé de la défense de la cible (il vient de derrière).</summary>
-        private bool Add(CombatEngine engine, string sourceId, Change source, string targetId, long amount)
+        private void Add(CombatEngine engine, in ImpactNote note)
         {
-            if (!engine.HasCombatant(targetId)) return false;
-            _changes.TryGetValue(targetId, out Change? struck);
-            CombatantView view = engine.View(targetId);
+            if (!engine.HasCombatant(note.Target)) return;
+            CombatantView view = engine.View(note.Target);
             double x = 0, z = 0;
             bool behind = false;
-            if (view.Position is GroundVector at)
+            if (view.Position is GroundVector at && engine.HasCombatant(note.Source) && engine.View(note.Source).Position is GroundVector from)
             {
-                CombatantPlace from = engine.PlaceAt(source.Index);
-                if (from.HasBody)
+                long dx = at.X.Raw - from.X.Raw, dz = at.Z.Raw - from.Z.Raw;
+                double length = Math.Sqrt((double)dx * dx + (double)dz * dz);
+                if (length > 0)
                 {
-                    long dx = at.X.Raw - from.X, dz = at.Z.Raw - from.Z;
-                    double length = Math.Sqrt((double)dx * dx + (double)dz * dz);
-                    if (length > 0)
-                    {
-                        x = dx / length;
-                        z = dz / length;
-                    }
-                    if (view.Facing is GroundVector f && (f.X.Raw != 0 || f.Z.Raw != 0))
-                        behind = !Angles.WithinArc(f.X.Raw, f.Z.Raw, -dx, -dz, engine.Setup.Combat.GuardArcDegrees);
+                    x = dx / length;
+                    z = dz / length;
                 }
+                if (note.Defense == ImpactDefense.None && view.Facing is GroundVector f && (f.X.Raw != 0 || f.Z.Raw != 0))
+                    behind = !Angles.WithinArc(f.X.Raw, f.Z.Raw, -dx, -dz, engine.Setup.Combat.GuardArcDegrees);
             }
-            ImpactGuard guard = ImpactGuard.None;
-            if (struck != null && !behind)
-            {
-                if (struck.Parries > 0)
-                {
-                    struck.Parries--;
-                    guard = ImpactGuard.Parried;
-                }
-                else if (struck.Blocks > 0)
-                {
-                    struck.Blocks--;
-                    guard = ImpactGuard.Blocked;
-                }
-                else if (struck.Breaks > 0)
-                {
-                    struck.Breaks--;
-                    guard = ImpactGuard.Broken;
-                }
-            }
-            double part = view.MaxHealth is long max && max > 0 ? Math.Min(1, amount / (double)max) : 0;
-            _pending.Add(new Impact(sourceId, targetId, amount, part, Habit(sourceId, amount, guard, source.Criticals > 0), guard, false, false, behind, x, z));
-            return guard != ImpactGuard.None;
+            ImpactGuard guard = note.Defense == ImpactDefense.Parry ? ImpactGuard.Parried : note.Defense == ImpactDefense.Guard ? ImpactGuard.Blocked
+                : note.Defense == ImpactDefense.GuardBroken ? ImpactGuard.Broken : ImpactGuard.None;
+            double part = view.MaxHealth is long max && max > 0 ? Math.Min(1, note.Amount / (double)max) : 0;
+            _pending.Add(new Impact(note.Source, note.Target, note.Amount, part, Habit(note.Source, note.Amount, guard, note.Critical), guard, note.Critical, false, behind, x, z));
         }
 
         /// <summary>
@@ -238,35 +166,6 @@ namespace EdS.Runtime
             if (!known && _usual.Count >= MaxAuthors) _usual.Clear();
             _usual[source] = known ? usual * 0.8 + amount * 0.2 : amount;
             return ratio;
-        }
-
-        /// <summary>L'auteur le plus proche d'un coup encore sans cible relevée, d'une autre équipe ; null s'il n'y en a pas.</summary>
-        private string? Striker(CombatEngine engine, string target, Change struck)
-        {
-            CombatantPlace to = engine.PlaceAt(struck.Index);
-            string? best = null;
-            double nearest = double.MaxValue;
-            foreach (KeyValuePair<string, Change> pair in _changes)
-            {
-                if (pair.Value.Hits <= 0 || pair.Key == target) continue;
-                CombatantPlace from = engine.PlaceAt(pair.Value.Index);
-                if (from.Team == to.Team) continue;
-                double dx = from.X - to.X, dz = from.Z - to.Z, d = dx * dx + dz * dz;
-                if (d >= nearest) continue;
-                nearest = d;
-                best = pair.Key;
-            }
-            return best;
-        }
-
-        private bool MarkCritical(int first, string source)
-        {
-            int best = -1;
-            for (int i = first; i < _pending.Count; i++)
-                if (_pending[i].Source == source && !_pending[i].Critical && (best < 0 || _pending[i].Amount > _pending[best].Amount)) best = i;
-            if (best < 0) return false;
-            _pending[best] = _pending[best].AsCritical();
-            return true;
         }
 
         /// <summary>Verse les coups relevés depuis le dernier appel dans <paramref name="into"/> (vidée d'abord), dans l'ordre.</summary>

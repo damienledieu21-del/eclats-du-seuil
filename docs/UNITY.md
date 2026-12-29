@@ -2784,8 +2784,8 @@ puits, les étals et la roue du moulin gardent leur matière. Avec des textures 
 Chantier 3 validé par Damien le 29 décembre 2026. Affichage et son seulement ; en réseau, tout reste sur ce poste. Ce qui manquait et la table des forces :
 [COUPS.md](COUPS.md). Rien à préparer, rien à importer, aucun achat.
 
-- **Relevé des coups** : `ICombatClient.DrainImpacts` rend, tick par tick, qui a frappé qui, d'où, et avec quel effet (`Impacts.cs`, lu dans le moteur sans rien y
-  changer). `EdsGame.Impacts.cs` montre chaque coup une fois ; un dégât qui dure ne laisse plus que deux gouttes et son nombre.
+- **Relevé des coups** : `ICombatClient.DrainImpacts` rend, tick par tick, qui a frappé qui, d'où, et avec quel effet (`Impacts.cs`, d'après
+  `CombatEngine.ImpactsLastTick`, relevé d'observation du moteur). `EdsGame.Impacts.cs` montre chaque coup une fois ; un dégât qui dure ne laisse plus que deux gouttes et son nombre.
 - **Pause** : `StyleBody.Tempo` règle l'allure des animations des deux corps (états du composant `Animation`, ou vitesse du mélangeur d'un corps humain). Elles
   rattrapent ensuite à 1,35 fois leur vitesse. Au plus 240 ms figées par seconde et par corps. Ni `Time.timeScale`, ni caméra, ni autres combattants.
 - **Geste du héros** : une frappe commence 0,14 s avant son contact, l'armé est sauté ; éclats, son et nombre attendent ce contact.
@@ -2836,8 +2836,7 @@ matière : `Effects.Unpaint`), des éclats blancs plus grands que le loup et une
 toutes pareilles sur la neige. Sous la neige, sept touffes sur dix sont maintenant enfouies, par plaques ; les autres montrent un bout de paille givrée (`Herbe.shader`,
 `EdsEnfoui`). Le blé et les roseaux ne changent pas.
 
-**Limites** : les sons n'ont pas été écoutés, et le réseau, la garde et la traînée n'ont pas été regardés de près. Le contact du geste est une estimation, la même que l'avance des adversaires, pas une mesure de chaque animation. Quand
-un coup touche plusieurs cibles au même tick, le critique va au plus gros coup : le moteur en garde le nombre, pas la cible. Une forme simple sans modèle (mannequin) ne se penche
+**Limites** : les sons n'ont pas été écoutés, et le réseau, la garde et la traînée n'ont pas été regardés de près. Le contact du geste est une estimation, la même que l'avance des adversaires, pas une mesure de chaque animation. Une forme simple sans modèle (mannequin) ne se penche
 pas ; le modèle du Grand Solitaire se penche mais ne se fige pas. Un coup donné au tick même d'un changement de secteur n'est pas montré ; son nombre, si.
 
 ## Le sol de la place et l'herbe (V3.26.5)

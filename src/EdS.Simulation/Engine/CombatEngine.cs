@@ -810,6 +810,7 @@ namespace EdS.Simulation.Engine
             _eventsThisTick = 0;
             _workThisTick = 0;
             _dealtThisTick.Clear();   // V3.23 : relevé des dégâts du tick qui commence
+            _impactsThisTick.Clear();   // V3.27.0 : et de ses impacts
             _scopeWork = _scopeEvents = _scopeEnqueues = 0;
             _countEvents = true;
             try
@@ -1836,7 +1837,10 @@ namespace EdS.Simulation.Engine
             target.Result.DamageAbsorbed = update.Absorbed;
             target.Result.DamageTransferred = update.Transferred;
             target.Result.DamageMitigated = mitigated;
-            NoteDealt(actor, target, checked(update.Dealt!.Value - actor.Result.DamageDealt));
+            long counted = checked(update.Dealt!.Value - actor.Result.DamageDealt);
+            NoteDealt(actor, target, counted);
+            _impactsThisTick.Add(new ImpactNote(actor.Id, target.Id, counted, defense == "parry" ? ImpactDefense.Parry
+                : defense == "guard" ? ImpactDefense.Guard : defense == "guardBroken" ? ImpactDefense.GuardBroken : ImpactDefense.None, critical));
             actor.Result.DamageDealt = update.Dealt!.Value;
             actor.Result.Hits = update.Hits;
             if (critical) actor.Result.CriticalHits++;
