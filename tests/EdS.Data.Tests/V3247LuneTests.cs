@@ -457,8 +457,12 @@ public sealed class V3247LuneTests : IDisposable
         AdventureSession eve = At(20, 12 * 60, OmenEve);
         Assert.Equal(MoonSky.Omen, eve.World.MoonSky);
         Assert.True(eve.MoonAlert);   // V3.26.1
-        Assert.True(At(20, 12 * 60, January.StartUtc - (AdventureSession.MoonAlertDays * 86400 - 3600)).MoonAlert);   // lue avant la ligne
-        Assert.False(At(20, 12 * 60, January.StartUtc - (AdventureSession.MoonAlertDays * 86400 + 3600)).MoonAlert);
+        // Décision de Damien du 29 décembre 2026 : la veille et le jour même, de minuit à minuit à Paris (elle commence à 19 h).
+        AdventureSession first = At(20, 12 * 60, January.StartUtc - (24 + 19) * 3600), before = At(20, 12 * 60, January.StartUtc - (24 + 19) * 3600 - 60);
+        Assert.True(first.MoonAlert);
+        Assert.Equal("Nuit Rouge demain soir, 19 h", first.MoonLine);
+        Assert.False(before.MoonAlert);
+        Assert.NotNull(before.MoonLine);   // toujours annoncée dans la semaine, mais elle s'efface avec la ligne du lieu
         Assert.Equal("Nuit Rouge ce soir, 19 h", eve.MoonLine);   // le 7 janvier à 16 h à Paris
         Assert.Contains(eve.DrainMessages(), m => m.StartsWith("La lune fendue se teinte", StringComparison.Ordinal));
         Assert.Equal(MoonLooks.OmenRed, eve.MoonShown.Red);

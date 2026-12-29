@@ -2689,7 +2689,8 @@ Décision de Damien du 29 décembre 2026, 1 h 14 : « un HUD qui s'efface ». Af
 - **Réglage** : pause, « Interface : discrète / toujours visible », `PlayerPrefs` `eds.interface.toujours`, jamais dans la sauvegarde du personnage.
   Rangées du panneau dans `PausePanelLayout` (testé) : au PC il reste au-dessus de l'indication « F : … » ; au téléphone, elle se tait pendant la pause.
 - **Autre partie ou retour au titre** : tout se remontre (`HudView.NewGame`) ; le mode photo, lui, rend l'interface telle quelle.
-- **Nuit Rouge** : `AdventureSession.MoonAlertDays` (7 jours, comme l'annonce) est le seul nombre à changer ; question posée à Damien.
+- **Nuit Rouge** : annoncée 7 jours avant, elle ne garde la ligne du lieu affichée que la veille et le jour même (`AdventureSession.MoonAlertDays`,
+  décision de Damien du 29 décembre 2026).
 - **Lisibilité** : en espace linéaire, un fond à 0,86 tombait à 2,7 de contraste pour l'or sur la neige ; `HudPlates.PanelAlpha` = 0,96 donne 4,5 au
   moins pour les textes parchemin, or et aube, même sur du blanc pur (`HudContrast`). La boussole au repos garde 3 au moins, grâce au contour du texte.
 - **Limites** : rien n'a été vu dans Unity. Le jeu n'a pas d'état « arme sortie » : garde, parade et recharges en tiennent lieu. Un nom qui

@@ -226,12 +226,12 @@ namespace EdS.Runtime
         public const int MoonLineDays = 7;
 
         /// <summary>
-        /// V3.26.1 : jours avant la Nuit Rouge où l'annonce empêche la ligne du lieu de s'effacer en promenade. Seul endroit à changer (question
-        /// posée à Damien le 29 décembre 2026) ; aujourd'hui, aussi longtemps que l'annonce elle-même.
+        /// V3.26.1 : jours du calendrier (heure de Paris) avant la Nuit Rouge où l'annonce empêche la ligne du lieu de s'effacer en promenade : la
+        /// veille et le jour même (décision de Damien du 29 décembre 2026, 10 h 20). Plus tôt, l'annonce s'efface et revient avec cette ligne.
         /// </summary>
-        public const int MoonAlertDays = MoonLineDays;
+        public const int MoonAlertDays = 1;
 
-        /// <summary>V3.26.1 : Nuit Rouge en cours, ou annoncée à l'écran et à <see cref="MoonAlertDays"/> jours au plus.</summary>
+        /// <summary>V3.26.1 : Nuit Rouge en cours, ou annoncée à l'écran pour ce soir ou demain soir (<see cref="MoonAlertDays"/>).</summary>
         public bool MoonAlert => RedNight || MoonLine != null && _moonLineSeen is { } seen && seen.Near;   // lu à chaque image : gardé avec la ligne
 
         /// <summary>
@@ -250,7 +250,8 @@ namespace EdS.Runtime
                 long step = FloorStep(now);
                 if (_moonLineSeen is { } seen && seen.Step == step && seen.Sky == sky && ReferenceEquals(seen.Book, _moonBook)) return seen.Line;
                 string? line = MoonLineAt(now, sky);
-                bool near = World.NextRedNight is RedNight next && next.StartUtc - now <= MoonAlertDays * 86400L;   // en cours : déjà commencée
+                bool near = World.NextRedNight is RedNight next   // en cours : déjà commencée
+                    && ParisTime.ToLocal(next.StartUtc).Date.DayNumber - ParisTime.ToLocal(now).Date.DayNumber <= MoonAlertDays;
                 _moonLineSeen = (step, sky, _moonBook, line, near);
                 return line;
             }

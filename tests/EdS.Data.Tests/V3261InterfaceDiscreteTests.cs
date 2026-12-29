@@ -372,7 +372,7 @@ public class V3261InterfaceDiscreteTests
     {
         string hud = Script("HudView.cs");
         Assert.Contains("if (zone != _subZone || festival != _subFestival || stalls != _newsMarket)", hud, StringComparison.Ordinal);
-        Assert.Equal(AdventureSession.MoonLineDays, AdventureSession.MoonAlertDays);   // question posée à Damien : rien ne change d'ici là
+        Assert.Equal((7, 1), (AdventureSession.MoonLineDays, AdventureSession.MoonAlertDays));   // décision de Damien du 29 décembre 2026
     }
 
     [Fact]
