@@ -91,7 +91,7 @@ public sealed class V3271EssaiJoueTests : IDisposable
         Assert.True(a.TryPlayerPosition(out double hx, out double hz));
         Assert.True(Math.Sqrt((x - hx) * (x - hx) + (z - hz) * (z - hz)) < 3);
 
-        // Attendu par une quête, il passe devant les autres, mais son invite attend aussi.
+        // Attendu par une quête, il passe devant les portes et la récolte : l'écran le dit toujours (relecture indépendante de la PR #446).
         AdventureSession awaited = Village(root =>
         {
             JsonObject quests = root["data"]!["character"]!["story"]!["quests"]!.AsObject();
@@ -102,7 +102,7 @@ public sealed class V3271EssaiJoueTests : IDisposable
             foreach ((string key, JsonNode value) in all) quests[key] = value;
         });
         Assert.Equal("npc.gaspard", awaited.NpcInReach?.Id);
-        Assert.Null(awaited.NpcToShow(false));
+        Assert.Equal("npc.gaspard", awaited.NpcToShow(false)?.Id);
         Assert.Equal("npc.gaspard", awaited.NpcToShow(true)?.Id);
         Assert.NotNull(awaited.CompanionToTalk);
 
@@ -110,7 +110,8 @@ public sealed class V3271EssaiJoueTests : IDisposable
         Assert.Contains("_hud.TalkTo = _adventure?.NpcToShow(_companionPrompt.Shown)?.Id;", game, StringComparison.Ordinal);
         int guard = game.IndexOf("if (!_companionPrompt.Shown) return null;", StringComparison.Ordinal);
         Assert.True(guard > 0 && guard < game.IndexOf("if (a.TroopNpcInReach is EdS.Data.Story.Npc buddy)", StringComparison.Ordinal));
-        Assert.Contains("if (a.NpcToShow(_companionPrompt.Shown) == null) return null;", game, StringComparison.Ordinal);
+        // Celui à qui le héros parle ne s'efface jamais devant la caméra.
+        Assert.Contains("veil.Left = eye == null || speaks ? 0f :", Script("ArenaView.cs"), StringComparison.Ordinal);
     }
 
     // --- 2. Les bouches des dessous -------------------------------------------------------------------------------------------------------

@@ -65,6 +65,7 @@ namespace EdS.Game
                 if (o.Faded == null) continue;   // matière sans transparence : l'objet reste
                 o.Cut = (float)OccluderRules.Advance(o.Cut, masks, deltaTime);
                 ApplyFade(o, false, (float)OccluderRules.DistanceToBox(eye, min, max), deltaTime);
+                if (o.HasLeaf && o.Clearing && o.LeafVersion != _leafVersion) SyncLeaves(o, _leafVersion);   // la saison a changé depuis qu'il s'est effacé
             }
         }
 

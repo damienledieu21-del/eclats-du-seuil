@@ -2222,7 +2222,6 @@ namespace EdS.Game
             if (a.NpcInReach == null && a.StallHint is string stall) return stall;   // V3.24.6 : l'étal de ton échoppe (comme Interact)
             if (a.NpcInReach is EdS.Data.Story.Npc npc)
             {
-                if (a.NpcToShow(_companionPrompt.Shown) == null) return null;   // V3.27.1 : un compagnon, en marchant : F lui parle toujours, sans invite
                 // V2.99 (défaut 11) : « F : parler au capitaine Bérenger » (la préposition contractée avec l'article du nom).
                 if (a.IsGuildmistress(npc.Id)) return Hint(a.Text("text.ui.guild_hint"), a.Text(npc.Name));
                 if (a.IsArenaMaster(npc.Id)) return Hint(a.Text("text.ui.v322.arena_hint"), a.Text(npc.Name));   // V3.22 : la Fosse du camp

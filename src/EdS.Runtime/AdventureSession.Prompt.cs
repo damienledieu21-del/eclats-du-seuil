@@ -29,14 +29,14 @@ namespace EdS.Runtime
         }
 
         /// <summary>
-        /// De qui montrer le nom et l'invite : à qui la touche d'action parlerait ; un compagnon, seulement si <paramref name="companion"/>
-        /// (<see cref="CompanionPrompt.Shown"/>).
+        /// De qui montrer le nom et l'invite : à qui la touche d'action parlerait ; un compagnon qui n'est que le dernier recours de la touche
+        /// (<see cref="TroopNpcInReach"/>), seulement si <paramref name="companion"/> (<see cref="CompanionPrompt.Shown"/>). Relecture indépendante de la
+        /// PR #446 : celui qui a une quête à finir ou à donner prend la touche avant les portes : l'écran doit toujours le dire.
         /// </summary>
         public Npc? NpcToShow(bool companion)
         {
             Npc? near = NpcInReach;
-            if (near != null) return companion || !World.NpcWithTroop(near) ? near : null;
-            return companion ? TroopNpcInReach : null;
+            return near ?? (companion ? TroopNpcInReach : null);
         }
 
         /// <summary>À qui le héros parle, et où cette personne se tient (m), pour la pose du dialogue (<see cref="DialogueStance"/>) ; null sans dialogue.</summary>

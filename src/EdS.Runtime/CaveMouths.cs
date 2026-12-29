@@ -118,8 +118,9 @@ namespace EdS.Runtime
             new CaveMouth("porte_mine_galeries", MouthKind.Mine, 180, 2.0, (2.05, 2.35, 0.75), "porte_bouche_de_la_mine_mine"),
             // La grotte : la falaise commence 2 m derrière la porte ; l'arche dépasse d'elle d'un demi-mètre.
             new CaveMouth("porte_grotte_cascade", MouthKind.Cave, 180, 1.7, (1.95, 2.1, 0.55)),
-            // La crypte : au fond du chœur, contre son mur (5,3 m derrière la porte), face à la nef d'où l'on vient.
-            new CaveMouth("porte_crypte_abbaye", MouthKind.Crypt, 270, 3.5, (1.6, 2.15, 0.3)),
+            // La crypte : au fond du chœur, contre son mur (5,3 m derrière la porte), face à la nef d'où l'on vient. Relecture indépendante de la
+            // PR #446 : presque plat contre le mur, le chœur devant lui reste libre (aucun obstacle ne l'arrête).
+            new CaveMouth("porte_crypte_abbaye", MouthKind.Crypt, 270, 4.55, (1.6, 2.15, 0.3)),
             new CaveMouth("porte_egouts_marche", MouthKind.Hatch, 0, 0, (1.7, 0, -1.2)),
             new CaveMouth("porte_egouts_deversoir", MouthKind.Lantern, 0, 0, (1.75, 0, 1.1)),
             new CaveMouth("porte_grottes_noyees", MouthKind.Lantern, 0, 0, (2.6, 0, 0.3)),
@@ -202,9 +203,10 @@ namespace EdS.Runtime
             StyleShapes.Beam(s.Wood, P(hw + 0.15, 2.62, 0.35), P(hw + 0.15, 2.62, 0.8), 0.09, 0.09, woodTile);
             for (int i = 0; i < 5; i++)
                 StyleShapes.Beam(s.Wood, P(-0.62, 0.05, 1.0 - 0.62 * i), P(0.62, 0.05, 1.0 - 0.62 * i), 0.2, 0.09, woodTile, (0.23 * i, 0));
-            Boulder(s.Rock, "mine/a", 3.5, 0.9, 0.95, rockTile);
-            Boulder(s.Rock, "mine/b", -3.6, 0.75, 1.15, rockTile);
-            Boulder(s.Rock, "mine/c", -4.3, 0.2, 0.7, rockTile);
+            // Au pied du tertre, sur l'obstacle de la bouche : personne ne marche dedans.
+            Boulder(s.Rock, "mine/a", 3.5, -0.45, 0.95, rockTile);
+            Boulder(s.Rock, "mine/b", -3.6, -0.65, 1.15, rockTile);
+            Boulder(s.Rock, "mine/c", -4.3, -0.4, 0.7, rockTile);
         }
 
         /// <summary>Deux montants et un chapeau de bois à <paramref name="z"/>, de section <paramref name="size"/>.</summary>
@@ -219,9 +221,9 @@ namespace EdS.Runtime
         {
             // Peu profonde : la falaise est tout de suite derrière, le noir doit rester devant elle.
             Arch(s, "cascade", 1.5, 2.7, 2.3, 3.1, 4.1, 2.6, 0.5, rockTile);
-            Boulder(s.Rock, "cascade/a", 2.7, 0.35, 0.85, rockTile);
-            Boulder(s.Rock, "cascade/b", -2.6, 0.45, 0.95, rockTile);
-            Boulder(s.Rock, "cascade/c", -3.4, 0.15, 0.6, rockTile);
+            Boulder(s.Rock, "cascade/a", 2.7, -0.7, 0.85, rockTile);
+            Boulder(s.Rock, "cascade/b", -2.6, -0.8, 0.95, rockTile);
+            Boulder(s.Rock, "cascade/c", -3.4, -0.45, 0.6, rockTile);
         }
 
         /// <summary>
@@ -284,9 +286,9 @@ namespace EdS.Runtime
                 for (int i = 0; i < 4; i++)
                 {
                     double y = -0.35 + 0.48 * i, d = 0.03 * Jitter("crypte/pile/" + side + "/" + i);
-                    StyleShapes.Box(s.Stone, P(side * (hw + 0.27), y + 0.24, -0.55 + d), P(0.27 + d, 0, 0), P(0, 0.235, 0), P(0, 0, 0.6), tile, (0.37 * i, 0.21 * i + side));
+                    StyleShapes.Box(s.Stone, P(side * (hw + 0.27), y + 0.24, -0.32 + d), P(0.27 + d, 0, 0), P(0, 0.235, 0), P(0, 0, 0.36), tile, (0.37 * i, 0.21 * i + side));
                 }
-                StyleShapes.Box(s.Stone, P(side * (hw + 0.27), spring + 0.1, -0.55), P(0.34, 0, 0), P(0, 0.09, 0), P(0, 0, 0.67), tile, (0.1, 0.6));
+                StyleShapes.Box(s.Stone, P(side * (hw + 0.27), spring + 0.1, -0.32), P(0.34, 0, 0), P(0, 0.09, 0), P(0, 0, 0.42), tile, (0.1, 0.6));
                 StyleVector before = P(side * (hw + 0.2), spring + 0.18, 0);
                 for (int i = 1; i <= 4; i++)   // arc brisé : deux quarts de cercle qui se rejoignent en pointe
                 {
@@ -299,7 +301,7 @@ namespace EdS.Runtime
             }
             double peak = spring + 0.18 + (2 * hw + 0.2) * Math.Sin(62 * Math.PI / 180);
             // Le massif derrière l'arc, son toit à deux pans et sa pierre de faîte.
-            Gable(s.Stone, hw + 0.6, spring + 0.15, peak + 0.55, -0.22, -1.75, tile);
+            Gable(s.Stone, hw + 0.6, spring + 0.15, peak + 0.55, -0.22, -0.75, tile);
             StyleShapes.Box(s.Stone, P(0, peak + 0.62, -0.3), P(0.14, 0, 0), P(0, 0.3, 0), P(0, 0, 0.1), tile);
             StyleShapes.Box(s.Stone, P(0, peak + 0.7, -0.3), P(0.3, 0, 0), P(0, 0.08, 0), P(0, 0, 0.09), tile, (0.5, 0.1));
             // Deux marches et un palier, puis le noir de l'escalier.

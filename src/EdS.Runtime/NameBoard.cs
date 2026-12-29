@@ -288,6 +288,7 @@ namespace EdS.Runtime
                     if (InReserve(it, dy))
                     {
                         dy = (side < 0 ? _reserve.Y - it.H / 2 - Touch : _reserve.Bottom + it.H / 2 + Touch) - it.Y;
+                        if (it.Y + dy - it.H / 2 < 0) break;   // plus de place au-dessus : l'autre côté, jamais hors de l'écran
                         continue;
                     }
                     int inWay = InTheWay(n, it, dy);

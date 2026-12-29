@@ -1488,9 +1488,11 @@ namespace EdS.Game
                 if (!_bodies.TryGetValue(_companions[i], out GameObject body) || body == null) continue;
                 if (!_veiled.TryGetValue(_companions[i], out Veiled veil)) _veiled[_companions[i]] = veil = new Veiled();
                 Vector3 at = body.transform.position;
-                bool hides = eye is Vector3 e && CameraRules.HidesHero(e.x, e.y, e.z, hero.x, hero.y + 0.5f, hero.z, at.x, at.z, CameraRules.PasserRadius,
+                // Relecture indépendante de la PR #446 : jamais celui à qui le héros parle.
+                bool speaks = _conversing is (string _, double sx, double sz) && (at.x - sx) * (at.x - sx) + (at.z - sz) * (at.z - sz) < 0.09;
+                bool hides = !speaks && eye is Vector3 e && CameraRules.HidesHero(e.x, e.y, e.z, hero.x, hero.y + 0.5f, hero.z, at.x, at.z, CameraRules.PasserRadius,
                     at.y - FeetOffset + Height(_companions[i]), CameraRules.CompanionKeptNear);
-                veil.Left = eye == null ? 0f : CameraRules.CompanionHold(hides, veil.Left, deltaTime);
+                veil.Left = eye == null || speaks ? 0f : CameraRules.CompanionHold(hides, veil.Left, deltaTime);
                 veil.Hide.Update(body.transform, veil.Left <= 0f, Time.time);
             }
         }
