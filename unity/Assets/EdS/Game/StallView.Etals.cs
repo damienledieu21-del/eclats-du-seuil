@@ -19,7 +19,7 @@ namespace EdS.Game
     public sealed partial class StallView
     {
         /// <summary>Lueur des lanternes (celle des lanternes du Bourg) et vitre éteinte.</summary>
-        private static readonly Color LanternLight = new Color(1f, 0.74f, 0.42f), LanternOff = new Color(0.5f, 0.46f, 0.38f);
+        internal static readonly Color LanternLight = new Color(1f, 0.74f, 0.42f), LanternOff = new Color(0.5f, 0.46f, 0.38f);
 
         private const float LanternRange = 6.5f, LanternReach = 40f;
 
@@ -355,13 +355,7 @@ namespace EdS.Game
             float lamps = StyleWorld.Lamps;
             if (_stands.Count == 0 || Mathf.Abs(lamps - _lampsShown) < 0.01f) return;
             _lampsShown = lamps;
-            if (_glass != null)
-            {
-                Color shown = Color.Lerp(LanternOff, Color.white, lamps);
-                if (_glass.HasProperty("_BaseColor")) _glass.SetColor("_BaseColor", shown);
-                if (_glass.HasProperty("_Color")) _glass.SetColor("_Color", shown);
-                if (_glass.HasProperty("_EmissionColor")) _glass.SetColor("_EmissionColor", LanternLight * (lamps * 2.2f));
-            }
+            if (_glass != null) Shine(_glass, lamps);
             int lit = 0;
             foreach (Stand s in _byDistance)
             {
@@ -384,7 +378,7 @@ namespace EdS.Game
             return go;
         }
 
-        private static void Show(StallMesh built, string name, Transform parent, Material material, bool shadows)
+        internal static void Show(StallMesh built, string name, Transform parent, Material material, bool shadows)
         {
             if (built.Empty) return;
             int n = built.Points.Count;
@@ -417,7 +411,7 @@ namespace EdS.Game
         }
 
         /// <summary>Détruit un étal ou ses pièces, avec les maillages faits pour lui (ceux des modèles du jeu, partagés, restent).</summary>
-        private static void Clear(ref GameObject holder)
+        internal static void Clear(ref GameObject holder)
         {
             if (holder == null) return;
             for (int i = 0; i < holder.transform.childCount; i++)
@@ -430,26 +424,38 @@ namespace EdS.Game
         }
 
         /// <summary>L'image commune des étals ; un bois brun uni si elle manque (jamais une table orange vif ni un rose d'erreur).</summary>
-        private Material Stuff()
+        private Material Stuff() => _stuff != null ? _stuff : _stuff = NewStuff();
+
+        /// <summary>V3.25.5 : une matière neuve à l'image des étals (aussi celle du décor des noces) ; à détruire par qui la demande.</summary>
+        internal static Material NewStuff()
         {
-            if (_stuff != null) return _stuff;
             Texture2D image = Resources.Load<Texture2D>(StallAtlas.Resource);
-            _stuff = ArenaView.MakeMaterial(image != null ? Color.white : new Color(0.4f, 0.3f, 0.21f));
+            Material stuff = ArenaView.MakeMaterial(image != null ? Color.white : new Color(0.4f, 0.3f, 0.21f));
             if (image != null)
             {
-                if (_stuff.HasProperty("_BaseMap")) _stuff.SetTexture("_BaseMap", image);
-                if (_stuff.HasProperty("_MainTex")) _stuff.SetTexture("_MainTex", image);
+                if (stuff.HasProperty("_BaseMap")) stuff.SetTexture("_BaseMap", image);
+                if (stuff.HasProperty("_MainTex")) stuff.SetTexture("_MainTex", image);
             }
-            if (_stuff.HasProperty("_Smoothness")) _stuff.SetFloat("_Smoothness", 0.15f);
-            return _stuff;
+            if (stuff.HasProperty("_Smoothness")) stuff.SetFloat("_Smoothness", 0.15f);
+            return stuff;
         }
 
-        private Material Glass()
+        private Material Glass() => _glass != null ? _glass : _glass = NewGlass(Stuff());
+
+        internal static Material NewGlass(Material stuff)
         {
-            if (_glass != null) return _glass;
-            _glass = new Material(Stuff());
-            _glass.EnableKeyword("_EMISSION");
-            return _glass;
+            var glass = new Material(stuff);
+            glass.EnableKeyword("_EMISSION");
+            return glass;
+        }
+
+        /// <summary>Lueur des vitres d'une matière de <see cref="NewGlass"/> : <paramref name="lamps"/> de 0 (jour) à 1 (nuit).</summary>
+        internal static void Shine(Material glass, float lamps)
+        {
+            Color shown = Color.Lerp(LanternOff, Color.white, lamps);
+            if (glass.HasProperty("_BaseColor")) glass.SetColor("_BaseColor", shown);
+            if (glass.HasProperty("_Color")) glass.SetColor("_Color", shown);
+            if (glass.HasProperty("_EmissionColor")) glass.SetColor("_EmissionColor", LanternLight * (lamps * 2.2f));
         }
 
         /// <summary>Tout l'affichage des étals, détruit (zone quittée, aventure fermée).</summary>

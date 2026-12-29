@@ -2676,7 +2676,7 @@ exploits du joueur ([plan](PLAN_VALLONS_ENCORE_PLUS_LOIN.md#1-les-vallons-se-sou
 **proposés par Claude, à relire par Damien**. Rien ne bloque une quête : tout se lit des faits et des quêtes déjà là.
 
 **Formats** : sauvegarde **v43** (`character.chronicle`, `rebuilds.*.since`, chaînée après la 42 des cloches, PR #401 ; v42 et antérieures lues, chronique rebâtie au premier tick) ;
-catalogue nouveau `data/v0/world/chronicle.json` (`kind: "chronicle"`, version 2 depuis le 23 décembre 2026, entrées `exploit`, `ChronicleValidator`, schéma `chronicle.schema.json`) ;
+catalogue nouveau `data/v0/world/chronicle.json` (`kind: "chronicle"`, version 2 depuis le 23 décembre 2026, entrées `exploit` ; version 3 depuis la V3.25.6, `ChronicleValidator`, schéma `chronicle.schema.json`) ;
 chantiers en **version 3** (`opensWith`, `selfDays` ; 1 et 2 encore lues) ; zones en **schéma 20** (`facts`, `notFacts`, `stronger` sur un
 événement ; 19 encore lu) ; contenus : Vallons 0.32.0 (deux lieux, un événement, une population rare), scénario des Vallons 0.21.0 (Brisaille),
 histoire 0.48.0, textes **0.70.0**, chantiers 0.3.0, rares 0.2.0, guilde 0.5.0, objets 0.35.0, collections 0.9.0, maison 0.5.0 (les numéros pris par la V3.23.27, PR #400, passent à la suivante). **Moteur, règles, journal, scénarios de combat
@@ -2684,7 +2684,7 @@ et instantané inchangés** (aucun journal figé nouveau).
 
 ### La chronique du Bourg
 
-- **Catalogue** (`chronicle.json`) : le **panneau** (zone, place, sens, nom), **59 entrées** possibles, chacune réglée par **un fait**, **un haut fait** (version 2) ou
+- **Catalogue** (`chronicle.json`) : le **panneau** (zone, place, sens, nom), **60 entrées** possibles, chacune réglée par **un fait**, **un haut fait** (version 2) ou
   **une quête finie** (quêtes principales, chefs des donjons et de l'Envers, réveils renforcés, verdicts du procès, Colin, faille refermée,
   cicatrice et source purifiées, attaque du hameau, revanche de la bande, Brisaille, caravane sauvée, six lieux reconstruits), et les
   **traces** de tes choix (ci-dessous).
@@ -2726,8 +2726,8 @@ et instantané inchangés** (aucun journal figé nouveau).
 
 ### Les traces de tes choix (décor)
 
-`chronicle.json`, `marks` : une allure (`fires`, `pelt`, `empty_hideout`, `cairn`), une place, des conditions (`facts`, `notFacts`,
-`quests`) ; décor seulement, sans obstacle ni règle (`ChronicleRules.MarksShown`). Les **feux de la bande** sur la crête (jugé, jusqu'à
+`chronicle.json`, `marks` : une allure (`fires`, `pelt`, `empty_hideout`, `cairn` ; version 3 : `wedding_bench`, `horseshoes`), une place, des conditions (`facts`, `notFacts`,
+`quests` ; version 3 : `notFestival`, la fête pendant laquelle elle attend) ; décor seulement, sans obstacle ni règle (`ChronicleRules.MarksShown`). Les **feux de la bande** sur la crête (jugé, jusqu'à
 Brisaille), puis un **cairn** à leur place ; la **peau du loup blanc** chez Gaspard (« La bête blanche » finie). La faille restée ouverte
 avait déjà sa cicatrice (V2.6).
 
@@ -3608,6 +3608,70 @@ le disent aussi.
 **Lieux d'essai** : `noces-offre`, `noces-anselme`, `noces-temoin`, `noces-aldric`, `noces-thibaut`, `noces-prevot`, `noces-pret`, `noces-matin`, `noces-voeux`,
 `noces-voeux-lui` (l'autre chemin), `noces-fete`, `noces-adieu`.
 
-**Limites** : rien n'a été vu dans Unity ; aucun décor de noce (V3.25.5) : les textes parlent d'un banquet, de bancs et de lanternes que l'on ne
-voit pas encore ; ni horaires d'après, ni banc, ni Chronique, ni titre (V3.25.6) ; le héros n'est pas prévenu si une course héroïque court pendant
-la cérémonie (aucune condition de l'histoire ne le sait ; avertissement voulu par Damien, en V3.25.6) ; si l'essai tombe une vraie Nuit Rouge, les lieux du jour des noces la remettent.
+**Limites** : rien n'a été vu dans Unity ; décor et mise en scène : V3.25.5, ci-dessous ; l'après et l'avertissement de
+course héroïque : V3.25.6, plus bas ; si l'essai tombe une vraie Nuit Rouge, les lieux du jour des noces la remettent.
+
+## Le décor des noces (V3.25.5)
+
+Affichage seulement : aucune règle, aucun texte, aucun format ne change, aucun obstacle, aucun modèle acheté. Règles d'affichage sans Unity, testées :
+`EdS.Runtime/WeddingLooks.cs` (moments, places, poses), `WeddingBuild.cs` (maillages), `AdventureSession.WeddingNow` et `WeddingPoseOf` ; vues :
+`WeddingView.cs`, `WorldMarkers.Wedding.cs`, `SpaceView.Residents.cs`. Tests : `V3255DecorNocesTests`.
+
+- **Quand** : le jour retenu, de 10 h à minuit (23 h 59), dehors, dans les Vallons, hors Nuit Rouge. Tout se recalcule de l'histoire, rien n'est retenu : le
+  lendemain, un jour remis ou une partie rechargée n'en gardent rien.
+- **Le parvis** : huit bancs de quatre places (les « trente-deux places assises » d'Aubin), dont **deux places vides** au premier rang, marquées d'un brin de
+  fleurs blanches ; l'arche aux rubans devant frère Anselme ; huit mâts fleuris, neuf guirlandes, deux bannières aux boucles nouées ; le banquet sous un
+  dais ; le tonneau de Mathurin ; le mât des danses ; les pétales que Lison a « déjà lancés ». L'arche, les bannières et le mât sont des modèles des fêtes déjà
+  dans le dépôt (F02_D02, F02_D01, F06_D03) ; sans eux, l'arche et le mât se dessinent en formes simples.
+- **Les pièces livrées** : les deux bancs du premier rang (frise dorée et fleurs s'ils sont de ta main) ; la pièce montée (droite, fleurie, deux alliances de sucre si elle est de
+  ta main ; celle de Firmin penche un peu à gauche ; des miettes une fois coupée) ; six poissons fumés, puis cinq pendant la fête (Aldric les a comptés) ; deux
+  élixirs ; les deux fers sur un linteau au-dessus de la porte de la guilde ; une lanterne de cuivre à chaque mât et sous les guirlandes, au lieu de trois
+  lanternes de fer. **Ce qui manque ne s'affiche pas.**
+- **Les mariés** gardent leur corps : écharpe rouge et or pour le capitaine ; écharpe blanche, couronne de fleurs, voile court et bouquet pour Dame Brunehilde ;
+  une fleur et un ruban pour le témoin, à côté du marié.
+- **La cérémonie** suit les répliques : elle s'avance de la guilde en contournant l'étal de l'officine, tout le monde la regarde ; Thibaut va un instant au
+  banc des places vides ; les mariés regardent frère Anselme, puis l'un l'autre, puis le héros ; à « vous voilà mariés », ils se rejoignent, la cloche sonne à
+  toute volée (ou Lison tape sur sa marmite), les pétales tombent, les invités saluent, Aldric regarde ses pieds. Personne ne rejoint la fête avant la fin de
+  la dernière réplique. Trois plans courts tournent la vue en douceur (deux secondes au plus ; dès que le joueur tourne la vue, le plan s'arrête). Interrompue, la mariée retourne
+  devant la guilde.
+- **La fête** : silence pendant les vœux, puis la grande musique du banquet jusqu'à 19 h et celle du bal ensuite. Rosalie, Lison, Maëlle, puis Aldric dansent
+  autour du mât. Les élixirs offerts : tous les habitants de la place dansent, et les grandes personnes restent jusqu'à minuit.
+- **Pluie et neige** : le banquet reste sous son dais, qu'aucun flocon ne traverse ; bancs, mâts et toile prennent la neige de l'hiver.
+- **Place libre** : le décor de fête ordinaire (étal sous tente, guirlande, bannières) et les tonneaux, caisses et charrette de la place sont rangés ce
+  jour-là ; les habitants du décor qui se tenaient à l'ouest du puits passent à l'est, et
+  ceux qui traversent la place longent l'auberge et contournent mâts et bancs (leur journée elle-même change, `VillageContext.Wedding`). Les tests vérifient obstacles, étals, portes, PNJ, et un passage
+  pour le héros vers chaque porte et chaque invité, avant et après les vœux.
+- **Machine** : deux matières et trois maillages pour tout le décor fait par le code (moins de 30 000 triangles), rien au-delà de 75 m, deux lumières sur un PC
+  modeste (quatre sur un PC complet, aucune sur téléphone), un seul système de pétales. À moins de 60 m, les habitants du décor sont réduits à 60 %
+  (80 % avec les élixirs), jamais les invités.
+
+**Limites** : rien n'a été vu dans Unity ; formes et couleurs contrôlées seulement par un aperçu hors du jeu. Écharpe, couronne et bouquet sont réglés sur la
+place moyenne des os : à ajuster à l'écran si un habit les cache. Les PNJ ne contournent pas les bancs (aucun obstacle). La danse et le salut demandent les
+animations déjà installées ; sans elles, on attend sur place. Les invités restent debout. Les fers et le banc qui restent « pour toujours » : V3.25.6, ci-dessous.
+
+## L'après-noces (V3.25.6)
+
+Tout se règle sur le fait `fact.v325.noces.maries` : une partie où la noce est déjà célébrée reçoit l'après au chargement. Sauvegarde inchangée.
+
+- **Horaires** (journées `schedules` de l'histoire) : le capitaine passe 20 h 30 à 21 h 30 au coin du feu de la guilde, au lieu de l'auberge ; Dame Brunehilde
+  déjeune de 12 h 30 à 14 h à sa table, à l'auberge, au lieu de mettre le tableau à jour. Tout le reste ne change pas : la nuit, il garde son poste. Les
+  services de la guilde la suivent (`WorldSession.CanUseGuild` : à portée d'elle, où qu'elle soit).
+- **Répliques des mariés** : midi, soir et Nuit Rouge (elle s'inquiète pour lui ; il redit sa phrase de garde, avec une de plus), et Mathurin quand ils
+  mangent ensemble. Elles sont posées sur des accueils sans quête à prendre ni à rendre.
+- **Douze habitants** (Thibaut, Aldric, Rosalie, Mahaut, Mathurin, Firmin, Odile, Maëlle, Lison, Aubin, Ysaline, frère Anselme) ont une réponse de plus, « Et depuis
+  les noces ? », sur leurs accueils ordinaires : leur accueil ne change pas, aucune entrée n'est ajoutée (capitaine 31 sur 32, Gaspard 32 sur 32), rien n'est
+  caché. Pendant la fête, Mathurin, dont l'offre des peaux passe avant sa réplique de fête, y répond par cette réplique. Thibaut et Aldric répondent selon le témoin choisi ; Mathurin a une réponse de Nuit Rouge.
+- **Sur la place** : le banc des noces, avec sa petite plaque, face à la chapelle, et les deux fers au-dessus de la porte de la guilde s'ils ont été offerts. Ce
+  sont des traces de la Chronique (décor, aucun obstacle) ; elles attendent la fin de la fête, dont le décor montre déjà les siens (`notFestival`).
+  Formes de la V3.25.5 (`WeddingBuild.KeptBench`, `KeptHorseshoes`), dessinées par `ChronicleView`.
+- **Chronique du Bourg** : l'entrée `noces`, écrite une fois.
+- **Récompenses, sans puissance** : haut fait « Des noces au Bourg » (25 points, titre « Témoin des noces », meuble « Banc des noces » à poser chez soi ; sac plein,
+  tout attend ensemble) et haut fait « Les sept mains » (25 points : les sept pièces de ta main). Cachés, avec un indice.
+- **Course héroïque** : pendant une course, frère Anselme ajoute un avertissement sous « Je commence ? » (`AdventureSession.CeremonyDuringRun`). Les réponses
+  sont les mêmes, la cérémonie commence quand même, le chrono continue.
+
+**Lieux d'essai** : avant la lettre `lettre` ; avant la préparation `noces-anselme` ; le matin des noces `noces-matin` ; nouveaux, `noces-course` (une course héroïque en
+cours, à 14 h 10) et `noces-lendemain` (12 h 40, devant les mariés à table). Tests : `V3256ApresNocesTests`.
+
+**Limites** : rien n'a été vu dans Unity. On traverse le banc, on ne s'y assied pas, et sa plaque ne se lit pas. Dans la maison, le « Banc des noces » a le modèle du
+banc ordinaire. L'avertissement est dit par la fenêtre de dialogue du jeu solo (`EdS.Runtime`), pas par une condition de l'histoire.

@@ -139,6 +139,12 @@ namespace EdS.World
                 for (int i = 0; i < all.Count && same; i++) same = c.Kept[i] == KeptDay(n, all[i]);
                 if (same) return c;
             }
+            return _occasionDays = JudgeDays(n, all, today, known);
+        }
+
+        /// <summary>Le jour de chaque fête d'occasion, recalculé (à part : les fonctions qu'il crée ne coûtent rien quand le jugement est gardé).</summary>
+        private OccasionDays JudgeDays(Narrative n, IReadOnlyList<Festival> all, long today, int known)
+        {
             var kept = new long[all.Count];
             var days = new long?[all.Count];
             for (int i = 0; i < all.Count; i++)
@@ -149,7 +155,7 @@ namespace EdS.World
                 FestivalOccasion o = all[i].Occasion!;
                 days[i] = n.Knows(o.Done) ? held : OccasionRules.Next(held, today, day => JudgeDay(n, o, day), day => Array.IndexOf(days, day, 0, i) >= 0);
             }
-            return _occasionDays = new OccasionDays(today, known, kept, days);
+            return new OccasionDays(today, known, kept, days);
         }
 
         /// <summary>Jour gardé d'une fête d'occasion (-1 : pas demandée), à part quand elle est célébrée.</summary>

@@ -59,6 +59,7 @@ namespace EdS.Data.Chronicle
         public List<string?>? Facts { get; set; }
         public List<string?>? NotFacts { get; set; }
         public List<string?>? Quests { get; set; }
+        public string? NotFestival { get; set; }
     }
 
     // --- Catalogue validé --------------------------------------------------------------------------------------------------------
@@ -77,6 +78,12 @@ namespace EdS.Data.Chronicle
 
         /// <summary>Un cairn de pierres levées (un souvenir, un lieu apaisé).</summary>
         Cairn = 3,
+
+        /// <summary>Version 3 (V3.25.6) : le banc des noces, avec sa petite plaque.</summary>
+        WeddingBench = 4,
+
+        /// <summary>Version 3 (V3.25.6) : les deux fers à cheval, au-dessus de la porte de la guilde.</summary>
+        Horseshoes = 5,
     }
 
     /// <summary>V3.24.2 : le panneau de la chronique, sur une place (on le lit avec la touche d'action, à <see cref="ChronicleValidator.ReadRange"/> près).</summary>
@@ -139,9 +146,13 @@ namespace EdS.Data.Chronicle
         public IReadOnlyList<string> NotFacts { get; }
         public IReadOnlyList<string> Quests { get; }
 
+        /// <summary>Version 3 : fête (ou noce) pendant laquelle la trace ne se montre pas encore (son décor à elle tient la place) ; null : toujours.</summary>
+        public string? NotFestival { get; }
+
         internal ChronicleMark(string id, string zone, GroundVector at, GroundVector facing, ChronicleMarkLook look, IEnumerable<string> facts,
-            IEnumerable<string> notFacts, IEnumerable<string> quests)
+            IEnumerable<string> notFacts, IEnumerable<string> quests, string? notFestival = null)
         {
+            NotFestival = notFestival;
             Id = id;
             Zone = zone;
             At = at;
@@ -192,18 +203,27 @@ namespace EdS.Data.Chronicle
     }
 
     /// <summary>
-    /// V3.24.2 : validateur unique du catalogue de la chronique (<c>kind: "chronicle"</c>, versions 1 et 2), au chemin précis : panneau dans une zone
+    /// V3.24.2 : validateur unique du catalogue de la chronique (<c>kind: "chronicle"</c>, versions 1 à 3), au chemin précis : panneau dans une zone
     /// reliée, entrées (identifiant unique, un fait ou une quête connue de l'histoire, ou en version 2 un haut fait connu des collections, texte connu), traces (zone reliée, place dans les
-    /// bornes, allure connue, conditions bien formées, au moins une).
+    /// bornes, allure connue, conditions bien formées, au moins une ; en version 3, deux allures de plus et une fête pendant laquelle elle attend).
     /// </summary>
     public static class ChronicleValidator
     {
         public const string Kind = "chronicle";
-        /// <remarks>Version 2 : une entrée peut être réglée par un haut fait (<c>exploit</c>) ; la version 1 reste lue.</remarks>
-        public const int CurrentSchemaVersion = 2;
+        /// <remarks>
+        /// Version 2 : une entrée peut être réglée par un haut fait (<c>exploit</c>). Version 3 (V3.25.6) : allures <c>wedding_bench</c> et
+        /// <c>horseshoes</c>, et <c>notFestival</c> sur une trace. Les versions 1 et 2 restent lues.
+        /// </remarks>
+        public const int CurrentSchemaVersion = 3;
 
         /// <summary>Version de la condition <c>exploit</c> d'une entrée.</summary>
         public const int ExploitSince = 2;
+
+        /// <summary>Version des allures des noces et de <c>notFestival</c> d'une trace.</summary>
+        public const int WeddingSince = 3;
+
+        /// <summary>Allures lues avant la version 3 : les premières de <see cref="LookNames"/>.</summary>
+        public const int FirstLooks = 4;
 
         /// <summary>Entrées au plus (celles de la sauvegarde), traces au plus, conditions au plus par trace.</summary>
         public const int MaxEntries = SavedChronicle.MaxEntries, MaxMarks = 64, MaxConditions = 8;
@@ -211,10 +231,11 @@ namespace EdS.Data.Chronicle
         /// <summary>On lit le panneau à 3 m près (la portée de parole).</summary>
         public static readonly Fixed ReadRange = Fixed.FromInt(3);
 
-        public static IReadOnlyList<string> LookNames { get; } = Array.AsReadOnly(new[] { "fires", "pelt", "empty_hideout", "cairn" });
+        public static IReadOnlyList<string> LookNames { get; } = Array.AsReadOnly(new[] { "fires", "pelt", "empty_hideout", "cairn", "wedding_bench", "horseshoes" });
 
         private static readonly Regex TextKey = new Regex(@"^text(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
         private static readonly Regex ExploitId = new Regex(@"^exploit(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
+        private static readonly Regex FestivalId = new Regex(@"^festival(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
         private static readonly Regex QuestId = new Regex(@"^quest(\.[a-z0-9_]+)+\z", RegexOptions.CultureInvariant);
 
         /// <param name="zones">Zones reliées.</param>
@@ -227,7 +248,7 @@ namespace EdS.Data.Chronicle
             if (document is null) throw new ArgumentNullException(nameof(document));
             if (zones is null) throw new ArgumentNullException(nameof(zones));
             ValidationReport r = report ?? new ValidationReport();
-            int version = document.SchemaVersion == 1 ? 1 : CurrentSchemaVersion;   // la version 1 reste lue
+            int version = document.SchemaVersion is int v && v >= 1 && v < CurrentSchemaVersion ? v : CurrentSchemaVersion;   // les versions d'avant restent lues
             if (!HeaderValidator.Validate(document.SchemaVersion, document.Kind, document.ContentVersion, Kind, version, r))
                 return new ChronicleLoadResult(r, null);
             if (!(document.Data is ChronicleData d)) { Missing(r, "$.data", "données"); return new ChronicleLoadResult(r, null); }
@@ -303,6 +324,8 @@ namespace EdS.Data.Chronicle
                         int look = -1;
                         if (x.Look is null) { Missing(r, p + ".look", "allure"); ok = false; }
                         else if ((look = IndexOf(LookNames, x.Look)) < 0) { r.Add(p + ".look", ValidationCode.InvalidValue, $"allure « {x.Look} » inconnue : {string.Join(", ", LookNames)}."); ok = false; }
+                        else if (look >= FirstLooks && version < WeddingSince) { r.Add(p + ".look", ValidationCode.InvalidValue, $"allure « {x.Look} » : version {WeddingSince} de la chronique."); ok = false; }
+                        if (x.NotFestival != null) ok &= FestivalOk(r, story, x.NotFestival, version, p + ".notFestival");
                         List<string>? facts = Facts(r, x.Facts, p + ".facts");
                         List<string>? notFacts = Facts(r, x.NotFacts, p + ".notFacts");
                         List<string>? quests = Quests(r, story, x.Quests, p + ".quests");
@@ -312,7 +335,7 @@ namespace EdS.Data.Chronicle
                         else if (facts.Intersect(notFacts, StringComparer.Ordinal).FirstOrDefault() is string both)
                         { r.Add(p + ".notFacts", ValidationCode.InvalidValue, $"le fait « {both} » est à la fois voulu et refusé : la trace ne se montrerait jamais."); ok = false; }
                         if (ok && at is GroundVector a && facing is GroundVector f)
-                            marks.Add(new ChronicleMark(x.Id!, x.Zone!, a, f, (ChronicleMarkLook)look, facts!, notFacts!, quests!));
+                            marks.Add(new ChronicleMark(x.Id!, x.Zone!, a, f, (ChronicleMarkLook)look, facts!, notFacts!, quests!, x.NotFestival));
                     }
                 }
             }
@@ -382,6 +405,14 @@ namespace EdS.Data.Chronicle
                 result.Add(q);
             }
             return result;
+        }
+
+        private static bool FestivalOk(ValidationReport r, StoryBook? story, string festival, int version, string path)
+        {
+            if (version < WeddingSince) { r.Add(path, ValidationCode.UnknownField, $"« notFestival » : version {WeddingSince} de la chronique."); return false; }
+            if (festival.Length > 200 || !FestivalId.IsMatch(festival)) { r.Add(path, ValidationCode.InvalidValue, $"fête « {festival} » mal formée : « festival.… »."); return false; }
+            if (story != null && !story.Festivals.Any(f => f.Id == festival)) { r.Add(path, ValidationCode.UnknownReference, $"fête « {festival} » inconnue de l'histoire."); return false; }
+            return true;
         }
 
         private static bool QuestOk(ValidationReport r, StoryBook? story, string quest, string path)

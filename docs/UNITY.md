@@ -2315,7 +2315,11 @@ exploits déjà faits y sont sans jour), `tour-du-hameau` (la tour debout, devan
 maître Josse, qui offre « La revanche de la bande » ; les feux brûlent sur la crête). Tests : `V3242LieuxEssaiTests`.
 V3.25.1 : `lettre` (à la guilde, devant Aubin, qui propose « La lettre de trente ans »), `lettre-elle` et `lettre-lui` (à l'auberge, devant le
 capitaine, Dame Brunehilde à la porte, juste avant la demande). V3.25.4 : `noces-offre`, `noces-anselme`, `noces-temoin`, `noces-aldric`, `noces-thibaut`,
-`noces-prevot`, `noces-pret`, `noces-matin`, `noces-voeux`, `noces-voeux-lui`, `noces-fete`, `noces-adieu` (une scène des noces chacun, sans décor de fête avant la V3.25.5).
+`noces-prevot`, `noces-pret`, `noces-matin`, `noces-voeux`, `noces-voeux-lui`, `noces-fete`, `noces-adieu` (une scène des noces chacun). V3.25.5 : le décor et la mise en scène des noces
+(`WeddingView.cs`, `WorldMarkers.Wedding.cs`, [MONDE.md](MONDE.md#le-décor-des-noces-v3255)) se jugent dans `noces-matin` (décor, invités), `noces-voeux` (tout livré, Thibaut témoin),
+`noces-voeux-lui` (rien de plus que le nécessaire, Aldric témoin), `noces-fete` (banquet, bal) et `noces-adieu` (22 h, lanternes).
+V3.25.6 : `noces-course` (une course héroïque en cours, frère Anselme prévient) et `noces-lendemain` (12 h 40, les mariés à table ; dehors, le banc des noces et les fers de la
+guilde, dessinés par `ChronicleView.cs`).
 
 **Limites** : rien n'a été vu dans Unity depuis le cloud (compilé contre `EdS.Unity.CompileCheck` seulement) ; formes simples à remplacer
 par des modèles si Damien le veut ; la page de la chronique est un onglet du livre depuis la V3.24.9 (voir plus bas) ; le décor ne suit pas encore la pente du terrain sous chaque pièce (posé sur le sol au point d'ancrage).

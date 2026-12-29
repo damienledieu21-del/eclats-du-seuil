@@ -229,6 +229,9 @@ peur de tout ce qui se perd ; ses « trois pas » reviennent, en avant cette foi
 mariage, et Basile a gagné. **Hubert et Basile** : deux places vides, deux gobelets pleins, aucun discours. **Mahaut** : reste sur la marche, d'où l'on ne voit pas
 la route du lac. **Colombe** allume les bougies sans trembler : seule Maëlle le remarque (elle a peur du feu, rien de plus n'est dit).
 
+**Après les noces** (V3.25.6, clés `text.v3256.*`, à lire par Damien) : personne ne devient sage. Le capitaine note toujours tout ; Brunehilde ne fait plus
+semblant, et donne encore des ordres. Aubin enquête sur une trente-troisième part de gâteau ; Rosalie sait que c'est Thibaut, et ne le dit qu'à toi.
+
 ## 3 decies. Le procès de Mâchefer (V3.23)
 
 **Ancel, dit Mâchefer, dans la cage de la garde** (même fiche qu'au chapitre 4, après sa capture). Il parle enfin, mais seulement à « celui qui l'a pris » : il marchande sa vie (la cache de la bande et la lettre des Rassembleurs contre la route plutôt que la corde). Toujours ricaneur, plus las que brutal ; tient à sa parole comme à la seule chose qui lui reste. *Sait* : l'homme d'Ambre qui dit « nous », la première pièce gardée (jamais dépensée : « on ne dépense pas la première pièce d'un marché qui pue »). *Tics* : « Je ne suis que le chien » ; compte les barreaux la nuit. Absent de la cage après le verdict (exil ou carrière d'Ambre). Le capitaine, Thibaut et maître Josse en parlent selon le verdict ; le reflet de Mâchefer, dans l'Envers, recompte un butin où manque toujours la première pièce. Textes : `text.v323.machefer.*`, proposés par Claude, à relire par Damien.

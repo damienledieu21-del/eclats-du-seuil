@@ -120,7 +120,7 @@ namespace EdS.Game
 
         private const int ExplorationValidatorMaxTone = EdS.Data.Exploration.ExplorationValidator.MaxTone;
 
-        private static AudioClip BellClip(int tone)
+        internal static AudioClip BellClip(int tone)
         {
             AudioClip clip;
             if (BellClips.TryGetValue(tone, out clip) && clip != null) return clip;

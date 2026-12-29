@@ -664,7 +664,7 @@ public sealed class V3247LuneCorrectifsTests : IDisposable
         string Read(string file) => File.ReadAllText(Path.Combine(Unity, "Game", file));
         string game = Read("EdsGame.cs"), markers = Read("WorldMarkers.cs"), night = Read("SpaceView.Night.cs");
         Assert.Equal(3, game.Split("_arena.Village(a.World.Zone.Time.Minute, a.RedNight);").Length);
-        Assert.Equal(3, game.Split("DayLengthMs / 1440.0 / 1000.0, a.RedNight);").Length);
+        Assert.Equal(3, game.Split("DayLengthMs / 1440.0 / 1000.0, a.RedNight, a.WeddingNow);").Length);
         Assert.Contains("(!m.Present || m.Data.BehindDoor) && m.Shown && !moving", markers, StringComparison.Ordinal);
         Assert.Contains("npc.Present && !npc.BehindDoor && !m.Shown", markers, StringComparison.Ordinal);
         Assert.Contains("VillageDay.ShownOnRedNight(", night, StringComparison.Ordinal);

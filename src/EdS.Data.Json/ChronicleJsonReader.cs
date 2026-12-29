@@ -96,6 +96,7 @@ namespace EdS.Data.Json
                 ["facts"] = (v, p) => x.Facts = Names(input, v, p, ChronicleValidator.MaxConditions),
                 ["notFacts"] = (v, p) => x.NotFacts = Names(input, v, p, ChronicleValidator.MaxConditions),
                 ["quests"] = (v, p) => x.Quests = Names(input, v, p, ChronicleValidator.MaxConditions),
+                ["notFestival"] = (v, p) => x.NotFestival = input.Text(v, p),   // version 3
             }) ? x : null;
         }
     }

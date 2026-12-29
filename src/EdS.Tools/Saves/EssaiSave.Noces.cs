@@ -19,10 +19,11 @@ namespace EdS.Tools.Saves
 
         public const string WeddingOfferPlace = "noces-offre", WeddingPriestPlace = "noces-anselme", WeddingWitnessPlace = "noces-temoin", WeddingAldricPlace = "noces-aldric",
             WeddingThibautPlace = "noces-thibaut", WeddingProvostPlace = "noces-prevot", WeddingReadyPlace = "noces-pret", WeddingMorningPlace = "noces-matin",
-            WeddingVowsPlace = "noces-voeux", WeddingOtherVowsPlace = "noces-voeux-lui", WeddingFeastPlace = "noces-fete", WeddingFarewellPlace = "noces-adieu";
+            WeddingVowsPlace = "noces-voeux", WeddingOtherVowsPlace = "noces-voeux-lui", WeddingFeastPlace = "noces-fete", WeddingFarewellPlace = "noces-adieu",
+            WeddingRunPlace = "noces-course", WeddingMorrowPlace = "noces-lendemain";   // V3.25.6
 
-        /// <summary>Où en est la noce d'un lieu : l'accord d'Anselme seulement, aujourd'hui (pas encore célébrée), ou célébrée aujourd'hui.</summary>
-        internal enum WeddingStage { None, Accord, Today, Done }
+        /// <summary>Où en est la noce d'un lieu : l'accord d'Anselme seulement, aujourd'hui (pas encore célébrée), célébrée aujourd'hui, ou célébrée hier (V3.25.6).</summary>
+        internal enum WeddingStage { None, Accord, Today, Done, Morrow }
 
         private const string W = "fact.v325.noces.";
 
@@ -32,8 +33,9 @@ namespace EdS.Tools.Saves
         internal static WeddingStage WeddingOf(string place) => place switch
         {
             WeddingWitnessPlace or WeddingAldricPlace or WeddingThibautPlace or WeddingProvostPlace or WeddingReadyPlace => WeddingStage.Accord,
-            WeddingMorningPlace or WeddingVowsPlace or WeddingOtherVowsPlace => WeddingStage.Today,
+            WeddingMorningPlace or WeddingVowsPlace or WeddingOtherVowsPlace or WeddingRunPlace => WeddingStage.Today,
             WeddingFeastPlace or WeddingFarewellPlace => WeddingStage.Done,
+            WeddingMorrowPlace => WeddingStage.Morrow,
             _ => WeddingStage.None,
         };
 
@@ -45,8 +47,10 @@ namespace EdS.Tools.Saves
             string[] extras = { W + "fers", W + "elixirs", W + "poissons", W + "lanternes" };
             EssaiPlace At(string id, string zone, string safe, string label, EssaiTarget target, int minute, string? step, params string[][] facts) =>
                 new EssaiPlace(id, zone, safe, label, target, Minute: minute, ActiveQuest: step is null ? null : WeddingQuest, ActiveStep: step,
-                    AlsoDone: new[] { ProcesQuest, LetterQuest }, AlsoFacts: LetterFacts(facts.SelectMany(f => f).ToArray()),
+                    AlsoDone: id == WeddingMorrowPlace ? new[] { ProcesQuest, LetterQuest, WeddingQuest } : new[] { ProcesQuest, LetterQuest }, AlsoFacts: LetterFacts(facts.SelectMany(f => f).ToArray()),
                     Condition: WeddingOf(id) is WeddingStage.Today or WeddingStage.Done ? "le jour de la noce est choisi sans date réelle : si la Nuit Rouge ou sa veille tombe au moment de l'essai, la noce est remise (règle du jeu)" : null);
+            string[] over = { "accord", "temoin", "aldric_prevenu", "thibaut_prevenu", "piece_montee", "alliances", "bancs", "annoncees", "maries", "mot.solennel", "adieu" };
+            string[] met = { "capitaine", "maitresse_guilde", "pretre", "thibaut", "archer_garde", "habitant", "veuve", "aubergiste", "boulanger", "odile", "maelle", "lison", "intendant_guilde", "archiviste" };
             string town = "place_du_bourg", outside = AdventureSession.ZoneId;
             return new[]
             {
@@ -74,14 +78,20 @@ namespace EdS.Tools.Saves
                     new EssaiTarget("Mathurin (tonneau)", MathurinX, MathurinZ, 3), 17 * 60, "fete", hers, thibaut, hands, extras, new[] { W + "mot.drole" }),
                 At(WeddingFarewellPlace, outside, town, "la fin de la fête, à 22 h, devant les mariés : le dernier mot (celui de la cérémonie était solennel)",
                     new EssaiTarget("capitaine Bérenger (marié)", GroomX, GroomZ, 3), 22 * 60, "fete", his, aldric, hands, new[] { W + "mot.solennel" }),
+                // V3.25.6 : la course héroïque en cours (frère Anselme prévient, et commence quand même) ; le lendemain, à la table des mariés.
+                At(WeddingRunPlace, outside, town, "le jour des noces, à 14 h 10, une course héroïque en cours (crypte de la chapelle) : frère Anselme prévient, et la cérémonie peut commencer quand même",
+                    new EssaiTarget("frère Anselme (parvis)", AnselmeX, AnselmeZ, 3), 14 * 60 + 10, "jour", hers, thibaut, hands, extras),
+                At(WeddingMorrowPlace, "zone.auberge", "coin_du_feu", "le lendemain des noces, à 12 h 40, à l'auberge, devant les mariés qui déjeunent ensemble : le titre et le banc gagnés ; dehors, le banc des noces, les fers de la guilde, la Chronique et les habitants",
+                    new EssaiTarget("Dame Brunehilde (à table)", -2, -3.2, 3), 12 * 60 + 40, null, hers, thibaut, hands, extras, over.Select(f => W + f).Concat(met.Select(n => "fact.met." + n)).ToArray()),
             };
         }
 
         /// <summary>
         /// Les jours retenus par la noce du lieu <paramref name="stage"/>, dans la sauvegarde : l'accord d'Anselme ce jour même ; ou la noce aujourd'hui, au
-        /// premier jour où rien ne la gêne (heure du lieu gardée), demandée la veille ou déjà célébrée.
+        /// premier jour où rien ne la gêne (heure du lieu gardée), demandée la veille ou déjà célébrée ; le lendemain (<see cref="WeddingStage.Morrow"/>), un jour de plus. Au lieu <see cref="WeddingRunPlace"/>,
+        /// <paramref name="run"/> met une course héroïque en cours.
         /// </summary>
-        internal static WorldSave WithWedding(WorldSave saved, WorldSession world, WeddingStage stage)
+        internal static WorldSave WithWedding(WorldSave saved, WorldSession world, WeddingStage stage, bool run = false)
         {
             SavedCharacter hero = saved.Character ?? throw new InvalidOperationException("Sauvegarde d'essai sans personnage.");
             long today = world.Zone.Time.Day, day = today;
@@ -89,7 +99,9 @@ namespace EdS.Tools.Saves
                 for (int i = 0; world.OccasionMark(WeddingFeast, day) != OccasionRules.Fair; day++)
                     if (++i > OccasionRules.Horizon) throw new InvalidOperationException("Aucun jour calme pour la noce d'essai.");
             var held = new Dictionary<string, long> { [WeddingAccord] = stage == WeddingStage.Accord ? today : day - 3 };
-            if (stage != WeddingStage.Accord) held[WeddingFeast] = stage == WeddingStage.Done ? day : day - 1;
+            if (stage != WeddingStage.Accord) held[WeddingFeast] = stage is WeddingStage.Done or WeddingStage.Morrow ? day : day - 1;
+            if (stage == WeddingStage.Morrow) day++;
+            if (run) hero = hero.WithHeroic(SavedHeroic.Empty.WithRun(new SavedHeroicRun("chapelle", "sans_soins", 0)));
             long perDay = TickAt(WorldDay + 1, 0) - TickAt(WorldDay, 0);
             return WithTick(new WorldSave(saved.Zone, saved.WorldTick, saved.Sessions, saved.Consumed, hero.WithStory(hero.Story.WithFestivals(held)), saved.Migrated, saved.Sectors, saved.Resume),
                 checked(saved.WorldTick + (day - today) * perDay));

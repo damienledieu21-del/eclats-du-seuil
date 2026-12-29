@@ -51,7 +51,7 @@ namespace EdS.World
         public IReadOnlyList<ChronicleMark> ChronicleMarksHere()
         {
             if (!(_chronicle is ChronicleBook book) || Definition is null || Narrative is null) return Array.Empty<ChronicleMark>();
-            return ChronicleRules.MarksShown(book, Definition.Id, Narrative.Knows, Narrative.IsDone);
+            return ChronicleRules.MarksShown(book, Definition.Id, Narrative.Knows, Narrative.IsDone, Festival?.Id);
         }
 
         /// <summary>Le personnage, présent et vivant, est à portée de lecture du panneau de la chronique (dans sa zone).</summary>

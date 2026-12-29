@@ -1018,6 +1018,10 @@ autres échoppes (V3.24.6b, c et d) n'ajoutent que des données et des textes.
   faits) et `stalls.json` en **version 5** (contenu 0.5.0 : la grande commande `noces`, quatre `pausedBy`) ; textes 0.89.0 (avec ceux de la V3.25.3).
   L'histoire cite des faits appris par la grande commande : tout lecteur de `story.json` lui passe `StallsJsonReader.DeclaredFacts` (`worldFacts`).
   Aucun format nouveau, sauvegarde inchangée (v48) ([MONDE.md](MONDE.md#des-noces-au-bourg-v3254)).
+- **Chronique, version 3** (V3.25.6, l'après-noces ; versions 1 et 2 encore lues) : `marks[].look` accepte aussi `wedding_bench` et `horseshoes`, et
+  `marks[].notFestival` (facultatif, une fête « festival.… » de l'histoire) cache la trace tant que cette fête dure. Refusés avant la version 3 aux
+  chemins `….look` et `….notFestival` (schéma compris). Contenu 0.4.0 (60 entrées, 5 traces). Histoire 0.59.0 (schéma 21 inchangé), textes 0.90.0,
+  objets 0.45.0 (`item.meuble_banc_des_noces`), collections 0.16.0 (deux hauts faits, un titre), maison 0.8.0. Sauvegarde inchangée (v48).
 - **Collections, version 5** (1 à 4 encore lues) : grandeur `masterStalls` (échoppes au palier maximal de leur métier) ; contenu 0.15.0 (haut fait
   `exploit.v3246d_maitre_artisan`, titre `title.v3246d.maitre_artisan`). Maison 0.7.0 (l'enseigne), histoire 0.54.0 (4 PNJ), métiers 0.24.0
   (5 recettes), objets 0.43.0 (6 objets), marchands 0.35.0, textes 0.81.0.

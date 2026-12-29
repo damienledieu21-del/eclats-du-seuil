@@ -31,6 +31,8 @@ namespace EdS.Game
         private int _page;
         private readonly List<Light> _fires = new List<Light>();
         private readonly List<Transform> _flames = new List<Transform>();
+        private readonly List<GameObject> _keepsakes = new List<GameObject>();
+        private Material _stuff;
 
         public ChronicleView()
         {
@@ -39,6 +41,7 @@ namespace EdS.Game
 
         public void Destroy()
         {
+            Forget();
             if (_root != null) Object.Destroy(_root);
         }
 
@@ -72,6 +75,7 @@ namespace EdS.Game
 
         private void Rebuild(AdventureSession a, bool outside)
         {
+            Forget();
             if (_built != null) Object.Destroy(_built);
             _fires.Clear();
             _flames.Clear();
@@ -138,7 +142,34 @@ namespace EdS.Game
                     Piece(PrimitiveType.Cube, "paillasse", Cloth, t, new Vector3(0f, 0.06f, 0f), new Vector3(1.8f, 0.12f, 0.8f));
                     Piece(PrimitiveType.Cube, "caisse", Wood, t, new Vector3(1.3f, 0.3f, 0.2f), new Vector3(0.6f, 0.6f, 0.6f), Quaternion.Euler(0f, 20f, 75f));
                     break;
+                case ChronicleMarkLook.WeddingBench:
+                    // V3.25.6 : un des bancs de la commande reste, avec sa petite plaque ; mêmes formes que le jour des noces.
+                    Keepsake(t, "banc", WeddingBuild.KeptBench());
+                    break;
+                case ChronicleMarkLook.Horseshoes:
+                    Keepsake(t, "fers", WeddingBuild.KeptHorseshoes());
+                    break;
             }
+        }
+
+        /// <summary>V3.25.6 : un maillage des noces, posé sous son repère ; détruit avec lui (<see cref="Forget"/>).</summary>
+        private void Keepsake(Transform anchor, string name, StallMesh built)
+        {
+            if (_stuff == null) _stuff = StallView.NewStuff();
+            StallView.Show(built, name, anchor, _stuff, !DeviceQuality.Light);
+            _keepsakes.Add(anchor.gameObject);
+        }
+
+        private void Forget()
+        {
+            for (int i = 0; i < _keepsakes.Count; i++)
+            {
+                GameObject kept = _keepsakes[i];
+                StallView.Clear(ref kept);
+            }
+            _keepsakes.Clear();
+            if (_stuff != null) Object.Destroy(_stuff);
+            _stuff = null;
         }
 
         private void Campfire(Transform parent, Vector3 at, int i)

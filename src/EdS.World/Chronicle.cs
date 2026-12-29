@@ -63,15 +63,17 @@ namespace EdS.World
 
         /// <summary>
         /// Les traces visibles dans la zone <paramref name="zone"/> : tous leurs faits connus, aucun de leurs faits refusés, toutes leurs
-        /// quêtes finies ; dans l'ordre du catalogue.
+        /// quêtes finies ; dans l'ordre du catalogue. Une trace attend la fin de sa fête (<see cref="ChronicleMark.NotFestival"/>) :
+        /// <paramref name="festival"/> est celle du moment, ou null.
         /// </summary>
-        public static IReadOnlyList<ChronicleMark> MarksShown(ChronicleBook book, string zone, Func<string, bool> knows, Func<string, bool> questDone)
+        public static IReadOnlyList<ChronicleMark> MarksShown(ChronicleBook book, string zone, Func<string, bool> knows, Func<string, bool> questDone,
+            string? festival = null)
         {
             if (book is null) throw new ArgumentNullException(nameof(book));
             var shown = new List<ChronicleMark>();
             foreach (ChronicleMark m in book.Marks)
             {
-                if (m.Zone != zone) continue;
+                if (m.Zone != zone || m.NotFestival != null && m.NotFestival == festival) continue;
                 bool ok = true;
                 for (int i = 0; ok && i < m.Facts.Count; i++) ok = knows(m.Facts[i]);
                 for (int i = 0; ok && i < m.NotFacts.Count; i++) ok = !knows(m.NotFacts[i]);

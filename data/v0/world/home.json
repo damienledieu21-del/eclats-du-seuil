@@ -2,7 +2,7 @@
   "$schema": "../../schemas/home.schema.json",
   "schemaVersion": 1,
   "kind": "home",
-  "contentVersion": "0.7.0-provisoire",
+  "contentVersion": "0.8.0-provisoire",
   "data": {
     "interior": "zone.maison_joueur",
     "door": "porte_maison_joueur",
@@ -197,6 +197,15 @@
         "item": "item.meuble_enseigne_du_maitre",
         "size": {
           "width": 1.0,
+          "depth": 0.5
+        },
+        "use": "decor"
+      },
+      {
+        "id": "meuble_banc_des_noces",
+        "item": "item.meuble_banc_des_noces",
+        "size": {
+          "width": 1.5,
           "depth": 0.5
         },
         "use": "decor"

@@ -528,7 +528,7 @@ namespace EdS.Tools.Saves
                         new SavedResume(where.SafePoint));
                 if (rarePlan != null) saved = WithTick(saved, rarePlan.Tick);   // V3.23.14 : le moment du monde où la rare vient
                 if (echoPlan != null) saved = WithTick(saved, echoPlan.Tick);   // V3.23.26 : le matin de brume où l'Écho vient
-                if (WeddingOf(where.Id) is var stage && stage != WeddingStage.None) saved = WithWedding(saved, world, stage);   // V3.25.4 : les jours retenus par la noce
+                if (WeddingOf(where.Id) is var stage && stage != WeddingStage.None) saved = WithWedding(saved, world, stage, where.Id == WeddingRunPlace);   // V3.25.4 : les jours retenus par la noce
                 if (meteoPlan != null) saved = WithTick(saved, meteoPlan.Tick);   // V3.24.5 : le jour de crue, ou trois minutes avant le feu
                 File.WriteAllText(savePath, SaveJsonReader.Write(saved), new UTF8Encoding(false));
 

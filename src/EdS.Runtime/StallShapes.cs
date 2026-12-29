@@ -496,7 +496,7 @@ namespace EdS.Runtime
             m.Lathe("liege", 8, true, (0, 0.98 * h), (r * 0.26, 0.98 * h), (r * 0.31, 1.13 * h), (0, 1.13 * h));
         }
 
-        private static void Leaf(StallMesh m, string cell, P foot, double yaw, double lean, double length, double width)
+        internal static void Leaf(StallMesh m, string cell, P foot, double yaw, double lean, double length, double width)
         {
             m.Push(foot.X, foot.Y, foot.Z, yaw, lean);
             m.Surface(cell, 2, 4, (u, v) =>
@@ -563,7 +563,7 @@ namespace EdS.Runtime
         }
 
         /// <summary>Poisson couché sur le flanc : longueur 1 selon x, hauteur h, épaisseur w, queue de demi-largeur tail ; œil et dessin peints.</summary>
-        private static void Fish(StallMesh m, string cell, double h, double w, double tail)
+        internal static void Fish(StallMesh m, string cell, double h, double w, double tail)
         {
             m.Push(0, w * 0.5, 0, 0, -90);
             double Tall(double t) => h / 2 * Math.Pow(Math.Sin(Math.PI * Math.Pow(Math.Min(1, 0.02 + t * 0.94), 0.72)), 0.75) + 0.016;

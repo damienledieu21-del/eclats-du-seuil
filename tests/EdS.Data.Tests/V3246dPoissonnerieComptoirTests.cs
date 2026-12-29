@@ -593,8 +593,12 @@ public class V3246dPoissonnerieComptoirTests
     public void Chronique_version_2_haut_fait_au_chemin_precis()
     {
         ChronicleBook book = OpenEssai(EssaiSave.CrossPlace).ChronicleBook!;
-        Assert.Equal((2, ExploitId), (book.SchemaVersion, book.Entry(Entry)!.Exploit));
-        string json = File.ReadAllText(ChronicleJsonReader.PathIn(ScenarioTestData.DataDirectory));
+        Assert.Equal((3, ExploitId), (book.SchemaVersion, book.Entry(Entry)!.Exploit));
+        // V3.25.6 : sans l'entrée ni les traces des noces (version 3), l'entrée du maître artisan est la dernière, comme en version 2.
+        JsonObject shipped = JsonNode.Parse(File.ReadAllText(ChronicleJsonReader.PathIn(ScenarioTestData.DataDirectory)))!.AsObject();
+        V257TestData.ChronicleWithoutNoces(shipped);
+        string json = shipped.ToJsonString();
+        int count = book.Entries.Count - 1;
         ChronicleLoadResult Read(Action<JsonObject> edit)
         {
             JsonObject root = JsonNode.Parse(json)!.AsObject();
@@ -602,7 +606,7 @@ public class V3246dPoissonnerieComptoirTests
             return ChronicleJsonReader.Read(root.ToJsonString(), new[] { V3242TestData.Vallons() }, null, null, V317CollectionsTests.Catalog);
         }
         static JsonNode Last(JsonObject r) => r["data"]!["entries"]!.AsArray()[^1]!;
-        string at = $"$.data.entries[{book.Entries.Count - 1}]";
+        string at = $"$.data.entries[{count - 1}]";
         void Refused(Action<JsonObject> edit, string path, ValidationCode code)
         {
             ChronicleLoadResult r = Read(edit);
@@ -624,13 +628,13 @@ public class V3246dPoissonnerieComptoirTests
         }
         ChronicleLoadResult v1 = Read(Version1);
         Assert.True(v1.IsValid, v1.Report.ToString());
-        Assert.Equal((1, book.Entries.Count - 1), (v1.Book!.SchemaVersion, v1.Book.Entries.Count));
+        Assert.Equal((1, count - 1), (v1.Book!.SchemaVersion, v1.Book.Entries.Count));
         Assert.True(Schema(_ => { }));
         Assert.True(Schema(Version1));
         Assert.False(Schema(r => r["schemaVersion"] = 1));
         // Un haut fait ne règle qu'une entrée.
         Refused(r => r["data"]!["entries"]!.AsArray().Add(new JsonObject { ["id"] = "double", ["exploit"] = ExploitId, ["text"] = "text.v3246d.chronique.maitre_artisan" }),
-            $"$.data.entries[{book.Entries.Count}].exploit", ValidationCode.DuplicateId);
+            $"$.data.entries[{count}].exploit", ValidationCode.DuplicateId);
         Refused(r => Last(r)["exploit"] = "exploit.inconnu", at + ".exploit", ValidationCode.UnknownReference);
         Refused(r => Last(r)["exploit"] = "mauvais", at + ".exploit", ValidationCode.InvalidValue);
         Refused(r => Last(r)["fact"] = "fact.x", at, ValidationCode.InvalidValue);

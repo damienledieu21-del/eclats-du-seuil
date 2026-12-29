@@ -70,11 +70,25 @@ namespace EdS.Game
         /// minute du monde (EdsGame, à chaque image). L'averse vient de la météo de la vue (<see cref="_sheltering"/>).
         /// </summary>
         /// <param name="redNight">Correctifs du 21 décembre 2026 : nuit de lune fendue : tous rentrent à 22 h (<see cref="VillageContext.RedNight"/>).</param>
-        public void Residents(double minute, WardrobeSeason season, bool festive, bool marketDay, double metersPerMinute, bool redNight = false)
+        /// <param name="wedding">V3.25.5 : la noce du jour (places libres à l'est du puits, bal après les vœux, moins de monde), ou null.</param>
+        public void Residents(double minute, WardrobeSeason season, bool festive, bool marketDay, double metersPerMinute, bool redNight = false, WeddingScene wedding = null)
         {
             _lifeMinute = minute;
-            _lifeContext = new VillageContext(season, _sheltering, festive, marketDay, metersPerMinute, redNight);
+            _lifeWedding = wedding;
+            _lifeContext = new VillageContext(season, _sheltering, festive, marketDay, metersPerMinute, redNight, wedding != null ? wedding.Crowd : WeddingCrowd.None);
         }
+
+        private WeddingScene _lifeWedding;
+
+        /// <summary>Habitants permis : la noce en vue, ses invités d'abord (<see cref="WeddingLooks.ResidentCap"/>).</summary>
+        private int ResidentsAllowed(DeviceTier tier, Vector3 camera)
+        {
+            int cap = StallClients.ResidentsLeft(tier, DeviceQuality.Light, StallView.ClientsShown);
+            _lifeCrowded = _lifeWedding != null && WeddingLooks.CrowdNear(camera.x, camera.z, _lifeCrowded);
+            return _lifeCrowded ? WeddingLooks.ResidentCap(cap, _lifeWedding.Elixirs) : cap;
+        }
+
+        private bool _lifeCrowded;
 
         /// <summary>Les habitants de la carte (une fois par région ; aucun dans un intérieur, dans l'Envers ni sans villageois au catalogue).</summary>
         private void ResidentsOf(AdventureMap map)
@@ -111,7 +125,7 @@ namespace EdS.Game
                     if (b.Body != null && b.Body.gameObject.activeSelf) _lifeShownAt[b.Index] = (b.Body.position.x, b.Body.position.z);
                 }
                 _lifeNear = VillageLife.Pick(_life, _lifeMinute, _lifeContext, camera.x, camera.z, VillageLife.Radius(tier),
-                    StallClients.ResidentsLeft(tier, DeviceQuality.Light, StallView.ClientsShown), _lifeCurrent, null, _lifeShownAt);
+                    ResidentsAllowed(tier, camera), _lifeCurrent, null, _lifeShownAt);
                 foreach (ResidentBody b in _residentBodies.Values) b.Seen = false;
                 for (int k = 0; k < _lifeNear.Count; k++)
                     if (_residentBodies.TryGetValue(_life.Residents[_lifeNear[k]].Id, out ResidentBody kept)) kept.Seen = true;
@@ -214,6 +228,7 @@ namespace EdS.Game
                 if (b.Chase == null || b.ChaseStep >= b.Chase.Count || (b.ChaseToX - pose.X) * (b.ChaseToX - pose.X) + (b.ChaseToZ - pose.Z) * (b.ChaseToZ - pose.Z) > 9.0)
                 {
                     b.Chase = _life.Roads.Route(at.x, at.z, pose.X, pose.Z, false);
+                    if (_lifeWedding != null) b.Chase = WeddingLooks.Around(b.Chase);   // V3.25.5 : jamais entre les mariés et le banquet
                     b.ChaseStep = 1;
                     b.ChaseToX = pose.X;
                     b.ChaseToZ = pose.Z;

@@ -745,6 +745,9 @@ namespace EdS.World
         /// <summary>Sous-lot V2.3.1 : PNJ du dialogue ouvert, ou null.</summary>
         public string? OpenNpc => _open?.Npc;
 
+        /// <summary>V3.25.5 : réplique (nœud) du dialogue ouvert, ou null ; lue à chaque image par la mise en scène, sans refaire la vue du dialogue.</summary>
+        public string? OpenNode => _open?.Node?.Id;
+
         /// <summary>
         /// Sous-lot V2.3.1 : nombre de dialogues ouverts depuis le chargement (chaque Talk accepté en ouvre un neuf) : distingue deux dialogues
         /// de suite avec le même PNJ. Jamais sauvegardé.

@@ -151,10 +151,10 @@ namespace EdS.Game
         }
 
         /// <summary>Distance d'écoute réglée dans le catalogue (60 m sans lui), multipliée par <paramref name="factor"/>.</summary>
-        private static float Hearing(float factor) => (StyleCatalog.Loaded != null ? StyleCatalog.Loaded.BeastHearing : 60f) * factor;
+        internal static float Hearing(float factor) => (StyleCatalog.Loaded != null ? StyleCatalog.Loaded.BeastHearing : 60f) * factor;
 
         /// <remarks>Revue de la PR #267 : volume des effets du mixage compris (cloches, bourdonnement des failles, éclats).</remarks>
-        private static float Volume => (StyleCatalog.Loaded != null ? StyleCatalog.Loaded.BeastVolume : 0.8f) * SoundMixer.Gain(SoundBus.Effects);
+        internal static float Volume => (StyleCatalog.Loaded != null ? StyleCatalog.Loaded.BeastVolume : 0.8f) * SoundMixer.Gain(SoundBus.Effects);
 
         private static AudioClip Clip(StyleSound sound) => StyleCatalog.Loaded != null ? StyleCatalog.Loaded.Sound(sound, 0) : null;
 

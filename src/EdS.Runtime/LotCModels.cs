@@ -673,7 +673,7 @@ namespace EdS.Runtime
             yield return Waiting("C_IN1_B0_09", c, "Râtelier de pelles", bakery);
             yield return Waiting("C_IN1_B0_10", c, "Gueule et avant-four", "la gueule seule : le four voûté fait par le code reste (sa bouche rougeoyante et sa lumière sont réglées sur lui)");
             yield return Linked("C_IN1_B1_01", c, "Table du logement", "item:item.meuble_table");   // V2.53.2 : meuble de la maison du joueur
-            yield return Linked("C_IN1_B1_02", c, "Banc du logement", "item:item.meuble_banc");   // V2.53.2 : meuble de la maison du joueur
+            yield return Linked("C_IN1_B1_02", c, "Banc du logement", "item:item.meuble_banc", "item:item.meuble_banc_des_noces");   // V2.53.2 : meuble de la maison du joueur
             yield return Linked("C_IN1_B1_03", c, "Lit", "item:item.meuble_lit");   // V2.53.2 : meuble de la maison du joueur
             yield return Linked("C_IN1_B1_04", c, "Coffre", "item:item.meuble_coffre");   // V2.53.2 : meuble de la maison du joueur
             yield return Linked("C_IN1_B1_05", c, "Armoire", "item:item.meuble_armoire");   // V2.53.2 : meuble de la maison du joueur

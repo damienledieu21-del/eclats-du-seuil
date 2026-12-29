@@ -89,6 +89,7 @@ public class V11MarchandsTests : IDisposable
             "item.chapelet_de_l_aube", "item.coquille_de_souffle", "item.jeu_des_trois_feux",
             "item.meuble_cadre_des_vallons",   // V3.24.9 : récompense de l'album complet, ni vendue ni achetée
             "item.meuble_enseigne_du_maitre",   // V3.24.6d : trophée du maître artisan, ni vendu ni acheté
+            "item.meuble_banc_des_noces",   // V3.25.6 : souvenir des noces, ni vendu ni acheté
             // V3.17 : les trophées de boss ne se vendent pas (à exposer dans la maison).
             "item.trophee_gardien_du_seuil", "item.trophee_croc_gris", "item.trophee_chef_des_bandits", "item.trophee_chef_des_pilleurs",
             "item.trophee_bete_des_eboulis", "item.trophee_gardien_des_cristaux", "item.trophee_gardien_de_l_ossuaire", "item.trophee_sacristain",

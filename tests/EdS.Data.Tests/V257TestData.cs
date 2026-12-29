@@ -34,7 +34,7 @@ internal static class V257TestData
         static bool Wedding(JsonNode? x)
         {
             string json = x!.ToJsonString();
-            return json.Contains("v3254", StringComparison.Ordinal) || json.Contains("noces_au_bourg", StringComparison.Ordinal);
+            return json.Contains("v3254", StringComparison.Ordinal) || json.Contains("v3256", StringComparison.Ordinal) || json.Contains("noces_au_bourg", StringComparison.Ordinal);
         }
         RemoveAll(data["quests"]!.AsArray(), Wedding);
         RemoveAll(data["festivals"]!.AsArray(), Wedding);
@@ -42,7 +42,9 @@ internal static class V257TestData
         foreach (JsonNode? dialogue in data["dialogues"]!.AsArray())
         {
             RemoveAll(dialogue!["entries"]!.AsArray(), Wedding);
-            RemoveAll(dialogue["nodes"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("v3254_", StringComparison.Ordinal));
+            RemoveAll(dialogue["nodes"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("v3254_", StringComparison.Ordinal) || (string)n["id"]! == "v3256_noces");
+            foreach (JsonNode? n in dialogue["nodes"]!.AsArray())
+                if (n!["choices"] is JsonArray choices) RemoveAll(choices, c => c!.ToJsonString().Contains("text.v3256.", StringComparison.Ordinal));   // V3.25.6 : « Et depuis les noces ? »
             foreach (JsonNode? n in dialogue["nodes"]!.AsArray())
                 if (n!["lines"] is JsonArray lines)
                 {
@@ -58,11 +60,29 @@ internal static class V257TestData
     /// </summary>
     public static void StallsWithoutNoces(string dataDirectory)
     {
+        ChronicleWithoutNoces(dataDirectory);   // V3.25.6
         string path = EdS.Data.Json.StallsJsonReader.PathIn(dataDirectory);
         if (!System.IO.File.Exists(path)) return;
         JsonObject stalls = JsonNode.Parse(System.IO.File.ReadAllText(path))!.AsObject();
         V3246EchoppesTests.WithoutGrand(stalls);
         System.IO.File.WriteAllText(path, stalls.ToJsonString());
+    }
+
+    /// <summary>V3.25.6 : la chronique livrée sans l'entrée ni les traces des noces (une histoire réduite n'a plus leur fête).</summary>
+    public static void ChronicleWithoutNoces(JsonNode chronicle)
+    {
+        RemoveAll(chronicle["data"]!["entries"]!.AsArray(), e => (string?)e!["id"] == "noces");
+        RemoveAll(chronicle["data"]!["marks"]!.AsArray(), m => m!["notFestival"] != null);
+    }
+
+    /// <summary>La même, dans le dossier copié <paramref name="dataDirectory"/>.</summary>
+    public static void ChronicleWithoutNoces(string dataDirectory)
+    {
+        string path = EdS.Data.Json.ChronicleJsonReader.PathIn(dataDirectory);
+        if (!System.IO.File.Exists(path)) return;
+        JsonObject chronicle = JsonNode.Parse(System.IO.File.ReadAllText(path))!.AsObject();
+        ChronicleWithoutNoces(chronicle);
+        System.IO.File.WriteAllText(path, chronicle.ToJsonString());
     }
 
     public static void WithoutQuetes(JsonNode root) => WithoutQuetesIn(root["data"]!);

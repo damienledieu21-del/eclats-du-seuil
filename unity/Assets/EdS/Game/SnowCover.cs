@@ -28,7 +28,8 @@ namespace EdS.Game
         /// <see cref="WinterLook.RescanSeconds"/> s, les nouveaux modèles des deux racines en reçoivent un. Rien dans une pièce.
         /// </summary>
         /// <param name="stalls">Essai du 22 décembre 2026 : les bâches et le dehors des étals d'artisan (<see cref="StallView.SnowRoot"/>), ou null.</param>
-        public void Sync(float deltaTime, bool indoors, Transform decor, Transform region, Transform stalls = null)
+        /// <param name="feast">V3.25.5 : le décor des noces dehors (<see cref="WeddingView.SnowRoot"/>), ou null.</param>
+        public void Sync(float deltaTime, bool indoors, Transform decor, Transform region, Transform stalls = null, Transform feast = null)
         {
             bool snowing = !indoors && SeasonView.SnowShown > 0.001f && Material() != null;
             if (snowing) Lay();
@@ -49,6 +50,7 @@ namespace EdS.Game
             if (decor != null) _walk.Push((decor, true));
             if (region != null) _walk.Push((region, false));
             if (stalls != null) _walk.Push((stalls, false));
+            if (feast != null) _walk.Push((feast, false));
             Walk();
         }
 

@@ -330,6 +330,12 @@ public class SaisonsContenuTests
                 V3246EchoppesTests.WithoutGrand(stalls);
                 return stalls.ToJsonString();
             }
+            if (underground && file == "world/chronicle.json")   // V3.25.6 : ni les traces des noces
+            {
+                JsonNode chronicle = JsonNode.Parse(text)!;
+                V257TestData.ChronicleWithoutNoces(chronicle);
+                return chronicle.ToJsonString();
+            }
             if (underground && file == "world/rares.json")   // V3.22 : sous terre, le temps ne compte plus pour les rares nommées des Vallons
             {
                 JsonNode rares = JsonNode.Parse(text)!;
