@@ -492,6 +492,8 @@ namespace EdS.Game
             _from.Clear();
             _to.Clear();
             _shownTick = -1;
+            _stance.Reset();   // V3.27.1 : une autre session, chacun à sa vraie place
+            _conversing = null;
 
             if (keptBody != null)
             {
@@ -1070,10 +1072,12 @@ namespace EdS.Game
             // Revue Codex de la PR #32 (20e tour) : le joueur absent (avant son arrivée, après son départ) reste caché.
             var present = new Dictionary<string, bool> { [combat.PlayerId] = me.IsPresent };
             var enemies = new HashSet<string>();
+            _companions.Clear();
             foreach (OtherState other in combat.Others())
             {
                 views.Add(other.View);
                 present[other.Id] = other.View.IsPresent;
+                if (other.View.CompanionOwner == combat.PlayerId) _companions.Add(other.Id);   // V3.27.1
                 if (other.IsEnemy) enemies.Add(other.Id);
             }
             bool newTick = combat.Tick != _shownTick;
@@ -1372,6 +1376,104 @@ namespace EdS.Game
             }
         }
 
+        // --- V3.27.1 : la pose d'un dialogue, et les compagnons devant la caméra --------------------------------------------------------
+
+        private readonly DialogueStance _stance = new DialogueStance();
+        private float _stanceYaw;
+
+        /// <summary>
+        /// V3.27.1 (essai joué du 29 décembre 2026) : à qui le héros parle, ou null : son corps montré se tient à un pas d'elle, tourné vers elle
+        /// (<see cref="DialogueStance"/>). <paramref name="room"/> : la place libre autour de lui. Affichage seulement : le moteur garde sa place.
+        /// </summary>
+        public void Converse((string Id, double X, double Z)? with, System.Func<double, double, string, System.Func<double, double, bool>> room)
+        {
+            _conversing = with;
+            _room = room;
+        }
+
+        private (string Id, double X, double Z)? _conversing;
+        private System.Func<double, double, string, System.Func<double, double, bool>> _room;
+        private string _stanceWith;
+        private System.Func<double, double, bool> _stanceFree;
+
+        /// <summary>Après <see cref="Place"/>, qui remet les corps à leur vraie place à chaque image.</summary>
+        private void Stance(ICombatClient combat)
+        {
+            string with = _conversing?.Id;
+            if (with == null && !_stance.Shifted)
+            {
+                _stanceWith = null;
+                _stance.Update(null, 0, 0, 0, 0, 0, _stanceFree, 0);
+                if (_spokenIndoors != null && _space != null && !_space.TurnSpeaker(_spokenIndoors, null, null, Time.deltaTime)) _spokenIndoors = null;
+                return;
+            }
+            Transform body = _player.transform;
+            Vector3 own = body.position;
+            float px = own.x, pz = own.z;
+            if (with != null)
+            {
+                px = (float)_conversing.Value.X;
+                pz = (float)_conversing.Value.Z;
+                if (with != _stanceWith)
+                {
+                    _stanceFree = _room?.Invoke(own.x, own.z, with) ?? ((x, z) => true);
+                    _stanceYaw = body.eulerAngles.y;
+                }
+            }
+            _stanceWith = with;
+            _stance.Update(with, own.x, own.z, body.eulerAngles.y, px, pz, _stanceFree, Time.deltaTime);
+            var shown = new Vector3(own.x + (float)_stance.X, 0f, own.z + (float)_stance.Z);
+            shown.y = own.y - StyleWorld.StandHeight(own.x, own.z) + StyleWorld.StandHeight(shown.x, shown.z);
+            body.position = shown;
+            if (with == null) return;   // il revient à sa place : son orientation est de nouveau celle du moteur, rejointe en douceur (Place)
+            Vector2 toward = new Vector2(px - shown.x, pz - shown.z);
+            if (toward.sqrMagnitude > 0.0025f)
+            {
+                _stanceYaw = (float)Locomotion.TurnStep(_stanceYaw, StyleRules.FaceYaw(0, 0, toward.x, toward.y), Locomotion.MaxTurnRate(0, false), 0.08, Time.deltaTime);
+                body.rotation = Quaternion.Euler(0f, _stanceYaw, 0f);
+                // La personne se tourne aussi : le corps d'un compagnon ici, celui d'une pièce dans le décor ; dehors, son repère s'en charge (WorldMarkers.Face).
+                for (int i = 0; i < _companions.Count; i++)
+                    if (_bodies.TryGetValue(_companions[i], out GameObject friend) && (new Vector2(friend.transform.position.x - px, friend.transform.position.z - pz)).sqrMagnitude < 0.09f)
+                        friend.transform.rotation = Quaternion.Euler(0f, (float)Locomotion.TurnStep(friend.transform.eulerAngles.y, StyleRules.FaceYaw(0, 0, -toward.x, -toward.y),
+                            2.0 * Locomotion.MaxTurnRate(0, false), 0.04, Time.deltaTime), 0f);
+                if (_space != null && _space.TurnSpeaker(with, shown.x, shown.z, Time.deltaTime)) _spokenIndoors = with;
+            }
+        }
+
+        private string _spokenIndoors;
+
+        /// <summary>Identifiants des compagnons du héros à cette image (relevés par <see cref="Place"/>).</summary>
+        private readonly List<string> _companions = new List<string>();
+
+        private sealed class Veiled
+        {
+            public readonly NearCameraHide Hide = new NearCameraHide();
+            public float Left;
+        }
+
+        private readonly Dictionary<string, Veiled> _veiled = new Dictionary<string, Veiled>();
+
+        /// <summary>
+        /// V3.27.1 : un compagnon entre la caméra (<paramref name="eye"/>) et le héros ne se dessine plus, son ombre reste (<see cref="CameraRules.HidesHero(double,
+        /// double, double, double, double, double, double, double, double, double, double)"/>) ; null : tous se dessinent (photo, plan d'une cérémonie). À appeler
+        /// une fois la caméra posée.
+        /// </summary>
+        public void VeilCompanions(Vector3? eye, float deltaTime)
+        {
+            if (_player == null) return;
+            Vector3 hero = _player.transform.position;
+            for (int i = 0; i < _companions.Count; i++)
+            {
+                if (!_bodies.TryGetValue(_companions[i], out GameObject body) || body == null) continue;
+                if (!_veiled.TryGetValue(_companions[i], out Veiled veil)) _veiled[_companions[i]] = veil = new Veiled();
+                Vector3 at = body.transform.position;
+                bool hides = eye is Vector3 e && CameraRules.HidesHero(e.x, e.y, e.z, hero.x, hero.y + 0.5f, hero.z, at.x, at.z, CameraRules.PasserRadius,
+                    at.y - FeetOffset + Height(_companions[i]), CameraRules.CompanionKeptNear);
+                veil.Left = eye == null ? 0f : CameraRules.CompanionHold(hides, veil.Left, deltaTime);
+                veil.Hide.Update(body.transform, veil.Left <= 0f, Time.time);
+            }
+        }
+
         public void Sync(ICombatClient combat, PlayerState player, string allyId)
         {
             Reactions.Begin(Time.deltaTime);   // V3.27.0 : les poses des coups de l'image d'avant sont retirées avant tout placement
@@ -1391,6 +1493,7 @@ namespace EdS.Game
                 Discover(combat);
                 Place(combat, false);
                 Aside(combat);   // V3.25.7
+                Stance(combat);   // V3.27.1
             }
 
             foreach (OtherState other in combat.Others())

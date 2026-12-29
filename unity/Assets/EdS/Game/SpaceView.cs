@@ -1885,6 +1885,21 @@ namespace EdS.Game
         }
 
         /// <summary>
+        /// V3.27.1 : pendant un dialogue, le corps du PNJ <paramref name="id"/> d'une pièce se tourne vers le héros ; sans place donnée, il reprend sa pose.
+        /// Assis, il ne pivote pas sur son banc. Faux quand il n'y a plus rien à tourner.
+        /// </summary>
+        public bool TurnSpeaker(string id, float? towardX, float? towardZ, float deltaTime)
+        {
+            if (id == null || !_speakers.TryGetValue(id, out Villager v) || v.Body == null || v.Data.Activity == VillagerActivity.Sit) return false;
+            Vector3 at = v.Body.position;
+            bool toward = towardX.HasValue && towardZ.HasValue;
+            double aim = toward ? StyleRules.FaceYaw(at.x, at.z, towardX.Value, towardZ.Value) : v.Data.Yaw;
+            v.Yaw = (float)Locomotion.TurnStep(v.Yaw, aim, 240.0, 0.12, deltaTime);
+            v.Body.rotation = Quaternion.Euler(0f, v.Yaw, 0f);
+            return toward || System.Math.Abs(CameraRules.Wrap(v.Yaw - v.Data.Yaw)) > 0.5;
+        }
+
+        /// <summary>
         /// Sous-lot V2.3.1 (PNJ qui changent de lieu) : montre ou cache le corps visible du PNJ <paramref name="id"/> d'une pièce (caché quand
         /// il est sorti par la porte, montré quand il rentre). Faux si la pièce n'a pas de corps pour lui.
         /// </summary>
