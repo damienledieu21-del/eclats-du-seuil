@@ -3600,6 +3600,42 @@ la noce. Gaspard, dont le dialogue est plein (32 entrées), n'a que deux répliq
 **Lieux d'essai** : `noces-offre`, `noces-anselme`, `noces-temoin`, `noces-aldric`, `noces-thibaut`, `noces-prevot`, `noces-pret`, `noces-matin`, `noces-voeux`,
 `noces-voeux-lui` (l'autre chemin), `noces-fete`, `noces-adieu`.
 
-**Limites** : rien n'a été vu dans Unity ; aucun décor de noce (V3.25.5) : les textes parlent d'un banquet, de bancs et de lanternes que l'on ne
-voit pas encore ; ni horaires d'après, ni banc, ni Chronique, ni titre (V3.25.6) ; le héros n'est pas prévenu si une course héroïque court pendant
+**Limites** : rien n'a été vu dans Unity ; décor et mise en scène : V3.25.5, ci-dessous ; ni horaires d'après, ni banc, ni Chronique, ni titre (V3.25.6) ; le héros n'est pas prévenu si une course héroïque court pendant
 la cérémonie (aucune condition de l'histoire ne le sait) ; si l'essai tombe une vraie Nuit Rouge, les lieux du jour des noces la remettent.
+
+## Le décor des noces (V3.25.5)
+
+Affichage seulement : aucune règle, aucun texte, aucun format ne change, aucun obstacle, aucun modèle acheté. Règles d'affichage sans Unity, testées :
+`EdS.Runtime/WeddingLooks.cs` (moments, places, poses), `WeddingBuild.cs` (maillages), `AdventureSession.WeddingNow` et `WeddingPoseOf` ; vues :
+`WeddingView.cs`, `WorldMarkers.Wedding.cs`, `SpaceView.Residents.cs`. Tests : `V3255DecorNocesTests`.
+
+- **Quand** : le jour retenu, de 10 h à minuit (23 h 59), dehors, dans les Vallons, hors Nuit Rouge. Tout se recalcule de l'histoire, rien n'est retenu : le
+  lendemain, un jour remis ou une partie rechargée n'en gardent rien.
+- **Le parvis** : huit bancs de quatre places (les « trente-deux places assises » d'Aubin), dont **deux places vides** au premier rang, marquées d'un brin de
+  fleurs blanches ; l'arche aux rubans devant frère Anselme ; huit mâts fleuris, neuf guirlandes, deux bannières aux boucles nouées ; le banquet sous un
+  dais ; le tonneau de Mathurin ; le mât des danses ; les pétales que Lison a « déjà lancés ». L'arche, les bannières et le mât sont des modèles des fêtes déjà
+  dans le dépôt (F02_D02, F02_D01, F06_D03) ; sans eux, l'arche et le mât se dessinent en formes simples.
+- **Les pièces livrées** : les deux bancs du premier rang (frise dorée et fleurs s'ils sont de ta main) ; la pièce montée (droite, fleurie, deux alliances de sucre si elle est de
+  ta main ; celle de Firmin penche un peu à gauche ; des miettes une fois coupée) ; six poissons fumés, puis cinq pendant la fête (Aldric les a comptés) ; deux
+  élixirs ; les deux fers sur un linteau au-dessus de la porte de la guilde ; une lanterne de cuivre à chaque mât et sous les guirlandes, au lieu de trois
+  lanternes de fer. **Ce qui manque ne s'affiche pas.**
+- **Les mariés** gardent leur corps : écharpe rouge et or pour le capitaine ; écharpe blanche, couronne de fleurs, voile court et bouquet pour Dame Brunehilde ;
+  une fleur et un ruban pour le témoin, à côté du marié.
+- **La cérémonie** suit les répliques : elle s'avance de la guilde en contournant l'étal de l'officine, tout le monde la regarde ; Thibaut va un instant au
+  banc des places vides ; les mariés regardent frère Anselme, puis l'un l'autre, puis le héros ; à « vous voilà mariés », ils se rejoignent, la cloche sonne à
+  toute volée (ou Lison tape sur sa marmite), les pétales tombent, les invités saluent, Aldric regarde ses pieds. Personne ne rejoint la fête avant la fin de
+  la dernière réplique. Trois plans courts tournent la vue en douceur (deux secondes au plus ; le joueur garde la main). Interrompue, la mariée retourne
+  devant la guilde.
+- **La fête** : silence pendant les vœux, puis la grande musique du banquet jusqu'à 19 h et celle du bal ensuite. Rosalie, Lison, Maëlle, puis Aldric dansent
+  autour du mât. Les élixirs offerts : tous les habitants de la place dansent, et les grandes personnes restent jusqu'à minuit.
+- **Pluie et neige** : le banquet reste sous son dais, qu'aucun flocon ne traverse ; bancs, mâts et toile prennent la neige de l'hiver.
+- **Place libre** : le décor de fête ordinaire (étal sous tente, guirlande, bannières) et les tonneaux, caisses et charrette de la place sont rangés ce
+  jour-là ; les habitants du décor qui se tenaient à l'ouest du puits passent à l'est. Les tests vérifient obstacles, étals, portes, PNJ, et un passage
+  pour le héros vers chaque porte et chaque invité, avant et après les vœux.
+- **Machine** : deux matières et trois maillages pour tout le décor fait par le code (moins de 30 000 triangles), rien au-delà de 75 m, deux lumières sur un PC
+  modeste (quatre sur un PC complet, aucune sur téléphone), un seul système de pétales. À moins de 60 m, les habitants du décor sont réduits à 60 %
+  (80 % avec les élixirs), jamais les invités.
+
+**Limites** : rien n'a été vu dans Unity ; formes et couleurs contrôlées seulement par un aperçu hors du jeu. Écharpe, couronne et bouquet sont réglés sur la
+place moyenne des os : à ajuster à l'écran si un habit les cache. Les PNJ ne contournent pas les bancs (aucun obstacle). La danse et le salut demandent les
+animations déjà installées ; sans elles, on attend sur place. Les invités restent debout. Les fers et le banc qui restent « pour toujours » : V3.25.6.
