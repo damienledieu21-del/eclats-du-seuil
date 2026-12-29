@@ -2680,7 +2680,7 @@ Décision de Damien du 29 décembre 2026, 1 h 14 : « un HUD qui s'efface ». Af
 | Petite carte | toujours | 4 s : 70 % ; étoile, lieu à trouver et boss du monde à 100 % |
 | Nom du lieu, zone, fête, marché | quand le lieu, la zone, la fête ou l'état du marché change (ni l'heure seule, ni les criées de la place), à la tombée de la nuit ; toujours si la Nuit Rouge est en cours ou annoncée | 6 s après |
 | Quête suivie | titre toujours ; étape entière à une nouvelle étape ou avancée | 9 s : le panneau se replie sur le titre |
-| Noms au-dessus des têtes | à moins de 3,5 m, ou regardés à moins de 12 m ; PNJ utile à la quête toujours | fondu jusqu'à 6 m et 16 m ; deux noms qui se gênent : l'un monte d'un cran, comme avant |
+| Noms au-dessus des têtes | une seule personne (celle à qui l'on parlerait, sinon regardée, sinon la plus proche) et ceux qui importent : [V3.26.4](#les-trous-des-maisons-et-les-noms-de-la-place-v3264) | fondu de 0,2 s ; jamais deux noms qui se touchent |
 | Titre du héros | comme les noms de tous | 4 s après |
 
 - **Tout revient à la première image**, à la même place : ennemi engagé à moins de 45 m, ennemi calme à moins de 22 m (6 m pour un mannequin ou un
@@ -2776,3 +2776,25 @@ avec et sans le détail (menu « Sans le détail de près »).
 **Limites** : rien n'a été vu dans Unity. Le shader a été compilé hors de Unity avec les fichiers d'URP 6000.3 (DXC : Direct3D et Vulkan, pas le compilateur FXC de
 Direct3D 11) ; l'aspect a été jugé sur un calcul refait hors de Unity (`apercu.py`), à la lumière simplifiée. Les maisons du kit du Bourg (`Modeles/Decor`), le
 puits, les étals et la roue du moulin gardent leur matière. Avec des textures au quart, les enseignes peintes restent illisibles et les croisillons un peu sombres.
+
+## Les trous des maisons et les noms de la place (V3.26.4)
+
+Défauts vus par Damien dans Unity le 29 décembre 2026. Affichage seulement ; rien à préparer : Unity réimporte seul huit modèles et trois images.
+
+- **Trous** : Unity ne dessine pas le dos d'une face. `scripts/atelier/facades/trous.py` rend chaque bâtiment, dos des faces en rouge, sous 24 angles. Huit
+  bâtiments sur quinze avaient des trous visibles : la **mercerie** (vitrines, angles des murs, ciseaux), l'**auberge** (dessous des deux
+  encorbellements et du toit), la **grange**, la maison 3, l'**épicerie** et le **moulin** (dessous du toit), la **boulangerie** (dessous et bout de l'étage), la
+  **guilde** (dessus du soubassement). `boucher_trous.py` ajoute 748 triangles en tout. Les faces livrées, le matériau, le pivot, l'échelle, les axes et le dépliage
+  sont relus et identiques.
+- **Vitrines de la mercerie** : deux petites boutiques ouvertes, avec étagères, rouleaux, piles et une étoffe pendue. Le soir, elles s'éclairent comme une fenêtre (rang
+  159 sur 255 : allumées au souper, éteintes vers 23 h).
+- **Noms** (`NameBoard`) : en promenade, le nom de **la personne à qui F parlerait** ; à défaut celle que l'on regarde (14 m), sinon la plus proche (4 m).
+  S'y ajoutent la cible, les ennemis, un compagnon à la moitié de sa vie ou moins, la personne de la quête, les bulles et le titre du héros. Un nom est entier ou
+  absent (fondu de 0,2 s) ; deux noms ne se touchent jamais : **Alt** les montre tous, décalés vers le haut, puis vers le bas ; s'il n'y a vraiment plus de
+  place, le moins important manque.
+
+**À regarder** : la mercerie de face à 3 m, puis de biais, à midi et à 20 h 30 ; l'auberge vue d'en bas, contre la façade ; les dessous de toit de la grange et du
+moulin ; la place un jour de marché ou de noces, en marchant, puis Alt tenu ; un combat contre une meute (noms et barres décalés).
+
+**Limites** : rien n'a été vu dans Unity ; la nouvelle ligne du shader (`FacadeVitrine`) n'y a pas été compilée. Les vitrines n'ont pas de verre. Les bâtiments hors
+des quinze (carrière, étals, puits, ruines, kit du Bourg) n'ont pas été examinés.
