@@ -168,7 +168,7 @@ Touche **M** : le menu du réseau s'ouvre. On y tape son nom, puis on choisit un
 
 **c. Sur un seul PC, deux fenêtres** : Unity n'ouvre pas deux fois le même projet ; on construit donc le jeu une fois.
 
-1. **File → Build Profiles → Windows → Build**, et choisir le dossier **`unity/Build`** (il est ignoré par GitHub Desktop). Le jeu construit retrouve tout seul les données du dépôt.
+1. **File → Build Profiles → Windows → Build**, et choisir le dossier **`unity/Build`** (il est ignoré par GitHub Desktop). Le jeu construit emporte ses propres données (celles du dépôt au moment de la construction) et ne lit plus celles du dépôt : après un *Pull*, reconstruire avant de jouer à deux.
 2. Dans l'éditeur : Play → **M** → **Héberger la partie**.
 3. Lancer le jeu construit (`unity/Build/…exe`) → **M** → adresse `127.0.0.1` → **Rejoindre**.
 
@@ -1478,6 +1478,9 @@ Décision de Damien du 19 décembre 2026 (20 h 33) : le kit Tripo des villageois
 
 - **Je ne sais pas si tout est prêt** : menu **Éclats du Seuil → Vérifier l'essai** (sous-lot V2.9.3) ; envoyer à Claude le fichier `unity/Assets/EdS/VERIFICATION_ESSAI.md` s'il reste du rouge ou de l'orange.
 - **Objets roses** : le rendu URP n'est pas configuré. Menu **Éclats du Seuil → Configurer le rendu URP**, puis relancer Play.
+- **Jeu construit et mises à jour** (correctif du 28 décembre 2026) : un jeu construit prend toujours les données emportées dans `StreamingAssets/eds` quand elles sont complètes (copiées à chaque construction) ; le dépôt ne sert que dans l'éditeur, ou si elles manquent. Un *Pull* ne change donc plus un jeu déjà construit : le reconstruire pour en profiter.
+- **Écran « L'aventure ne peut pas s'ouvrir »** : données ou sauvegarde refusées. La sauvegarde n'est ni écrite ni déplacée ; « Réessayer » relit les données (sur Android, une copie incomplète est refaite), « Quitter » ferme le jeu. Quand la sauvegarde est en cause, « Nouvelle partie » est proposée, avec la confirmation de l'écran titre. Clavier : flèches, Entrée, Échap. Le détail est dans le journal du jeu (`Player.log`, ou la Console de l'éditeur) : l'envoyer à Claude. Une sauvegarde illisible (copie de secours comprise) arrête aussi sur cet écran, au lieu de commencer une nouvelle partie par-dessus.
+- **Fichiers de sauvegarde** (`sauvegardes/` dans le dossier du jeu) : `vallons.json`, sa copie de secours `.bak`. Une partie venue d'une version plus récente du jeu n'est jamais remplacée par une copie plus ancienne. Un fichier principal abîmé est gardé en `.abimee` avant que la copie de secours soit reprise. « Nouvelle partie » range l'ancienne en `.ancienne` (puis `.ancienne.2`…, jamais écrasée).
 - **Cadre rouge « Impossible de charger le jeu »** : le dossier `unity` a été déplacé hors du dépôt. Il doit rester à côté de `data/` et `scenarios/`.
 - **Erreurs rouges dans la Console** : faire une capture de la Console et l'envoyer à Claude.
 - **Fichiers modifiés dans GitHub Desktop** après une ouverture (`ProjectVersion.txt` notamment) : c'est Unity qui les réécrit ; ne rien valider (*Commit*). Si un *Pull* refuse à cause d'eux : clic droit sur le fichier → *Discard changes*, puis *Pull*.
@@ -1567,6 +1570,7 @@ Sujet 13 (« écran titre vivant ») : après l'ouverture du logo (V2.54), un é
 
 - **Revue Codex (P1)** : `_stage.Begin` n'est plus différé (il détruisait le décor d'un souvenir repris, construit par `ShowAdventureSession`) ; il passe toujours avant `ShowAdventureSession`. Le réveil ne court pas sous l'écran titre parce que son temps passe dans `AfterSync`, que `Update` n'atteint pas tant que l'écran couvre le jeu. Test : `V255EcranTitreTests`.
 - **Revue Codex (P1, P2)** : « Nouvelle partie » met de côté la sauvegarde **et** sa copie de secours (`SaveStore.SetAside` : copie vers `.ancienne` et `.bak.ancienne`, puis retrait ; rien n'est retiré si une copie échoue), sans quoi `SaveStore.Read` reprendrait le `.bak` ; la caméra du héros cadre depuis ses pieds (`ArenaView.FeetOffset`), pas depuis le centre de la capsule. Tests : `V255EcranTitreTests`.
+- **Correctif du 28 décembre 2026** : une copie `.ancienne` déjà là n’est plus remplacée (`.ancienne.2`, etc.).
 - **Revue Codex (P2)** : si la sauvegarde ne peut pas être mise de côté, « Nouvelle partie » est annulée (l'ancienne partie est reprise) avec un message ; l'équipement (arme, bouclier, cape) est montré dès `StartAdventure`, pour que le héros de l'écran titre ne soit pas nu.
 
 ## Caravanes sur les routes (sous-lot V2.41.2)
@@ -2639,3 +2643,16 @@ Un test (`Essai2312Tests.Aucun_nouveau_reimport_general`) refuse un nouveau `Ass
 - **Air** (`AirLooks`) : couleur de la brume sous la pluie et l'orage, distances de la brume du matin, voile de l'horizon peint ; `MistBanks` : nappes basses.
 - **Crue** (`Crue.hlsl`, `FloodCover`, `FieldMask.Flood`) : les plantes que l'eau noie ne sont plus dessinées tant que la crue est haute.
 - **Rendu de contrôle** : `eds apercu-crue` et `eds apercu-neige`, puis `scripts/apercu_rendu.py` ; juger la crue sur les vues `jeu_*`, prises de la caméra du jeu.
+
+## Essai du 28 décembre 2026 : la brume du jeu construit
+
+Défauts et corrections : [ESSAI_JOUE_2026-12-28.md](ESSAI_JOUE_2026-12-28.md).
+
+**Règle : ce qui n'est allumé qu'en jouant doit être gardé exprès par la construction.** La scène construite est vide : Unity retire les variantes de shader
+qu'aucune scène ni aucun matériau du projet n'emploie, et l'éditeur, lui, les montre toujours.
+
+- **Brume** (`EdsBuildFog`, règles `BuildFog`) : avant chaque construction, « Fog Modes » passe sur « Custom » (`GraphicsSettings`, fichier non suivi) avec les
+  modes posés par les scripts ; un test refuse un `FogMode` du jeu oublié. Après, la Console dit les variantes gardées ; s'il en manque, un
+  avertissement (une fenêtre seulement si le réglage n'a pas pu être posé). « Réglage en place, shaders repris de la construction d'avant » : rien n'a été recompilé, c'est normal.
+- **Mots-clés de matériaux** (`EdsBuildShaders`) : un modèle par combinaison posée en jouant (`EdsCouleurFondu`, `EdsCouleurLueur`, `EdsCouleurVoile`).
+- **Étals** (`StallGround`, `AdventureMap.Stalls`) : aucune plante semée dans leur emprise.

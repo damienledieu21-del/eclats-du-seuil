@@ -290,6 +290,7 @@ internal static class ScenarioTestData
     /// </summary>
     public static void SeasonsBefore(string dataDirectory)
     {
+        V257TestData.StallsWithoutNoces(dataDirectory);   // V3.25.4 : l'histoire d'avant (StoryBefore) n'a pas les noces du Bourg
         string path = Path.Combine(dataDirectory, "world", "seasons.json");
         JsonNode seasons = JsonNode.Parse(File.ReadAllText(path))!;
         foreach (var l in seasons["data"]!["locks"]!.AsArray()) l!.AsObject().Remove("anchor");

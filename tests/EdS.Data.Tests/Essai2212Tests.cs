@@ -313,16 +313,17 @@ public sealed class Essai2212Tests
     {
         StyleTint t = MoonLooks.SnowTint;
         // Essai du 23 décembre 2026 (« rouge tomate ») : un peu plus sombre qu'avant, et bien plus terne : les réglages de l'image creusent l'écart.
-        Assert.InRange(0.2126 * t.R + 0.7152 * t.G + 0.0722 * t.B, 0.7, 0.85);
-        Assert.True(t.B <= t.G, "ni rose ni violet");
-        Assert.InRange(t.G / t.R, 0.55, 0.7);
+        // Essai du 28 décembre 2026 (« brun sable ») : entre les deux teintes déjà vues (2,4 ; 0,7 et 1,12 ; 0,69), et du côté froid, sans rose.
+        Assert.InRange(0.2126 * t.R + 0.7152 * t.G + 0.0722 * t.B, 0.8, 0.95);
+        Assert.InRange(t.B / t.G, 1.02, 1.2);
+        Assert.InRange(t.G / t.R, 0.35, 0.48);
         Assert.InRange(MoonLooks.SnowShare, 0.8, 1);
         // Le rose de la capture (linéaire) devient un rouge sombre : même clarté, plus de bleu que de vert nulle part.
         var pink = new StyleTint(0.3, 0.045, 0.114);
         double Light(StyleTint c) => 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
         StyleTint snow = MoonLooks.RedSnow(pink, 1, 1);
-        Assert.InRange(Light(snow) / Light(pink), 0.7, 0.85);
-        Assert.True(pink.B > 2 * pink.G && snow.B < 1.1 * snow.G, $"{snow.R:0.000} {snow.G:0.000} {snow.B:0.000}");
+        Assert.InRange(Light(snow) / Light(pink), 0.8, 0.95);
+        Assert.True(pink.B > 2 * pink.G && snow.B < 1.2 * snow.G, $"{snow.R:0.000} {snow.G:0.000} {snow.B:0.000}");
         Assert.True(snow.R < pink.R);
         // Rien les autres nuits, ni sans neige ; à proportion de la neige entre les deux.
         foreach (StyleTint same in new[] { MoonLooks.RedSnow(pink, 1, 0), MoonLooks.RedSnow(pink, 0, 1) })

@@ -62,9 +62,9 @@ public sealed class V300DefautsTests : IDisposable
         // V3.23.11 : chargée avec la date réelle (glace du lac dès la première session, place exacte d'une sauvegarde d'essai).
         Assert.Contains("AdventureSession session = AdventureSession.LoadAt(data, scenarios, save, DateTimeOffset.UtcNow.ToUnixTimeSeconds());", game, StringComparison.Ordinal);
         Assert.Contains("_adventure = _preloaded ?? AdventureSession.LoadAt(", game, StringComparison.Ordinal);
-        Assert.Contains("foreach (bool _ in OpenAdventure()) yield return null;", game, StringComparison.Ordinal);
+        Assert.Contains("yield return OpenStepByStep();", game, StringComparison.Ordinal);
         Assert.Contains("foreach (bool _ in OpenAdventure()) { }", game, StringComparison.Ordinal);
-        int open = game.IndexOf("foreach (bool _ in OpenAdventure()) yield return null;", StringComparison.Ordinal);
+        int open = game.IndexOf("yield return OpenStepByStep();", StringComparison.Ordinal);
         Assert.True(game.IndexOf("_ready = true;", open, StringComparison.Ordinal) > open, "le jeu reste « en préparation » jusqu'au dernier morceau");
         Assert.Contains("FrameProbe.Mark(\"écran titre fermé\")", game, StringComparison.Ordinal);
         Assert.Contains("public static void Mark(string stage)", Script("Game", "FrameProbe.cs"), StringComparison.Ordinal);

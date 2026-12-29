@@ -52,6 +52,19 @@ internal static class V257TestData
         }
     }
 
+    /// <summary>
+    /// V3.25.4 : les échoppes du dossier copié <paramref name="dataDirectory"/> sans la grande commande des noces, quand l'histoire réduite n'a plus
+    /// la quête qui l'ouvre : l'aventure refuse, à raison, une commande que rien n'ouvre.
+    /// </summary>
+    public static void StallsWithoutNoces(string dataDirectory)
+    {
+        string path = EdS.Data.Json.StallsJsonReader.PathIn(dataDirectory);
+        if (!System.IO.File.Exists(path)) return;
+        JsonObject stalls = JsonNode.Parse(System.IO.File.ReadAllText(path))!.AsObject();
+        V3246EchoppesTests.WithoutGrand(stalls);
+        System.IO.File.WriteAllText(path, stalls.ToJsonString());
+    }
+
     public static void WithoutQuetes(JsonNode root) => WithoutQuetesIn(root["data"]!);
 
     /// <summary>

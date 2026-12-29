@@ -453,6 +453,7 @@ public sealed class V2481CrypteTests : IDisposable
         JsonNode moon = JsonNode.Parse(File.ReadAllText(moonPath))!;
         V257TestData.WithoutHomesOfAbsent(moon, story);
         File.WriteAllText(moonPath, moon.ToJsonString());
+        V257TestData.StallsWithoutNoces(data);
         string save = Path.Combine(_folder, "partie", "sauvegarde.json");
         Directory.CreateDirectory(Path.GetDirectoryName(save)!);
         SaveStore.Write(save, new WorldSave("zone.chapelle", 0, 0, Array.Empty<string>(), V11TestData.Hero()));

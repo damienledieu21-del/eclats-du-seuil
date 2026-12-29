@@ -67,8 +67,10 @@ namespace EdS.Runtime
         /// Essai du 23 décembre 2026 (« rouge tomate, très saturée ») : la lune de cette nuit est déjà rouge, et les réglages de l'image creusent
         /// l'écart des couleurs : une teinte à 3,4 fois plus de rouge que de vert sortait à 17 fois sur l'écran (pixels de la capture). La teinte
         /// est donc bien plus terne et un peu plus sombre, et rien de la lumière rouge ne reste dessous (part de 1).
+        /// Essai du 28 décembre 2026 (« brun sable, comme un désert ») : trop terne. Les deux captures donnent la même loi (l'écran élève la teinte à la
+        /// puissance 2,1 environ) : cette teinte, entre les deux, devrait sortir vers (94, 34, 39), un rouge sombre qui tire vers le froid.
         /// </summary>
-        public static readonly StyleTint SnowTint = new StyleTint(1.12, 0.69, 0.65);
+        public static readonly StyleTint SnowTint = new StyleTint(1.74, 0.68, 0.76);
 
         public const double SnowShare = 1;
 

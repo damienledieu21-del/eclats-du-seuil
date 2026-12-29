@@ -17,7 +17,10 @@ namespace EdS.Runtime
         /// <summary>Milieu des vitres de la lanterne, pendue devant, du côté des outils.</summary>
         public const double LanternX = -0.98, LanternY = 1.97, LanternZ = 0.7;
 
-        private const double RidgeY = 2.84, EaveY = 2.44, EaveZ = 0.92, HalfLength = 1.46;
+        private const double RidgeY = 2.84, EaveY = 2.44;
+
+        /// <summary>Demi-profondeur et demi-longueur (m) de la bâche.</summary>
+        internal const double EaveZ = 0.92, HalfLength = 1.46;
 
         /// <summary>Faîte de la bâche au-dessus du sol (m).</summary>
         public const double RoofHeight = RidgeY;

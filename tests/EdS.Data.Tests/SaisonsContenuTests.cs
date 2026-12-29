@@ -324,6 +324,12 @@ public class SaisonsContenuTests
                 V257TestData.WithoutHomesOfAbsent(moon, reduced);
                 return moon.ToJsonString();
             }
+            if (underground && file == "world/stalls.json")   // V3.25.4 : ni la grande commande des noces, qu'aucune quête n'ouvre plus
+            {
+                JsonObject stalls = JsonNode.Parse(text)!.AsObject();
+                V3246EchoppesTests.WithoutGrand(stalls);
+                return stalls.ToJsonString();
+            }
             if (underground && file == "world/rares.json")   // V3.22 : sous terre, le temps ne compte plus pour les rares nommées des Vallons
             {
                 JsonNode rares = JsonNode.Parse(text)!;
