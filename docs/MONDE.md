@@ -3659,8 +3659,8 @@ Tout se règle sur le fait `fact.v325.noces.maries` : une partie où la noce est
 - **Répliques des mariés** : midi, soir et Nuit Rouge (elle s'inquiète pour lui ; il redit sa phrase de garde, avec une de plus), et Mathurin quand ils
   mangent ensemble. Elles sont posées sur des accueils sans quête à prendre ni à rendre.
 - **Douze habitants** (Thibaut, Aldric, Rosalie, Mahaut, Mathurin, Firmin, Odile, Maëlle, Lison, Aubin, Ysaline, frère Anselme) ont une réponse de plus, « Et depuis
-  les noces ? », sur leurs accueils ordinaires : leur accueil ne change pas (capitaine 31 entrées sur 32, Gaspard 32 sur 32), rien n'est
-  caché. Personne ne la propose pendant la fête : Mathurin y a donc un accueil jumeau (`v3256_accueil_fete`), sans cette réponse, qui garde l'offre des peaux. Thibaut et Aldric répondent selon le témoin choisi ; Mathurin a une réponse de Nuit Rouge.
+  les noces ? », sur leurs accueils ordinaires : leur accueil ne change pas, aucune entrée n'est ajoutée (capitaine 31 sur 32, Gaspard 32 sur 32), rien n'est
+  caché. Pendant la fête, Mathurin, dont l'offre des peaux passe avant sa réplique de fête, y répond par cette réplique. Thibaut et Aldric répondent selon le témoin choisi ; Mathurin a une réponse de Nuit Rouge.
 - **Sur la place** : le banc des noces, avec sa petite plaque, face à la chapelle, et les deux fers au-dessus de la porte de la guilde s'ils ont été offerts. Ce
   sont des traces de la Chronique (décor, aucun obstacle) ; elles attendent la fin de la fête, dont le décor montre déjà les siens (`notFestival`).
   Formes de la V3.25.5 (`WeddingBuild.KeptBench`, `KeptHorseshoes`), dessinées par `ChronicleView`.
