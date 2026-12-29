@@ -178,6 +178,21 @@ public sealed class V3257EssaiNocesTests : IDisposable
         stage.Walls = new[] { new FilmWall("mur", new[] { (-1115.0, -45.0), (-1095.0, -45.0), (-1095.0, -30.0), (-1115.0, -30.0) }, 9) };
         Play(2, WeddingLooks.SpeechNode);
         Assert.Equal(0, film.Weight, 6);
+        // Revue Codex de la PR #440 : dégagé d'abord, puis tout se bouche pendant la même réplique : la vue du joueur, sans aller et retour si la
+        // place se libère ; la réplique suivante reprend un plan.
+        IReadOnlyList<FilmWall> walls = stage.Walls;
+        stage.Walls = System.Array.Empty<FilmWall>();
+        Play(1, null);
+        Play(3, WeddingLooks.SpeechNode);
+        Assert.Equal(1, film.Weight, 6);
+        stage.Walls = walls;
+        Play(3, WeddingLooks.SpeechNode);
+        Assert.Equal(0, film.Weight, 6);
+        stage.Walls = System.Array.Empty<FilmWall>();
+        Play(2, WeddingLooks.SpeechNode);
+        Assert.Equal(0, film.Weight, 6);
+        Play(2, WeddingLooks.EndNode);
+        Assert.Equal(1, film.Weight, 6);
     }
 
     /// <summary>L'essai du 29 décembre 2026 : le héros là où il était, plan par plan.</summary>

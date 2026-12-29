@@ -360,6 +360,7 @@ namespace EdS.Runtime
         private double _age, _weight, _out = HandBackSeconds, _sinceLook;
         private FilmShot _shot;
         private bool _ended;
+        private bool _lost;   // toutes les places bouchées pendant cette réplique
 
         /// <summary>Le joueur a repris sa vue : elle reste à lui jusqu'à la fin de cette cérémonie.</summary>
         public bool Released { get; private set; }
@@ -392,7 +393,7 @@ namespace EdS.Runtime
                 if (turned) _out = HandBackSeconds;
                 _frame = WeddingFrame.None;
                 _place = -1;
-                Released = _ended = false;
+                Released = _ended = _lost = false;
                 Go(false, deltaTime, _out, _out <= HandBackSeconds, stage);
                 return;
             }
@@ -406,22 +407,23 @@ namespace EdS.Runtime
             }
             _age += Math.Max(0, deltaTime);
             _sinceLook += Math.Max(0, deltaTime);
-            if (wanted != _frame || _place < 0 || _sinceLook >= 0.4)
+            if (wanted != _frame) _lost = false;
+            if (!_lost && (wanted != _frame || _place < 0 || _sinceLook >= 0.4))
             {
                 _sinceLook = 0;
                 bool cut = wanted != _frame || _place < 0;
                 if (cut || (_age >= LeastSeconds && !Clear(wanted, Compose(wanted, _place, stage), stage)))
                 {
+                    // Revue Codex de la PR #440 : un plan dont toutes les places se bouchent est rendu au joueur, jusqu'à la réplique suivante (pas
+                    // d'aller et retour si quelqu'un ne fait que passer).
                     int place = Choose(wanted, stage);
-                    if (cut || place >= 0)
+                    _lost = !cut && place < 0;
+                    if (place != _place || cut)
                     {
-                        if (place != _place || cut)
-                        {
-                            _age = 0;
-                            Cut = _weight >= 1 && place >= 0;
-                        }
-                        _place = place;
+                        _age = 0;
+                        Cut = _weight >= 1 && place >= 0;
                     }
+                    _place = place;
                 }
                 _frame = wanted;
             }
@@ -441,7 +443,7 @@ namespace EdS.Runtime
             _frame = WeddingFrame.None;
             _place = -1;
             _weight = Black = 0;
-            Released = _ended = Cut = false;
+            Released = _ended = _lost = Cut = false;
         }
 
         /// <summary>
