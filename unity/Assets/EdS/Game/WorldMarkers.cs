@@ -82,6 +82,9 @@ namespace EdS.Game
             public List<GameObject> Worn;
             public WeddingSkirtView Skirt;
             public WeddingReachView Reach;
+
+            /// <summary>V3.25.7 : il parle au héros, et le regarde.</summary>
+            public bool Attentive;
             public int TurnSide = -1;
             public List<(Animator, AnimatorCullingMode)> Animated;
             public List<(Animation, AnimationCullingType)> AnimatedOld;
@@ -998,6 +1001,7 @@ namespace EdS.Game
                     m.Cut.Update(m.Body.transform, !CameraRules.HidesHero(eye.x, eye.y, eye.z, player.x, player.y + 0.5f, player.z, stand.x, stand.z,
                         CameraRules.PasserRadius, stand.y + Mathf.Max(0.9f, m.Base)), Time.time);
                 }
+                Attend(m, player);   // V3.25.7
                 if (!m.Faces || m.Walking) continue;
                 Vector3 at = m.Body.transform.position;
                 float dx = player.x - at.x, dz = player.z - at.z;

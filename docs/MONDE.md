@@ -3665,6 +3665,8 @@ Corrections de l'essai du 29 décembre 2026. Affichage seulement : aucune règle
   fermer le dialogue rend la main** en un quart de seconde ; qui a tourné la vue la garde jusqu'à la fin de la cérémonie. À « Vive les mariés ! », retour en douceur.
   Au-delà de 4 m entre la vue du joueur et le plan, pas de travelling : un court noir (0,22 s à l'aller et au retour), ou une coupe franche si le joueur reprend la main.
   À chaque coupe, pendant les vœux, chacun est aussitôt à sa place et tourné (`WorldMarkers.Settle`) : la mariée ne tourne plus le dos au discours.
+  Pendant la cérémonie, la tête ne va plus errer (jusqu'à 35° de côté) : chacun regarde ce que sa pose lui donne à regarder ; pendant leurs vœux, les mariés ouvrent
+  le corps de 20° vers la caméra. Dans un dialogue ordinaire, qui parle regarde le héros (`WorldMarkers.Attend`).
 - **L'écran** : pendant la cérémonie, plus rien par-dessus (barres, compagnon, carte, noms), quel que soit le réglage ; Alt et la pause remontrent tout. Dans tout
   dialogue, le seul nom de qui parle reste au-dessus des têtes. Une étape de quête annoncée pendant la cérémonie se montre après elle. Hors dialogue, tous les noms
   de l'image (PNJ, lieux, compagnons, titre, bulles) passent par une seule mise en place (`HudView.Names`) : deux noms qui se touchent ne se lisent jamais ensemble,
@@ -3676,8 +3678,8 @@ Corrections de l'essai du 29 décembre 2026. Affichage seulement : aucune règle
 - **Compagnons** : pendant la cérémonie, ils attendent à l'écart, calmes, tournés vers les mariés : trois paires de places, et à chaque coupe la première que le plan ne montre pas. Le héros reste où il est (c'est lui qui tend les alliances), arme basse.
 - **Disques clairs du sol** : cachés sur le parvis le jour des noces ; le nom et la touche d'action restent.
 
-**Limites** : les poses, la jupe et les premiers plans ont été vus dans Unity ; les places de caméra corrigées ensuite, le bras de Thibaut, le noir, les noms et les lumières du soir, pas encore. Parler garde ses animations d'avant,
-jambes plus écartées.
+**Limites** : les poses, la jupe et les premiers plans ont été vus dans Unity ; les places de caméra corrigées ensuite, le bras de Thibaut, le noir, les noms et les lumières du soir, pas encore. Les habitants qui
+bavardent gardent leur animation d'avant (« Talk »), jambes plus écartées.
 
 ## L'après-noces (V3.25.6)
 

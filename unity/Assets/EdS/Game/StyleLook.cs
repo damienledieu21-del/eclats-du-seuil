@@ -345,7 +345,7 @@ namespace EdS.Game
             }
             // Essai réaliste 7 : un geste en cours (attaque, sort, coup reçu) l'emporte sur l'allure, pas sur la mort.
             bool acting = !dead && Time.time < _actionUntil && _actionClip != null;
-            if (_head != null) _head.Glance = acting || dead ? 0f : _moving ? 0.35f : 1f;
+            if (_head != null) _head.Glance = acting || dead || _steady ? 0f : _moving ? 0.35f : 1f;
             if (acting) Play(_actionClip, _actionMotion, _actionMotion == StyleMotion.Hurt || _actionMotion == StyleMotion.GuardHit ? 0.06f : 0.1f);
             else if (dead) Play(Pick(StyleMotion.Death), StyleMotion.Death, 0.18f);
             else if (_moving) Locomote();
@@ -503,7 +503,7 @@ namespace EdS.Game
             return _idles[Mathf.Clamp(_idleVariant, 0, _idles.Count - 1)];
         }
 
-        private bool _calm, _plain;
+        private bool _calm, _plain, _steady;
 
         /// <summary>V3.25.7 : posé d'un coup à <paramref name="position"/> pendant une coupe : ce saut n'est pas une course.</summary>
         public void Placed(Vector3 position)
@@ -581,9 +581,12 @@ namespace EdS.Game
         }
 
         /// <summary>Sous-lot V2.15 : point que la tête suit (null : aucun, le regard erre).</summary>
-        public void Watch(Vector3? point)
+        /// <param name="steady">V3.25.7 : le regard n'erre pas (jusqu'à 35° de côté, sinon) : on parle, ou l'on écoute des vœux.</param>
+        public void Watch(Vector3? point, bool steady = false)
         {
+            _steady = steady;
             if (_head == null) return;
+            if (steady) _head.Glance = 0f;
             _head.HasTarget = point.HasValue && !_fallen;
             if (point.HasValue) _head.Target = point.Value;
         }

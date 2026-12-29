@@ -124,7 +124,7 @@ namespace EdS.Runtime
     /// </summary>
     public readonly struct WeddingPose : IEquatable<WeddingPose>
     {
-        public WeddingPose(double x, double z, WeddingGaze gaze, double lookX = 0, double lookZ = 0, VillagerActivity? play = null, bool firm = false, bool eyesDown = false, double pace = 1, bool reach = false)
+        public WeddingPose(double x, double z, WeddingGaze gaze, double lookX = 0, double lookZ = 0, VillagerActivity? play = null, bool firm = false, bool eyesDown = false, double pace = 1, bool reach = false, double open = 0)
         {
             X = x;
             Z = z;
@@ -136,6 +136,7 @@ namespace EdS.Runtime
             EyesDown = eyesDown;
             Pace = pace;
             Reach = reach;
+            Open = open;
         }
 
         public double X { get; }
@@ -159,7 +160,10 @@ namespace EdS.Runtime
         /// <summary>V3.25.7 : le bras tendu vers le banc, debout (<see cref="WeddingLooks.PlacesNode"/>).</summary>
         public bool Reach { get; }
 
-        public bool Equals(WeddingPose o) => X == o.X && Z == o.Z && Gaze == o.Gaze && LookX == o.LookX && LookZ == o.LookZ && Play == o.Play && Firm == o.Firm && EyesDown == o.EyesDown && Pace == o.Pace && Reach == o.Reach;
+        /// <summary>V3.25.7 : le corps s'ouvre de cet angle (degrés) à côté de ce que la tête regarde.</summary>
+        public double Open { get; }
+
+        public bool Equals(WeddingPose o) => X == o.X && Z == o.Z && Gaze == o.Gaze && LookX == o.LookX && LookZ == o.LookZ && Play == o.Play && Firm == o.Firm && EyesDown == o.EyesDown && Pace == o.Pace && Reach == o.Reach && Open == o.Open;
         public override bool Equals(object? o) => o is WeddingPose p && Equals(p);
         public override int GetHashCode() => X.GetHashCode() * 31 + Z.GetHashCode();
     }
@@ -510,6 +514,9 @@ namespace EdS.Runtime
         /// <summary>Places des mariés devant frère Anselme pendant les vœux, puis l'un contre l'autre au baiser.</summary>
         public const double BrideX = -1104.35, GroomX = -1103.25, AltarZ = -36.65, KissBrideX = -1104.0, KissGroomX = -1103.45;
 
+        /// <summary>Pendant leurs vœux, les mariés se regardent, le corps un peu ouvert (degrés) vers frère Anselme, donc vers la caméra.</summary>
+        public const double VowsOpen = 20;
+
         /// <summary>Le chemin du cortège contourne l'étal de l'officine : elle passe par ce point, entre la guilde et la chapelle.</summary>
         public const double TurnX = -1108.4, TurnZ = -39.0;
 
@@ -541,13 +548,13 @@ namespace EdS.Runtime
                 double pace = scene.Moment == WeddingMoment.Vows ? 1.8 : 1.15;
                 if (!turned) return new WeddingPose(TurnX, TurnZ, WeddingGaze.Groom, firm: true, pace: pace);
                 return new WeddingPose(BrideX, AltarZ, scene.Node == HisNode || scene.Node == HersNode ? WeddingGaze.Groom : scene.Node == RingsNode || scene.Node == WordNode ? WeddingGaze.Hero : WeddingGaze.Point,
-                    GroomX, AltarZ - 2, firm: true, pace: pace);   // vers frère Anselme, comme le capitaine (V3.25.7 : plus vers la guilde, le dos à la caméra)
+                    GroomX, AltarZ - 2, firm: true, pace: pace, open: scene.Node == HisNode || scene.Node == HersNode ? VowsOpen : 0);   // vers frère Anselme, comme le capitaine (V3.25.7 : plus vers la guilde, le dos à la caméra)
             }
             if (npc == Groom)
             {
                 if (kiss) return new WeddingPose(KissGroomX, AltarZ, WeddingGaze.Bride, firm: true);
                 bool her = walking || scene.Node == HisNode || scene.Node == HersNode;
-                return new WeddingPose(GroomX, AltarZ, her ? WeddingGaze.Bride : scene.Node == RingsNode || scene.Node == WordNode ? WeddingGaze.Hero : WeddingGaze.Point, BrideX, AltarZ - 2, firm: true);
+                return new WeddingPose(GroomX, AltarZ, her ? WeddingGaze.Bride : scene.Node == RingsNode || scene.Node == WordNode ? WeddingGaze.Hero : WeddingGaze.Point, BrideX, AltarZ - 2, firm: true, open: scene.Node == HisNode || scene.Node == HersNode ? -VowsOpen : 0);
             }
             // « Thibaut pose la main sur le banc, un instant. »
             if (npc == Thibaut && scene.Node == PlacesNode) return new WeddingPose(BenchX, BenchZ, WeddingGaze.Point, EmptySeats[1].X - 0.1, EmptySeats[1].Z, firm: true, reach: true);

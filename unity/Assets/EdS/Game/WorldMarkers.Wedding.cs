@@ -13,7 +13,7 @@ namespace EdS.Game
     public sealed partial class WorldMarkers
     {
         private WeddingScene _weddingShown;
-        private string _weddingTalk;
+        private string _weddingTalk, _speaker;
         private Vector3 _weddingHero;
         private Material _weddingStuff;
 
@@ -74,7 +74,8 @@ namespace EdS.Game
         private bool WeddingChanged(AdventureSession a)
         {
             WeddingScene now = a.WeddingNow;
-            _weddingTalk = now != null ? a.World.Narrative?.OpenNpc : null;
+            _speaker = a.World.Narrative?.OpenNpc;
+            _weddingTalk = now != null ? _speaker : null;
             if (ReferenceEquals(now, _weddingShown)) return false;
             _weddingShown = now;
             return true;
@@ -92,7 +93,8 @@ namespace EdS.Game
             }
             if (m.Look == null) return;
             bool reach = m.Pose is WeddingPose hand && hand.Reach;   // « Thibaut pose la main sur le banc, un instant. »
-            m.Look.Rest(RestPose.Relaxed(m.Look.Outfit, m.Pose != null), reach);   // V3.25.7 : un garde invité n'est pas en faction
+            bool vows = _weddingShown != null && _weddingShown.Ceremony && (m.Data.Id == WeddingLooks.Bride || m.Data.Id == WeddingLooks.Groom);   // jamais les bras croisés
+            m.Look.Rest(RestPose.Relaxed(m.Look.Outfit, m.Pose != null), reach || vows);   // V3.25.7 : un garde invité n'est pas en faction
             if (reach && m.Reach == null) m.Reach = WeddingReachView.Wear(m.Body);
             if (m.Reach != null)
                 m.Reach.Target = reach ? new Vector3((float)WeddingLooks.EmptySeats[1].X, StyleWorld.StandHeight((float)WeddingLooks.EmptySeats[1].X, (float)WeddingLooks.EmptySeats[1].Z)
@@ -143,7 +145,30 @@ namespace EdS.Game
             _weddingHero = player;
             Vector3 look = Gaze(pose.Gaze) ?? new Vector3((float)pose.LookX, 0f, (float)pose.LookZ);
             float dx = look.x - at.x, dz = look.z - at.z;
-            return dx * dx + dz * dz < 0.01f ? m.RestYaw : StyleRules.FaceYaw(at.x, at.z, look.x, look.z);
+            return dx * dx + dz * dz < 0.01f ? m.RestYaw : StyleRules.FaceYaw(at.x, at.z, look.x, look.z) + pose.Open;
+        }
+
+        /// <summary>
+        /// V3.25.7 (essai du 29 décembre 2026 : le capitaine presque de dos pendant ses vœux) : sans point à suivre, la tête erre jusqu'à 35° de côté. Pendant la
+        /// cérémonie, chacun garde la tête vers ce qu'il regarde ; dans un dialogue ordinaire, qui parle regarde le héros. À appeler après la pose du corps relue.
+        /// </summary>
+        private void Attend(Marker m, Vector3 player)
+        {
+            if (m.Look == null || m.Body == null) return;
+            const float head = 0.6f;   // du milieu du corps aux yeux
+            if (_weddingShown != null && _weddingShown.Ceremony && m.Pose is WeddingPose pose)
+            {
+                m.Attentive = false;
+                if (pose.EyesDown) return;   // « Aldric regarde ses pieds. »
+                _weddingHero = player;
+                Vector3? to = Gaze(pose.Gaze);
+                m.Look.Watch(to.HasValue ? to.Value + Vector3.up * head : (Vector3?)null, true);
+                return;
+            }
+            bool speaks = _speaker != null && m.Data.Id == _speaker;
+            if (!speaks && !m.Attentive) return;
+            m.Attentive = speaks;
+            m.Look.Watch(speaks ? player + Vector3.up * head : (Vector3?)null, speaks);
         }
 
         /// <summary>Où est montré ce que l'on regarde ; null : un point fixe, ou un marié absent.</summary>

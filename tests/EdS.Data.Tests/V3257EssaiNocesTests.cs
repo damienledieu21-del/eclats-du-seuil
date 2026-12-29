@@ -245,6 +245,19 @@ public sealed class V3257EssaiNocesTests : IDisposable
                 Assert.True(Math.Abs(Locomotion.Wrap(looks - lens)) < 60, "Thibaut de dos");
                 Assert.True(Math.Sqrt((thibaut.X - WeddingLooks.EmptySeats[1].X) * (thibaut.X - WeddingLooks.EmptySeats[1].X) + (thibaut.Z - WeddingLooks.EmptySeats[1].Z) * (thibaut.Z - WeddingLooks.EmptySeats[1].Z)) < 1.1);
             }
+            // Aux vœux, qui parle se voit de trois quarts : la tête vers l'autre, le corps ouvert vers la caméra.
+            if (frame == WeddingFrame.Him || frame == WeddingFrame.Her)
+            {
+                FilmShot shot = WeddingFilm.Compose(frame, WeddingFilm.Choose(frame, stage), stage);
+                bool his = frame == WeddingFrame.Him;
+                (double X, double Z) who = his ? stage.Groom : stage.Bride, other = his ? stage.Bride : stage.Groom;
+                WeddingPose p = a.WeddingPoseOf(his ? WeddingLooks.Groom : WeddingLooks.Bride, WeddingLooks.BrideX)!.Value;
+                Assert.Equal(his ? WeddingGaze.Bride : WeddingGaze.Groom, p.Gaze);
+                Assert.Null(p.Play);
+                double lens = StyleRules.FaceYaw(who.X, who.Z, shot.X, shot.Z), head = StyleRules.FaceYaw(who.X, who.Z, other.X, other.Z);
+                Assert.True(Math.Abs(Locomotion.Wrap(head - lens)) < 60, n.OpenNode + " : visage");
+                Assert.True(Math.Abs(Locomotion.Wrap(head + p.Open - lens)) < 40, n.OpenNode + " : corps");
+            }
             // Au discours, les deux mariés regardent frère Anselme, donc la caméra.
             if (n.OpenNode != WeddingLooks.SpeechNode) continue;
             foreach (string npc in new[] { WeddingLooks.Bride, WeddingLooks.Groom })
@@ -589,6 +602,11 @@ public sealed class V3257EssaiNocesTests : IDisposable
         Assert.Contains("Staged = _adventure != null", game, StringComparison.Ordinal);
         Assert.Contains("_arena.StepAside = ceremony;", game, StringComparison.Ordinal);
         Assert.Contains("_camera.Filming ? (Vector3?)null", game, StringComparison.Ordinal);
+        // La tête n'erre pas pendant les vœux ni quand on parle au héros ; aucun invité ne joue « Talk ».
+        string guests = Read("Game/WorldMarkers.Wedding.cs");
+        Assert.Contains("m.Look.Watch(to.HasValue ? to.Value + Vector3.up * head : (Vector3?)null, true);", guests, StringComparison.Ordinal);
+        Assert.DoesNotContain("VillagerActivity.Talk", guests + Read("Game/WorldMarkers.cs"), StringComparison.Ordinal);
+        Assert.Contains("acting || dead || _steady ? 0f", Read("Game/StyleLook.cs"), StringComparison.Ordinal);
         Assert.Contains("_peace.Start(_mood.InVillage || ceremony);", game, StringComparison.Ordinal);
         string leave = game.Substring(game.IndexOf("private void LeaveAdventure()", StringComparison.Ordinal), 6000);
         Assert.Contains("_camera?.EndFilm();", leave, StringComparison.Ordinal);
