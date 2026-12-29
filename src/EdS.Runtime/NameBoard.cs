@@ -105,6 +105,14 @@ namespace EdS.Runtime
         private readonly Dictionary<string, Known> _known = new Dictionary<string, Known>(StringComparer.Ordinal);
         private readonly List<string> _gone = new List<string>();
 
+        private UiBox _reserve;
+
+        /// <summary>
+        /// V3.27.1 : une place où aucun nom ne se pose, jusqu'au prochain appel (<see cref="HudLayoutV21.TopReserve"/> ; vide : aucune). Un nom qui y tomberait se
+        /// décale au plus court, au-dessus ou au-dessous, et garde ce côté tant qu'il est montré.
+        /// </summary>
+        public void Reserve(UiBox box) => _reserve = box;
+
         /// <summary>Noms proposés depuis <see cref="Begin"/>.</summary>
         public int Count => _count;
 
@@ -265,16 +273,23 @@ namespace EdS.Runtime
 
         // --- Places ----------------------------------------------------------------------------------------------------------------------------
 
-        /// <summary>Cherche une place libre : la sienne, puis au-dessus de ce qui gêne, puis au-dessous.</summary>
+        /// <summary>Cherche une place libre : la sienne, puis au-dessus de ce qui gêne, puis au-dessous (V3.27.1 : au plus court pour quitter la place réservée).</summary>
         private bool Place(int n, Func<int, double, bool>? blocked)
         {
             int index = _order[n];
             ref Item it = ref _items[index];
-            for (int side = -1; side <= 1; side += 2)
+            int first = FirstSide(it);
+            for (int turn = 0; turn < 2; turn++)
             {
+                int side = turn == 0 ? first : -first;
                 double dy = 0, most = side < 0 ? MostUp : MostDown;
                 for (int pass = 0; pass < MostSteps && Math.Abs(dy) <= most; pass++)
                 {
+                    if (InReserve(it, dy))
+                    {
+                        dy = (side < 0 ? _reserve.Y - it.H / 2 - Touch : _reserve.Bottom + it.H / 2 + Touch) - it.Y;
+                        continue;
+                    }
                     int inWay = InTheWay(n, it, dy);
                     if (inWay < 0)
                     {
@@ -290,6 +305,17 @@ namespace EdS.Runtime
             it.Dy = 0;
             return it.Role >= NameRole.Enemy;
         }
+
+        /// <summary>D'abord vers le haut ; un nom pris dans la place réservée, vers son bord le plus proche, ou du côté où il est déjà.</summary>
+        private int FirstSide(in Item it)
+        {
+            if (!InReserve(it, 0)) return -1;
+            if (_known.TryGetValue(it.Key, out Known k) && k.Opacity > 0f && k.Dy != 0) return k.Dy < 0 ? -1 : 1;
+            return it.Y - _reserve.Y < _reserve.Bottom - it.Y ? -1 : 1;
+        }
+
+        private bool InReserve(in Item it, double dy) => !_reserve.IsEmpty
+            && Math.Abs(it.X - _reserve.CenterX) * 2 < it.W + _reserve.W && it.Y + dy - it.H / 2 < _reserve.Bottom && it.Y + dy + it.H / 2 > _reserve.Y;
 
         private int InTheWay(int n, in Item it, double dy)
         {
