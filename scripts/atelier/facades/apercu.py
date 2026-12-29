@@ -219,7 +219,8 @@ def facade(v, t, nuit, part, plancher=0.0, detail_voulu=1.0, net=1.0, debut=8.0,
         lampe = np.array([1.0, 0.448, 0.107]) * 2.2
         feu = lampe * (np.array([1, 0.8, 0.6]) * (1 - teinte[..., None]) + np.array([1, 1.08, 1.35]) * teinte[..., None]) * (allumee * (0.65 + 0.55 * forte))[..., None]
         coeur = 0.30 + 0.95 * sature(masque[..., 0] * 2 - 1) ** 2
-        feu = feu * ((vitre * coeur)[..., None] + ((1 - vitre) * np.minimum(masque[..., 0], 0.5) * 0.9)[..., None] * albedo)
+        vitrine = np.maximum(masque[..., 0] - 0.5, 0) * (masque[..., 1] <= 0.1) * 4      # FacadeVitrine
+        feu = feu * ((vitre * coeur)[..., None] + ((1 - vitre) * (np.minimum(masque[..., 0], 0.5) * 0.9 + vitrine))[..., None] * albedo)
     apres = eclairer(albedo, bosselee(cuite(True)), vitre, feu, 1 - 0.35 * ombre_x)
     return avant, apres
 

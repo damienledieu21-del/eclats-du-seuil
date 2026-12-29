@@ -188,3 +188,15 @@ python3 facades/apercu.py $B $R <vues> pres.jpg pres 0 2       # 0 : jour, 1 : n
 
 Après `masques.py`, reporter le nombre de fenêtres dans `FacadeLooks.Windows` (vérifié par `V3263FacadesTests`). La classification suit les couleurs franches de
 l'atelier : regarder les planches (jaune : vitre, brun : bois, bleu foncé : moellon, bleu clair : pierre de taille, crème : enduit, orange : tuile, rose : fer).
+
+### Trous des bâtiments (V3.26.4)
+
+```bash
+v/bin/python -I facades/trous.py $B <planches> [<modèle> ...]  # dos des faces en rouge, 24 vues par bâtiment ; trous.json : où ils sont
+python3 facades/vitrine_mercerie.py $B                         # les étoffes de la mercerie, dans un vide de sa couleur cuite (sur l'image livrée)
+v/bin/python -I facades/boucher_trous.py $B                    # ajoute les faces manquantes ; relançable, vérifie que rien d'autre ne change
+```
+
+`ajouts.py` dit combien de faces l'atelier avait livrées (`LIVRES`), quel bois déjà cuit reprennent les faces ajoutées et où sont les cases de la vitrine ;
+`maillages.py` et `masques.py` s'en servent : les masques ne dépendent pas des faces ajoutées. Ensuite, relancer `maillages.py` et `masques.py`. Dans `trous.py`, un
+objet mince aux deux faces confondues (les ciseaux de l'enseigne) peut rester un peu rouge sans être un trou.

@@ -52,7 +52,7 @@ namespace EdS.Runtime
             ["maison8_vallons"] = 4,
             ["maison9_vallons"] = 4,
             ["maison_rosalie_vallons"] = 15,
-            ["mercerie_vallons"] = 3,
+            ["mercerie_vallons"] = 4,   // V3.26.4 : ses deux vitrines ouvertes, une seule boutique, comptent pour une
             ["moulin_vallons"] = 4,
             ["tour_vallons"] = 0,
         };
