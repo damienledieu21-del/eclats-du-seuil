@@ -130,6 +130,7 @@ namespace EdS.Game
         {
             if (terrain == null || terrain.terrainData == null || _terrains.ContainsKey(terrain) || _sheets.ContainsKey(terrain)) return;
             if (_failures.TryGetValue(terrain, out int failures) && failures >= MostFailures) return;
+            if (GroundSkin.Ours(terrain.materialTemplate)) return;   // V3.26.5 : « EdS/Sol » porte sa neige : ni nappe à dessiner, ni sol plus fin
             TerrainData data = terrain.terrainData;
             if (!terrain.drawHeightmap || !StyleWorld.GroundReady(data)) return;
             Vector3 size = data.size;

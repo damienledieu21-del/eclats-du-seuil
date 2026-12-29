@@ -25,6 +25,9 @@ Shader "EdS/Neige"
             ZWrite Off
             ZTest LEqual
             Offset -1, -1
+            // V3.26.5 : une seule couche de neige par point de l'image. Sur la place (téléphone, ancien sol), la nappe du sol et la neige des pavés se superposaient :
+            // deux couches à demi transparentes au-dessus des pavés, une à côté, d'où une ligne droite au bord de la place.
+            Stencil { Ref 2 ReadMask 2 WriteMask 2 Comp NotEqual Pass Replace }
             Cull Back
 
             HLSLPROGRAM

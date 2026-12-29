@@ -37,6 +37,28 @@ namespace EdS.Game.Editor
         [MenuItem("Éclats du Seuil/Essais/Façades/Réglages du jeu", false, 319)]
         private static void Facades() => Say(FacadeTuning.ResetAll() + "\n" + FacadeTuning.Names());
 
+        // V3.26.5 : le sol de la place et l'herbe (SolTuning).
+        [MenuItem("Éclats du Seuil/Essais/Sol/Sol trempé, sans pluie", false, 320)]
+        private static void Soaked() => Say(SolTuning.Set("mouille", 1));
+
+        [MenuItem("Éclats du Seuil/Essais/Sol/Relief renforcé", false, 321)]
+        private static void Bumpy()
+        {
+            SolTuning.Set("neige.relief", 1.6);
+            Say(SolTuning.Set("relief", 1.6));
+        }
+
+        [MenuItem("Éclats du Seuil/Essais/Sol/Sans usure ni bords irréguliers", false, 322)]
+        private static void New()
+        {
+            SolTuning.Set("usure", 0);
+            SolTuning.Set("neige.traces", 0);
+            Say(SolTuning.Set("bords", 0));
+        }
+
+        [MenuItem("Éclats du Seuil/Essais/Sol/Réglages du jeu", false, 323)]
+        private static void Ground() => Say(SolTuning.ResetAll() + "\n" + SolTuning.Names());
+
         private static void Say(string text) => UnityEngine.Debug.Log(text);
     }
 }

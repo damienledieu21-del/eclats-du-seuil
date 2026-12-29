@@ -17,6 +17,7 @@ Shader "EdS/Herbe"
         _Wind ("Force du vent", Range(0, 2)) = 0.6
         _WindSpeed ("Vitesse du vent", Range(0, 5)) = 1.6
         _Translucency ("Lumière à travers les brins", Range(0, 2)) = 0.5
+        [HideInInspector] _SolPart ("Couleur du pré à son pied (1) ou couleurs d'ici (0 : blé, roseaux, ancien sol)", Float) = 0
     }
 
     SubShader
@@ -39,7 +40,10 @@ Shader "EdS/Herbe"
             float _Wind;
             float _WindSpeed;
             half _Translucency;
+            half _SolPart;
         CBUFFER_END
+
+        #include "SolTeinte.hlsl"   // V3.26.5 : la couleur du pré, la même que sous la touffe
 
         // Saisons : teinte de saison et neige posées par SeasonView (globales ; jamais posées, elles valent 0 et rien ne change).
         half4 _EdsSeasonTint;
@@ -80,7 +84,7 @@ Shader "EdS/Herbe"
             // Essai réaliste 5 : au loin, la touffe s'abaisse en douceur jusqu'à disparaître à la limite de dessin.
             float fade = saturate((_FadeEnd - distance(pivot, _WorldSpaceCameraPos)) / max(0.01, _FadeEnd - _FadeStart));
             positionWS = pivot + (positionWS - pivot) * float3(1.0, fade, 1.0);
-            float h = min(uv.y, 1.0);   // les têtes de fleurs (uv.y = 2) bougent comme les pointes
+            float h = saturate(uv.y);   // les têtes de fleurs (uv.y = 2) bougent comme les pointes ; les cailloux (-1) ne bougent pas
             float t = _Time.y * _WindSpeed;
             float gust = sin(t + pivot.x * 0.21 + pivot.z * 0.17) * 0.5 + 0.5;
             float shiver = sin(t * 4.1 + uv.x * 6.2831 + pivot.x * 1.3) * 0.15;
@@ -126,6 +130,7 @@ Shader "EdS/Herbe"
                 half3 color : TEXCOORD2;
                 half height : TEXCOORD3;
                 half fogFactor : TEXCOORD4;
+                half3 sol : TEXCOORD5;      // V3.26.5 : normale du sol au pied de la touffe
             };
 
             Varyings Vert(Attributes input)
@@ -134,7 +139,7 @@ Shader "EdS/Herbe"
                 UNITY_SETUP_INSTANCE_ID(input);
                 float3 pivot;
                 float3 positionWS = Bent(input.positionOS.xyz, input.uv, pivot);
-                float h = min(input.uv.y, 1.0);
+                float h = saturate(input.uv.y);
                 float tint = Hash(pivot.xz);
                 half3 green = lerp(_BaseColor.rgb, _TipColor.rgb, h) * (0.85 + 0.3 * tint);
                 // Essai réaliste 5 : des plaques plus sèches (bruit doux sur le pré), en plus des brins secs épars.
@@ -145,13 +150,26 @@ Shader "EdS/Herbe"
                 green = lerp(green, lerp(green, _DryColor.rgb * lerp(0.7, 1.0, h), 0.55), saturate((patch - 0.55) * 3.0) * _DryPatches);
                 half dry = step(1.0 - _Dryness, Hash(pivot.xz + input.uv.x * 17.0));
                 output.color = lerp(green, _DryColor.rgb * lerp(0.6, 1.0, h), dry);
+                // V3.26.5 : la touffe prend la couleur du pré à son pied (Sol.shader), un peu plus sombre en bas, plus claire à la pointe ; un brin sur sept a
+                // jauni, dans la même clarté.
+                if (_SolPart > 0.5)
+                {
+                    half4 grand = SAMPLE_TEXTURE2D_LOD(_EdsSolBruit, sampler_EdsSolBruit, pivot.xz / SOL_GRAND, 0.0), moyen = SAMPLE_TEXTURE2D_LOD(_EdsSolBruit, sampler_EdsSolBruit, pivot.xz / SOL_MOYEN, 0.0);
+                    half3 pre = SolHerbe(grand, moyen, 0.0h) * lerp(0.80, 1.45, h) * (0.88 + 0.24 * tint);
+                    half jauni = step(0.86, Hash(pivot.xz + input.uv.x * 17.0));
+                    output.color = lerp(pre, dot(pre, half3(0.3h, 0.59h, 0.11h)) * half3(1.55h, 1.25h, 0.62h) * lerp(0.8, 1.25, h), jauni);
+                }
                 // Têtes de fleurs : blanc, jaune, violet ou bleu selon la tige.
                 if (input.uv.y > 1.5)
                 {
                     float pick = Hash(pivot.xz * 3.1 + input.uv.x * 41.0);
                     output.color = pick < 0.4 ? half3(0.85, 0.83, 0.71) : pick < 0.7 ? half3(0.91, 0.6, 0.04) : pick < 0.88 ? half3(0.32, 0.15, 0.64) : half3(0.12, 0.23, 0.83);
                 }
-                output.height = h;
+                // V3.26.5 : les cailloux du pied des murs et du bord des pavés (StyleGrass.Pebbles).
+                bool caillou = input.uv.y < -0.5;
+                if (caillou) output.color = half3(0.190, 0.170, 0.145) * (0.6 + 0.8 * Hash(pivot.xz + floor(input.uv.x * 6.0)));
+                output.height = caillou ? -1.0 : h;
+                output.sol = normalize(TransformObjectToWorldDir(float3(0.0, 1.0, 0.0), false));
                 output.positionWS = positionWS;
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -163,11 +181,13 @@ Shader "EdS/Herbe"
             {
                 half3 normalWS = normalize(IS_FRONT_VFACE(facing, true, false) ? input.normalWS : -input.normalWS);
                 // Les brins sont fins : leur normale penche vers le haut, pour une lumière douce comme celle d'un pré.
-                normalWS = normalize(lerp(normalWS, half3(0, 1, 0), 0.6h));
+                // V3.26.5 : vers celle du sol, pas vers le ciel : sur une pente, la touffe a la lumière du pré. Un caillou garde la sienne.
+                half caillou = step(input.height, -0.5h), haut = lerp(input.height, 1.0h, caillou);
+                normalWS = normalize(lerp(normalWS.y < 0.0h && caillou > 0.5h ? -normalWS : normalWS, input.sol, lerp(0.6h, 0.72h, _SolPart) * (1.0h - caillou)));
                 Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                half diffuse = saturate(dot(normalWS, sun.direction)) * 0.8h + 0.2h;
-                half back = pow(saturate(dot(-view, sun.direction)), 3.0h) * _Translucency * input.height;
+                half diffuse = saturate(dot(normalWS, sun.direction)) * lerp(0.8h, 0.9h, _SolPart) + lerp(0.2h, 0.1h, _SolPart) * (1.0h - caillou);
+                half back = pow(saturate(dot(-view, sun.direction)), 3.0h) * _Translucency * haut * (1.0h - caillou);
                 // V3.26.2 : l'herbe givrée prend la même lumière que la neige du sol (ni jaune au soleil, ni grise à l'ombre).
                 half givre = saturate(EdsSnowAt(input.positionWS.y) * 1.3h);
                 half3 ambiance = SampleSH(normalWS);
@@ -175,8 +195,8 @@ Shader "EdS/Herbe"
                 // Essai réaliste 5 : léger reflet du soleil sur les brins ; le pied des touffes, à l'ombre des autres brins, plus sombre
                 // (moins noir qu'avant).
                 half3 halfDir = normalize(sun.direction + view);
-                half sheen = pow(saturate(dot(normalWS, halfDir)), 24.0h) * _Sheen * input.height;
-                half3 color = EdsSeason(input.color, normalWS.y * input.height, input.positionWS.y) * light * lerp(0.62h, 1.0h, input.height) + sun.color * sun.shadowAttenuation * sheen * 0.35h;
+                half sheen = pow(saturate(dot(normalWS, halfDir)), 24.0h) * _Sheen * haut * lerp(1.0h, 0.5h, max(_SolPart, caillou));
+                half3 color = EdsSeason(input.color, normalWS.y * haut, input.positionWS.y) * light * lerp(0.62h, 1.0h, haut) + sun.color * sun.shadowAttenuation * sheen * 0.35h;
                 color = EdsNeigeRouge(color, EdsSnowAt(input.positionWS.y) * 1.54h);   // essai du 22 décembre 2026 : le givre ne reste pas rose la Nuit Rouge
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1.0h);
