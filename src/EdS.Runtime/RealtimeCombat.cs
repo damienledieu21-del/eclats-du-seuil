@@ -701,6 +701,9 @@ namespace EdS.Runtime
         /// <summary>Retours apparus depuis le dernier appel, dans l'ordre ; la liste interne est vidée.</summary>
         public IReadOnlyList<CombatFeedback> DrainFeedback() => _feedback.Drain();
 
+        /// <summary>V3.27.0 : coups portés depuis le dernier appel (affichage).</summary>
+        public void DrainImpacts(List<Impact> into) => _feedback.DrainImpacts(into);
+
         // --- État à afficher ----------------------------------------------------------------------------------------------
 
         /// <summary>État du joueur au début du prochain tick.</summary>

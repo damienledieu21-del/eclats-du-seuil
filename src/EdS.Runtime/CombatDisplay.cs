@@ -234,6 +234,7 @@ namespace EdS.Runtime
         private readonly List<CombatFeedback> _pending = new List<CombatFeedback>();
         private readonly Dictionary<string, CombatantCounters> _counters = new Dictionary<string, CombatantCounters>(StringComparer.Ordinal);
         private readonly Dictionary<string, bool> _dead = new Dictionary<string, bool>(StringComparer.Ordinal);
+        private readonly ImpactTracker _impacts = new ImpactTracker();
 
         public FeedbackTracker(CombatEngine engine) => Reset(engine);
 
@@ -243,6 +244,7 @@ namespace EdS.Runtime
             if (engine is null) throw new ArgumentNullException(nameof(engine));
             _counters.Clear();
             _dead.Clear();
+            _impacts.Reset();   // V3.27.0
             foreach (string id in engine.CombatantIds)
             {
                 CombatantView view = engine.View(id);
@@ -277,6 +279,9 @@ namespace EdS.Runtime
             return drained;
         }
 
+        /// <summary>V3.27.0 : verse les coups portés depuis le dernier appel dans <paramref name="into"/> (vidée d'abord), dans l'ordre.</summary>
+        public void DrainImpacts(List<Impact> into) => _impacts.Drain(into ?? throw new ArgumentNullException(nameof(into)));
+
         /// <summary>
         /// Retours du tick qui vient d'être simulé (à appeler après chaque <see cref="CombatEngine.Step"/>). Revue Codex de la PR #32 (29e
         /// tour) : un combattant entré par <see cref="CombatEngine.Join"/> depuis la création du suivi est découvert ici ; il part de
@@ -288,6 +293,7 @@ namespace EdS.Runtime
         public void Collect(CombatEngine engine, Func<string, string?>? rejectedDetail = null)
         {
             if (engine is null) throw new ArgumentNullException(nameof(engine));
+            int index = 0;
             foreach (string id in engine.CombatantIds)
             {
                 // V2.97 (village à 15 images/s) : les compteurs et la mort seuls (CountersOf, PresenceOf), plus la vue entière de chaque
@@ -308,10 +314,13 @@ namespace EdS.Runtime
                 Count(id, before.CriticalHits, after.CriticalHits, FeedbackKind.CriticalHit, rejectedDetail);
                 Count(id, before.UltimatesCast, after.UltimatesCast, FeedbackKind.Ultimate, rejectedDetail);
                 Count(id, before.CommandsRejected, after.CommandsRejected, FeedbackKind.Rejected, rejectedDetail);
-                if (dead && !_dead[id]) Add(new CombatFeedback(FeedbackKind.Died, id, 0, null));
+                bool died = dead && !_dead[id];
+                if (died) Add(new CombatFeedback(FeedbackKind.Died, id, 0, null));
+                _impacts.Note(index++, id, before, after, died);   // V3.27.0 : CombatantIds et PlaceAt ont le même ordre
                 _counters[id] = after;
                 _dead[id] = dead;
             }
+            _impacts.Close(engine);
         }
 
         private void Count(string id, long before, long after, FeedbackKind kind, Func<string, string?>? rejectedDetail)

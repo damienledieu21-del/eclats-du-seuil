@@ -56,6 +56,12 @@ namespace EdS.Runtime
         /// <summary>Retours apparus depuis le dernier appel.</summary>
         IReadOnlyList<CombatFeedback> DrainFeedback();
 
+        /// <summary>
+        /// V3.27.0 : coups portés depuis le dernier appel, versés dans <paramref name="into"/> (vidée d'abord) : qui a frappé qui, d'où, et avec
+        /// quel effet. Affichage seulement.
+        /// </summary>
+        void DrainImpacts(List<Impact> into);
+
         PlayerState Player();
 
         IReadOnlyList<OtherState> Others();
