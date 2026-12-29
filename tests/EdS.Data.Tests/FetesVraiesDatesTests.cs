@@ -68,7 +68,7 @@ public class FetesVraiesDatesTests
         JsonObject root = JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
         BeforeF3(root);
         mutate(root);
-        return StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors);
+        return StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
     }
 
     private static JsonObject Fest(JsonObject root, string id) =>
@@ -87,7 +87,7 @@ public class FetesVraiesDatesTests
     public void Fetes_annuelles_datees_dans_l_histoire_livree()
     {
         StoryBook b = Story.Value;
-        Assert.Equal(StoryValidator.Schema20, b.SchemaVersion);
+        Assert.Equal(StoryValidator.CurrentSchemaVersion, b.SchemaVersion);   // V3.25.4 : schéma 21
         Assert.Equal((9, 15, 14), (b.Festival("festival.moissons").Month, b.Festival("festival.moissons").StartDay, b.Festival("festival.moissons").Days));
         Assert.Equal((11, 15, 14), (b.Festival("festival.veillee").Month, b.Festival("festival.veillee").StartDay, b.Festival("festival.veillee").Days));
         Assert.Equal((4, 10, 14), (b.Festival("festival.foire").Month, b.Festival("festival.foire").StartDay, b.Festival("festival.foire").Days));
@@ -423,7 +423,7 @@ public class FetesVraiesDatesTests
         string longId = "festival.moissons_" + new string('a', 115);
         JsonObject root = JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)).Replace("\"festival.moissons\"", $"\"{longId}\""))!.AsObject();
         ZoneDefinition zone = Zone();
-        StoryLoadResult r = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors);
+        StoryLoadResult r = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
         Assert.True(r.IsValid, r.Report.ToString());
         Assert.True($"zone.vallons/{longId}".Length > SavedEvent.MaxKeyLength);
         var hero = PlayerCharacters.Create("bastion", "class.bastion", Progression);

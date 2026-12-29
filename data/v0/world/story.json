@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/story.schema.json",
-  "schemaVersion": 20,
+  "schemaVersion": 21,
   "kind": "story",
-  "contentVersion": "0.57.0-provisoire",
+  "contentVersion": "0.58.0-provisoire",
   "data": {
     "npcs": [
       {
@@ -652,6 +652,129 @@
             "position": [
               0,
               3.1
+            ]
+          }
+        ],
+        "schedules": [
+          {
+            "facts": [
+              "fact.v325.nuit.capitaine",
+              "fact.v325.nuit.brunehilde"
+            ],
+            "notFacts": [
+              "fact.v325.demande"
+            ],
+            "slots": [
+              {
+                "at": "05:00",
+                "activity": "comptoir",
+                "position": [
+                  0,
+                  3.1
+                ]
+              },
+              {
+                "at": "12:50",
+                "activity": "seuil_auberge",
+                "position": [
+                  1.6,
+                  -4.0
+                ],
+                "zone": "zone.auberge"
+              },
+              {
+                "at": "14:00",
+                "activity": "comptoir",
+                "position": [
+                  0,
+                  3.1
+                ]
+              },
+              {
+                "at": "19:00",
+                "activity": "feu",
+                "position": [
+                  -4.6,
+                  0
+                ]
+              },
+              {
+                "at": "20:50",
+                "activity": "seuil_auberge",
+                "position": [
+                  1.6,
+                  -4.0
+                ],
+                "zone": "zone.auberge"
+              },
+              {
+                "at": "21:30",
+                "activity": "comptoir",
+                "position": [
+                  0,
+                  3.1
+                ]
+              }
+            ]
+          },
+          {
+            "facts": [
+              "fact.v325.demande"
+            ],
+            "notFacts": [
+              "fact.v325.noces.accord"
+            ],
+            "slots": [
+              {
+                "at": "05:00",
+                "activity": "comptoir",
+                "position": [
+                  0,
+                  3.1
+                ]
+              },
+              {
+                "at": "12:30",
+                "activity": "taverne",
+                "position": [
+                  -2.0,
+                  -3.2
+                ],
+                "zone": "zone.auberge"
+              },
+              {
+                "at": "14:00",
+                "activity": "comptoir",
+                "position": [
+                  0,
+                  3.1
+                ]
+              },
+              {
+                "at": "19:00",
+                "activity": "feu",
+                "position": [
+                  -4.6,
+                  0
+                ]
+              },
+              {
+                "at": "20:30",
+                "activity": "taverne",
+                "position": [
+                  -2.0,
+                  -3.2
+                ],
+                "zone": "zone.auberge"
+              },
+              {
+                "at": "21:30",
+                "activity": "comptoir",
+                "position": [
+                  0,
+                  3.1
+                ]
+              }
             ]
           }
         ]
@@ -2573,6 +2696,28 @@
               }
             ],
             "node": "en_cours"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
           },
           {
             "conditions": [
@@ -5010,6 +5155,150 @@
                 "text": "text.v3238.odile.autre"
               }
             ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.odile.avant",
+            "choices": [
+              {
+                "text": "text.ch1.odile.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.odile.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.odile.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.ch1.odile.chat.dire",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.chat_de_rosalie"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.odile.chat"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.odile.chat"
+                  }
+                ],
+                "next": "ch1_chat"
+              },
+              {
+                "text": "text.ch1.odile.puits.dire",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.puits_du_moulin"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.odile.puits"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.odile.puits"
+                  }
+                ],
+                "next": "ch1_puits"
+              },
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.odile.fete",
+            "choices": [
+              {
+                "text": "text.ch1.odile.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.odile.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.odile.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.ch1.odile.chat.dire",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.chat_de_rosalie"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.odile.chat"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.odile.chat"
+                  }
+                ],
+                "next": "ch1_chat"
+              },
+              {
+                "text": "text.ch1.odile.puits.dire",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.puits_du_moulin"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.odile.puits"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.odile.puits"
+                  }
+                ],
+                "next": "ch1_puits"
+              },
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -5151,6 +5440,28 @@
               }
             ],
             "node": "v320_serment_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
           },
           {
             "conditions": [
@@ -5910,6 +6221,85 @@
                 "text": "text.v3238.maelle.autre"
               }
             ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.maelle.avant",
+            "choices": [
+              {
+                "text": "text.ch1.maelle.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.fers"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maelle"
+                  }
+                ],
+                "text": "text.v3254.maelle.avant.fers"
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.maelle.fete",
+            "choices": [
+              {
+                "text": "text.ch1.maelle.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.maelle.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -6483,6 +6873,36 @@
                   }
                 ],
                 "text": "text.v3247.lune.gaspard.veille"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.gaspard"
+                  }
+                ],
+                "text": "text.v3254.gaspard.fete"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.gaspard"
+                  }
+                ],
+                "text": "text.v3254.gaspard.avant"
               },
               {
                 "conditions": [
@@ -11452,6 +11872,23 @@
           {
             "conditions": [
               {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v325.noces.fete.toast"
+              }
+            ],
+            "node": "v3254_toast"
+          },
+          {
+            "conditions": [
+              {
                 "if": "questActive",
                 "id": "quest.peaux_pour_l_auberge"
               }
@@ -11514,6 +11951,28 @@
               }
             ],
             "node": "v257_citerne_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
           },
           {
             "conditions": [
@@ -12273,6 +12732,177 @@
                 "text": "text.v3238.aubergiste.autre"
               }
             ]
+          },
+          {
+            "id": "v3254_toast",
+            "text": "text.v3254.fete.toast",
+            "choices": [
+              {
+                "text": "text.v3254.fete.toast.maries",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.fete.toast"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.fete.toast"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.aubergiste",
+                    "value": 1
+                  }
+                ],
+                "next": "v3254_toast_maries"
+              },
+              {
+                "text": "text.v3254.fete.toast.tour",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.fete.toast"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.fete.toast"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.aubergiste",
+                    "value": 1
+                  }
+                ],
+                "next": "v3254_toast_tour"
+              },
+              {
+                "text": "text.v3254.fete.toast.registre",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.fete.toast"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.fete.toast"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.aubergiste",
+                    "value": 1
+                  }
+                ],
+                "next": "v3254_toast_registre"
+              },
+              {
+                "text": "text.v3254.fete.pas_encore",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              }
+            ]
+          },
+          {
+            "id": "v3254_toast_maries",
+            "text": "text.v3254.fete.toast.maries.apres",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_toast_tour",
+            "text": "text.v3254.fete.toast.tour.apres",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_toast_registre",
+            "text": "text.v3254.fete.toast.registre.apres",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.mathurin.avant",
+            "choices": [
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v3247.lune.aubergiste.rouge"
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.mathurin.fete",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v3247.lune.aubergiste.rouge"
+              }
+            ]
           }
         ]
       },
@@ -12317,6 +12947,84 @@
               }
             ],
             "node": "retour"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v325.noces_au_bourg"
+              },
+              {
+                "if": "ceremony",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_voeux"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v325.noces_au_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.demande"
+              }
+            ],
+            "node": "v3254_demande"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v325.noces_au_bourg"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v325.noces.accord"
+              }
+            ],
+            "node": "v3254_demande"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v325.noces_au_bourg"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v325.noces.annoncees"
+              }
+            ],
+            "node": "v3254_prepa"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v325.noces_au_bourg"
+              }
+            ],
+            "node": "v3254_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_attente"
           },
           {
             "conditions": [
@@ -13199,6 +13907,871 @@
                 "text": "text.v3238.pretre.autre"
               }
             ]
+          },
+          {
+            "id": "v3254_demande",
+            "text": "text.v3254.anselme.demande",
+            "choices": [
+              {
+                "text": "text.v3254.anselme.demande.oui",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v325.noces_au_bourg"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v325.noces_au_bourg"
+                  },
+                  {
+                    "do": "appoint",
+                    "id": "festival.noces_du_bourg",
+                    "lane": "accord"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.accord"
+                  }
+                ],
+                "next": "v3254_accord"
+              },
+              {
+                "text": "text.v3254.anselme.demande.oui",
+                "conditions": [
+                  {
+                    "if": "questActive",
+                    "id": "quest.v325.noces_au_bourg"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.accord"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "appoint",
+                    "id": "festival.noces_du_bourg",
+                    "lane": "accord"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.accord"
+                  }
+                ],
+                "next": "v3254_accord"
+              },
+              {
+                "text": "text.v3254.anselme.demande.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3254.anselme.veillee",
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.veillee"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_veillee"
+              },
+              {
+                "text": "text.v3254.anselme.contes",
+                "conditions": [
+                  {
+                    "if": "contestRound",
+                    "id": "festival.marche",
+                    "value": 2
+                  },
+                  {
+                    "if": "contestOpen",
+                    "id": "festival.marche"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_marche"
+              },
+              {
+                "text": "text.pretre.accueil.offrande",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.pretre.offrande"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "takeMoney",
+                    "value": 10
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.pretre.offrande"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.pretre",
+                    "value": 1
+                  }
+                ],
+                "next": "merci"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              }
+            ]
+          },
+          {
+            "id": "v3254_accord",
+            "text": "text.v3254.anselme.accord",
+            "choices": [
+              {
+                "text": "text.v3254.anselme.accord.preparer",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_liste"
+              }
+            ]
+          },
+          {
+            "id": "v3254_liste",
+            "text": "text.v3254.anselme.liste",
+            "choices": [
+              {
+                "text": "text.v3254.anselme.liste.et_apres",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_embellir"
+              },
+              {
+                "text": "text.v3254.anselme.embellir.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_embellir",
+            "text": "text.v3254.anselme.embellir",
+            "choices": [
+              {
+                "text": "text.v3254.anselme.embellir.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_prepa",
+            "text": "text.v3254.anselme.manque",
+            "choices": [
+              {
+                "text": "text.v3254.anselme.pret.oui",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.piece_montee"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.alliances"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.bancs"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.aldric_prevenu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.thibaut_prevenu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.annoncees"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "appoint",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.annoncees"
+                  }
+                ],
+                "next": "v3254_annonce"
+              },
+              {
+                "text": "text.v3254.anselme.accord.preparer",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_liste"
+              },
+              {
+                "text": "text.v3254.anselme.pret.pas_encore",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3254.anselme.veillee",
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.veillee"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_veillee"
+              },
+              {
+                "text": "text.v3254.anselme.contes",
+                "conditions": [
+                  {
+                    "if": "contestRound",
+                    "id": "festival.marche",
+                    "value": 2
+                  },
+                  {
+                    "if": "contestOpen",
+                    "id": "festival.marche"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_marche"
+              },
+              {
+                "text": "text.pretre.accueil.offrande",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.pretre.offrande"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "takeMoney",
+                    "value": 10
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.pretre.offrande"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.pretre",
+                    "value": 1
+                  }
+                ],
+                "next": "merci"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.piece_montee"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.alliances"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.bancs"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.aldric_prevenu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.thibaut_prevenu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.village"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.anselme.pret.village"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.piece_montee"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.alliances"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.bancs"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.aldric_prevenu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.thibaut_prevenu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.anselme.pret"
+              }
+            ]
+          },
+          {
+            "id": "v3254_annonce",
+            "text": "text.v3254.anselme.annonce",
+            "choices": [
+              {
+                "text": "text.v3254.anselme.annonce.alliances",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_garde"
+              },
+              {
+                "text": "text.v3254.anselme.annonce.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_garde",
+            "text": "text.v3254.anselme.annonce.garde",
+            "choices": [
+              {
+                "text": "text.v3254.anselme.annonce.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_attente",
+            "text": "text.v3254.anselme.attente",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3254.anselme.partir",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3254.anselme.veillee",
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.veillee"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_veillee"
+              },
+              {
+                "text": "text.v3254.anselme.contes",
+                "conditions": [
+                  {
+                    "if": "contestRound",
+                    "id": "festival.marche",
+                    "value": 2
+                  },
+                  {
+                    "if": "contestOpen",
+                    "id": "festival.marche"
+                  }
+                ],
+                "effects": [],
+                "next": "v210_marche"
+              },
+              {
+                "text": "text.pretre.accueil.offrande",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.pretre.offrande"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "takeMoney",
+                    "value": 10
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.pretre.offrande"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.pretre",
+                    "value": 1
+                  }
+                ],
+                "next": "merci"
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.anselme.fete"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.anselme.apres_fete"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.anselme.nuit"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "dusk"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.anselme.soir"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.anselme.matin"
+              }
+            ]
+          },
+          {
+            "id": "v3254_voeux",
+            "text": "text.v3254.voeux.ouvrir",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.ouvrir.oui",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_cortege"
+              },
+              {
+                "text": "text.v3254.voeux.ouvrir.non",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "weather",
+                    "id": "rain"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.voeux.ouvrir.pluie"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "weather",
+                    "id": "storm"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.voeux.ouvrir.pluie"
+              }
+            ]
+          },
+          {
+            "id": "v3254_cortege",
+            "text": "text.v3254.voeux.cortege",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.cortege.bras",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_bras"
+              },
+              {
+                "text": "text.v3254.voeux.cortege.attendre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_attendre"
+              }
+            ]
+          },
+          {
+            "id": "v3254_bras",
+            "text": "text.v3254.voeux.bras",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.avancer",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_places"
+              }
+            ]
+          },
+          {
+            "id": "v3254_attendre",
+            "text": "text.v3254.voeux.attendre",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.avancer",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_places"
+              }
+            ]
+          },
+          {
+            "id": "v3254_places",
+            "text": "text.v3254.voeux.places",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.places.taire",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_discours"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.temoin.thibaut"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.voeux.places.thibaut"
+              }
+            ]
+          },
+          {
+            "id": "v3254_discours",
+            "text": "text.v3254.voeux.discours",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.alliances.tendre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_alliances"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.capitaine.d_abord"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.voeux.discours.lui"
+              }
+            ]
+          },
+          {
+            "id": "v3254_alliances",
+            "text": "text.v3254.voeux.alliances",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.lui.a_vous",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_lui"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.alliances.main"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.voeux.alliances.main"
+              }
+            ]
+          },
+          {
+            "id": "v3254_lui",
+            "text": "text.v3254.voeux.lui",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.elle.a_vous",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_elle"
+              }
+            ]
+          },
+          {
+            "id": "v3254_elle",
+            "text": "text.v3254.voeux.elle",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.elle.suite",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_mot"
+              }
+            ]
+          },
+          {
+            "id": "v3254_mot",
+            "text": "text.v3254.voeux.mot",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.mot.emu",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_apres_emu"
+              },
+              {
+                "text": "text.v3254.voeux.mot.drole",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_apres_drole"
+              },
+              {
+                "text": "text.v3254.voeux.mot.solennel",
+                "conditions": [],
+                "effects": [],
+                "next": "v3254_apres_solennel"
+              }
+            ]
+          },
+          {
+            "id": "v3254_apres_emu",
+            "text": "text.v3254.voeux.apres.emu",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.apres.suite",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "celebrate",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.mot.emu"
+                  }
+                ],
+                "next": "v3254_fin"
+              }
+            ]
+          },
+          {
+            "id": "v3254_apres_drole",
+            "text": "text.v3254.voeux.apres.drole",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.apres.suite",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "celebrate",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.mot.drole"
+                  }
+                ],
+                "next": "v3254_fin"
+              }
+            ]
+          },
+          {
+            "id": "v3254_apres_solennel",
+            "text": "text.v3254.voeux.apres.solennel",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.apres.suite",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "celebrate",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.mot.solennel"
+                  }
+                ],
+                "next": "v3254_fin"
+              }
+            ]
+          },
+          {
+            "id": "v3254_fin",
+            "text": "text.v3254.voeux.fin",
+            "choices": [
+              {
+                "text": "text.v3254.voeux.fin.vive",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.cloches_de_la_chapelle"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.pretre"
+                  }
+                ],
+                "text": "text.v3254.voeux.fin.cloche"
+              }
+            ]
           }
         ]
       },
@@ -13248,6 +14821,23 @@
           {
             "conditions": [
               {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v325.noces.fete.bal"
+              }
+            ],
+            "node": "v3254_bal"
+          },
+          {
+            "conditions": [
+              {
                 "if": "questActive",
                 "id": "quest.chat_de_rosalie"
               }
@@ -13284,6 +14874,28 @@
               }
             ],
             "node": "ch1_chat"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
           },
           {
             "conditions": [
@@ -13776,6 +15388,223 @@
                 "text": "text.v3247.lune.habitant.rouge"
               }
             ]
+          },
+          {
+            "id": "v3254_bal",
+            "text": "text.v3254.fete.bal",
+            "choices": [
+              {
+                "text": "text.v3254.fete.bal.rosalie",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.fete.bal"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.fete.bal"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.habitant",
+                    "value": 1
+                  }
+                ],
+                "next": "v3254_bal_rosalie"
+              },
+              {
+                "text": "text.v3254.fete.bal.lison",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.fete.bal"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.fete.bal"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.lison",
+                    "value": 1
+                  }
+                ],
+                "next": "v3254_bal_lison"
+              },
+              {
+                "text": "text.v3254.fete.bal.maelle",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.fete.bal"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.fete.bal"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.maelle",
+                    "value": 1
+                  }
+                ],
+                "next": "v3254_bal_maelle"
+              },
+              {
+                "text": "text.ch1.habitant.vers_chat",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.chat_de_rosalie"
+                  }
+                ],
+                "effects": [],
+                "next": "ch1_chat"
+              },
+              {
+                "text": "text.ch1.habitant.vers_lanterne",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.derniere_lanterne"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 5
+                  }
+                ],
+                "effects": [],
+                "next": "ch2_lanterne"
+              },
+              {
+                "text": "text.v3254.fete.pas_encore",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_bal_rosalie",
+            "text": "text.v3254.fete.bal.rosalie.apres",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_bal_lison",
+            "text": "text.v3254.fete.bal.lison.apres",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_bal_maelle",
+            "text": "text.v3254.fete.bal.maelle.apres",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.rosalie.avant",
+            "choices": [
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.temoin.thibaut"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3254.rosalie.avant.temoin"
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.rosalie.fete",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3247.lune.habitant.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.elixirs"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.habitant"
+                  }
+                ],
+                "text": "text.v3254.rosalie.fete.elixir"
+              }
+            ]
           }
         ]
       },
@@ -13809,6 +15638,41 @@
               }
             ],
             "node": "v325_lettre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questNotStarted",
+                "id": "quest.v325.noces_au_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.demande"
+              }
+            ],
+            "node": "v3254_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v325.noces_au_bourg"
+              }
+            ],
+            "node": "v3254_noces"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_soir"
           },
           {
             "conditions": [
@@ -14008,6 +15872,24 @@
                   {
                     "if": "activity",
                     "id": "npc.maitresse_guilde",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.table"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
                     "step": "feu"
                   },
                   {
@@ -14031,6 +15913,24 @@
               }
             ],
             "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.table"
+              },
               {
                 "conditions": [
                   {
@@ -14329,6 +16229,25 @@
                   {
                     "if": "questAt",
                     "id": "quest.v325.lettre_de_trente_ans",
+                    "step": "demande"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "seuil_auberge"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.seuil"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "questAt",
+                    "id": "quest.v325.lettre_de_trente_ans",
                     "step": "capitaine"
                   },
                   {
@@ -14497,6 +16416,389 @@
                 "next": null
               }
             ]
+          },
+          {
+            "id": "v3254_offre",
+            "text": "text.v3254.brunehilde.offre",
+            "choices": [
+              {
+                "text": "text.v3254.brunehilde.offre.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.v325.noces_au_bourg"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.v325.noces_au_bourg"
+                  }
+                ],
+                "next": "v3254_accepte"
+              },
+              {
+                "text": "text.v3254.brunehilde.offre.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v325.brunehilde.prime",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.prime_du_borgne"
+                  },
+                  {
+                    "if": "guildRankAtLeast",
+                    "id": "g"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 15
+                  }
+                ],
+                "effects": [],
+                "next": "ch4_prime"
+              },
+              {
+                "text": "text.maitresse.membre.rangs",
+                "conditions": [],
+                "effects": [],
+                "next": "guilde"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "activity",
+                    "id": "npc.maitresse_guilde",
+                    "step": "feu"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v325.brunehilde.apres"
+              }
+            ]
+          },
+          {
+            "id": "v3254_accepte",
+            "text": "text.v3254.brunehilde.accepte",
+            "choices": [
+              {
+                "text": "text.v3254.brunehilde.accepte.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_noces",
+            "text": "text.v3254.brunehilde.pas_encore",
+            "choices": [
+              {
+                "text": "text.v3254.brunehilde.adieu.heureuse",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.adieu"
+                  }
+                ],
+                "next": "v3254_adieu"
+              },
+              {
+                "text": "text.v3254.brunehilde.adieu.semblant",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.adieu"
+                  }
+                ],
+                "next": "v3254_adieu"
+              },
+              {
+                "text": "text.v3254.brunehilde.adieu.rester",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v325.brunehilde.prime",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.prime_du_borgne"
+                  },
+                  {
+                    "if": "guildRankAtLeast",
+                    "id": "g"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 15
+                  }
+                ],
+                "effects": [],
+                "next": "ch4_prime"
+              },
+              {
+                "text": "text.maitresse.membre.rangs",
+                "conditions": [],
+                "effects": [],
+                "next": "guilde"
+              },
+              {
+                "text": "text.maitresse.membre.partir",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.mariee"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "ceremony",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.matin"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "dusk"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.tard"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.tard"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.matin"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.annoncees"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.attente"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.accord"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.prepa"
+              }
+            ]
+          },
+          {
+            "id": "v3254_adieu",
+            "text": "text.v3254.brunehilde.adieu",
+            "choices": [
+              {
+                "text": "text.v3254.adieu.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.mot.drole"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.adieu.drole"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.mot.solennel"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.adieu.solennel"
+              }
+            ]
+          },
+          {
+            "id": "v3254_soir",
+            "text": "text.v3254.brunehilde.soir",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v325.brunehilde.prime",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.prime_du_borgne"
+                  },
+                  {
+                    "if": "guildRankAtLeast",
+                    "id": "g"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 15
+                  }
+                ],
+                "effects": [],
+                "next": "ch4_prime"
+              },
+              {
+                "text": "text.maitresse.membre.rangs",
+                "conditions": [],
+                "effects": [],
+                "next": "guilde"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.piece_montee.main"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.alliances.main"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.bancs.main"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.fers.main"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.elixirs.main"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.poissons.main"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.lanternes.main"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.maitresse_guilde"
+                  }
+                ],
+                "text": "text.v3254.brunehilde.soir.sept"
+              }
+            ]
           }
         ]
       },
@@ -14569,6 +16871,28 @@
               }
             ],
             "node": "v325_attente"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
           },
           {
             "conditions": [
@@ -14774,6 +17098,30 @@
                 "text": "text.v325.aubin.attente.remettre"
               }
             ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.aubin.avant",
+            "choices": [
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.aubin.fete",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -14825,6 +17173,28 @@
               }
             ],
             "node": "v257_steles_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
           },
           {
             "conditions": [
@@ -15084,6 +17454,45 @@
                 "next": null
               }
             ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.ysaline.avant",
+            "choices": [
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.ysaline.fete",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.lanternes"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archiviste"
+                  }
+                ],
+                "text": "text.v3254.ysaline.fete.lanternes"
+              }
+            ]
           }
         ]
       },
@@ -15109,6 +17518,44 @@
               }
             ],
             "node": "retour"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v325.noces.fete.gateau"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.piece_montee.main"
+              }
+            ],
+            "node": "v3254_gateau_main"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v325.noces.fete.gateau"
+              }
+            ],
+            "node": "v3254_gateau"
           },
           {
             "conditions": [
@@ -15218,6 +17665,28 @@
               }
             ],
             "node": "v210_marche"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
           },
           {
             "conditions": [
@@ -18014,6 +20483,515 @@
                 "next": null
               }
             ]
+          },
+          {
+            "id": "v3254_gateau",
+            "text": "text.v3254.fete.gateau",
+            "choices": [
+              {
+                "text": "text.v3254.fete.gateau.couper",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.fete.gateau"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.fete.gateau"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.boulanger",
+                    "value": 1
+                  }
+                ],
+                "next": "v3254_gateau_apres"
+              },
+              {
+                "text": "text.ch1.boulanger.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.croc"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.boulanger",
+                    "value": 1
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.ch1.boulanger.chat_rentre.dire",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.chat_de_rosalie"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.chat"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.chat"
+                  }
+                ],
+                "next": "ch1_chat_rentre"
+              },
+              {
+                "text": "text.ch1.boulanger.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.secret"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_secret"
+              },
+              {
+                "text": "text.ch1.boulanger.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.moque"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.ch1.boulanger.vers_puits",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.puits_du_moulin"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 2
+                  }
+                ],
+                "effects": [],
+                "next": "ch1_puits"
+              },
+              {
+                "text": "text.ch1.boulanger.vers_pain",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.pain_du_matin"
+                  }
+                ],
+                "effects": [],
+                "next": "accueil"
+              },
+              {
+                "text": "text.v3254.fete.pas_encore",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_gateau_main",
+            "text": "text.v3254.fete.gateau.main",
+            "choices": [
+              {
+                "text": "text.v3254.fete.gateau.couper",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.fete.gateau"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.fete.gateau"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.boulanger",
+                    "value": 1
+                  }
+                ],
+                "next": "v3254_gateau_apres"
+              },
+              {
+                "text": "text.ch1.boulanger.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.croc"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.boulanger",
+                    "value": 1
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.ch1.boulanger.chat_rentre.dire",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.chat_de_rosalie"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.chat"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.chat"
+                  }
+                ],
+                "next": "ch1_chat_rentre"
+              },
+              {
+                "text": "text.ch1.boulanger.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.secret"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_secret"
+              },
+              {
+                "text": "text.ch1.boulanger.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.moque"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.ch1.boulanger.vers_puits",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.puits_du_moulin"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 2
+                  }
+                ],
+                "effects": [],
+                "next": "ch1_puits"
+              },
+              {
+                "text": "text.ch1.boulanger.vers_pain",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.pain_du_matin"
+                  }
+                ],
+                "effects": [],
+                "next": "accueil"
+              },
+              {
+                "text": "text.v3254.fete.pas_encore",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_gateau_apres",
+            "text": "text.v3254.fete.gateau.apres",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.firmin.avant",
+            "choices": [
+              {
+                "text": "text.ch1.boulanger.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.croc"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.boulanger",
+                    "value": 1
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.ch1.boulanger.chat_rentre.dire",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.chat_de_rosalie"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.chat"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.chat"
+                  }
+                ],
+                "next": "ch1_chat_rentre"
+              },
+              {
+                "text": "text.ch1.boulanger.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.secret"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_secret"
+              },
+              {
+                "text": "text.ch1.boulanger.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.moque"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.piece_montee.main"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.boulanger"
+                  }
+                ],
+                "text": "text.v3254.firmin.avant.main"
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.firmin.fete",
+            "choices": [
+              {
+                "text": "text.ch1.boulanger.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.croc"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.boulanger",
+                    "value": 1
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.ch1.boulanger.chat_rentre.dire",
+                "conditions": [
+                  {
+                    "if": "questDone",
+                    "id": "quest.chat_de_rosalie"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.chat"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.chat"
+                  }
+                ],
+                "next": "ch1_chat_rentre"
+              },
+              {
+                "text": "text.ch1.boulanger.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.secret"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_secret"
+              },
+              {
+                "text": "text.ch1.boulanger.aldric.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.ch1.aldric.moque"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.boulanger.aldric"
+                  }
+                ],
+                "next": "ch1_aldric_moque"
+              },
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -18057,6 +21035,40 @@
               }
             ],
             "node": "ch1_garde_nuit"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v325.noces_au_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.temoin.aldric"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v325.noces.aldric_prevenu"
+              }
+            ],
+            "node": "v3254_temoin"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v325.noces.fete.buffet"
+              }
+            ],
+            "node": "v3254_buffet"
           },
           {
             "conditions": [
@@ -18157,6 +21169,28 @@
               }
             ],
             "node": "v210_marche"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
           },
           {
             "conditions": [
@@ -19555,6 +22589,302 @@
                 "next": "ch1_croc_mort"
               }
             ]
+          },
+          {
+            "id": "v3254_temoin",
+            "text": "text.v3254.aldric.temoin",
+            "choices": [
+              {
+                "text": "text.v3254.aldric.temoin.rien",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.aldric_prevenu"
+                  }
+                ],
+                "next": "v3254_temoin_oui"
+              },
+              {
+                "text": "text.ch1.archer_garde.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.archer_garde.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.archer_garde.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.ch1.archer_garde.vers_garde",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.garde_de_nuit"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 3
+                  }
+                ],
+                "effects": [],
+                "next": "ch1_garde"
+              },
+              {
+                "text": "text.ch1.archer_garde.vers_fleches",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.fleches_perdues"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 4
+                  }
+                ],
+                "effects": [],
+                "next": "demande"
+              }
+            ]
+          },
+          {
+            "id": "v3254_temoin_oui",
+            "text": "text.v3254.aldric.temoin.oui",
+            "choices": [
+              {
+                "text": "text.v3254.aldric.temoin.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_buffet",
+            "text": "text.v3254.fete.buffet",
+            "choices": [
+              {
+                "text": "text.v3254.fete.buffet.relever",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.fete.buffet"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.fete.buffet"
+                  },
+                  {
+                    "do": "trust",
+                    "id": "npc.archer_garde",
+                    "value": 1
+                  }
+                ],
+                "next": "v3254_buffet_apres"
+              },
+              {
+                "text": "text.ch1.archer_garde.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.archer_garde.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.archer_garde.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.ch1.archer_garde.vers_garde",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.garde_de_nuit"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 3
+                  }
+                ],
+                "effects": [],
+                "next": "ch1_garde"
+              },
+              {
+                "text": "text.ch1.archer_garde.vers_fleches",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.fleches_perdues"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 4
+                  }
+                ],
+                "effects": [],
+                "next": "demande"
+              },
+              {
+                "text": "text.v3254.fete.pas_encore",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.poissons"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3254.fete.buffet.poissons"
+              }
+            ]
+          },
+          {
+            "id": "v3254_buffet_apres",
+            "text": "text.v3254.fete.buffet.apres",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.aldric.avant",
+            "choices": [
+              {
+                "text": "text.ch1.archer_garde.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.archer_garde.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.archer_garde.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.temoin.aldric"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3254.aldric.avant.temoin"
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.aldric.fete",
+            "choices": [
+              {
+                "text": "text.ch1.archer_garde.croc_mort.dire",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.croc_gris.vaincu"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.ch1.archer_garde.croc"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.ch1.archer_garde.croc"
+                  }
+                ],
+                "next": "ch1_croc_mort"
+              },
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.archer_garde"
+                  }
+                ],
+                "text": "text.v3247.lune.archer_garde.rouge"
+              }
+            ]
           }
         ]
       },
@@ -19751,6 +23081,28 @@
               }
             ],
             "node": "v257_moulin_offre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
           },
           {
             "conditions": [
@@ -21421,6 +24773,60 @@
                 "next": "v3238_autre"
               }
             ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.albe.avant",
+            "choices": [
+              {
+                "text": "text.v3254.albe.parler",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.bourg_d_aube"
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.traces_sous_le_moulin"
+                  }
+                ],
+                "effects": [],
+                "next": "ch2_ancienne"
+              },
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.albe.fete",
+            "choices": [
+              {
+                "text": "text.v3254.albe.parler",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.bourg_d_aube"
+                  },
+                  {
+                    "if": "questDone",
+                    "id": "quest.traces_sous_le_moulin"
+                  }
+                ],
+                "effects": [],
+                "next": "ch2_ancienne"
+              },
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -22081,6 +25487,28 @@
           {
             "conditions": [
               {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
+          },
+          {
+            "conditions": [
+              {
                 "if": "questDone",
                 "id": "quest.puits_qui_murmure"
               }
@@ -22275,6 +25703,30 @@
             "id": "ch2_apres",
             "text": "text.ch2.lison.apres",
             "choices": []
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.lison.avant",
+            "choices": [
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.lison.fete",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -24830,6 +28282,28 @@
           {
             "conditions": [
               {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
+          },
+          {
+            "conditions": [
+              {
                 "if": "questDone",
                 "id": "quest.lettre_au_fond_du_lac"
               },
@@ -25264,6 +28738,30 @@
                 "text": "text.v3238.veuve.autre"
               }
             ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.mahaut.avant",
+            "choices": [
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.mahaut.fete",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
           }
         ]
       },
@@ -25299,6 +28797,45 @@
               }
             ],
             "node": "ch4_lettre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v325.noces_au_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.temoin.thibaut"
+              },
+              {
+                "if": "notFact",
+                "id": "fact.v325.noces.thibaut_prevenu"
+              }
+            ],
+            "node": "v3254_temoin"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              }
+            ],
+            "node": "v3254_fete"
+          },
+          {
+            "conditions": [
+              {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              }
+            ],
+            "node": "v3254_invite"
           },
           {
             "conditions": [
@@ -25631,6 +29168,115 @@
                 "text": "text.v323.machefer.thibaut.cache.traces"
               }
             ]
+          },
+          {
+            "id": "v3254_temoin",
+            "text": "text.v3254.thibaut.temoin",
+            "choices": [
+              {
+                "text": "text.v3254.thibaut.temoin.sans_ordre",
+                "conditions": [],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.thibaut_prevenu"
+                  }
+                ],
+                "next": "v3254_temoin_oui"
+              }
+            ]
+          },
+          {
+            "id": "v3254_temoin_oui",
+            "text": "text.v3254.thibaut.temoin.oui",
+            "choices": [
+              {
+                "text": "text.v3254.thibaut.temoin.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_invite",
+            "text": "text.v3254.thibaut.avant",
+            "choices": [
+              {
+                "text": "text.v3254.invite.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v3247.lune.thibaut.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.temoin.thibaut"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v3254.thibaut.avant.temoin"
+              }
+            ]
+          },
+          {
+            "id": "v3254_fete",
+            "text": "text.v3254.thibaut.fete",
+            "choices": [
+              {
+                "text": "text.v3254.fete.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v3247.lune.thibaut.rouge"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.temoin.thibaut"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.thibaut"
+                  }
+                ],
+                "text": "text.v3254.thibaut.fete.temoin"
+              }
+            ]
           }
         ]
       },
@@ -25734,6 +29380,15 @@
               }
             ],
             "node": "v325_lettre"
+          },
+          {
+            "conditions": [
+              {
+                "if": "questActive",
+                "id": "quest.v325.noces_au_bourg"
+              }
+            ],
+            "node": "v3254_noces"
           },
           {
             "conditions": [
@@ -26051,8 +29706,29 @@
               {
                 "conditions": [
                   {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.soir"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "questDone",
                     "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.accord"
                   },
                   {
                     "if": "activity",
@@ -26447,8 +30123,29 @@
               {
                 "conditions": [
                   {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.soir"
+              },
+              {
+                "conditions": [
+                  {
                     "if": "questDone",
                     "id": "quest.v325.lettre_de_trente_ans"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.accord"
                   },
                   {
                     "if": "activity",
@@ -27963,6 +31660,321 @@
                 "conditions": [],
                 "effects": [],
                 "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_noces",
+            "text": "text.v3254.capitaine.pas_encore",
+            "choices": [
+              {
+                "text": "text.v3254.capitaine.temoin.aldric",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.accord"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.temoin"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.temoin"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.temoin.aldric"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.thibaut_prevenu"
+                  }
+                ],
+                "next": "v3254_choix_aldric"
+              },
+              {
+                "text": "text.v3254.capitaine.temoin.thibaut",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.accord"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.temoin"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.temoin"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.temoin.thibaut"
+                  },
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.aldric_prevenu"
+                  }
+                ],
+                "next": "v3254_choix_thibaut"
+              },
+              {
+                "text": "text.v3254.capitaine.temoin.reflechir",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.accord"
+                  },
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.temoin"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3254.capitaine.adieu.heureux",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.adieu"
+                  }
+                ],
+                "next": "v3254_adieu"
+              },
+              {
+                "text": "text.v3254.capitaine.adieu.gue",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "setFact",
+                    "id": "fact.v325.noces.adieu"
+                  }
+                ],
+                "next": "v3254_adieu"
+              },
+              {
+                "text": "text.v3254.capitaine.adieu.rester",
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.v3238.autre",
+                "conditions": [],
+                "effects": [],
+                "next": "v3238_autre"
+              },
+              {
+                "text": "text.ch4.capitaine.accueil.partir",
+                "conditions": [
+                  {
+                    "if": "notFact",
+                    "id": "fact.v325.noces.maries"
+                  }
+                ],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.maries"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.marie"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "ceremony",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.matin"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "dusk"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.tard"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "phase",
+                    "id": "night"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.tard"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "festival",
+                    "id": "festival.noces_du_bourg"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.matin"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.annoncees"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.attente"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.temoin"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.prepa"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.accord"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.temoin"
+              }
+            ]
+          },
+          {
+            "id": "v3254_choix_aldric",
+            "text": "text.v3254.capitaine.choix_aldric",
+            "choices": [
+              {
+                "text": "text.v3254.capitaine.choix.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_choix_thibaut",
+            "text": "text.v3254.capitaine.choix_thibaut",
+            "choices": [
+              {
+                "text": "text.v3254.capitaine.choix.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ]
+          },
+          {
+            "id": "v3254_adieu",
+            "text": "text.v3254.capitaine.adieu",
+            "choices": [
+              {
+                "text": "text.v3254.adieu.partir",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.mot.drole"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.adieu.drole"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.v325.noces.mot.solennel"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.capitaine"
+                  }
+                ],
+                "text": "text.v3254.capitaine.adieu.solennel"
               }
             ]
           }
@@ -38856,6 +42868,160 @@
             "value": 1
           }
         ]
+      },
+      {
+        "id": "quest.v325.noces_au_bourg",
+        "name": "text.v3254.quest.name",
+        "category": "side",
+        "requires": [
+          {
+            "if": "questDone",
+            "id": "quest.v325.lettre_de_trente_ans"
+          }
+        ],
+        "steps": [
+          {
+            "id": "anselme",
+            "text": "text.v3254.quest.anselme",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.noces.accord"
+            },
+            "effects": [
+              {
+                "do": "giveXp",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "id": "temoin",
+            "text": "text.v3254.quest.temoin",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.noces.temoin"
+            },
+            "effects": []
+          },
+          {
+            "id": "aldric",
+            "text": "text.v3254.quest.aldric",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.noces.aldric_prevenu"
+            },
+            "effects": []
+          },
+          {
+            "id": "thibaut",
+            "text": "text.v3254.quest.thibaut",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.noces.thibaut_prevenu"
+            },
+            "effects": [
+              {
+                "do": "giveXp",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "id": "gateau",
+            "text": "text.v3254.quest.gateau",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.noces.piece_montee"
+            },
+            "effects": []
+          },
+          {
+            "id": "alliances",
+            "text": "text.v3254.quest.alliances",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.noces.alliances"
+            },
+            "effects": []
+          },
+          {
+            "id": "bancs",
+            "text": "text.v3254.quest.bancs",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.noces.bancs"
+            },
+            "effects": []
+          },
+          {
+            "id": "annoncer",
+            "text": "text.v3254.quest.annoncer",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.noces.annoncees"
+            },
+            "effects": [
+              {
+                "do": "giveXp",
+                "value": 200
+              }
+            ]
+          },
+          {
+            "id": "jour",
+            "text": "text.v3254.quest.jour",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.noces.maries"
+            },
+            "effects": [
+              {
+                "do": "giveXp",
+                "value": 600
+              },
+              {
+                "do": "reputation",
+                "id": "villagers",
+                "value": 20
+              },
+              {
+                "do": "reputation",
+                "id": "guard",
+                "value": 20
+              }
+            ]
+          },
+          {
+            "id": "fete",
+            "text": "text.v3254.quest.fete",
+            "objective": {
+              "kind": "fact",
+              "id": "fact.v325.noces.adieu"
+            },
+            "effects": []
+          }
+        ],
+        "effects": [
+          {
+            "do": "giveXp",
+            "value": 400
+          },
+          {
+            "do": "reputation",
+            "id": "villagers",
+            "value": 10
+          },
+          {
+            "do": "trust",
+            "id": "npc.capitaine",
+            "value": 1
+          },
+          {
+            "do": "trust",
+            "id": "npc.maitresse_guilde",
+            "value": 1
+          }
+        ]
       }
     ],
     "discoveries": [
@@ -39796,6 +43962,285 @@
               -43
             ],
             "activity": "cible"
+          }
+        ]
+      },
+      {
+        "id": "festival.noces_du_bourg",
+        "name": "text.v3254.festival.name",
+        "from": "10:00",
+        "to": "23:59",
+        "occasion": {
+          "done": "fact.v325.noces.maries",
+          "ceremony": {
+            "from": "14:00",
+            "to": "20:00"
+          },
+          "clear": {
+            "from": "14:00",
+            "to": "18:00"
+          }
+        },
+        "guests": [
+          {
+            "npc": "npc.pretre",
+            "position": [
+              -1104.4,
+              -38.8
+            ],
+            "activity": "noces",
+            "notFacts": [
+              "fact.v325.noces.maries"
+            ]
+          },
+          {
+            "npc": "npc.pretre",
+            "position": [
+              -1098.6,
+              -38.6
+            ],
+            "activity": "fete"
+          },
+          {
+            "npc": "npc.capitaine",
+            "position": [
+              -1103.2,
+              -36.6
+            ],
+            "activity": "epoux",
+            "notFacts": [
+              "fact.v325.noces.maries"
+            ]
+          },
+          {
+            "npc": "npc.capitaine",
+            "position": [
+              -1091.6,
+              -39.2
+            ],
+            "activity": "epoux"
+          },
+          {
+            "npc": "npc.maitresse_guilde",
+            "position": [
+              -1121.4,
+              -38.4
+            ],
+            "activity": "epoux",
+            "notFacts": [
+              "fact.v325.noces.maries"
+            ]
+          },
+          {
+            "npc": "npc.maitresse_guilde",
+            "position": [
+              -1093.2,
+              -39.6
+            ],
+            "activity": "epoux"
+          },
+          {
+            "npc": "npc.thibaut",
+            "position": [
+              -1092.6,
+              -45.4
+            ],
+            "activity": "fete",
+            "facts": [
+              "fact.v325.noces.maries"
+            ]
+          },
+          {
+            "npc": "npc.thibaut",
+            "position": [
+              -1101.4,
+              -36.2
+            ],
+            "activity": "temoin",
+            "facts": [
+              "fact.v325.noces.temoin.thibaut"
+            ]
+          },
+          {
+            "npc": "npc.thibaut",
+            "position": [
+              -1103.6,
+              -34.6
+            ],
+            "activity": "noces"
+          },
+          {
+            "npc": "npc.archer_garde",
+            "position": [
+              -1089.4,
+              -42.2
+            ],
+            "activity": "danse",
+            "facts": [
+              "fact.v325.noces.fete.buffet"
+            ]
+          },
+          {
+            "npc": "npc.archer_garde",
+            "position": [
+              -1093.4,
+              -37.4
+            ],
+            "activity": "buffet",
+            "facts": [
+              "fact.v325.noces.maries"
+            ]
+          },
+          {
+            "npc": "npc.archer_garde",
+            "position": [
+              -1101.4,
+              -36.2
+            ],
+            "activity": "temoin",
+            "facts": [
+              "fact.v325.noces.temoin.aldric"
+            ]
+          },
+          {
+            "npc": "npc.archer_garde",
+            "position": [
+              -1093.4,
+              -37.4
+            ],
+            "activity": "buffet"
+          },
+          {
+            "npc": "npc.habitant",
+            "position": [
+              -1091.2,
+              -43.4
+            ],
+            "activity": "danse",
+            "facts": [
+              "fact.v325.noces.maries"
+            ]
+          },
+          {
+            "npc": "npc.habitant",
+            "position": [
+              -1101.9,
+              -34.4
+            ],
+            "activity": "noces"
+          },
+          {
+            "npc": "npc.lison",
+            "position": [
+              -1089.2,
+              -44.4
+            ],
+            "activity": "danse",
+            "facts": [
+              "fact.v325.noces.maries"
+            ]
+          },
+          {
+            "npc": "npc.lison",
+            "position": [
+              -1099.2,
+              -38.0
+            ],
+            "activity": "noces"
+          },
+          {
+            "npc": "npc.maelle",
+            "position": [
+              -1087.4,
+              -42.8
+            ],
+            "activity": "danse",
+            "facts": [
+              "fact.v325.noces.maries"
+            ]
+          },
+          {
+            "npc": "npc.maelle",
+            "position": [
+              -1099.4,
+              -32.6
+            ],
+            "activity": "noces"
+          },
+          {
+            "npc": "npc.odile",
+            "position": [
+              -1086.6,
+              -44.8
+            ],
+            "activity": "fete",
+            "facts": [
+              "fact.v325.noces.maries"
+            ]
+          },
+          {
+            "npc": "npc.odile",
+            "position": [
+              -1101.2,
+              -32.6
+            ],
+            "activity": "noces"
+          },
+          {
+            "npc": "npc.intendant_guilde",
+            "position": [
+              -1100.2,
+              -34.4
+            ],
+            "activity": "noces"
+          },
+          {
+            "npc": "npc.archiviste",
+            "position": [
+              -1098.4,
+              -34.4
+            ],
+            "activity": "noces"
+          },
+          {
+            "npc": "npc.aubergiste",
+            "position": [
+              -1095.6,
+              -32.8
+            ],
+            "activity": "noces"
+          },
+          {
+            "npc": "npc.boulanger",
+            "position": [
+              -1096.4,
+              -37.2
+            ],
+            "activity": "gateau"
+          },
+          {
+            "npc": "npc.albe",
+            "position": [
+              -1099.6,
+              -40.3
+            ],
+            "activity": "noces"
+          },
+          {
+            "npc": "npc.veuve",
+            "position": [
+              -1101.4,
+              -41.4
+            ],
+            "activity": "noces"
+          },
+          {
+            "npc": "npc.gaspard",
+            "position": [
+              -1097.6,
+              -32.6
+            ],
+            "activity": "noces"
           }
         ]
       }

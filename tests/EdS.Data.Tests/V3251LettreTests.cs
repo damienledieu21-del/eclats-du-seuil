@@ -24,7 +24,7 @@ public sealed class V3251LettreTests : IDisposable
     private const string Aubin = "npc.intendant_guilde", Her = "npc.maitresse_guilde", Him = "npc.capitaine", Innkeeper = "npc.aubergiste";
 
     /// <summary>L'heure de la chope du capitaine, sa nuit, le matin où l'on passe à la guilde, et son repas à l'auberge.</summary>
-    private const int Evening = 20 * 60 + 40, Night = 23 * 60, Morning = 10 * 60, Noon = 13 * 60;
+    private const int Evening = 20 * 60 + 40, Night = 23 * 60, Morning = 10 * 60, Noon = 12 * 60 + 40;
 
     private static readonly string Scenarios = Path.Combine(AppContext.BaseDirectory, "scenarios");
     private static readonly RedNight January = LunarCalendar.RedNightOf(2027, 1);
@@ -257,8 +257,8 @@ public sealed class V3251LettreTests : IDisposable
         StoryBook story = Story;
         Dialogue him = story.Dialogue("dialogue.capitaine"), her = story.Dialogue("dialogue.maitresse_guilde");
         // Une entrée de plus chez chacun (deux au plus permises chez le capitaine), et de la place pour les noces.
-        Assert.Equal((30, 1), (him.Entries.Count, him.Entries.Count(e => e.Node.StartsWith("v325_", StringComparison.Ordinal))));
-        Assert.Equal((10, 1), (her.Entries.Count, her.Entries.Count(e => e.Node.StartsWith("v325_", StringComparison.Ordinal))));
+        Assert.Equal((31, 1), (him.Entries.Count, him.Entries.Count(e => e.Node.StartsWith("v325_", StringComparison.Ordinal))));
+        Assert.Equal((13, 1), (her.Entries.Count, her.Entries.Count(e => e.Node.StartsWith("v325_", StringComparison.Ordinal))));
         // Avant elle, tout ce qui se rend ou se décide ; les offres, elles, restent à une réponse de là.
         foreach (Dialogue d in new[] { him, her })
         {
@@ -330,7 +330,7 @@ public sealed class V3251LettreTests : IDisposable
         // Les grandes fêtes durent des jours réels : si l'un d'eux y était invité, la demande à l'auberge attendrait la fin de la fête.
         StoryBook story = Story;
         foreach (string npc in new[] { Aubin, Her, Him })
-            Assert.All(story.Festivals, f => Assert.DoesNotContain(f.Guests, x => x.Npc == npc));
+            Assert.All(story.Festivals.Where(f => f.Occasion is null), f => Assert.DoesNotContain(f.Guests, x => x.Npc == npc));   // leurs noces viennent après
         Assert.Equal(("chope", "zone.auberge"), (story.Npc(Him).SlotAt(Evening)!.Activity, story.Npc(Him).SlotAt(Evening)!.Zone));
         Assert.Equal(("taverne", "zone.auberge"), (story.Npc(Him).SlotAt(Noon)!.Activity, story.Npc(Him).SlotAt(Noon)!.Zone));
         Assert.Equal(new[] { "zone.auberge", "zone.auberge", null, null },
@@ -361,8 +361,8 @@ public sealed class V3251LettreTests : IDisposable
     [Fact]
     public void Formats_inchanges_et_contenu_versionne()
     {
-        Assert.Equal((20, "0.57.0-provisoire"), (Story.SchemaVersion, Story.ContentVersion));
-        Assert.Equal("0.88.0-provisoire", V11TestData.Texts.ContentVersion);
+        Assert.Equal((21, "0.58.0-provisoire"), (Story.SchemaVersion, Story.ContentVersion));
+        Assert.Equal("0.89.0-provisoire", V11TestData.Texts.ContentVersion);
         Assert.Equal((48, 21), (SaveValidator.CurrentSchemaVersion, StoryValidator.CurrentSchemaVersion));
     }
 

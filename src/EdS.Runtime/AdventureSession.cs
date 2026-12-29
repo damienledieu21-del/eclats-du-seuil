@@ -2541,9 +2541,11 @@ namespace EdS.Runtime
             Narrative? n = World.Narrative;
             if (n is null) return Array.Empty<JournalEntry>();
             // Relecture de la PR #76 : le journal se recalcule seulement quand l'histoire change (l'interface le lit à chaque image).
-            if (!(ReferenceEquals(_journalOf, n) && _journalRevision == n.Revision)) _journal.Clear();
+            string? day = OccasionDayText(n);   // V3.25.4 : le jour des noces approche sans que l'histoire change
+            if (!(ReferenceEquals(_journalOf, n) && _journalRevision == n.Revision && _journalDay == day)) _journal.Clear();
             _journalOf = n;
             _journalRevision = n.Revision;
+            _journalDay = day;
             if (_journal.TryGetValue(category?.ToString() ?? "", out IReadOnlyList<JournalEntry> cached)) return cached;
             IReadOnlyList<JournalEntry> built = BuildJournal(n, category);
             _journal[category?.ToString() ?? ""] = built;
@@ -2552,6 +2554,28 @@ namespace EdS.Runtime
 
         private Narrative? _journalOf;
         private long _journalRevision = -1;
+        private string? _journalDay;
+
+        /// <summary>
+        /// V3.25.4 (« un grand mariage au village ») : quand a lieu la fête d'occasion qu'une étape en cours attend (« C'est dans 2 jours. »), lu dans
+        /// <see cref="WorldSession.OccasionDay"/> à chaque fois, jamais retenu : le jour peut changer si la fête est remise. Null : aucune.
+        /// </summary>
+        private string? OccasionDayText(Narrative n)
+        {
+            foreach (Festival f in _story.Occasions)
+                if (!n.Knows(f.Occasion!.Done) && OccasionStep(n, f) && World.OccasionDay(f.Id) is long day)
+                {
+                    long wait = day - World.Zone.Time.Day;
+                    if (wait == 0) return Text(World.Zone.Time.Minute < f.Occasion.CeremonyTo ? "text.v3254.jour.aujourdhui" : "text.v3254.jour.remis");
+                    return wait == 1 ? Text("text.v3254.jour.demain") : string.Format(CultureInfo.InvariantCulture, Text("text.v3254.jour.dans"), wait);
+                }
+            return null;
+        }
+
+        /// <summary>Une quête en cours en est à l'étape qui attend la célébration de <paramref name="f"/>.</summary>
+        private bool OccasionStep(Narrative n, Festival f) => _story.Quests.Any(q => n.IsActive(q.Id) && n.CurrentStep(q.Id) is QuestStep s && Awaits(s, f));
+
+        private static bool Awaits(QuestStep step, Festival f) => step.Objective.Kind == ObjectiveKind.Fact && step.Objective.Id == f.Occasion!.Done;
         private readonly Dictionary<string, IReadOnlyList<JournalEntry>> _journal = new Dictionary<string, IReadOnlyList<JournalEntry>>(StringComparer.Ordinal);
 
         /// <summary>Relecture de la PR #76 : un onglet a une quête qui attend le choix de sa récompense (un repère sur l'onglet).</summary>
@@ -2572,7 +2596,9 @@ namespace EdS.Runtime
                 }
                 QuestStep step = n.CurrentStep(q.Id)!;
                 string? progress = step.Objective.Value > 1 && step.Objective.Kind != ObjectiveKind.Deliver ? $"{n.Progress(q.Id)}/{step.Objective.Value}" : null;
-                list.Add(new JournalEntry(Text(q.Name), Text(step.Text), progress, false, q.Id, q.Category, tracked));
+                string text = Text(step.Text);
+                if (_journalDay != null && _story.Occasions.Any(f => Awaits(step, f))) text += " " + _journalDay;   // V3.25.4 : « C'est demain. »
+                list.Add(new JournalEntry(Text(q.Name), text, progress, false, q.Id, q.Category, tracked));
             }
             foreach (Quest q in quests.Where(q => n.IsDone(q.Id)))
                 list.Add(new JournalEntry(Text(q.Name), null, null, true, q.Id, q.Category, skipped: n.IsSkipped(q.Id)));
@@ -3093,7 +3119,9 @@ namespace EdS.Runtime
                 {
                     ObjectiveKind.Talk => _story.Npc(o.Id),
                     ObjectiveKind.Deliver => _story.Npc(o.Npc!),
-                    ObjectiveKind.Fact => NpcWith(EffectKind.SetFact, o.Id),
+                    // V3.25.4 : une pièce d'une grande commande : le prévôt du marché ; une fête d'occasion à célébrer : qui la célèbre.
+                    ObjectiveKind.Fact => NpcWith(EffectKind.SetFact, o.Id) ?? GrandPartNpc(o.Id)
+                        ?? (_story.Occasions.FirstOrDefault(f => f.Occasion!.Done == o.Id) is Festival feast ? NpcWith(EffectKind.Celebrate, feast.Id) : null),
                     ObjectiveKind.Passage => NpcWith(EffectKind.OpenPassage, o.Id),
                     _ => null,
                 };
@@ -3272,6 +3300,10 @@ namespace EdS.Runtime
         private Npc? NpcWith(EffectKind kind, string id) => _story.Npcs.FirstOrDefault(npc =>
             _story.Dialogues.FirstOrDefault(d => d.Id == npc.Dialogue) is Dialogue dialogue
             && dialogue.Nodes.Any(node => node.Choices.Any(c => c.Effects.Any(e => e.Kind == kind && e.Id == id))));
+
+        /// <summary>V3.25.4 : le prévôt du marché, si <paramref name="fact"/> est celui d'une pièce d'une grande commande ; sinon null.</summary>
+        private Npc? GrandPartNpc(string fact) =>
+            _stallsBook is EdS.Data.Stalls.StallsBook b && b.Provost is string who && b.GrandOrders.Any(g => g.Parts.Any(p => p.Fact == fact)) ? _story.Npc(who) : null;
 
         /// <summary>Atelier où se trouve le personnage (nom), ou null.</summary>
         public string? WorkshopHere => Me is GroundVector p && World.InStoryZone

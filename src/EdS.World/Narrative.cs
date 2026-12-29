@@ -368,6 +368,9 @@ namespace EdS.World
 
         /// <summary>V3.25.2 (schéma 21) : la cérémonie de la fête d'occasion <paramref name="festival"/> peut commencer maintenant.</summary>
         bool CeremonyOpen(string festival);
+
+        /// <summary>V3.25.4 : trêve d'une fête d'occasion : qui hait le personnage lui parle quand même.</summary>
+        bool FeastTruce { get; }
     }
 
     /// <summary>
@@ -666,8 +669,13 @@ namespace EdS.World
                 ChangeReputation(c.Faction, checked((long)c.Value * count), Reputations.Fence, _queued);
         }
 
-        /// <summary>Sous-lot V2.7 : le PNJ <paramref name="npc"/> est d'une faction qui ne parle plus à qui elle hait, et elle hait le personnage.</summary>
-        public bool IsShunnedBy(string npc) =>
+        /// <summary>
+        /// Sous-lot V2.7 : le PNJ <paramref name="npc"/> est d'une faction qui ne parle plus à qui elle hait, et elle hait le personnage. V3.25.4 :
+        /// pas pendant la trêve d'une fête d'occasion (<see cref="WorldSession.FeastTruce"/>).
+        /// </summary>
+        public bool IsShunnedBy(string npc) => HatedBy(npc) && !_world.FeastTruce;
+
+        private bool HatedBy(string npc) =>
             npc != null && _book.HasNpc(npc) && _book.Npc(npc).Faction is string f && _book.Reputation.Shun.Contains(f) && StandingIndex(f) == 0;
         public bool Knows(string fact) => _facts.Contains(fact);
 
@@ -789,7 +797,8 @@ namespace EdS.World
             // Réponses du 31 octobre 2026 : la livraison n'est plus automatique ; c'est une réponse du dialogue.
             Spoke(npc);
             Dialogue d = _book.Dialogue(n.Dialogue);
-            DialogueEntry? entry = d.Entries.FirstOrDefault(e => All(e.Conditions));
+            // V3.25.4 : la trêve d'une fête ouvre la conversation, pas les quêtes secondaires nouvelles (décision du 8 novembre 2026).
+            DialogueEntry? entry = d.Entries.FirstOrDefault(e => All(e.Conditions) && !Withheld(npc, e.Conditions));
             if (entry is null)
             {
                 // Rien à dire, mais des objets à lui livrer : le dialogue s'ouvre sur les seules réponses de livraison.
@@ -805,11 +814,25 @@ namespace EdS.World
             if (_firstMet != null) Revision++;
             OpenedOnGreeting = _firstMet is null && entry != null && !entry.Conditions.Any(Matters)
                 && !d.Node(entry.Node).Choices.Any(c => c.Effects.Any(e => e.Kind == EffectKind.StartQuest || e.Kind == EffectKind.Contest)
-                    && All(c.Conditions) && !StartsLocked(c.Effects));
+                    && All(c.Conditions) && !StartsLocked(c.Effects) && !Withheld(npc, c));
             _openHoldsBusiness = HoldsBusiness(npc, _open.Value.Node);
             view = View(npc, _open.Value.Node);
             return DialogueRefusal.None;
         }
+
+        /// <summary>
+        /// V3.25.4 : pendant la trêve, qui hait le personnage lui parle sans rien lui confier de nouveau (décision du 8 novembre 2026) : ce qui
+        /// suppose une quête secondaire pas encore commencée la propose, et reste donc caché (entrée, réponse ou réplique du moment).
+        /// </summary>
+        private bool Withheld(string npc, IReadOnlyList<StoryCondition> conditions) => _world.FeastTruce && HatedBy(npc)
+            && conditions.Any(c => c.Kind == ConditionKind.QuestNotStarted && NewSideQuest(c.Id));
+
+        /// <summary>V3.25.4 : de même pour une réponse, qu'elle mène à une quête secondaire nouvelle ou qu'elle la commence.</summary>
+        private bool Withheld(string npc, DialogueChoice choice) => Withheld(npc, choice.Conditions) || (_world.FeastTruce && HatedBy(npc)
+            && choice.Effects.Any(e => e.Kind == EffectKind.StartQuest && NewSideQuest(e.Id)));
+
+        private bool NewSideQuest(string quest) =>
+            _book.HasQuest(quest) && _book.Quest(quest).Category == QuestCategory.Side && !_quests.ContainsKey(quest);
 
         /// <summary>
         /// Choisit la réponse de rang <paramref name="index"/> (parmi les réponses proposées) : ses effets s'appliquent en entier ou pas du tout,
@@ -828,7 +851,7 @@ namespace EdS.World
             }
             int own = o.Node?.Choices.Count ?? 0;
             if (index >= own) return ChooseDelivery(o.Npc, index - own, out next);
-            if (index < 0 || !All(o.Node!.Choices[index].Conditions)) return DialogueRefusal.NoSuchChoice;
+            if (index < 0 || !All(o.Node!.Choices[index].Conditions) || Withheld(o.Npc, o.Node.Choices[index])) return DialogueRefusal.NoSuchChoice;
             DialogueChoice choice = o.Node.Choices[index];
             DialogueRefusal applied = Apply(choice.Effects, events);
             if (applied != DialogueRefusal.None) return applied;
@@ -921,14 +944,14 @@ namespace EdS.World
         {
             var options = new List<DialogueOption>();
             if (node != null)
-                options.AddRange(node.Choices.Select((c, i) => (c, i)).Where(x => All(x.c.Conditions) && !StartsLocked(x.c.Effects))
+                options.AddRange(node.Choices.Select((c, i) => (c, i)).Where(x => All(x.c.Conditions) && !StartsLocked(x.c.Effects) && !Withheld(npc, x.c))
                     .Select(x => new DialogueOption(x.i, x.c.Text)));
             int own = node?.Choices.Count ?? 0;
             IReadOnlyList<(string Id, bool Contract, Objective Objective)> deliveries = Deliveries(npc);
             for (int k = 0; k < deliveries.Count; k++)
                 options.Add(new DialogueOption(own + k, DeliverText, deliveries[k].Id, deliveries[k].Objective.Id, deliveries[k].Objective.Value));
             // Sous-lot V2.3 : la première réplique du moment dont les conditions sont réunies remplace le texte du nœud.
-            DialogueLine? line = node?.Lines.FirstOrDefault(l => All(l.Conditions));
+            DialogueLine? line = node?.Lines.FirstOrDefault(l => All(l.Conditions) && !Withheld(npc, l.Conditions));
             string text = node is null ? DeliveryOnlyText : line?.Text ?? node.Text;
             // Sauf là où le nœud propose ou fait rendre une quête : la réplique se met au-dessus de son texte, sans le cacher.
             string? below = node != null && line != null && !Rewrites(line) && _openHoldsBusiness ? node.Text : null;
@@ -948,7 +971,7 @@ namespace EdS.World
         /// </summary>
         private bool HoldsBusiness(string npc, DialogueNode? node) => node != null &&
             (node.Choices.Any(c => c.Effects.Any(e => e.Kind == EffectKind.Contest || (e.Kind == EffectKind.StartQuest && !_quests.ContainsKey(e.Id)))
-                && All(c.Conditions) && !StartsLocked(c.Effects))
+                && All(c.Conditions) && !StartsLocked(c.Effects) && !Withheld(npc, c))
             || _book.Dialogue(_book.Npc(npc).Dialogue).Entries.Any(e => e.Node == node.Id
                 && e.Conditions.Any(c => c.Kind is ConditionKind.QuestAt or ConditionKind.QuestReward) && All(e.Conditions)));
 

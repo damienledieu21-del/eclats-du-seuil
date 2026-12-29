@@ -59,11 +59,11 @@ internal static class V11TestData
         // V3.24.5 : une zone d'avant l'incendie (schéma 20 ou moins, ou sans ses événements) va avec l'histoire d'avant ses répliques.
         bool fire = zone.Events.Any(e => e.Kind == WorldEventKind.Fire);
         if (zone.Passages.Any(p => p.Id == "eboulement") && fire)
-            return StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone, ItemsCatalog, V16TestData.Interiors).Story!;
+            return StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts).Story!;
         JsonNode story = JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!;
         if (!fire) StoryWithoutFire(story);
         if (!zone.Passages.Any(p => p.Id == "eboulement")) StoryBefore(story);
-        StoryLoadResult result = StoryJsonReader.ReadStory(story.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors);
+        StoryLoadResult result = StoryJsonReader.ReadStory(story.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
         return result.Story ?? throw new InvalidDataException(result.Report.ToString());
     }
 

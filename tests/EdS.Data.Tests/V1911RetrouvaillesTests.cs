@@ -120,7 +120,7 @@ public sealed class V1911RetrouvaillesTests
         foreach (JsonNode? n in root["data"]!["npcs"]!.AsArray())
             if ((string)n!["id"]! == "npc." + k) V23TestData.Move(n!, new JsonArray(x, z));
         ZoneDefinition vallons = Zone();
-        StoryBook story = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, vallons, ItemsCatalog, V16TestData.Interiors).Story!;
+        StoryBook story = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, vallons, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts).Story!;
         var all = new List<ZoneDefinition> { vallons };
         all.AddRange(V16TestData.Interiors);
         GuildBook guild = GuildJsonReader.ReadFile(GuildJsonReader.PathIn(DataDirectory), Texts, story, vallons, all, ItemsCatalog, ShippedMerchants).Book!;

@@ -230,7 +230,7 @@ public sealed class V21JourNuitTests : IDisposable
     {
         ZoneLoadResult zone = ZoneMutated(root => root["data"]!["nightSpots"]![0]!["npc"] = npc);
         Assert.True(zone.IsValid, zone.Report.ToString());
-        StoryLoadResult story = StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone.Zone!, ItemsCatalog, V16TestData.Interiors);
+        StoryLoadResult story = StoryJsonReader.ReadStoryFile(StoryJsonReader.StoryPathIn(DataDirectory), Texts, zone.Zone!, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
         Assert.False(story.IsValid);
         Assert.Contains(story.Report.Errors, e => e.Path == "zone.vallons:$.data.nightSpots[0].npc" && e.Code == code);
     }

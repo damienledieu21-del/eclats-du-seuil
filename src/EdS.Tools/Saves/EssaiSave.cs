@@ -157,7 +157,7 @@ namespace EdS.Tools.Saves
             // (le sacristain est déjà vaincu dans la sauvegarde d'essai : une course peut partir).
             new EssaiPlace("heroique", "zone.crypte_chapelle", "sous_la_dalle", "crypte de la chapelle, devant la pierre de l'Héroïque (dans l'angle de l'entrée, à 10 m du sceau de l'Érance) : F lance une course héroïque (règle propre « Un seul compagnon » et règle de la semaine, chrono en haut de l'écran) ; F de nouveau l'abandonne",
                 new EssaiTarget("pierre de l'Héroïque", -5, -2, 3)),
-        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(MeteoPlaces()).Concat(StallPlaces()).Concat(MoonPlaces()).Concat(MemoryPlaces()).Concat(LetterPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.5 : orage, crue, incendie ; V3.24.6 : l'étal ; V3.24.7 : la Nuit Rouge ; V3.24.8 : Échos-souvenirs
+        }.Concat(ProcesPlaces()).Concat(BellPlaces()).Concat(SouvenirsPlaces()).Concat(MeteoPlaces()).Concat(StallPlaces()).Concat(MoonPlaces()).Concat(MemoryPlaces()).Concat(LetterPlaces()).Concat(WeddingPlaces()).Concat(DynamicPlaces()).ToList();   // V3.23.14 : étapes du procès, Grand Solitaire, rares nommées ; V3.24.1 : cloches ; V3.24.2 : souvenirs ; V3.24.5 : orage, crue, incendie ; V3.24.6 : l'étal ; V3.24.7 : la Nuit Rouge ; V3.24.8 : Échos-souvenirs
 
         /// <summary>
         /// V3.23.11 : distances voulues (m, de centre à centre) entre la place de départ et la cible, dans l'ordre d'essai : 2,5 m (puis 2,25,
@@ -528,6 +528,7 @@ namespace EdS.Tools.Saves
                         new SavedResume(where.SafePoint));
                 if (rarePlan != null) saved = WithTick(saved, rarePlan.Tick);   // V3.23.14 : le moment du monde où la rare vient
                 if (echoPlan != null) saved = WithTick(saved, echoPlan.Tick);   // V3.23.26 : le matin de brume où l'Écho vient
+                if (WeddingOf(where.Id) is var stage && stage != WeddingStage.None) saved = WithWedding(saved, world, stage);   // V3.25.4 : les jours retenus par la noce
                 if (meteoPlan != null) saved = WithTick(saved, meteoPlan.Tick);   // V3.24.5 : le jour de crue, ou trois minutes avant le feu
                 File.WriteAllText(savePath, SaveJsonReader.Write(saved), new UTF8Encoding(false));
 

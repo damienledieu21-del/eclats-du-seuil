@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/stalls.schema.json",
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "kind": "stalls",
-  "contentVersion": "0.4.0-provisoire",
+  "contentVersion": "0.5.0-provisoire",
   "data": {
     "provost": "npc.v3246b.prevot",
     "quality": {
@@ -185,7 +185,8 @@
             "days": 4,
             "reward": 320,
             "reputation": 80,
-            "weight": 8
+            "weight": 8,
+            "pausedBy": "noces"
           },
           {
             "id": "galette_des_lanternes",
@@ -871,7 +872,8 @@
             "days": 4,
             "reward": 480,
             "reputation": 80,
-            "weight": 8
+            "weight": 8,
+            "pausedBy": "noces"
           },
           {
             "id": "tables_du_hameau",
@@ -1161,7 +1163,8 @@
             "days": 4,
             "reward": 470,
             "reputation": 80,
-            "weight": 8
+            "weight": 8,
+            "pausedBy": "noces"
           },
           {
             "id": "foyer_du_hameau",
@@ -1676,7 +1679,8 @@
           "days": 6,
           "reward": 1500,
           "reputation": 90,
-          "weight": 10
+          "weight": 10,
+          "pausedBy": "noces"
         },
         {
           "id": "garnison_de_la_tour",
@@ -1854,6 +1858,96 @@
           "weight": 5
         }
       ]
-    }
+    },
+    "grand": [
+      {
+        "id": "noces",
+        "from": "text.v3254.grand.from",
+        "facts": [
+          "fact.v325.noces.accord"
+        ],
+        "notFacts": [
+          "fact.v325.noces.maries"
+        ],
+        "village": {
+          "festival": "festival.noces_du_bourg",
+          "lane": "accord",
+          "days": 2,
+          "fact": "fact.v325.noces.village"
+        },
+        "parts": [
+          {
+            "stall": "boulangerie",
+            "item": "item.piece_montee",
+            "count": 1,
+            "needed": true,
+            "reward": 280,
+            "reputation": 60,
+            "fact": "fact.v325.noces.piece_montee",
+            "hand": "fact.v325.noces.piece_montee.main"
+          },
+          {
+            "stall": "lapidaire",
+            "item": "item.alliance_au_cristal",
+            "count": 2,
+            "needed": true,
+            "reward": 530,
+            "reputation": 60,
+            "fact": "fact.v325.noces.alliances",
+            "hand": "fact.v325.noces.alliances.main"
+          },
+          {
+            "stall": "menuiserie",
+            "item": "item.meuble_banc",
+            "count": 2,
+            "needed": true,
+            "reward": 390,
+            "reputation": 60,
+            "fact": "fact.v325.noces.bancs",
+            "hand": "fact.v325.noces.bancs.main"
+          },
+          {
+            "stall": "forge_armurerie",
+            "item": "item.fer_a_cheval",
+            "count": 2,
+            "needed": false,
+            "reward": 150,
+            "reputation": 60,
+            "fact": "fact.v325.noces.fers",
+            "hand": "fact.v325.noces.fers.main"
+          },
+          {
+            "stall": "officine",
+            "item": "item.elixir_de_vigueur",
+            "count": 2,
+            "needed": false,
+            "reward": 240,
+            "reputation": 60,
+            "fact": "fact.v325.noces.elixirs",
+            "hand": "fact.v325.noces.elixirs.main"
+          },
+          {
+            "stall": "poissonnerie",
+            "item": "item.poisson_fume",
+            "count": 6,
+            "needed": false,
+            "reward": 305,
+            "reputation": 60,
+            "fact": "fact.v325.noces.poissons",
+            "hand": "fact.v325.noces.poissons.main"
+          },
+          {
+            "stall": "comptoir",
+            "item": "item.lingot_de_cuivre",
+            "count": 1,
+            "needed": false,
+            "reward": 175,
+            "reputation": 60,
+            "fact": "fact.v325.noces.lanternes",
+            "hand": "fact.v325.noces.lanternes.main"
+          }
+        ]
+      }
+    ]
   }
 }

@@ -28,7 +28,7 @@ public class CartesMisesTests
         JsonObject n = root["data"]!["npcs"]!.AsArray().Select(x => x!.AsObject()).Single(x => (string?)x["id"] == Mathurin);
         Door door = V16TestData.Interiors.Single(z => z.Id == (string)n["zone"]!).Doors[0];
         V23TestData.Move(n, new JsonArray(Math.Round(door.Position.X.Raw / 10000.0, 4), Math.Round(door.Position.Z.Raw / 10000.0 + 1.5, 4)));
-        StoryLoadResult r = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors);
+        StoryLoadResult r = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
         Assert.True(r.IsValid, r.Report.ToString());
         return r.Story!;
     });

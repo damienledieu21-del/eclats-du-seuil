@@ -243,15 +243,15 @@ public class V18ProgressionTests : IDisposable
             JsonArray a => a.Select(FirstLevel).FirstOrDefault(x => x != null),
             _ => null,
         };
-        StoryLoadResult shipped = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, Progression.LevelCap);
+        StoryLoadResult shipped = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, Progression.LevelCap, V16TestData.WorldFacts);
         Assert.True(shipped.IsValid, shipped.Report.ToString());
         Assert.DoesNotContain(shipped.Report.Warnings, w => w.Message.Contains("plafond", StringComparison.Ordinal));
         FirstLevel(root)!["value"] = 26;
-        StoryLoadResult high = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, Progression.LevelCap);
+        StoryLoadResult high = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, Progression.LevelCap, V16TestData.WorldFacts);
         Assert.True(high.IsValid, high.Report.ToString());
         Assert.Contains(high.Report.Warnings, w => w.Code == ValidationCode.OutOfRange && w.Message.Contains("plafond actuel (25)", StringComparison.Ordinal));
         // Sans plafond donné, aucun contrôle (comme avant).
-        Assert.DoesNotContain(StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors).Report.Warnings,
+        Assert.DoesNotContain(StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts).Report.Warnings,
             w => w.Message.Contains("plafond", StringComparison.Ordinal));
     }
 

@@ -147,7 +147,7 @@ public sealed class V1910DejaRencontreTests
 
     private static JsonObject StoryJson() => JsonNode.Parse(System.IO.File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
-    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors);
+    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     [Fact]
     public void Le_fait_est_lisible_par_les_conditions_mais_jamais_pose_par_un_effet()
@@ -261,7 +261,7 @@ public sealed class V1910DejaRencontreTests
         Assert.Equal(length, id.Length);
         string old = root["data"]!["npcs"]![0]!["id"]!.GetValue<string>();
         string text = root.ToJsonString().Replace("\"" + old + "\"", "\"" + id + "\"");
-        StoryLoadResult read = StoryJsonReader.ReadStory(text, Texts, Zone(), ItemsCatalog, V16TestData.Interiors);
+        StoryLoadResult read = StoryJsonReader.ReadStory(text, Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
         if (valid) Assert.DoesNotContain(read.Report.Errors, x => x.Path == "$.data.npcs[0].id");
         else Assert.Contains(read.Report.Errors, x => x.Path == "$.data.npcs[0].id" && x.Code == ValidationCode.InvalidValue);
     }

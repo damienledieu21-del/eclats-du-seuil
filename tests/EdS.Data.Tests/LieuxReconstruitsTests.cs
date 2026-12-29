@@ -417,10 +417,10 @@ public class LieuxReconstruitsTests
         ZoneDefinition zone = Vallons.Value;
         JsonNode story = JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!;
         story["data"]!["quests"]![0]!["steps"]![0]!["objective"] = new JsonObject { ["kind"] = "fact", ["id"] = "fact.rebuild.hameau.done" };
-        StoryLoadResult without = StoryJsonReader.ReadStory(story.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors);
+        StoryLoadResult without = StoryJsonReader.ReadStory(story.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
         Assert.False(without.IsValid);
         Assert.Contains(without.Report.Errors, e => e.Path == "$.data.quests[0].steps[0].objective.id" && e.Code == ValidationCode.UnknownReference);
-        StoryLoadResult with = StoryJsonReader.ReadStory(story.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors, worldFacts: facts);
+        StoryLoadResult with = StoryJsonReader.ReadStory(story.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors, worldFacts: facts.Concat(V16TestData.WorldFacts));
         Assert.True(with.IsValid, with.Report.ToString());
         Assert.True(with.Story!.CanLearn("fact.rebuild.hameau.done"));
 

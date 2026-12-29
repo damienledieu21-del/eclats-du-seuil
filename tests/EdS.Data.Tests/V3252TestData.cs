@@ -41,6 +41,7 @@ internal static class V3252TestData
     /// <summary>Réponses de l'accueil : 0 l'accord (jour retenu), 1 la demande, 2 la cérémonie (si elle peut commencer), 3 au revoir.</summary>
     public static void AddWedding(JsonObject root)
     {
+        V257TestData.WithoutNoces(root);   // V3.25.4 : les noces livrées, remplacées par celles d'essai
         root["schemaVersion"] = 21;
         JsonObject d = root["data"]!.AsObject();
         d["npcs"]!.AsArray().Add(new JsonObject { ["id"] = Celebrant, ["name"] = "text.ch2.npc.lison.name", ["position"] = P(CelebrantAt), ["dialogue"] = Dialogue });
@@ -110,7 +111,7 @@ internal static class V3252TestData
 
     public static readonly Lazy<ZoneDefinition> Zone = new(() => MoonCatalog.Value.ApplyTo(Plain.Value));
 
-    public static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone.Value, ItemsCatalog, V16TestData.Interiors);
+    public static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone.Value, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     public static readonly Lazy<StoryBook> Book = new(() =>
     {
@@ -131,9 +132,9 @@ internal static class V3252TestData
     public static WorldSession Open(long day, int minute, SavedCharacter hero, long? utc = null, StoryBook? book = null) =>
         Open(new WorldSave("zone.vallons", TickAt(day, minute) - 1, 0, new[] { PlayerCharacters.PlacesKey }, hero), utc, book);
 
-    public static WorldSession Open(WorldSave save, long? utc = null, StoryBook? book = null)
+    public static WorldSession Open(WorldSave save, long? utc = null, StoryBook? book = null, EdS.Domain.Space.GroundVector? place = null)
     {
-        var w = new WorldSession(save, Zone.Value, ShippedData, Progression, ItemsCatalog, book ?? Book.Value, market: new Market(ShippedMerchants));
+        var w = new WorldSession(save, Zone.Value, ShippedData, Progression, ItemsCatalog, book ?? Book.Value, market: new Market(ShippedMerchants), place: place, exactPlace: place != null);
         w.UseMoon(MoonCatalog.Value);
         if (utc is long u) w.SetCivilTime(u);
         w.Step();

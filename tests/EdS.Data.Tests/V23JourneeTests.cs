@@ -68,7 +68,7 @@ public sealed class V23JourneeTests : IDisposable
 
     private static JsonObject StoryJson() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
-    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons, ItemsCatalog, V16TestData.Interiors);
+    private static StoryLoadResult Read(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Vallons, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     private static int NpcIndex(JsonObject root, string npc) =>
         root["data"]!["npcs"]!.AsArray().Select((n, i) => ((string)n!["id"]!, i)).Single(x => x.Item1 == npc).i;
@@ -95,7 +95,7 @@ public sealed class V23JourneeTests : IDisposable
     public void Histoire_livree_en_schema_9_avec_les_emplois_du_temps()
     {
         StoryBook book = Shipped.Value;
-        Assert.Equal((20, 21, "0.57.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
+        Assert.Equal((21, 21, "0.58.0-provisoire"), (book.SchemaVersion, StoryValidator.CurrentSchemaVersion, book.ContentVersion));   // V3.22 : rares nommées et arène du camp
         string[] scheduled =
         {
             "npc.boulanger", "npc.odile", "npc.maelle", "npc.apprentie", "npc.archer_garde", "npc.capitaine", "npc.gaspard", "npc.armurier",
@@ -119,11 +119,12 @@ public sealed class V23JourneeTests : IDisposable
                 Assert.True(Texts.Has(StoryValidator.ActivityTextPrefix + activity), activity);
         // Des répliques du moment chez chacun d'eux (et chez Mathurin et Frère Anselme, qui parlent des autres).
         var lines = book.Dialogues.SelectMany(d => d.Nodes.SelectMany(n => n.Lines)).ToList();
-        Assert.InRange(lines.Count, 60, 400);   // V3.23.8 : 314 (une réplique « il y a du travail » par offre du nœud « Autre chose à me demander ? ») ; V2.57 (27 novembre 2026) : 264 (saisons, corruption, suites des quêtes) ; lot C (17 novembre 2026) : 183 (abris et retrouvailles des voyageurs et d'Huguet, PNJ de la ville)   // V2.10 : 160 (répliques de fête) ; V2.7 : 145 (répliques selon la réputation)   // V2.3.1 : 110 (répliques des PNJ qui changent de lieu)
+        Assert.InRange(lines.Count, 60, 500);   // V3.25.4 : les noces   // V3.23.8 : 314 (une réplique « il y a du travail » par offre du nœud « Autre chose à me demander ? ») ; V2.57 (27 novembre 2026) : 264 (saisons, corruption, suites des quêtes) ; lot C (17 novembre 2026) : 183 (abris et retrouvailles des voyageurs et d'Huguet, PNJ de la ville)   // V2.10 : 160 (répliques de fête) ; V2.7 : 145 (répliques selon la réputation)   // V2.3.1 : 110 (répliques des PNJ qui changent de lieu)
         // V1.9.10 : chaque réplique exige « déjà rencontré » ; hors les retrouvailles, elle porte une activité. V3.23.8 : sauf les répliques
         // du nœud « Autre chose à me demander ? » (« il y a du travail », sous les conditions d'une offre), qui ne se disent pas en arrivant.
         // V3.25.1 : ni celles d'une étape de « La lettre de trente ans » (la quête suppose les deux déjà rencontrés).
-        lines = lines.Where(l => !l.Text.StartsWith("text.v3238.", StringComparison.Ordinal)
+        // V3.25.4 : ni celles des noces, sous une fête, un fait ou une étape de la quête (tests V3254NocesTests).
+        lines = lines.Where(l => !l.Text.StartsWith("text.v3238.", StringComparison.Ordinal) && !l.Text.StartsWith("text.v3254.", StringComparison.Ordinal)
             && !l.Conditions.Any(c => c.Kind == ConditionKind.QuestAt && c.Id == "quest.v325.lettre_de_trente_ans")).ToList();
         Assert.All(lines, l => Assert.Contains(l.Conditions, c => c.Kind == ConditionKind.Fact));
         Assert.All(lines, l => Assert.True((l.Text.StartsWith("text.v1910.", StringComparison.Ordinal) || l.Text.StartsWith("text.v1911.", StringComparison.Ordinal)) || l.Conditions.Any(c => c.Kind == ConditionKind.Activity)
@@ -205,7 +206,7 @@ public sealed class V23JourneeTests : IDisposable
         Refused(firmin + "[2].at", ValidationCode.InvalidValue, r => S(r, 2)["at"] = "11:00");
         Refused(firmin + "[0].at", ValidationCode.MissingField, r => S(r, 0).Remove("at"));
         Refused(firmin + "[1].activity", ValidationCode.InvalidValue, r => S(r, 1)["activity"] = "Marché");
-        Refused(firmin + "[1].activity", ValidationCode.UnknownReference, r => S(r, 1)["activity"] = "danse");   // pas de texte « text.activity.danse »
+        Refused(firmin + "[1].activity", ValidationCode.UnknownReference, r => S(r, 1)["activity"] = "acrobate");   // pas de texte « text.activity.acrobate »
         Refused(firmin + "[1].position", ValidationCode.OutOfRange, r => S(r, 1)["position"] = new JsonArray(-2300, 0));
         Refused(firmin + "[1].position", ValidationCode.InvalidValue, r => S(r, 1)["position"] = new JsonArray(-1074, -24));   // dans la maison du fournil
         Refused(firmin + "[1].rain.position", ValidationCode.InvalidValue, r => S(r, 1)["rain"]!["position"] = new JsonArray(-1101, -25));   // dans l'auberge
@@ -487,13 +488,14 @@ public sealed class V23JourneeTests : IDisposable
             {
                 // Le nœud est celui d'une entrée de dialogue (accueil, mot d'après, réplique du temps) : la réplique se dit en arrivant. Seule
                 // exception (V3.23.8) : « Autre chose à me demander ? » (v3238_autre), dont la réplique dit s'il reste une offre.
-                if (node.Id != "v3238_autre") Assert.Contains(d.Entries, e => e.Node == node.Id);
+                // V3.25.4 : ni les noces, dont la suite redit un choix fait plus tôt (le témoin, la lettre, le mot de la cérémonie).
+                if (node.Id != "v3238_autre" && !node.Id.StartsWith("v3254_", StringComparison.Ordinal)) Assert.Contains(d.Entries, e => e.Node == node.Id);
                 foreach (DialogueLine line in node.Lines)
                     foreach (StoryCondition c in line.Conditions.Where(c => c.Kind == ConditionKind.Activity))
                     {
                         Npc npc = book.Npc(c.Id);
                         // L'activité arrive bien dans la journée (un créneau, ou l'abri d'un créneau).
-                        Assert.Contains(npc.Schedule, s => s.Activity == c.Step || s.Rain?.Activity == c.Step);
+                        Assert.Contains(npc.Schedule.Concat(npc.Variants.SelectMany(v => v.Slots)), s => s.Activity == c.Step || s.Rain?.Activity == c.Step);   // V3.25.4 : ou d'une journée selon des faits
                     }
             }
         // Aucun abri sans réplique chez un PNJ qui en a d'autres : sous l'averse, il dit qu'il s'abrite (ou parle de la pluie).
@@ -717,6 +719,7 @@ public static class V23TestData
     {
         npc["position"] = position;
         npc.AsObject().Remove("schedule");
+        npc.AsObject().Remove("schedules");   // V3.25.4 : ni ses journées selon des faits
         string id = (string)npc["id"]!;
         JsonNode root = npc.Root;
         if (root["data"]?["dialogues"] is not JsonArray dialogues) return;
@@ -737,7 +740,11 @@ public static class V23TestData
     /// </summary>
     public static void WithoutSchedules(JsonObject root)
     {
-        foreach (JsonNode? npc in root["data"]!["npcs"]!.AsArray()) npc!.AsObject().Remove("schedule");
+        foreach (JsonNode? npc in root["data"]!["npcs"]!.AsArray())
+        {
+            npc!.AsObject().Remove("schedule");
+            npc.AsObject().Remove("schedules");
+        }
         foreach (JsonNode? dialogue in root["data"]!["dialogues"]!.AsArray())
             foreach (JsonNode? node in dialogue!["nodes"]!.AsArray()) node!.AsObject().Remove("lines");
     }

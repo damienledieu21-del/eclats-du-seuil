@@ -21,4 +21,7 @@ internal static class V16TestData
 
     /// <summary>Zones reliées aux Vallons par des portes (sans les Vallons).</summary>
     public static IReadOnlyList<ZoneDefinition> Interiors => Linked.Value;
+
+    /// <summary>V3.25.4 : faits que le monde fait apprendre (les pièces de la grande commande des noces), lus comme l'aventure les lit.</summary>
+    public static IReadOnlyList<string> WorldFacts { get; } = StallsJsonReader.DeclaredFacts(StallsJsonReader.PathIn(DataDirectory)).ToList();
 }

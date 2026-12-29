@@ -39,7 +39,7 @@ public class V3246dPoissonnerieComptoirTests
     public void Echoppes_version_4_au_chemin_precis()
     {
         Assert.Equal((5, 4), (StallsValidator.CurrentSchemaVersion, StallsValidator.CrossSince));
-        Assert.Equal((4, "0.4.0-provisoire", 25), (Book.Value.SchemaVersion, Book.Value.ContentVersion, Book.Value.CrossPercent));
+        Assert.Equal((5, "0.5.0-provisoire", 25), (Book.Value.SchemaVersion, Book.Value.ContentVersion, Book.Value.CrossPercent));
         // La version 3 est encore lue, sans fraîcheur ni commandes croisées, et ne connaît pas ces champs.
         StallsLoadResult v3 = Read(r => { r["schemaVersion"] = 3; V3246EchoppesTests.WithoutCross(r); });
         Assert.True(v3.IsValid, v3.Report.ToString());

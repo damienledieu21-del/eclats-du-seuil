@@ -24,6 +24,47 @@ internal static class V257TestData
         foreach (JsonNode? x in a.Where(f).ToList()) a.Remove(x);
     }
 
+    /// <summary>
+    /// V3.25.4 : l'histoire livrée sans les noces du Bourg (quête, fête d'occasion, entrées, nœuds, répliques, journées selon des faits), et sans
+    /// les conditions qui citent leurs faits : pour la noce d'essai des tests (<c>V3252TestData</c>).
+    /// </summary>
+    public static void WithoutNoces(JsonNode root)
+    {
+        JsonNode data = root["data"]!;
+        static bool Wedding(JsonNode? x)
+        {
+            string json = x!.ToJsonString();
+            return json.Contains("v3254", StringComparison.Ordinal) || json.Contains("noces_au_bourg", StringComparison.Ordinal);
+        }
+        RemoveAll(data["quests"]!.AsArray(), Wedding);
+        RemoveAll(data["festivals"]!.AsArray(), Wedding);
+        foreach (JsonNode? n in data["npcs"]!.AsArray()) n!.AsObject().Remove("schedules");
+        foreach (JsonNode? dialogue in data["dialogues"]!.AsArray())
+        {
+            RemoveAll(dialogue!["entries"]!.AsArray(), Wedding);
+            RemoveAll(dialogue["nodes"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("v3254_", StringComparison.Ordinal));
+            foreach (JsonNode? n in dialogue["nodes"]!.AsArray())
+                if (n!["lines"] is JsonArray lines)
+                {
+                    RemoveAll(lines, Wedding);
+                    foreach (JsonNode? l in lines) RemoveAll(l!["conditions"]!.AsArray(), c => ((string?)c!["id"] ?? "").StartsWith("fact.v325.noces.", StringComparison.Ordinal));
+                }
+        }
+    }
+
+    /// <summary>
+    /// V3.25.4 : les échoppes du dossier copié <paramref name="dataDirectory"/> sans la grande commande des noces, quand l'histoire réduite n'a plus
+    /// la quête qui l'ouvre : l'aventure refuse, à raison, une commande que rien n'ouvre.
+    /// </summary>
+    public static void StallsWithoutNoces(string dataDirectory)
+    {
+        string path = EdS.Data.Json.StallsJsonReader.PathIn(dataDirectory);
+        if (!System.IO.File.Exists(path)) return;
+        JsonObject stalls = JsonNode.Parse(System.IO.File.ReadAllText(path))!.AsObject();
+        V3246EchoppesTests.WithoutGrand(stalls);
+        System.IO.File.WriteAllText(path, stalls.ToJsonString());
+    }
+
     public static void WithoutQuetes(JsonNode root) => WithoutQuetesIn(root["data"]!);
 
     /// <summary>
@@ -62,10 +103,13 @@ internal static class V257TestData
         foreach (JsonNode? n in data["npcs"]!.AsArray().Where(n => (string)n!["id"]! == "npc.colporteur_envers")) n!.AsObject().Remove("present");
         RemoveAll(data["discoveries"]!.AsArray(), x => ((string)x!["id"]!).StartsWith("discovery.v257.", StringComparison.Ordinal) || ((string)x!["id"]!).StartsWith("discovery.v325.", StringComparison.Ordinal)
             || ((string)x!["id"]!).StartsWith("discovery.v323.", StringComparison.Ordinal) || ((string)x!["id"]!).StartsWith("discovery.v3242.", StringComparison.Ordinal));
+        // V3.25.4 : la noce (histoire en schéma 21) : sa fête d'occasion et les journées selon des faits.
+        if (data["festivals"] is JsonArray festivals) RemoveAll(festivals, f => f!["occasion"] != null);
+        foreach (JsonNode? n in data["npcs"]!.AsArray()) n!.AsObject().Remove("schedules");
         foreach (JsonNode? dialogue in data["dialogues"]!.AsArray())
         {
             RemoveAll(dialogue!["entries"]!.AsArray(), New);
-            RemoveAll(dialogue["nodes"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("v257_", StringComparison.Ordinal) || ((string)n!["id"]!).StartsWith("v325_", StringComparison.Ordinal)
+            RemoveAll(dialogue["nodes"]!.AsArray(), n => ((string)n!["id"]!).StartsWith("v257_", StringComparison.Ordinal) || ((string)n!["id"]!).StartsWith("v325", StringComparison.Ordinal)
                 || ((string)n!["id"]!).StartsWith("v323_", StringComparison.Ordinal) || ((string)n!["id"]!).StartsWith("v32327_", StringComparison.Ordinal) || ((string)n!["id"]!).StartsWith("v3242_", StringComparison.Ordinal));
             foreach (JsonNode? n in dialogue["nodes"]!.AsArray())
             {

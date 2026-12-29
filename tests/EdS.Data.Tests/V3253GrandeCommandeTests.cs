@@ -36,6 +36,7 @@ public sealed class V3253GrandeCommandeTests
 
     private static void AddGrand(JsonObject root)
     {
+        V3246EchoppesTests.WithoutGrand(root);   // V3.25.4 : celle des noces livrées, remplacée par celle d'essai
         root["schemaVersion"] = 5;
         JsonObject d = root["data"]!.AsObject();
         d["grand"] = new JsonArray(new JsonObject
@@ -122,10 +123,10 @@ public sealed class V3253GrandeCommandeTests
     // ---- Format ------------------------------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Version_5_lue_les_versions_d_avant_aussi_et_rien_de_livre()
+    public void Version_5_lue_les_versions_d_avant_aussi()
     {
         Assert.Equal((5, 5, 4, 28), (StallsValidator.CurrentSchemaVersion, StallsValidator.GrandSince, StallsValidator.MaxGrandOrders, StallsValidator.MaxVillageDays));
-        Assert.Equal((4, 0), (Book.Value.SchemaVersion, Book.Value.GrandOrders.Count));
+        Assert.Equal((5, "noces"), (Book.Value.SchemaVersion, Assert.Single(Book.Value.GrandOrders).Id));   // V3.25.4 : livrée avec la quête
         StallGrandOrder o = Assert.Single(Grand.Value.GrandOrders);
         Assert.Equal((V3252TestData.Accord, 2, Village, 7, 3), (o.VillageKey, o.VillageDays, o.VillageFact, o.Parts.Count, o.Parts.Count(p => p.Needed)));
         Assert.All(o.Parts, p => Assert.Equal(Price(p.Stall, p.Item) * p.Count, p.Price));
@@ -141,7 +142,7 @@ public sealed class V3253GrandeCommandeTests
         try { Assert.Equal(15, StallsJsonReader.DeclaredFacts(path).Distinct().Count()); }
         finally { File.Delete(path); }
         Assert.Empty(StallsJsonReader.DeclaredFacts(path));
-        Assert.Empty(StallsJsonReader.DeclaredFacts(StallsJsonReader.PathIn(ScenarioTestData.DataDirectory)));
+        Assert.Equal(15, StallsJsonReader.DeclaredFacts(StallsJsonReader.PathIn(ScenarioTestData.DataDirectory)).Distinct().Count());
     }
 
     [Fact]

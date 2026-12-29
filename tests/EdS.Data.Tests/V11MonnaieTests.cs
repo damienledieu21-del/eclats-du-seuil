@@ -170,7 +170,7 @@ public class V11MonnaieTests
 
     private static JsonObject StoryJson() => JsonNode.Parse(File.ReadAllText(StoryJsonReader.StoryPathIn(DataDirectory)))!.AsObject();
 
-    private static StoryLoadResult ReadStory(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors);
+    private static StoryLoadResult ReadStory(JsonObject root) => StoryJsonReader.ReadStory(root.ToJsonString(), Texts, Zone(), ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts);
 
     private static JsonObject Effect(JsonObject root, string step, int index) =>
         root["data"]!["quests"]![0]!["steps"]!.AsArray().Single(s => (string)s!["id"]! == step)!["effects"]![index]!.AsObject();
@@ -180,7 +180,7 @@ public class V11MonnaieTests
     {
         StoryLoadResult story = ReadStory(StoryJson());
         Assert.True(story.IsValid, story.Report.ToString());
-        Assert.Equal(StoryValidator.Schema20, story.Story!.SchemaVersion);
+        Assert.Equal(StoryValidator.CurrentSchemaVersion, story.Story!.SchemaVersion);   // V3.25.4 : schéma 21
         Quest mission = story.Story.Quest("quest.traces_sous_le_moulin"), seuil = story.Story.Quest("quest.le_seuil");
         long Money(IEnumerable<StoryEffect> effects) => effects.Where(e => e.Kind == EffectKind.GiveMoney).Sum(e => e.Value);
         Assert.Equal(50, Money(mission.Steps.Single(s => s.Id == "passage").Effects));
@@ -261,7 +261,7 @@ public class V11MonnaieTests
         merci["effects"]!.AsArray().Add(new JsonObject { ["do"] = "giveMoney", ["value"] = 25 });
         merci["effects"]!.AsArray().Add(new JsonObject { ["do"] = "giveItem", ["id"] = "item.potion_de_soin", ["value"] = 1 });
         ZoneDefinition zone = Zone(27, -15);
-        StoryBook book = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors).Story!;
+        StoryBook book = StoryJsonReader.ReadStory(root.ToJsonString(), Texts, zone, ItemsCatalog, V16TestData.Interiors, null, V16TestData.WorldFacts).Story!;
         var story = new SavedStory(null, new Dictionary<string, QuestProgress> { ["quest.traces_sous_le_moulin"] = new QuestProgress("rodeur") });
         WorldSession Talk(long money)
         {
