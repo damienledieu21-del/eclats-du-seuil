@@ -225,6 +225,23 @@ namespace EdS.Game
             if (c != null && c.gameObject.activeSelf != shown) c.gameObject.SetActive(shown);
         }
 
+        /// <summary>
+        /// V3.26.1 : groupe d'opacité posé une fois sur <paramref name="c"/> ; <paramref name="apart"/> : il garde sa pleine opacité quand un parent
+        /// s'efface (l'étoile de la quête sur la boussole et la carte).
+        /// </summary>
+        public static CanvasGroup Group(Component c, bool apart = false)
+        {
+            CanvasGroup group = c.gameObject.AddComponent<CanvasGroup>();
+            group.ignoreParentGroups = apart;
+            return group;
+        }
+
+        /// <summary>V3.26.1 : opacité d'un groupe, écrite seulement quand elle change.</summary>
+        public static void Fade(CanvasGroup group, float alpha)
+        {
+            if (group != null && group.alpha != alpha) group.alpha = alpha;
+        }
+
         /// <summary>Couleur avec une autre opacité.</summary>
         public static Color Alpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
 
