@@ -2713,9 +2713,9 @@ la neige du sol), testée par `V3262LumiereTests` ; `StyleWorld.Refresh` l'appli
 | Soleil (couleur, force, hauteur) | (1 ; 0,91 ; 0,76), 2,7, celle du catalogue | (1 ; 0,63 ; 0,37), 2,6, 12° |
 | Ambiance haut | (0,60 ; 0,69 ; 0,86) | (0,52 ; 0,48 ; 0,66) |
 | Ambiance côtés | (0,61 ; 0,64 ; 0,70) | (0,58 ; 0,50 ; 0,58) |
-| Ambiance sol, puis sol enneigé | (0,42 ; 0,40 ; 0,37), (0,80 ; 0,80 ; 0,82) | (0,42 ; 0,35 ; 0,36), (0,68 ; 0,57 ; 0,60) |
+| Ambiance sol, puis sol enneigé | (0,46 ; 0,44 ; 0,41), (0,80 ; 0,80 ; 0,82) | (0,42 ; 0,35 ; 0,36), (0,68 ; 0,57 ; 0,60) |
 | Brume | (0,80 ; 0,87 ; 0,96), 45 à 620 m | (0,88 ; 0,63 ; 0,57), 35 à 500 m |
-| Exposition, contraste, saturation, éclat | 0,35, 0, 8, 0,25 | 0,35, 0, 6, 0,40 |
+| Exposition, contraste, saturation, éclat | 0,35, 0, 2, 0,25 | 0,35, 0, 6, 0,40 |
 | Haut du ciel | (0,20 ; 0,41 ; 0,76) | (0,30 ; 0,38 ; 0,63) |
 | Neige au soleil, à l'ombre (teintes) | (1 ; 0,985 ; 0,95), (0,80 ; 0,90 ; 1,08) | (1 ; 0,74 ; 0,72), (0,86 ; 0,84 ; 1,04) |
 | Brillance du sol | 0,12 (0,9 mouillé) | 0,6 |
