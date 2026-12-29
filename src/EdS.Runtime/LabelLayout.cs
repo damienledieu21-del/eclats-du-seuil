@@ -17,7 +17,7 @@ namespace EdS.Runtime
         {
             public string? Key, Text;
             public double X, Y, W, H, Priority, Dy, WorldX, WorldZ;
-            public bool Shown;
+            public bool Shown, Always;
         }
 
         private Item[] _items = new Item[16];
@@ -39,7 +39,7 @@ namespace EdS.Runtime
         /// <see cref="SameSpot"/> m l'une de l'autre dans le monde (<paramref name="worldX"/>, <paramref name="worldZ"/> ; NaN : inconnu).
         /// </remarks>
         public int Add(string? key, string? text, double x, double y, double width, double height, double priority, double worldX = double.NaN,
-            double worldZ = double.NaN)
+            double worldZ = double.NaN, bool always = false)
         {
             if (_count == _items.Length)
             {
@@ -49,7 +49,7 @@ namespace EdS.Runtime
             _items[_count] = new Item
             {
                 Key = key, Text = text, X = x, Y = y, W = Math.Max(0, width), H = Math.Max(0, height),
-                Priority = double.IsNaN(priority) ? double.MinValue : priority, WorldX = worldX, WorldZ = worldZ,
+                Priority = double.IsNaN(priority) ? double.MinValue : priority, WorldX = worldX, WorldZ = worldZ, Always = always,
             };
             return _count++;
         }
@@ -58,9 +58,17 @@ namespace EdS.Runtime
         /// Pose les étiquettes. Ordre : priorité décroissante, puis ordre d'ajout (stable). Une étiquette sans texte, ou de même clé ou de
         /// même texte qu'une plus prioritaire, n'est pas montrée.
         /// </summary>
-        public void Solve(double shiftStep, int maxShifts = 1)
+        /// <param name="stay">V3.25.7 : avance de priorité d'une étiquette montrée à la mise en place d'avant (deux danseurs à la même distance : pas de clignotement).</param>
+        /// <remarks>V3.25.7 : une étiquette « toujours » (ennemi, cible, blessé) passe la première, se montre à sa place, et les autres l'évitent.</remarks>
+        public void Solve(double shiftStep, int maxShifts = 1, double stay = 0)
         {
-            for (int i = 0; i < _count; i++) _order[i] = i;
+            for (int i = 0; i < _count; i++)
+            {
+                _order[i] = i;
+                ref Item it = ref _items[i];
+                if (it.Always) it.Priority = double.MaxValue;
+                else if (stay > 0 && _kept.Contains(it.Key ?? it.Text ?? string.Empty)) it.Priority += stay;
+            }
             // Tri par insertion (quelques dizaines d'étiquettes au plus) : stable, sans allocation.
             for (int i = 1; i < _count; i++)
             {
@@ -79,6 +87,11 @@ namespace EdS.Runtime
                 it.Shown = false;
                 it.Dy = 0;
                 if (string.IsNullOrEmpty(it.Text)) continue;
+                if (it.Always)
+                {
+                    it.Shown = true;
+                    continue;
+                }
                 if (Duplicate(n, i)) continue;
                 for (int s = 0; s <= Math.Max(0, maxShifts); s++)
                 {
@@ -89,7 +102,13 @@ namespace EdS.Runtime
                     break;
                 }
             }
+            if (!(stay > 0)) return;
+            _kept.Clear();
+            for (int i = 0; i < _count; i++)
+                if (_items[i].Shown) _kept.Add(_items[i].Key ?? _items[i].Text ?? string.Empty);
         }
+
+        private readonly HashSet<string> _kept = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>L'étiquette <paramref name="index"/> est-elle montrée (après <see cref="Solve"/>) ?</summary>
         public bool Shown(int index) => index >= 0 && index < _count && _items[index].Shown;

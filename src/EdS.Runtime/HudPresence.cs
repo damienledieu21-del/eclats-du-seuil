@@ -227,7 +227,7 @@ namespace EdS.Runtime
         /// <summary>Du nouveau dans cet élément (étape de quête, lieu, tombée de la nuit, ordre…) : entier tout de suite, puis le temps de le lire.</summary>
         public void News(HudElement element)
         {
-            _opacity[(int)element] = 1f;
+            if (!Staged) _opacity[(int)element] = 1f;   // V3.25.7 : pendant une cérémonie, il attend la fin pour se montrer
             _hold[(int)element] = Hold(element);
         }
 
@@ -257,6 +257,7 @@ namespace EdS.Runtime
                 }
                 if (_hold[i] > 0f)
                 {
+                    _opacity[i] = 1f;   // V3.25.7 : annoncé pendant une cérémonie, il se montre après elle, le temps de le lire
                     _hold[i] -= step;
                     continue;
                 }

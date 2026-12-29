@@ -87,8 +87,17 @@ namespace EdS.Runtime
     {
         public (double X, double Z) Bride, Groom, Bench;
 
-        /// <summary>Tous ceux qui se tiennent là et peuvent cacher un visage : invités, témoin, frère Anselme, héros, compagnons ; pas les mariés.</summary>
+        /// <summary>Tous ceux qui se tiennent là et peuvent cacher un visage : invités, témoin, frère Anselme, habitants, clients des étals ; pas les mariés.</summary>
         public readonly List<(double X, double Z)> People = new List<(double X, double Z)>();
+
+        /// <summary>Le héros et ses compagnons : bouclier et armes débordent du corps (<see cref="WeddingFilm.Gear"/>).</summary>
+        public readonly List<(double X, double Z)> Armed = new List<(double X, double Z)>();
+
+        /// <summary>Largeur de l'écran sur sa hauteur.</summary>
+        public double Aspect = 16 / 9.0;
+
+        /// <summary>Où est la caméra du joueur : de près, la vue glisse ; de loin, elle passe par le noir (<see cref="WeddingFilm.Far"/>).</summary>
+        public (double X, double Y, double Z)? Eye;
 
         /// <summary>Bâtiments, étals, panneau, mâts, arche, table.</summary>
         public IReadOnlyList<FilmWall> Walls = Array.Empty<FilmWall>();
@@ -100,16 +109,26 @@ namespace EdS.Runtime
     /// <summary>
     /// V3.25.7 (essai du 29 décembre 2026 : « le joueur est à 15 m, derrière le puits, et ne voit que des toits ») : la caméra de la cérémonie. Pour chaque
     /// réplique, un plan rapproché à hauteur d'épaule, choisi parmi quelques places : la première d'où rien ne cache les visages, tous au-dessus du panneau de
-    /// dialogue. Un plan se coupe sur le suivant ; la caméra vient et repart en douceur. Le joueur garde toujours la main : tourner la vue ou
+    /// dialogue. Un plan se coupe sur le suivant ; de près, la caméra vient et repart en douceur ; de loin (<see cref="Far"/>), par un court passage au noir :
+    /// jamais un travelling à travers un toit. Le joueur garde toujours la main : tourner la vue ou
     /// fermer le dialogue la lui rend aussitôt, et il garde alors sa vue jusqu'à la fin de la cérémonie. Sans Unity ; affichage seulement.
     /// </summary>
     public sealed class WeddingFilm
     {
-        /// <summary>Hauteur (m) des yeux et de la tête d'un adulte, demi-largeur d'un corps.</summary>
-        public const double Eyes = 1.6, Head = 1.88, Body = 0.27;
+        /// <summary>Hauteur (m) des yeux et de la tête d'un adulte, demi-largeur d'un corps ; d'un corps armé, bouclier compris.</summary>
+        public const double Eyes = 1.6, Head = 1.88, Body = 0.27, Gear = 0.65;
+
+        /// <summary>Personne en armes à l'image à moins de cela (m) de l'objectif (essai : un bouclier en travers du plan).</summary>
+        public const double ArmedDistance = 3;
+
+        /// <summary>Hauteur (m) des places vides et leur ligne à l'écran, au-dessus du panneau.</summary>
+        public const double Seat = 0.5, SeatLine = 0.55;
 
         /// <summary>Durée (s) pour venir, pour repartir après « Vive les mariés ! », et pour rendre la main.</summary>
         public const double InSeconds = 0.9, OutSeconds = 1.4, HandBackSeconds = 0.25;
+
+        /// <summary>Au-delà de cette distance (m) entre la vue du joueur et le plan, pas de glissement : le noir, en <see cref="BlackSeconds"/> s à l'aller et au retour.</summary>
+        public const double Far = 4, BlackSeconds = 0.22;
 
         /// <summary>Un plan caché attend au moins cela (s) avant d'en changer : jamais de coupes en rafale.</summary>
         public const double LeastSeconds = 1.6;
@@ -119,24 +138,26 @@ namespace EdS.Runtime
 
         private static readonly (double X, double Z, double Height, double Fov)[] Couples =
         {
-            // De la chapelle, par-dessous l'arche : les deux visages, et toute la noce derrière.
-            (-1102.95, -40.75, 1.62, 40), (-1103.3, -41.3, 1.65, 38), (-1106.1, -39.75, 1.6, 42), (-1106.9, -34.9, 1.7, 42), (-1100.9, -35.1, 1.7, 45), (-1100.6, -33.4, 1.75, 45),
+            // Sous l'arche, à côté de frère Anselme : les deux visages, et toute la noce derrière ; ni montant ni bouclier au premier plan.
+            (-1103.75, -39.0, 1.6, 44), (-1103.75, -38.75, 1.6, 44), (-1103.5, -41.0, 1.6, 38), (-1102.75, -40.25, 1.6, 38), (-1102.95, -40.75, 1.62, 40), (-1103.3, -41.3, 1.65, 38), (-1106.1, -39.75, 1.6, 42), (-1106.9, -34.9, 1.7, 42), (-1100.9, -35.1, 1.7, 45), (-1100.6, -33.4, 1.75, 45),
             (-1102.6, -34.9, 1.75, 48),
         };
 
         private static readonly (double X, double Z, double Height, double Fov)[] Hims =
         {
-            (-1105.55, -35.1, 1.6, 34), (-1105.2, -34.95, 1.62, 34), (-1106.4, -35.0, 1.62, 28), (-1102.95, -40.75, 1.6, 24), (-1103.3, -41.3, 1.6, 22), (-1106.9, -34.4, 1.65, 26),
+            // De trois quarts, depuis l'arche, presque par-dessus l'épaule de l'autre.
+            (-1104.2, -38.1, 1.6, 34), (-1104.5, -38.0, 1.6, 34), (-1107.0, -38.0, 1.6, 38), (-1105.55, -35.1, 1.6, 34), (-1105.2, -34.95, 1.62, 34), (-1106.4, -35.0, 1.62, 28), (-1102.95, -40.75, 1.6, 24), (-1103.3, -41.3, 1.6, 22), (-1106.9, -34.4, 1.65, 26),
         };
 
         private static readonly (double X, double Z, double Height, double Fov)[] Hers =
         {
-            (-1102.05, -35.05, 1.6, 34), (-1102.4, -35.0, 1.62, 34), (-1101.2, -35.0, 1.62, 28), (-1102.95, -40.75, 1.6, 24), (-1103.3, -41.3, 1.6, 22), (-1100.6, -34.6, 1.65, 26),
+            (-1103.4, -38.1, 1.6, 34), (-1103.1, -38.0, 1.6, 34), (-1101.0, -37.75, 1.6, 34), (-1099.25, -38.5, 1.6, 38), (-1102.05, -35.05, 1.6, 34), (-1102.4, -35.0, 1.62, 34), (-1101.2, -35.0, 1.62, 28), (-1102.95, -40.75, 1.6, 24), (-1103.3, -41.3, 1.6, 22), (-1100.6, -34.6, 1.65, 26),
         };
 
         private static readonly (double X, double Z, double Height, double Fov)[] Benches =
         {
-            (-1102.55, -35.7, 1.6, 45), (-1106.9, -35.9, 1.6, 45), (-1107.4, -34.9, 1.6, 42), (-1103.4, -35.75, 1.65, 50), (-1105.9, -36.3, 1.65, 50),
+            // De l'autre côté du banc : les deux places vides et leurs fleurs au premier plan, Thibaut de face, la chapelle derrière.
+            (-1105.75, -31.25, 1.6, 50), (-1106.1, -31.35, 1.6, 50), (-1105.35, -31.3, 1.6, 50), (-1104.9, -31.1, 1.6, 50), (-1106.75, -31.25, 1.6, 46), (-1105.5, -30.9, 1.65, 46),
         };
 
         private static readonly (double X, double Z, double Height, double Fov)[] Turns =
@@ -175,9 +196,23 @@ namespace EdS.Runtime
         public static FilmShot Compose(WeddingFrame frame, int place, FilmStage stage)
         {
             if (stage is null) throw new ArgumentNullException(nameof(stage));
-            (double x, double z, double height, double fov) = frame == WeddingFrame.Procession
-                ? (Math.Min(stage.Bride.X + Lead, LastDolly), stage.Bride.Z + Sides[place], 1.55, 44.0) : Table(frame)[place];
+            return ComposeAt(frame, frame == WeddingFrame.Procession ? (Math.Min(stage.Bride.X + Lead, LastDolly), stage.Bride.Z + Sides[place], 1.55, 44.0) : Table(frame)[place], stage);
+        }
+
+        /// <summary>Le même plan depuis une place quelconque.</summary>
+        public static FilmShot ComposeAt(WeddingFrame frame, (double X, double Z, double Height, double Fov) from, FilmStage stage)
+        {
+            if (stage is null) throw new ArgumentNullException(nameof(stage));
+            (double x, double z, double height, double fov) = from;
             (double fx, double fz) = Subject(frame, stage);
+            if (frame == WeddingFrame.Bench)
+            {
+                // Les deux places vides au premier plan, juste au-dessus du panneau ; Thibaut debout à côté, au-dessus d'elles.
+                (double mx, double mz) = Seats;
+                double eye = stage.Ground(x, z) + height, away = Math.Sqrt((mx - x) * (mx - x) + (mz - z) * (mz - z));
+                double down = Math.Atan2(eye - stage.Ground(mx, mz) - Seat, Math.Max(0.1, away)), below = Math.Atan((SeatLine - 0.5) * 2 * Math.Tan(fov * Math.PI / 360));
+                return new FilmShot(x, eye, z, StyleRules.FaceYaw(x, z, fx, fz), (down - below) * 180 / Math.PI, fov);
+            }
             double y = stage.Ground(x, z) + height, face = stage.Ground(fx, fz) + Eyes, distance = Math.Sqrt((fx - x) * (fx - x) + (fz - z) * (fz - z));
             double rise = Math.Atan2(face - y, Math.Max(0.1, distance)), lift = Math.Atan((0.5 - FaceLine) * 2 * Math.Tan(fov * Math.PI / 360));
             return new FilmShot(x, y, z, StyleRules.FaceYaw(x, z, fx, fz), (lift - rise) * 180 / Math.PI, fov);
@@ -192,16 +227,23 @@ namespace EdS.Runtime
                 case WeddingFrame.Turn:
                 case WeddingFrame.Her: return s.Bride;
                 case WeddingFrame.Him: return s.Groom;
-                case WeddingFrame.Bench: return s.Bench;
+                case WeddingFrame.Bench: return ((s.Bench.X + Seats.X) / 2, (s.Bench.Z + Seats.Z) / 2);
                 default: return ((s.Bride.X + s.Groom.X) / 2, (s.Bride.Z + s.Groom.Z) / 2);
             }
         }
+
+        /// <summary>Entre les deux places vides du premier rang.</summary>
+        private static (double X, double Z) Seats =>
+            ((WeddingLooks.EmptySeats[0].X + WeddingLooks.EmptySeats[1].X) / 2, (WeddingLooks.EmptySeats[0].Z + WeddingLooks.EmptySeats[1].Z) / 2);
 
         /// <summary>
         /// Rien ne cache les visages : ni mur, étal, panneau ou poteau, ni quelqu'un ; personne collé à l'objectif ; les deux mariés côte à côte à l'image,
         /// pas l'un derrière l'autre ; tous les visages dans l'image, au-dessus du panneau.
         /// </summary>
-        public static bool Clear(WeddingFrame frame, FilmShot shot, FilmStage stage)
+        public static bool Clear(WeddingFrame frame, FilmShot shot, FilmStage stage) => Clear(frame, shot, stage, true);
+
+        /// <param name="strict">Faux : le héros s'est mis au beau milieu ; faute de mieux, il peut paraître sur le bord, et un montant aussi.</param>
+        private static bool Clear(WeddingFrame frame, FilmShot shot, FilmStage stage, bool strict)
         {
             if (stage is null) throw new ArgumentNullException(nameof(stage));
             bool both = frame == WeddingFrame.Couple || frame == WeddingFrame.Kiss;
@@ -209,6 +251,8 @@ namespace EdS.Runtime
             foreach (FilmWall w in stage.Walls)
                 if (w.Height > shot.Y - floor - 0.3 && w.Near(shot.X, shot.Z, 0.3)) return false;
             foreach ((double px, double pz) in stage.People) if (InTheWay(shot, px, pz)) return false;
+            foreach ((double px, double pz) in stage.Armed) if (strict ? InField(shot, px, pz, Gear, stage.Aspect, ArmedDistance) : InTheWay(shot, px, pz)) return false;
+            if (strict && Pole(frame, shot, stage)) return false;
             if (frame != WeddingFrame.Bench)
             {
                 if (frame != WeddingFrame.Him && !both && InTheWay(shot, stage.Groom.X, stage.Groom.Z)) return false;
@@ -216,11 +260,63 @@ namespace EdS.Runtime
             }
             if (both)
             {
-                if (!See(shot, stage.Bride, stage, stage.Groom) || !See(shot, stage.Groom, stage, stage.Bride)) return false;
+                if (!See(shot, stage.Bride, Eyes, stage, stage.Groom) || !See(shot, stage.Groom, Eyes, stage, stage.Bride)) return false;
                 double a = StyleRules.FaceYaw(shot.X, shot.Z, stage.Bride.X, stage.Bride.Z), b = StyleRules.FaceYaw(shot.X, shot.Z, stage.Groom.X, stage.Groom.Z);
                 return Math.Abs(Locomotion.Wrap(a - b)) > (frame == WeddingFrame.Kiss ? 3.5 : 6);
             }
-            return See(shot, Subject(frame, stage), stage, frame == WeddingFrame.Him ? stage.Bride : frame == WeddingFrame.Bench ? ((double, double)?)null : stage.Groom);
+            if (frame != WeddingFrame.Bench) return See(shot, Subject(frame, stage), Eyes, stage, frame == WeddingFrame.Him ? stage.Bride : stage.Groom);
+            foreach ((double, double) seat in WeddingLooks.EmptySeats) if (!See(shot, seat, Seat, stage, stage.Bench)) return false;
+            return See(shot, stage.Bench, Eyes, stage, null);
+        }
+
+        /// <summary>Un montant de l'arche ou un mât coupe l'image entre les deux mariés, ou pousse derrière la tête de qui l'on cadre.</summary>
+        private static bool Pole(WeddingFrame frame, FilmShot shot, FilmStage stage)
+        {
+            (double X, double Z) who = Subject(frame, stage);
+            double span = Math.Sqrt((who.X - shot.X) * (who.X - shot.X) + (who.Z - shot.Z) * (who.Z - shot.Z)), low = double.MaxValue, high = double.MinValue;
+            foreach (FilmWall w in stage.Walls)   // un montant ou un mât en gros plan sur le bord
+                if (Post(w, out bool arch, out double x, out double z) && InField(shot, x, z, arch ? 0.45 : 0.25, stage.Aspect, arch ? 1.5 : 2)) return true;
+            if (frame == WeddingFrame.Bench) return false;
+            bool alone = frame == WeddingFrame.Procession || frame == WeddingFrame.Turn;
+            void Take((double X, double Z) p, bool always)
+            {
+                if (!always && !InField(shot, p.X, p.Z, Body, stage.Aspect, double.MaxValue)) return;
+                double d = Math.Sqrt((p.X - shot.X) * (p.X - shot.X) + (p.Z - shot.Z) * (p.Z - shot.Z)), at = Off(shot, p.X, p.Z), side = Math.Atan2(Body, d) * 180 / Math.PI;
+                low = Math.Min(low, at - side);
+                high = Math.Max(high, at + side);
+            }
+            Take(stage.Bride, frame != WeddingFrame.Him);   // l'autre ne compte que s'il est à l'image
+            if (!alone) Take(stage.Groom, frame != WeddingFrame.Her);
+            foreach (FilmWall w in stage.Walls)
+            {
+                if (!Post(w, out bool arch, out double x, out double z)) continue;
+                double d = Math.Sqrt((x - shot.X) * (x - shot.X) + (z - shot.Z) * (z - shot.Z));
+                if (d > span + 3) continue;   // au loin, un détail du décor
+                double at = Off(shot, x, z), side = Math.Atan2(arch ? 0.45 : 0.15, d) * 180 / Math.PI;   // l'arche avec ses rubans
+                if (at + side > low && at - side < high) return true;
+            }
+            return false;
+        }
+
+        private static bool Post(FilmWall w, out bool arch, out double x, out double z)
+        {
+            arch = w.Id.StartsWith("arche", StringComparison.Ordinal);
+            x = z = 0;
+            if (!arch && !w.Id.StartsWith("mat_", StringComparison.Ordinal)) return false;
+            x = (w.Points[0].X + w.Points[2].X) / 2;
+            z = (w.Points[0].Z + w.Points[2].Z) / 2;
+            return true;
+        }
+
+        /// <summary>Écart (degrés) d'un point à l'axe de la vue.</summary>
+        private static double Off(FilmShot shot, double x, double z) => Locomotion.Wrap(StyleRules.FaceYaw(shot.X, shot.Z, x, z) - shot.Yaw);
+
+        /// <summary>Ce corps, de demi-largeur <paramref name="radius"/>, est à l'image, à moins de <paramref name="reach"/> m (ou collé à l'objectif).</summary>
+        public static bool InField(FilmShot shot, double x, double z, double radius, double aspect, double reach)
+        {
+            double dx = x - shot.X, dz = z - shot.Z, d = Math.Sqrt(dx * dx + dz * dz);
+            if (d < radius) return true;
+            return d < reach && Math.Abs(Off(shot, x, z)) < (Math.Atan(Math.Tan(shot.Fov * Math.PI / 360) * aspect) + Math.Asin(radius / d)) * 180 / Math.PI;
         }
 
         /// <summary>Trop près de l'objectif, et devant lui : une épaule floue en travers de l'image.</summary>
@@ -231,9 +327,9 @@ namespace EdS.Runtime
             return d < 1.6 && Math.Abs(Locomotion.Wrap(StyleRules.FaceYaw(shot.X, shot.Z, x, z) - shot.Yaw)) < shot.Fov * 0.9 + Math.Asin(Math.Min(1, Body / d)) * 180 / Math.PI - 6;
         }
 
-        private static bool See(FilmShot shot, (double X, double Z) who, FilmStage stage, (double X, double Z)? beside)
+        private static bool See(FilmShot shot, (double X, double Z) who, double height, FilmStage stage, (double X, double Z)? beside)
         {
-            double face = stage.Ground(who.X, who.Z) + Eyes;
+            double face = stage.Ground(who.X, who.Z) + height;
             (double sx, double sy, double depth) = shot.Project(who.X, face, who.Z, 4 / 3.0);   // le plus étroit des écrans
             if (depth < 0.8 || sx < 0.06 || sx > 0.94 || sy < 0.1 || sy > FaceFloor) return false;
             double dx = who.X - shot.X, dz = who.Z - shot.Z, length = Math.Sqrt(dx * dx + dz * dz);
@@ -243,15 +339,17 @@ namespace EdS.Runtime
                 foreach (FilmWall w in stage.Walls) if (y < w.Height && w.Near(x, z, 0.1)) return false;
                 if (y > Head) continue;
                 foreach ((double px, double pz) in stage.People) if ((px - x) * (px - x) + (pz - z) * (pz - z) < Body * Body) return false;
+                foreach ((double px, double pz) in stage.Armed) if ((px - x) * (px - x) + (pz - z) * (pz - z) < 0.45 * 0.45) return false;
                 if (beside is (double bx, double bz) && (bx - x) * (bx - x) + (bz - z) * (bz - z) < 0.2 * 0.2) return false;
             }
             return true;
         }
 
-        /// <summary>La première place dégagée du plan, ou −1.</summary>
+        /// <summary>La première place dégagée du plan ; sinon la première d'où les visages se voient quand même ; sinon −1.</summary>
         public static int Choose(WeddingFrame frame, FilmStage stage)
         {
-            for (int i = 0; i < Places(frame); i++) if (Clear(frame, Compose(frame, i, stage), stage)) return i;
+            for (int i = 0; i < Places(frame); i++) if (Clear(frame, Compose(frame, i, stage), stage, true)) return i;
+            for (int i = 0; i < Places(frame); i++) if (Clear(frame, Compose(frame, i, stage), stage, false)) return i;
             return -1;
         }
 
@@ -269,6 +367,12 @@ namespace EdS.Runtime
         /// <summary>Part du film dans l'image : 0, la vue du joueur ; 1, le plan. Départ et arrivée adoucis.</summary>
         public double Weight => _weight * _weight * (3 - 2 * _weight);
 
+        /// <summary>Noir sur l'image du jeu (0 : aucun ; 1 : tout noir), sous le dialogue.</summary>
+        public double Black { get; private set; }
+
+        /// <summary>L'image vient de sauter (un plan sur un autre, ou au milieu du noir) : ce qui se met en place à cet instant ne se voit pas.</summary>
+        public bool Cut { get; private set; }
+
         public FilmShot Shot => _shot;
         public WeddingFrame Frame => _frame;
 
@@ -280,6 +384,7 @@ namespace EdS.Runtime
         {
             if (stage is null) throw new ArgumentNullException(nameof(stage));
             WeddingFrame wanted = FrameOf(node, stage.Bride.X);
+            Cut = false;
             if (wanted == WeddingFrame.None)
             {
                 // Fini (« Vive les mariés ! ») : on revient en douceur ; fermé plus tôt : la main tout de suite.
@@ -288,7 +393,7 @@ namespace EdS.Runtime
                 _frame = WeddingFrame.None;
                 _place = -1;
                 Released = _ended = false;
-                Fade(-deltaTime / _out);
+                Go(false, deltaTime, _out, _out <= HandBackSeconds, stage);
                 return;
             }
             _ended = wanted == WeddingFrame.Kiss;
@@ -296,7 +401,7 @@ namespace EdS.Runtime
             if (Released)
             {
                 _frame = wanted;
-                Fade(-deltaTime / HandBackSeconds);
+                Go(false, deltaTime, HandBackSeconds, true, stage);
                 return;
             }
             _age += Math.Max(0, deltaTime);
@@ -310,7 +415,11 @@ namespace EdS.Runtime
                     int place = Choose(wanted, stage);
                     if (cut || place >= 0)
                     {
-                        if (place != _place || cut) _age = 0;
+                        if (place != _place || cut)
+                        {
+                            _age = 0;
+                            Cut = _weight >= 1 && place >= 0;
+                        }
                         _place = place;
                     }
                 }
@@ -319,11 +428,11 @@ namespace EdS.Runtime
             // Aucune place dégagée : plutôt la vue du joueur qu'un dos en gros plan.
             if (_place < 0)
             {
-                Fade(-deltaTime / InSeconds);
+                Go(false, deltaTime, InSeconds, false, stage);
                 return;
             }
             _shot = Compose(_frame, _place, stage);
-            Fade(deltaTime / InSeconds);
+            Go(true, deltaTime, InSeconds, false, stage);
         }
 
         /// <summary>Partie quittée, photo : la vue du joueur, sans transition.</summary>
@@ -331,13 +440,34 @@ namespace EdS.Runtime
         {
             _frame = WeddingFrame.None;
             _place = -1;
-            _weight = 0;
-            Released = _ended = false;
+            _weight = Black = 0;
+            Released = _ended = Cut = false;
         }
 
-        private void Fade(double step)
+        /// <summary>
+        /// Vers le plan ou vers la vue du joueur, en <paramref name="seconds"/> s. De loin, l'image saute au milieu d'un court noir ; <paramref name="urgent"/>
+        /// (le joueur reprend la main) : elle saute tout de suite.
+        /// </summary>
+        private void Go(bool film, double deltaTime, double seconds, bool urgent, FilmStage stage)
         {
-            if (!double.IsNaN(step)) _weight = Math.Max(0, Math.Min(1, _weight + step));
+            double goal = film ? 1 : 0, time = deltaTime > 0 ? deltaTime : 0;
+            if (_weight != goal && (_weight == 0 || _weight == 1) && IsFar(stage))
+            {
+                if (!urgent) Black = Math.Min(1, Black + time / BlackSeconds);
+                if (!urgent && Black < 1) return;
+                _weight = goal;
+                Cut = true;
+                return;
+            }
+            Black = Math.Max(0, Black - time / BlackSeconds);
+            _weight = film ? Math.Min(1, _weight + time / seconds) : Math.Max(0, _weight - time / seconds);
+        }
+
+        private bool IsFar(FilmStage stage)
+        {
+            if (!(stage.Eye is (double x, double y, double z))) return false;
+            double dx = x - _shot.X, dy = y - _shot.Y, dz = z - _shot.Z;
+            return dx * dx + dy * dy + dz * dz > Far * Far;
         }
 
         // --- Le décor vu de la caméra ---------------------------------------------------------------------------------------------------------

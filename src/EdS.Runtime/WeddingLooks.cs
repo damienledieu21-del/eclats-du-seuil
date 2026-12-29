@@ -124,7 +124,7 @@ namespace EdS.Runtime
     /// </summary>
     public readonly struct WeddingPose : IEquatable<WeddingPose>
     {
-        public WeddingPose(double x, double z, WeddingGaze gaze, double lookX = 0, double lookZ = 0, VillagerActivity? play = null, bool firm = false, bool eyesDown = false, double pace = 1)
+        public WeddingPose(double x, double z, WeddingGaze gaze, double lookX = 0, double lookZ = 0, VillagerActivity? play = null, bool firm = false, bool eyesDown = false, double pace = 1, bool reach = false)
         {
             X = x;
             Z = z;
@@ -135,6 +135,7 @@ namespace EdS.Runtime
             Firm = firm;
             EyesDown = eyesDown;
             Pace = pace;
+            Reach = reach;
         }
 
         public double X { get; }
@@ -155,7 +156,10 @@ namespace EdS.Runtime
         /// <summary>Allure de marche (1 : le pas ordinaire des PNJ).</summary>
         public double Pace { get; }
 
-        public bool Equals(WeddingPose o) => X == o.X && Z == o.Z && Gaze == o.Gaze && LookX == o.LookX && LookZ == o.LookZ && Play == o.Play && Firm == o.Firm && EyesDown == o.EyesDown && Pace == o.Pace;
+        /// <summary>V3.25.7 : le bras tendu vers le banc, debout (<see cref="WeddingLooks.PlacesNode"/>).</summary>
+        public bool Reach { get; }
+
+        public bool Equals(WeddingPose o) => X == o.X && Z == o.Z && Gaze == o.Gaze && LookX == o.LookX && LookZ == o.LookZ && Play == o.Play && Firm == o.Firm && EyesDown == o.EyesDown && Pace == o.Pace && Reach == o.Reach;
         public override bool Equals(object? o) => o is WeddingPose p && Equals(p);
         public override int GetHashCode() => X.GetHashCode() * 31 + Z.GetHashCode();
     }
@@ -248,6 +252,9 @@ namespace EdS.Runtime
 
         /// <summary>Les deux places vides du premier rang, pour Hubert et Basile, au bout du banc où se tient Thibaut.</summary>
         public static readonly IReadOnlyList<(double X, double Z)> EmptySeats = new[] { (-1105.35, -33.85), (-1104.65, -33.85) };
+
+        /// <summary>Où se tient Thibaut pour poser la main sur le banc : debout devant lui, à côté des deux places vides.</summary>
+        public const double BenchX = -1103.95, BenchZ = -34.4;
 
         /// <summary>Les bancs : les deux premiers (ceux que le héros a livrés) font le premier rang ; les autres viennent du bourg.</summary>
         public static readonly IReadOnlyList<WeddingPiece> Benches = new[]
@@ -534,7 +541,7 @@ namespace EdS.Runtime
                 double pace = scene.Moment == WeddingMoment.Vows ? 1.8 : 1.15;
                 if (!turned) return new WeddingPose(TurnX, TurnZ, WeddingGaze.Groom, firm: true, pace: pace);
                 return new WeddingPose(BrideX, AltarZ, scene.Node == HisNode || scene.Node == HersNode ? WeddingGaze.Groom : scene.Node == RingsNode || scene.Node == WordNode ? WeddingGaze.Hero : WeddingGaze.Point,
-                    heldX, AltarZ - 2, firm: true, pace: pace);
+                    GroomX, AltarZ - 2, firm: true, pace: pace);   // vers frère Anselme, comme le capitaine (V3.25.7 : plus vers la guilde, le dos à la caméra)
             }
             if (npc == Groom)
             {
@@ -543,7 +550,7 @@ namespace EdS.Runtime
                 return new WeddingPose(GroomX, AltarZ, her ? WeddingGaze.Bride : scene.Node == RingsNode || scene.Node == WordNode ? WeddingGaze.Hero : WeddingGaze.Point, BrideX, AltarZ - 2, firm: true);
             }
             // « Thibaut pose la main sur le banc, un instant. »
-            if (npc == Thibaut && scene.Node == PlacesNode) return new WeddingPose(EmptySeats[1].X, EmptySeats[1].Z - 0.62, WeddingGaze.Point, EmptySeats[0].X + 0.35, EmptySeats[0].Z, firm: true);
+            if (npc == Thibaut && scene.Node == PlacesNode) return new WeddingPose(BenchX, BenchZ, WeddingGaze.Point, EmptySeats[1].X - 0.1, EmptySeats[1].Z, firm: true, reach: true);
             if (kiss)
             {
                 if (npc == Aldric) return new WeddingPose(heldX, heldZ, WeddingGaze.Couple, firm: true, eyesDown: true);
@@ -562,8 +569,33 @@ namespace EdS.Runtime
             return npc == Bride || npc == Groom || npc == Thibaut ? new WeddingPose(x, z, WeddingGaze.Point, PoleX, PoleZ) : new WeddingPose(x, z, WeddingGaze.Couple);
         }
 
-        /// <summary>Où attendent les compagnons du héros pendant la cérémonie : au bout du premier rang, hors du champ, tournés vers les mariés.</summary>
-        public static readonly IReadOnlyList<(double X, double Z)> AsideSpots = new[] { (-1107.75, -33.9), (-1108.0, -32.7), (-1097.2, -40.9), (-1096.9, -39.4) };
+        /// <summary>
+        /// Où attendent les compagnons du héros pendant la cérémonie, par deux (un héros en a deux au plus) : au bout du premier rang ; derrière frère Anselme, à
+        /// l'est ; devant la chapelle, à l'ouest. À chaque plan, la première paire hors du champ (<see cref="AsideFor"/>) ; ils y sont tournés vers les mariés.
+        /// </summary>
+        public static readonly IReadOnlyList<(double X, double Z)> AsideSpots = new[] { (-1107.75, -33.9), (-1108.0, -32.7), (-1097.2, -40.9), (-1096.9, -39.4), (-1110.0, -43.0), (-1111.0, -44.0) };
+
+        /// <summary>La place du compagnon <paramref name="slot"/> dans la paire <paramref name="pair"/>.</summary>
+        public static (double X, double Z) AsideSpot(int pair, int slot) => AsideSpots[Math.Max(0, Math.Min(AsideSpots.Count / 2 - 1, pair)) * 2 + Math.Abs(slot % 2)];
+
+        /// <summary>La première paire que ce plan ne montre pas, bouclier compris ; sinon la plus éloignée de l'axe de la vue.</summary>
+        public static int AsideFor(FilmShot shot, double aspect)
+        {
+            for (int pair = 0; pair < AsideSpots.Count / 2; pair++)
+                if (!Seen(AsideSpot(pair, 0)) && !Seen(AsideSpot(pair, 1))) return pair;
+            int best = 0;
+            double most = -1;
+            for (int pair = 0; pair < AsideSpots.Count / 2; pair++)
+            {
+                (double x, double z) = AsideSpot(pair, 0);
+                double off = Math.Abs(Locomotion.Wrap(StyleRules.FaceYaw(shot.X, shot.Z, x, z) - shot.Yaw));
+                if (off <= most) continue;
+                most = off;
+                best = pair;
+            }
+            return best;
+            bool Seen((double X, double Z) at) => WeddingFilm.InField(shot, at.X, at.Z, WeddingFilm.Gear, aspect, double.MaxValue);
+        }
 
         /// <summary>Distance (m) à l'autel sous laquelle un compagnon s'écarte, et son pas (m/s).</summary>
         public const double AsideReach = 14, AsidePace = 1.9;
