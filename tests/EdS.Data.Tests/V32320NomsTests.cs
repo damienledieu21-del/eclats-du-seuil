@@ -142,7 +142,7 @@ public sealed class V32320NomsTests
     {
         string hud = Script("Game", "HudView.cs");
         const string rule = "if (!WorldLabels.OnScreen(screen.x, screen.y, screen.z, Screen.width, Screen.height)) return;";
-        foreach (string method in new[] { "public void Overhead(Vector3 screen, OtherState other, bool isTarget, float opacity = 1f, bool calm = false, float distance = 0f)", "public void Label(Vector3 screen, string text, Color color, bool speech = false, string key = null, float distance = 0f, bool first = false, Vector3? place = null)" })
+        foreach (string method in new[] { "public void Overhead(Vector3 screen, OtherState other, bool isTarget, float distance = 0f)", "public void Label(Vector3 screen, string text, Color color, NameRole role, string key = null, float distance = 0f, Vector3? place = null)" })
         {
             int at = hud.IndexOf(method, StringComparison.Ordinal);
             Assert.True(at >= 0, method);
@@ -153,9 +153,9 @@ public sealed class V32320NomsTests
         }
         Assert.Contains("layout.Shown(_targetShown, _announceShown, _clockShown && _compassShown);", hud, StringComparison.Ordinal);
         Assert.Contains("WorldLabelRole role = isTarget ? WorldLabelRole.Target : WorldLabelRole.Name;", hud, StringComparison.Ordinal);
-        Assert.Contains("speech ? WorldLabelRole.Speech : WorldLabelRole.Name", hud, StringComparison.Ordinal);
+        Assert.Contains("role == NameRole.Speech ? WorldLabelRole.Speech : WorldLabelRole.Name", hud, StringComparison.Ordinal);
         Assert.Contains("if (screen.z < WorldLabels.MinDepth) return;", hud, StringComparison.Ordinal);   // textes flottants
-        Assert.Contains("b.Bubble, new Color(1f, 0.95f, 0.82f), true);", Script("Game", "SpaceView.Residents.cs"), StringComparison.Ordinal);
+        Assert.Contains("b.Bubble, new Color(1f, 0.95f, 0.82f), NameRole.Speech,", Script("Game", "SpaceView.Residents.cs"), StringComparison.Ordinal);
         Assert.Contains("if (screen.z < WorldLabels.MinDepth) continue;", Script("Game", "WorldMarkers.cs"), StringComparison.Ordinal);
         Assert.Contains("if (screen.z < WorldLabels.MinDepth) continue;", Script("Game", "StageFiguresView.cs"), StringComparison.Ordinal);
     }

@@ -21,7 +21,7 @@ public class V3263FacadesTests
     private static string Script(string name, string folder = "Game") => Read("unity", "Assets", "EdS", folder, name);
 
     /// <summary>Lit un PNG de 8 bits par canal ; ligne 0 : le haut de l'image.</summary>
-    private static (int W, int H, int Channels, byte[] Pixels) Png(string file)
+    internal static (int W, int H, int Channels, byte[] Pixels) Png(string file)
     {
         byte[] data = File.ReadAllBytes(file);
         int w = 0, h = 0, channels = 0;

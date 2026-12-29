@@ -412,9 +412,18 @@ public sealed class V3257EssaiNocesTests : IDisposable
         for (int i = 0; i < 600; i++) hud.Update(new HudSituation(), 1 / 60f);
         Assert.All(Enum.GetValues<HudElement>(), e => Assert.True(hud[e] >= HudPresence.Rest(e) - 1e-4f, e.ToString()));
         // Dans tout dialogue, le seul nom de qui parle ; pendant la cérémonie, aucun.
-        Assert.Equal(1f, HudPresence.SpokenName(false, "npc.pretre", "npc.pretre"));
-        Assert.Equal(0f, HudPresence.SpokenName(false, "npc.pretre", "npc.odile"));
-        Assert.Equal(0f, HudPresence.SpokenName(true, "npc.pretre", "npc.pretre"));
+        Assert.Equal(new[] { true, false }, Spoken(staged: false));
+        Assert.Equal(new[] { false, false }, Spoken(staged: true));
+
+        static bool[] Spoken(bool staged)   // V3.26.4 : la règle est dans NameBoard
+        {
+            var names = new NameBoard();
+            names.Begin();
+            names.Add("npc.pretre", "Père Anselme", 0, 0, 100, 28, 3, NameRole.Person);
+            names.Add("npc.odile", "Odile", 500, 0, 100, 28, 2, NameRole.Quest);
+            for (int i = 0; i < 30; i++) names.Solve(NameBoard.ModeOf(staged, "npc.pretre", 1f), null, "npc.pretre", 1 / 60f);
+            return new[] { names.Opacity(0) == 1f, names.Opacity(1) == 1f };
+        }
     }
 
     [Fact]
@@ -436,37 +445,6 @@ public sealed class V3257EssaiNocesTests : IDisposable
         Assert.Equal(1f, hud[HudElement.QuestText]);   // le temps de le lire
         for (int i = 0; i < 1200; i++) hud.Update(new HudSituation(), 1 / 60f);
         Assert.True(hud[HudElement.QuestText] < 0.01f);
-    }
-
-    [Fact]
-    public void Deux_noms_qui_se_touchent_ne_se_lisent_jamais_ensemble_le_plus_proche_gagne()
-    {
-        var names = new LabelLayout();
-        int[] Put(params (string Key, double X, double Y, double Distance, bool Always)[] tags)
-        {
-            names.Clear();
-            int[] at = tags.Select(t => names.Add(t.Key, t.Key, t.X, t.Y, 200, 28, -t.Distance, always: t.Always)).ToArray();
-            names.Solve(0, 0, 1);
-            return at.Where(names.Shown).ToArray();
-        }
-        Assert.Equal(new[] { 1, 2 }, Put(("anselme", 0, 0, 9, false), ("cendre", 60, 10, 4, false), ("lison", 0, 40, 12, false)));
-        // Deux danseurs qui passent et repassent à la même distance : pas de clignotement ; nettement plus proche, l'autre prend la place.
-        Assert.Equal(new[] { 0 }, Put(("rosalie", 0, 0, 5, false), ("aldric", 20, 5, 5.5, false)));
-        Assert.Equal(new[] { 0 }, Put(("rosalie", 0, 0, 5.5, false), ("aldric", 20, 5, 5, false)));
-        Assert.Equal(new[] { 1 }, Put(("rosalie", 0, 0, 7, false), ("aldric", 20, 5, 5, false)));
-        // Un ennemi ou un blessé se montre toujours : les autres l'évitent.
-        Assert.Equal(new[] { 1 }, Put(("rosalie", 0, 0, 1, false), ("loup", 20, 5, 30, true)));
-        var random = new Random(7);
-        for (int round = 0; round < 200; round++)
-        {
-            var tags = Enumerable.Range(0, 25).Select(i => ("n" + i, random.NextDouble() * 900, random.NextDouble() * 300, random.NextDouble() * 16, false)).ToArray();
-            int[] shown = Put(tags);
-            Assert.NotEmpty(shown);
-            foreach (int i in shown)
-                foreach (int j in shown)
-                    if (i < j) Assert.True(Math.Abs(tags[i].Item2 - tags[j].Item2) >= 200 || Math.Abs(tags[i].Item3 - tags[j].Item3) >= 28);
-        }
-        for (int i = 0; i < 3; i++) Put(("a", 0, 0, 1, false), ("b", 0, 0, 2, false));
     }
 
     // --- 4. La robe -------------------------------------------------------------------------------------------------------------------------------------

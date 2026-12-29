@@ -203,3 +203,15 @@ SOL="bords=0,usure=0.5" python3 -I sol/apercu.py <scène> <sortie> ete_pres     
 
 Ambiances : ete, soir, nuit, pluie, hiver, hiversoir, hivernuit, peu (un peu de neige). Vues : ouest, est, sentier, hauteur (les photos de contrôle du jeu), pres, bord,
 mur, dessus, loin, jeu. La lumière est recopiée de `LightTable` ; les photos d'herbe et de terre sont des remplaçantes.
+
+### Trous des bâtiments (V3.26.4)
+
+```bash
+v/bin/python -I facades/trous.py $B <planches> [<modèle> ...]  # dos des faces en rouge, 24 vues par bâtiment ; trous.json : où ils sont
+python3 facades/vitrine_mercerie.py $B                         # les étoffes de la mercerie, dans un vide de sa couleur cuite (sur l'image livrée)
+v/bin/python -I facades/boucher_trous.py $B                    # ajoute les faces manquantes ; relançable, vérifie que rien d'autre ne change
+```
+
+`ajouts.py` dit combien de faces l'atelier avait livrées (`LIVRES`), quel bois déjà cuit reprennent les faces ajoutées et où sont les cases de la vitrine ;
+`maillages.py` et `masques.py` s'en servent : les masques ne dépendent pas des faces ajoutées. Ensuite, relancer `maillages.py` et `masques.py`. Dans `trous.py`, un
+objet mince aux deux faces confondues (les ciseaux de l'enseigne) peut rester un peu rouge sans être un trou.

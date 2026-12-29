@@ -3517,6 +3517,7 @@ namespace EdS.Game
             Camera camera = _camera.Camera;
             IReadOnlyList<OtherState> others = _combat.Others();
             _hud.Speaker = _adventure?.World.Narrative?.OpenNpc;   // V3.25.7 : pendant un dialogue, le seul nom de qui parle
+            _hud.TalkTo = (_adventure?.NpcInReach ?? _adventure?.TroopNpcInReach)?.Id;   // V3.26.4 : en promenade, le nom de celui à qui F parlerait
             _hud.Presence.Update(Situation(player, others), deltaTime);   // V3.26.1 : avant tout dessin, un combat montre tout dès cette image
             foreach (OtherState other in others)
             {
@@ -3528,10 +3529,8 @@ namespace EdS.Game
                 if (_adventure != null && _arena.Player != null && (head.Value - _arena.Player.position).sqrMagnitude > OverheadRange * OverheadRange) continue;
                 Vector3 at = camera.WorldToScreenPoint(head.Value);
                 bool target = other.Id == player.TargetId;
-                // V3.26.1 : en promenade, l'étiquette d'un allié en pleine forme suit la règle des noms ; ennemi, cible ou blessé : toujours.
-                bool calm = !target && !other.IsEnemy && _arena.Player != null && !(other.View.Health < other.View.MaxHealth);
-                _hud.Overhead(at, other, target, calm || _hud.Presence.Staged ? _hud.NameOpacity(other.Id, at, Vector3.Distance(head.Value, _arena.Player.position)) : 1f,
-                    calm && _adventure != null && !_mood.Fighting, _arena.Player != null ? Vector3.Distance(head.Value, _arena.Player.position) : 0f);   // V3.25.7 : hors combat, le plus proche gagne
+                // V3.26.4 : ennemi, cible ou allié en danger : toujours ; un allié en forme suit la règle des noms (NameBoard).
+                _hud.Overhead(at, other, target, _arena.Player != null ? Vector3.Distance(head.Value, _arena.Player.position) : 0f);
             }
             _floating.RemoveAll(f => Time.time - f.Born > f.Seconds);
             foreach (Floating f in _floating)
@@ -3547,7 +3546,7 @@ namespace EdS.Game
             string actor = _stage?.Actor(_adventure), overhead = actor ?? _adventure?.ShownTitle;
             float titled = actor != null ? 1f : _hud.Presence[HudElement.HeroTitle];   // V3.26.1 : le titre s'efface en promenade, pas le nom du souvenir
             if (_adventure != null && _arena.Player != null && overhead != null && titled >= HudPresence.NameFloor)
-                _hud.Label(camera.WorldToScreenPoint(_arena.Player.position + Vector3.up * 2.4f), overhead, UiKit.Alpha(UiKit.Dawn, titled));
+                _hud.Label(camera.WorldToScreenPoint(_arena.Player.position + Vector3.up * 2.4f), overhead, UiKit.Alpha(UiKit.Dawn, titled), NameRole.Own);
             _hud.Player(player, deltaTime);
             // Compagnons : panneau, jauge de lien et menu des ordres (rien sans compagnon).
             _hud.Companions(_combat is ICompanionCommands withCompanions ? withCompanions.Companions() : null, _companionControls.Selected, _companionControls.MenuOpen,

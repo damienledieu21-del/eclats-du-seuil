@@ -53,15 +53,6 @@ namespace EdS.Game
             public bool IsTarget;
         }
 
-        /// <summary>
-        /// V2.98 (essai automatique du 3 décembre 2026 : deux araignées de cristal côte à côte, leurs noms et leurs barres l'un sur l'autre) :
-        /// largeur et hauteur (avant l'échelle) qu'une étiquette garde pour elle ; une étiquette qui chevaucherait une autre déjà posée monte
-        /// au-dessus d'elle (<see cref="LabelStack"/>).
-        /// </summary>
-        private const float PlateKeepWidth = 170f, PlateKeepHeight = 42f;
-
-        private readonly LabelStack _plateStack = new LabelStack();
-
         private readonly Image _veil;
 
         /// <summary>V3.25.7 : le noir d'un changement de plan (0 : rien), sur l'image du jeu ; le dialogue et l'interface restent devant.</summary>
@@ -74,35 +65,50 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// V3.25.7 (essai du 29 décembre 2026 : des noms à moitié effacés l'un sur l'autre, place du bourg) : tout nom posé au-dessus d'une tête ou d'un lieu à
-        /// cette image, d'où qu'il vienne. À la fin de l'image, deux noms qui se touchent ne se dessinent jamais ensemble : le plus proche du héros gagne.
+        /// Tout nom posé au-dessus d'une tête ou d'un lieu à cette image, d'où qu'il vienne. À la fin de l'image, <see cref="NameBoard"/> (V3.26.4) choisit
+        /// lesquels se dessinent et où : jamais deux qui se touchent, un nom entier ou absent.
         /// </summary>
         private struct NameTag
         {
-            public float X, Y, Opacity;
+            public float X, Y;
             public string Text;
             public Color Color;
             public OtherState Other;
-            public bool IsTarget;
+            public WorldLabelRole Role;
         }
 
         private readonly List<NameTag> _tags = new List<NameTag>();
-        private readonly LabelLayout _names = new LabelLayout();
+        private readonly NameBoard _names = new NameBoard();
+        private System.Func<int, double, bool> _nameBlocked;
 
-        /// <summary>Marges (unités de l'interface) autour d'un nom, et avance (m) de celui qui était déjà montré.</summary>
-        private const float NameGapX = 8f, NameGapY = 2f, NameStay = 1f;
+        /// <summary>Marges (unités de l'interface) autour d'un nom.</summary>
+        private const float NameGapX = 8f, NameGapY = 2f;
 
-        private void Names()
+        /// <summary>Haut d'une étiquette de combattant qui porte quelque chose (nom, vie, coup annoncé), sur les 60 de son cadre.</summary>
+        private const float PlateInk = 46f;
+
+        /// <summary>V3.26.4 : à qui la touche d'action parlerait maintenant, ou null : en promenade, c'est son nom qui se montre.</summary>
+        public string TalkTo { get; set; }
+
+        private void Names(float deltaTime)
         {
-            _names.Solve(0, 0, NameStay);
+            if (_nameBlocked == null) _nameBlocked = (i, dy) => NameBlocked(_tags[i], (float)dy);
+            _names.Solve(NameBoard.ModeOf(Presence.Staged, Speaker, Presence[HudElement.Names]), TalkTo, Speaker, deltaTime, _nameBlocked);
             for (int i = 0; i < _tags.Count; i++)
             {
-                if (!_names.Shown(i)) continue;
+                float opacity = _names.Opacity(i);
+                if (opacity < HudPresence.NameFloor) continue;
                 NameTag tag = _tags[i];
-                if (tag.Other != null) DrawPlate(tag.X, tag.Y, tag.Other, tag.IsTarget, tag.Opacity);
-                else DrawLabel(tag.X, tag.Y, tag.Text, tag.Color);
+                float y = tag.Y + (float)_names.OffsetY(i);
+                if (tag.Other != null) DrawPlate(tag.X, y, tag.Other, tag.Role == WorldLabelRole.Target, opacity);
+                else DrawLabel(tag.X, y, tag.Text, UiKit.Alpha(tag.Color, tag.Color.a * opacity));
             }
         }
+
+        /// <summary>Ce nom, décalé de <paramref name="dy"/>, passerait-il sur un panneau, une ligne du haut, la barre de compétences ou une annonce ?</summary>
+        private bool NameBlocked(in NameTag tag, float dy) => tag.Other != null
+            ? PlateCovered(tag.X, tag.Y + dy, tag.Role, tag.Other.IsEnemy)
+            : LabelCovered(tag.X, tag.Y + dy, Mathf.Min(400f, (float)LabelLayout.TextWidth(tag.Text, LabelFont)), tag.Role);
 
         private readonly Canvas _canvas;
         private readonly RectTransform _screen, _plates, _floats, _center;
@@ -247,12 +253,6 @@ namespace EdS.Game
         private string _newsQuest, _newsStep, _newsProgress, _awaited;
         private int _newsNight = -1, _newsMarket = -1, _newsOrder = int.MinValue;
         private string _newsWaiting;
-
-        /// <summary>
-        /// Opacité du nom <paramref name="id"/> à l'écran (pixels), à <paramref name="distance"/> mètres du héros ; le PNJ utile à la quête reste signalé.
-        /// </summary>
-        public float NameOpacity(string id, Vector3 screen, float distance) => Presence.Staged || Speaker != null ? HudPresence.SpokenName(Presence.Staged, Speaker, id) :
-            HudPresence.NameOpacity(Presence[HudElement.Names], Awaited(id), distance, (screen.x - Screen.width * 0.5f) / Mathf.Max(1, Screen.height));
 
         /// <summary>V3.25.7 : le PNJ qui parle au héros, ou null : pendant un dialogue, seul son nom reste au-dessus des têtes.</summary>
         public string Speaker { get; set; }
@@ -924,13 +924,12 @@ namespace EdS.Game
             UiKit.Show(_canvas, true);
             _time += deltaTime;
             _plateCount = 0;
-            _plateStack.Clear();   // V2.98
             _floatCount = 0;
             _markerCount = 0;
             _starCount = 0;
             _toastCount = 0;
             _labelCount = 0;
-            _names.Clear();   // V3.25.7
+            _names.Begin();   // V3.25.7, V3.26.4
             _tags.Clear();
         }
 
@@ -1338,39 +1337,35 @@ namespace EdS.Game
         }
 
         /// <summary>Étiquette au-dessus d'un combattant (position à l'écran en pixels réels, z négatif : derrière la caméra).</summary>
-        /// <remarks>
-        /// V3.26.1 : <paramref name="opacity"/> d'un allié en promenade ; toujours 1 pour un ennemi, la cible ou un blessé. V3.25.7 : <paramref name="calm"/>, un
-        /// allié en promenade, à <paramref name="distance"/> m du héros, cède la place à un nom plus proche (<see cref="NameTag"/>).
-        /// </remarks>
-        public void Overhead(Vector3 screen, OtherState other, bool isTarget, float opacity = 1f, bool calm = false, float distance = 0f)
+        /// <remarks>V3.26.4 : <paramref name="distance"/> du héros (m) ; ce qui se montre, et où, est choisi à la fin de l'image (<see cref="NameBoard"/>).</remarks>
+        public void Overhead(Vector3 screen, OtherState other, bool isTarget, float distance = 0f)
         {
-            if (opacity < HudPresence.NameFloor) return;
             // V3.23.20 (essai en jeu du 18 décembre 2026) : derrière la caméra, tout contre elle ou hors de l'écran, aucune étiquette (rien de
             // collé au bord) ; sur la ligne de l'état du monde ou du coup annoncé affichée, aucune non plus, sauf la plaque de la cible.
             if (!WorldLabels.OnScreen(screen.x, screen.y, screen.z, Screen.width, Screen.height)) return;
             WorldLabelRole role = isTarget ? WorldLabelRole.Target : WorldLabelRole.Name;
             float k = UiKit.ReferenceHeight / Mathf.Max(1, Screen.height);
-            // V2.95 (défaut 32) : une étiquette qui passerait sur la vie, la cible, la boussole, la carte ou les quêtes n'est pas montrée.
-            float px = screen.x * k, under = (Screen.height - screen.y) * k;
-            float py = _plateStack.Unstacked(px, under, PlateKeepWidth * _worldScale, PlateKeepHeight * _worldScale);
-            if (calm) py = under;   // V3.25.7 : en promenade, pas d'étage de noms : le plus proche gagne
-            // Relecture de la PR #314 : une étiquette montée qui passerait sur un panneau reprend sa place (mieux vaut deux noms l'un sur
-            // l'autre qu'un nom caché) ; à sa place, si elle y passe aussi, elle n'est pas montrée.
-            if (py != under && TopLines(px, py, role)) py = under;   // V3.23.20 : montée sur une ligne du haut, elle reprend sa place
-            if (py != under && CoversPanels(px, py)) py = under;
-            if (CoversPanels(px, py)) return;
-            if (TopLines(px, py, role)) return;
-            // Essai du 21 décembre 2026 : rien derrière la barre de compétences ni l'indication ; un compagnon s'efface sous une annonce.
-            if (_layout != null)
-            {
-                float left = px - 90f * _worldScale, top = py - 60f * _worldScale, wide = 180f * _worldScale, high = 60f * _worldScale;
-                if (_layout.CoversBottom(left, top, wide, high) || !other.IsEnemy && _layout.CoversToasts(left, top, wide, high)) return;
-            }
-            if (!calm) _plateStack.Keep(px, py);
+            float px = screen.x * k, py = (Screen.height - screen.y) * k;
+            if (PlateCovered(px, py, role, other.IsEnemy)) return;
             string shownName = DisplayNames.Of(other.Id);
-            _names.Add(other.Id, shownName, px, py - 30f * _worldScale, Mathf.Max(124f, (float)LabelLayout.TextWidth(shownName, 18f)) * _worldScale + NameGapX,
-                60f * _worldScale + NameGapY, -distance, always: !calm);
-            _tags.Add(new NameTag { X = px, Y = py, Opacity = opacity, Other = other, IsTarget = isTarget });
+            _names.Add(other.Id, shownName, px, py - (60f - PlateInk / 2f) * _worldScale, Mathf.Max(124f, (float)LabelLayout.TextWidth(shownName, 18f)) * _worldScale + NameGapX,
+                PlateInk * _worldScale + NameGapY, distance, NameBoard.RoleOf(isTarget, other.IsEnemy, other.View.Health, other.View.MaxHealth), OffCentre(screen));
+            _tags.Add(new NameTag { X = px, Y = py, Other = other, Role = role });
+        }
+
+        /// <summary>Écart d'un point au milieu de l'écran, en part de sa hauteur.</summary>
+        private static float OffCentre(Vector3 screen) => (screen.x - Screen.width * 0.5f) / Mathf.Max(1, Screen.height);
+
+        /// <summary>
+        /// V2.95 (défaut 32) : une étiquette qui passerait sur la vie, la cible, la boussole, la carte ou les quêtes n'est pas montrée. Essai du 21 décembre 2026 :
+        /// rien derrière la barre de compétences ni l'indication ; un compagnon s'efface sous une annonce.
+        /// </summary>
+        private bool PlateCovered(float px, float py, WorldLabelRole role, bool enemy)
+        {
+            if (CoversPanels(px, py) || TopLines(px, py, role)) return true;
+            if (_layout == null) return false;
+            float left = px - 90f * _worldScale, top = py - 60f * _worldScale, wide = 180f * _worldScale, high = 60f * _worldScale;
+            return _layout.CoversBottom(left, top, wide, high) || !enemy && _layout.CoversToasts(left, top, wide, high);
         }
 
         private void DrawPlate(float px, float py, OtherState other, bool isTarget, float opacity)
@@ -1457,15 +1452,15 @@ namespace EdS.Game
 
         /// <summary>Nom d'un PNJ, d'un point sûr ou d'un nœud de récolte au-dessus de lui (position à l'écran en pixels réels).</summary>
         /// <remarks>
-        /// V3.25.7 : <paramref name="key"/> : de qui est ce nom (une seule fois à l'écran) ; <paramref name="distance"/> au héros (m), qui décide entre deux noms qui se
-        /// touchent ; <paramref name="first"/> : passe avant les autres (le PNJ de la quête) ; <paramref name="place"/> : où il est, dans le monde.
+        /// V3.26.4 : <paramref name="role"/> : de quoi est ce nom ; <paramref name="key"/> : de qui (une seule fois à l'écran) ; <paramref name="distance"/> du
+        /// héros (m) ; <paramref name="place"/> : où il est, dans le monde. Ce qui se montre, et où, est choisi à la fin de l'image (<see cref="NameBoard"/>).
         /// </remarks>
-        public void Label(Vector3 screen, string text, Color color, bool speech = false, string key = null, float distance = 0f, bool first = false, Vector3? place = null)
+        public void Label(Vector3 screen, string text, Color color, NameRole role, string key = null, float distance = 0f, Vector3? place = null)
         {
             // V3.23.20 (essai en jeu du 18 décembre 2026 : le titre « Lame de la Guilde » du héros sur la ligne de l'état du monde, collé en
             // haut au milieu caméra rapprochée) : derrière la caméra, tout contre elle ou hors de l'écran, aucune étiquette ; et rien sur la
             // ligne de l'état du monde ni du coup annoncé quand elles sont affichées, ni coupé par le haut (HudLayoutV21.CoversTopLines), sauf
-            // une bulle de paroles (<paramref name="speech"/>).
+            // une bulle de paroles (<see cref="NameRole.Speech"/>).
             if (!WorldLabels.OnScreen(screen.x, screen.y, screen.z, Screen.width, Screen.height)) return;
             // V2.99 (défaut 15 de l'essai du 3 décembre 2026 : « Maëlle, la forgeronne · à la forge », « Forge de Maëlle » à moitié sous le cadre
             // de la vie et sous la boussole) : comme les étiquettes des combattants, une étiquette de la scène qui passerait sur un panneau (vie,
@@ -1479,14 +1474,23 @@ namespace EdS.Game
             double kept = LabelLayout.KeepInside(lx, lw * LabelLayout.EdgeWidthFactor, Screen.width * lk, LabelLayout.EdgeMargin);
             if (double.IsNaN(kept)) return;
             lx = (float)kept;
-            if (_layout != null && _layout.CoversPanels(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight)) return;
-            if (_layout != null && _layout.CoversTopLines(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight, speech ? WorldLabelRole.Speech : WorldLabelRole.Name)) return;
-            // Essai du 21 décembre 2026 : ni nom ni bulle derrière la barre de compétences ou l'indication ; un nom s'efface sous une annonce.
-            if (_layout != null && (_layout.CoversBottom(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight)
-                || !speech && _layout.CoversToasts(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight))) return;
-            _names.Add(key, text, lx, ly, LabelLayout.TextWidth(text, LabelFont) + NameGapX, LabelHeight + NameGapY, (speech ? 20000f : first ? 10000f : 0f) - distance,
+            WorldLabelRole kind = role == NameRole.Speech ? WorldLabelRole.Speech : WorldLabelRole.Name;
+            if (LabelCovered(lx, ly, lw, kind)) return;
+            _names.Add(key, text, lx, ly, LabelLayout.TextWidth(text, LabelFont) + NameGapX, LabelHeight + NameGapY, distance, role, OffCentre(screen),
                 place.HasValue ? place.Value.x : double.NaN, place.HasValue ? place.Value.z : double.NaN);
-            _tags.Add(new NameTag { X = lx, Y = ly, Text = text, Color = color });
+            _tags.Add(new NameTag { X = lx, Y = ly, Text = text, Color = color, Role = kind });
+        }
+
+        /// <summary>
+        /// Le nom de largeur <paramref name="lw"/> passerait-il sur un panneau ou une ligne du haut ? Essai du 21 décembre 2026 : ni nom ni bulle derrière la barre
+        /// de compétences ou l'indication ; un nom s'efface sous une annonce.
+        /// </summary>
+        private bool LabelCovered(float lx, float ly, float lw, WorldLabelRole kind)
+        {
+            if (_layout == null) return false;
+            float left = lx - lw / 2f, top = ly - LabelHeight / 2f;
+            return _layout.CoversPanels(left, top, lw, LabelHeight) || _layout.CoversTopLines(left, top, lw, LabelHeight, kind) || _layout.CoversBottom(left, top, lw, LabelHeight)
+                || kind != WorldLabelRole.Speech && _layout.CoversToasts(left, top, lw, LabelHeight);
         }
 
         private void DrawLabel(float lx, float ly, string text, Color color)
@@ -1899,7 +1903,7 @@ namespace EdS.Game
         /// <summary>Fin d'une image : ce qui n'a pas servi se cache, les annonces s'écrivent, les effets avancent.</summary>
         public void End(float deltaTime)
         {
-            Names();   // V3.25.7
+            Names(deltaTime);   // V3.25.7, V3.26.4
             for (int i = _plateCount; i < _platePool.Count; i++) UiKit.Show(_platePool[i].Node, false);
             for (int i = _floatCount; i < _floatPool.Count; i++) _floatPool[i].Show(false);
             for (int i = _labelCount; i < _labelPool.Count; i++) _labelPool[i].Show(false);

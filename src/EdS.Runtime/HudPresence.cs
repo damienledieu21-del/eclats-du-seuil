@@ -39,7 +39,7 @@ namespace EdS.Runtime
         /// <summary>Texte de l'étape de la quête suivie ; son titre reste.</summary>
         QuestText,
 
-        /// <summary>Noms au-dessus des têtes, tous montrés ; effacé : <see cref="HudPresence.NameOpacity"/> choisit lesquels.</summary>
+        /// <summary>Noms au-dessus des têtes, tous montrés ; effacé : seulement ceux qui importent (<see cref="NameBoard"/>).</summary>
         Names,
 
         /// <summary>Titre de guilde au-dessus du héros.</summary>
@@ -141,7 +141,7 @@ namespace EdS.Runtime
         /// <summary>Plus longue image comptée (s) : un chargement ne mange pas le temps de lecture d'une nouvelle étape.</summary>
         public const float LongestStep = 0.25f;
 
-        /// <summary>Sous cette opacité, un nom n'est pas dessiné (et ne prend la place d'aucun autre).</summary>
+        /// <summary>Sous cette opacité, un nom n'est pas dessiné.</summary>
         public const float NameFloor = 0.05f;
 
         /// <summary>Un ennemi calme compte comme proche en deçà (m) ; un mannequin ou un piège (sans points de vie), de tout près seulement.</summary>
@@ -268,29 +268,6 @@ namespace EdS.Runtime
 
         /// <summary>V3.25.7 : une cérémonie se joue sous cette interface.</summary>
         public bool Staged { get; private set; }
-
-        /// <summary>
-        /// V3.25.7 : le nom de <paramref name="id"/> pendant un dialogue : celui de qui parle, entier ; les autres, absents. Pendant une cérémonie, aucun.
-        /// </summary>
-        public static float SpokenName(bool staged, string? speaker, string? id) => !staged && speaker != null && speaker == id ? 1f : 0f;
-
-        /// <summary>
-        /// Opacité d'un nom au-dessus d'une tête. <paramref name="names"/> : l'opacité de <see cref="HudElement.Names"/> (1 : tous, comme avant) ;
-        /// <paramref name="useful"/> : la quête en cours demande de lui parler, il reste signalé. Sinon le nom vient quand on s'approche (entier à
-        /// 3,5 m, absent à 6 m) ou quand on regarde vers lui : <paramref name="offCentre"/>, écart au milieu de l'écran en part de sa hauteur,
-        /// et <paramref name="distance"/> jusqu'à 16 m. Continue partout : aucun clignotement.
-        /// </summary>
-        public static float NameOpacity(float names, bool useful, double distance, double offCentre)
-        {
-            if (useful || names >= 1f) return 1f;
-            double near = Falling(distance, 3.5, 6.0);
-            double gaze = Falling(Math.Abs(offCentre), 0.10, 0.18) * Falling(distance, 12.0, 16.0);
-            return (float)Math.Max(Math.Max(0f, names), Math.Max(near, gaze));
-        }
-
-        /// <summary>1 jusqu'à <paramref name="full"/>, 0 à partir de <paramref name="none"/>, en ligne droite entre les deux (NaN : 0).</summary>
-        private static double Falling(double value, double full, double none) =>
-            value <= full ? 1.0 : value < none ? (none - value) / (none - full) : 0.0;
     }
 
     /// <summary>
