@@ -125,7 +125,7 @@ public sealed class V306SourcesTests
         // Relecture indépendante de la PR #330 : une erreur montrée, jamais « en préparation » pour toujours.
         string reopen = game.Substring(game.IndexOf("private IEnumerator ReopenAdventure(", StringComparison.Ordinal), 1800);
         Assert.Contains("more = steps.MoveNext();", reopen, StringComparison.Ordinal);
-        Assert.Contains("Say(\"Aventure indisponible : \" + e.Message);", reopen, StringComparison.Ordinal);
+        Assert.Contains("RefuseAdventure(e);", reopen, StringComparison.Ordinal);   // essai du 28 décembre 2026 : écran de refus, plus l'arène
         Assert.Contains("_ready = true;", reopen, StringComparison.Ordinal);
     }
 

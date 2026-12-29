@@ -30,6 +30,17 @@ namespace EdS.Data.Json
             return Read(JsonInput.ReadFile(path, report, MaxBytes), report);
         }
 
+        /// <summary>
+        /// Le fichier annonce-t-il un format plus récent que celui que ce programme lit (<c>schemaVersion</c> au-delà de
+        /// <see cref="SaveValidator.CurrentSchemaVersion"/>) ? Faux s'il est illisible au point de ne pas le dire (fichier abîmé).
+        /// </summary>
+        public static bool IsNewer(string path)
+        {
+            var report = new ValidationReport();
+            byte[]? json = JsonInput.ReadFile(path, report, MaxBytes);
+            return json != null && JsonInput.Parse(json, report, (input, element) => { }, MaxBytes).SchemaVersion > SaveValidator.CurrentSchemaVersion;
+        }
+
         public static SaveLoadResult Read(string json)
         {
             var report = new ValidationReport();
