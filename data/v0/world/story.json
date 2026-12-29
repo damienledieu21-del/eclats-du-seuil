@@ -12204,6 +12204,23 @@
           {
             "conditions": [
               {
+                "if": "festival",
+                "id": "festival.noces_du_bourg"
+              },
+              {
+                "if": "fact",
+                "id": "fact.v325.noces.maries"
+              },
+              {
+                "if": "questNotStarted",
+                "id": "quest.peaux_pour_l_auberge"
+              }
+            ],
+            "node": "v3256_accueil_fete"
+          },
+          {
+            "conditions": [
+              {
                 "if": "questNotStarted",
                 "id": "quest.peaux_pour_l_auberge"
               }
@@ -12337,6 +12354,106 @@
                 ],
                 "effects": [],
                 "next": "v3256_noces"
+              }
+            ],
+            "lines": [
+              {
+                "conditions": [
+                  {
+                    "if": "moon",
+                    "id": "red"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v3247.lune.aubergiste.rouge_peaux"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "activity",
+                    "id": "npc.aubergiste",
+                    "step": "pipe"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v231.mathurin.pipe"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "activity",
+                    "id": "npc.boulanger",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "activity",
+                    "id": "npc.epiciere",
+                    "step": "taverne"
+                  },
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v231.mathurin.salle_pleine"
+              },
+              {
+                "conditions": [
+                  {
+                    "if": "fact",
+                    "id": "fact.met.aubergiste"
+                  }
+                ],
+                "text": "text.v1910.aubergiste.retrouvailles"
+              }
+            ]
+          },
+          {
+            "id": "v3256_accueil_fete",
+            "text": "text.aubergiste.accueil",
+            "choices": [
+              {
+                "text": "text.aubergiste.accueil.accepter",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.peaux_pour_l_auberge"
+                  }
+                ],
+                "effects": [
+                  {
+                    "do": "startQuest",
+                    "id": "quest.peaux_pour_l_auberge"
+                  }
+                ],
+                "next": "accepte"
+              },
+              {
+                "text": "text.aubergiste.accueil.plus_tard",
+                "conditions": [],
+                "effects": [],
+                "next": null
+              },
+              {
+                "text": "text.ch2.aubergiste.accueil.ardoise",
+                "conditions": [
+                  {
+                    "if": "questNotStarted",
+                    "id": "quest.dette_a_l_auberge"
+                  },
+                  {
+                    "if": "levelAtLeast",
+                    "value": 5
+                  }
+                ],
+                "effects": [],
+                "next": "ch2_dette"
               }
             ],
             "lines": [

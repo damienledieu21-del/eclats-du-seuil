@@ -160,6 +160,31 @@ public sealed class V3256ApresNocesTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Relecture indépendante de la PR #438 : personne ne raconte l'après pendant la fête elle-même, quelles que soient les quêtes du joueur ; Mathurin
+    /// y propose encore ses peaux, puis retrouve la réponse le lendemain.
+    /// </summary>
+    [Fact]
+    public void Pendant_la_fete_personne_ne_raconte_l_apres()
+    {
+        SavedCharacter toasted = Wed(Day.Value, "thibaut", F + "fete.toast");
+        foreach (SavedCharacter hero in new[] { toasted, Later(toasted) })
+            foreach (int minute in new[] { 17 * 60, 22 * 60 })
+                foreach ((string npc, string _) in Folk)
+                    Assert.DoesNotContain(new Game(_folder, hero).At(npc, Day.Value, minute).Open(npc).Options, o => o.Text == P + "depuis");
+        DialogueView feast = new Game(_folder, toasted).At(Mathurin, Day.Value, 17 * 60).Open(Mathurin);
+        Assert.Equal("v3256_accueil_fete", feast.Node);
+        Assert.Contains(feast.Options, o => o.Text == "text.aubergiste.accueil.accepter");
+        DialogueView after = new Game(_folder, toasted).At(Mathurin, Day.Value + 1, 10 * 60).Open(Mathurin);
+        Assert.Equal("accueil", after.Node);
+        Assert.Contains(after.Options, o => o.Text == P + "depuis");
+        // Le même accueil, à cette réponse près.
+        Dialogue d = Story.Dialogue("dialogue.aubergiste");
+        DialogueNode usual = d.Node("accueil"), party = d.Node("v3256_accueil_fete");
+        Assert.Equal(usual.Choices.Where(c => c.Text != P + "depuis").Select(c => (c.Text, c.Next)), party.Choices.Select(c => (c.Text, c.Next)));
+        Assert.Equal((usual.Text, string.Join("|", usual.Lines.Select(l => l.Text))), (party.Text, string.Join("|", party.Lines.Select(l => l.Text))));
+    }
+
     /// <summary>Aucune entrée nouvelle, donc rien de caché : les réponses s'ajoutent, sans effet, à des accueils qui gardent les leurs ; bornes tenues.</summary>
     [Fact]
     public void Aucune_entree_nouvelle_aucune_reponse_a_effet_bornes_tenues()
