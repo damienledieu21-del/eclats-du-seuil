@@ -173,6 +173,7 @@ namespace EdS.Game
         private WeatherLook _weatherLook = WeatherLook.Clear;
         private long _weatherKey = long.MinValue;
         private WeatherKind? _weatherForced;
+        private int _lightStamp;   // V3.26.2 : dernier réglage en direct relu
         private int _shownCharges = -1;
 
         /// <summary>Relecture de l'essai 7 : lieu et combat pour la musique, relus quatre fois par seconde.</summary>
@@ -2532,15 +2533,16 @@ namespace EdS.Game
             // l'éditeur (curseurs du catalogue) ; -1 hors de l'aventure (plein jour).
             long lightKey = _adventure != null ? _adventure.World.Zone.Time.Day * 1440 + _adventure.World.Zone.Time.Minute : -1;
             // Sous-lot V2.2 : le temps, relu seulement quand la minute du monde change (ou le temps forcé par le menu d'essai).
-            if (lightKey != _weatherKey || StyleWeather.Forced != _weatherForced)
+            if (lightKey != _weatherKey || StyleWeather.Forced != _weatherForced || LightTuning.Stamp != _lightStamp)
             {
                 _weatherKey = lightKey;
                 _weatherForced = StyleWeather.Forced;
+                _lightStamp = LightTuning.Stamp;   // V3.26.2 : réglage en direct (éditeur)
                 if (_adventure == null) _weatherLook = WeatherLook.Clear;
                 else
                 {
                     _weatherState = StyleWeather.Forced is WeatherKind forced ? WeatherCycle.Typical(forced) : _adventure.Weather();
-                    _weatherLook = WeatherCycle.Look(_weatherState, _adventure.Light());
+                    _weatherLook = WeatherCycle.Look(_weatherState, LightTuning.Light(_adventure.Light()));
                 }
                 StyleWorld.SetWeather(_adventure != null ? _weatherLook : (WeatherLook?)null);
                 _lightKey = long.MinValue;   // la lumière est réappliquée avec le nouveau temps

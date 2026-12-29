@@ -363,7 +363,7 @@ namespace EdS.Game
                 bool on = lamps > 0.02f && lit < _budget.Lights && s.Distance < LanternReach;
                 if (on) lit++;
                 if (s.Lantern.enabled != on) s.Lantern.enabled = on;
-                if (on) s.Lantern.intensity = 1.6f * lamps;
+                if (on) s.Lantern.intensity = 1.6f * StyleWorld.LanternForce * lamps;   // V3.26.2 : force en espace Linéaire
             }
         }
 

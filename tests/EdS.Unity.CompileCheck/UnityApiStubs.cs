@@ -10,6 +10,7 @@ namespace UnityEngine
     public class Behaviour : Component { public bool enabled { get; set; } }
     public class MonoBehaviour : Behaviour { public Coroutine StartCoroutine(System.Collections.IEnumerator routine) => null; }
     public sealed class Coroutine { }
+    public class WaitForSecondsRealtime { public WaitForSecondsRealtime(float time) { } }
     public sealed class WaitForEndOfFrame { }
     [System.AttributeUsage(System.AttributeTargets.Class)] public sealed class DefaultExecutionOrderAttribute : System.Attribute { public DefaultExecutionOrderAttribute(int order) { } }
     public struct FrameTiming { public double cpuFrameTime; public double cpuMainThreadFrameTime; public double cpuMainThreadPresentWaitTime; public double cpuRenderThreadFrameTime; public double gpuFrameTime; }
@@ -143,7 +144,7 @@ namespace UnityEngine
         public void Stop(bool withChildren, ParticleSystemStopBehavior stopBehavior) { }
     }
     public enum RuntimePlatform { WindowsEditor, WindowsPlayer, Android, IPhonePlayer }
-    public static class Application { public static bool isBatchMode => false; public static string buildGUID => ""; public static void Quit() { } public static string unityVersion => ""; public static bool isEditor => false; public static bool isFocused => false; public static string dataPath => ""; public static string streamingAssetsPath => ""; public static string persistentDataPath => ""; public static bool isMobilePlatform => false; public static RuntimePlatform platform => default; public static int targetFrameRate { get; set; } public static ThreadPriority backgroundLoadingPriority { get; set; } public static event System.Action quitting { add { } remove { } } public delegate void LogCallback(string condition, string stackTrace, LogType type); public static event LogCallback logMessageReceived { add { } remove { } } public static event System.Action onBeforeRender { add { } remove { } } }
+    public static class Application { public static bool isBatchMode => false; public static string buildGUID => ""; public static void Quit() { } public static string unityVersion => ""; public static bool isPlaying => false; public static bool isEditor => false; public static bool isFocused => false; public static string dataPath => ""; public static string streamingAssetsPath => ""; public static string persistentDataPath => ""; public static bool isMobilePlatform => false; public static RuntimePlatform platform => default; public static int targetFrameRate { get; set; } public static ThreadPriority backgroundLoadingPriority { get; set; } public static event System.Action quitting { add { } remove { } } public delegate void LogCallback(string condition, string stackTrace, LogType type); public static event LogCallback logMessageReceived { add { } remove { } } public static event System.Action onBeforeRender { add { } remove { } } }
     public enum LogType { Error, Assert, Warning, Log, Exception }
     public static class ScreenCapture { public static void CaptureScreenshot(string filename) { } public static Texture2D CaptureScreenshotAsTexture() => null; }   // V3.24.3 : mode photo
     public class AsyncOperation { public bool isDone => true; public float progress => 1f; }
@@ -163,7 +164,7 @@ namespace UnityEngine
     public class Texture : Object { public int width => 0; public int height => 0; public TextureWrapMode wrapMode { get; set; } public static uint streamingTextureCount => 0; public static uint nonStreamingTextureCount => 0; public static ulong currentTextureMemory => 0; public static ulong desiredTextureMemory => 0; public static ulong nonStreamingTextureMemory => 0; public static ulong totalTextureMemory => 0; }
     public enum TextureWrapMode { Repeat, Clamp, Mirror, MirrorOnce }
     public static class ImageConversion { public static bool LoadImage(Texture2D tex, byte[] data) => false; public static bool LoadImage(Texture2D tex, byte[] data, bool markNonReadable) => false; }
-    public sealed class Texture2D : Texture { public Texture2D(int width, int height, TextureFormat format, bool mipChain) { } public Texture2D(int width, int height, TextureFormat format, bool mipChain, bool linear) { } public void Apply(bool updateMipmaps) { } public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { } public static Texture2D whiteTexture => null; public FilterMode filterMode { get; set; } public void LoadRawTextureData(byte[] data) { } public void Apply() { } public Color32[] GetPixels32() => null; public Color[] GetPixels() => null; public void SetPixels32(Color32[] colors) { } public byte[] EncodeToPNG() => null; public void ReadPixels(Rect source, int destX, int destY) { } }
+    public sealed class Texture2D : Texture { public Texture2D(int width, int height, TextureFormat format, bool mipChain) { } public Texture2D(int width, int height, TextureFormat format, bool mipChain, bool linear) { } public void Apply(bool updateMipmaps) { } public void Apply(bool updateMipmaps, bool makeNoLongerReadable) { } public static Texture2D whiteTexture => null; public FilterMode filterMode { get; set; } public void LoadRawTextureData(byte[] data) { } public void Apply() { } public Color32[] GetPixels32() => null; public Color[] GetPixels() => null; public void SetPixels32(Color32[] colors) { } public void SetPixels(Color[] colors) { } public byte[] EncodeToPNG() => null; public void ReadPixels(Rect source, int destX, int destY) { } }
     public enum TextureFormat { RGBA32 = 4, RGBAHalf = 17 }
     // Correctifs du 21 décembre 2026 : lecture d'une réduction du panorama HDR du ciel (lune fendue).
     public enum RenderTextureFormat { ARGB32 = 0, ARGBHalf = 2 }
@@ -277,6 +278,7 @@ namespace UnityEngine.Rendering
     public class VolumeParameter<T> { public T value { get; set; } public bool overrideState { get; set; } public void Override(T x) { } }
     public class FloatParameter : VolumeParameter<float> { }
     public sealed class ClampedFloatParameter : FloatParameter { }
+    public sealed class TextureParameter : VolumeParameter<UnityEngine.Texture> { }
     public sealed class MinFloatParameter : FloatParameter { }
     public class ColorParameter : VolumeParameter<UnityEngine.Color> { }
     public sealed class VolumeProfile : ScriptableObject { public T Add<T>(bool overrides = false) where T : VolumeComponent => default; }
@@ -305,6 +307,8 @@ namespace UnityEngine.Rendering.Universal
     public sealed class Tonemapping : UnityEngine.Rendering.VolumeComponent { public TonemappingModeParameter mode; }
     public sealed class ColorAdjustments : UnityEngine.Rendering.VolumeComponent { public UnityEngine.Rendering.FloatParameter postExposure; public UnityEngine.Rendering.ClampedFloatParameter contrast; public UnityEngine.Rendering.ClampedFloatParameter saturation; public UnityEngine.Rendering.ColorParameter colorFilter; }
     public sealed class Bloom : UnityEngine.Rendering.VolumeComponent { public UnityEngine.Rendering.MinFloatParameter threshold; public UnityEngine.Rendering.MinFloatParameter intensity; }
+    // V3.26.2 : table de couleurs (rendu des tons).
+    public sealed class ColorLookup : UnityEngine.Rendering.VolumeComponent { public UnityEngine.Rendering.TextureParameter texture; public UnityEngine.Rendering.ClampedFloatParameter contribution; }
     public sealed class Vignette : UnityEngine.Rendering.VolumeComponent { public UnityEngine.Rendering.ClampedFloatParameter intensity; }
     // V3.24.3 : profondeur de champ du mode photo (flou gaussien).
     public enum DepthOfFieldMode { Off, Gaussian, Bokeh }
@@ -312,7 +316,7 @@ namespace UnityEngine.Rendering.Universal
     public sealed class DepthOfField : UnityEngine.Rendering.VolumeComponent { public DepthOfFieldModeParameter mode; public UnityEngine.Rendering.MinFloatParameter gaussianStart; public UnityEngine.Rendering.MinFloatParameter gaussianEnd; }
     public sealed class UniversalAdditionalCameraData : MonoBehaviour { public bool renderPostProcessing { get; set; } }
     public static class CameraExtensions { public static UniversalAdditionalCameraData GetUniversalAdditionalCameraData(this Camera camera) => null; }
-    public sealed class UniversalRenderPipelineAsset : RenderPipelineAsset { public static UniversalRenderPipelineAsset Create(ScriptableRendererData d = null) => null; public bool supportsCameraOpaqueTexture { get; set; } }
+    public sealed class UniversalRenderPipelineAsset : RenderPipelineAsset { public static UniversalRenderPipelineAsset Create(ScriptableRendererData d = null) => null; public bool supportsCameraOpaqueTexture { get; set; } public int colorGradingLutSize { get; set; } }
 }
 namespace UnityEditor
 {

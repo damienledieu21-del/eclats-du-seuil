@@ -104,14 +104,15 @@ namespace EdS.Game
             _band.transform.position = new Vector3(at.x, at.y * (1f - scale), at.z);   // angles justes à toute altitude (HorizonPanorama.WorldY)
             // La lumière de l'heure (jour, nuit, météo), un peu fondue dans la brume : le pied se perd dans la brume du moment.
             Color tint = Color.Lerp(StyleWorld.HorizonLight, RenderSettings.fogColor, StyleWorld.HorizonVeil);
+            float clear = 1f - StyleWorld.HorizonHaze;   // V3.26.2 : le bas du ciel, de la couleur de la brume, passe un peu devant les montagnes
             _top.SetTexture("_MainTex", top);
-            _top.SetColor("_Color", new Color(tint.r, tint.g, tint.b, choice.TopAlpha));
+            _top.SetColor("_Color", new Color(tint.r, tint.g, tint.b, choice.TopAlpha * clear));
             bool both = under != null && choice.UnderAlpha > 0f;
             _underRenderer.gameObject.SetActive(both);
             if (both)
             {
                 _under.SetTexture("_MainTex", under);
-                _under.SetColor("_Color", new Color(tint.r, tint.g, tint.b, choice.UnderAlpha));
+                _under.SetColor("_Color", new Color(tint.r, tint.g, tint.b, choice.UnderAlpha * clear));
             }
             return true;
         }

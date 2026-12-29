@@ -677,6 +677,20 @@ namespace EdS.Game
 
         [HideInInspector] public int AmbienceVersion;
 
+        // V3.26.2 : le dehors vient de la table EdS.Runtime.LightTable ; ces curseurs s'y ajoutent en écart à leurs valeurs d'origine (1 ou 0 : aucun écart).
+        internal Color SunColorShift => Shift(SunColor, DefaultSunColor);
+        internal Color AmbientSkyShift => Shift(AmbientSky, DefaultAmbientSky);
+        internal Color AmbientHorizonShift => Shift(AmbientHorizon, DefaultAmbientHorizon);
+        internal Color AmbientGroundShift => Shift(AmbientGround, DefaultAmbientGround);
+        internal Color FogShift => Shift(FogColor, DefaultFogColor);
+        internal float SunIntensityShift => SunIntensity / DefaultSunIntensity;
+        internal float BloomShift => Bloom / DefaultBloom;
+        internal float ExposureShift => Exposure - DefaultExposure;
+        internal float ContrastShift => Contrast - DefaultContrast;
+        internal float SaturationShift => Saturation - DefaultSaturation;
+
+        private static Color Shift(Color now, Color origin) => new Color(now.r / origin.r, now.g / origin.g, now.b / origin.b);
+
         private static readonly Color DefaultSunColor = new Color(1f, 0.95f, 0.87f);
         private const float DefaultSunIntensity = 1.5f;
         private const float DefaultSunHeight = 45f;

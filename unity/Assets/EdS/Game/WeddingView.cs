@@ -276,7 +276,7 @@ namespace EdS.Game
             {
                 bool on = lamps > 0.02f;
                 if (light.enabled != on) light.enabled = on;
-                light.intensity = 1.7f * lamps;
+                light.intensity = 1.7f * StyleWorld.LanternForce * lamps;   // V3.26.2 : force en espace Linéaire
             }
         }
 

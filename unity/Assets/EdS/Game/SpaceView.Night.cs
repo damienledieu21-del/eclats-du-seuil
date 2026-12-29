@@ -226,14 +226,14 @@ namespace EdS.Game
             if (Mathf.Abs(lamps - _shownLamps) > 0.002f)
             {
                 _shownLamps = lamps;
-                SetGlow(_lanternGlow, Color.Lerp(new Color(0.25f, 0.2f, 0.12f), LanternColor, lamps), LanternColor * (lamps * 2.2f));
-                if (_windowGlass != null) SetGlow(_windowGlass, Color.Lerp(WindowDay, WindowNight, lamps), WindowNight * (lamps * 1.3f));
+                SetGlow(_lanternGlow, Color.Lerp(new Color(0.25f, 0.2f, 0.12f), LanternColor, lamps), Lit(LanternColor, lamps * StyleWorld.LanternForce * 1.7f));
+                if (_windowGlass != null) SetGlow(_windowGlass, Color.Lerp(WindowDay, WindowNight, lamps), Lit(WindowNight, lamps * StyleWorld.LanternForce));
             }
             if (Mathf.Abs(night - _shownNight) > 0.002f)
             {
                 _shownNight = night;
-                SetGlow(_wispGlow, WispColor, WispColor * (night * 2.5f));
-                SetGlow(_owlGlow, Color.Lerp(new Color(0.1f, 0.08f, 0.02f), OwlColor, night), OwlColor * (night * 1.8f));
+                SetGlow(_wispGlow, WispColor, Lit(WispColor, night * 3f));
+                SetGlow(_owlGlow, Color.Lerp(new Color(0.1f, 0.08f, 0.02f), OwlColor, night), Lit(OwlColor, night * 2.2f));
                 SetNightVisible(night);
             }
             // Les feux follets flottent et dérivent ; les hiboux clignent des yeux de temps en temps.
@@ -286,7 +286,7 @@ namespace EdS.Game
             {
                 Light light = _lampLights[i];
                 float level = (float)TownModels.LanternLevel(_lightAlways[i], lamps);
-                light.intensity = level * strength * (0.92f + 0.08f * Mathf.PerlinNoise(Time.time * 2.3f, light.transform.position.x));
+                light.intensity = level * strength * StyleWorld.LanternForce * (0.92f + 0.08f * Mathf.PerlinNoise(Time.time * 2.3f, light.transform.position.x));
             }
             // Villageois du décor : la nuit du monde, ils rentrent chez eux ; les veilleurs restent. Sous-lot V2.2 : sous une vraie pluie aussi
             // (un sur trois reste dehors).
@@ -311,6 +311,13 @@ namespace EdS.Game
         /// <remarks>Revue Codex de la PR #109 : le corps d'un PNJ qui parle n'obéit qu'au cœur (<see cref="VillageDay.Shown"/>).</remarks>
         private bool Shown(Villager v) => _redNight ? VillageDay.ShownOnRedNight(v.Speaker, v.Gone, _villageMinute, v.Away) :
             VillageDay.Shown(v.Speaker, v.Gone, _worldNight, NightLamps.AwakeAtNight(v.Data), _sheltering, WeatherCycle.StaysOutInRain(v.Data), v.Away);
+
+        /// <summary>
+        /// V3.26.2 : une lueur : la couleur d'écran portée en lumière, puis sa force. Unity ne convertit pas une couleur [HDR] : envoyée telle quelle,
+        /// l'ambre des lanternes pâlissait en espace Linéaire.
+        /// </summary>
+        private static Color Lit(Color screen, float force) =>
+            new Color((float)LinearColor.ToLinear(screen.r) * force, (float)LinearColor.ToLinear(screen.g) * force, (float)LinearColor.ToLinear(screen.b) * force);
 
         private static void SetGlow(Material material, Color color, Color emission)
         {
