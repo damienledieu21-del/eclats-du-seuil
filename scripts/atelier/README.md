@@ -188,3 +188,30 @@ python3 facades/apercu.py $B $R <vues> pres.jpg pres 0 2       # 0 : jour, 1 : n
 
 Après `masques.py`, reporter le nombre de fenêtres dans `FacadeLooks.Windows` (vérifié par `V3263FacadesTests`). La classification suit les couleurs franches de
 l'atelier : regarder les planches (jaune : vitre, brun : bois, bleu foncé : moellon, bleu clair : pierre de taille, crème : enduit, orange : tuile, rose : fer).
+
+## Sol de la place du Bourg (V3.26.5)
+
+`sol/apercu.py` dessine hors de Unity le sol du jeu avec les formules mêmes des shaders (`Sol.hlsl`, `SolTeinte.hlsl`, `NeigeLumiere.hlsl`), lues dans `unity/Assets/EdS/Game`.
+Aucune image n'est livrée : celles du sol sont calculées par le jeu (`GroundImages`, `GroundPlan`).
+
+```bash
+dotnet run --project src/EdS.Cli -c Release -- apercu-sol <scène>        # plan, images, hauteurs, touffes : ce que le jeu calcule
+v/bin/python -I facades/maillages.py $B <scène>/batiments                # facultatif, dans Blender : les vrais bâtiments (sinon des blocs)
+python3 -I sol/apercu.py <scène> <sortie> ete_hauteur,pluie_est,hiver_jeu 1138   # moderngl, numpy, Pillow ; <ambiance>_<vue>
+SOL="bords=0,usure=0.5" python3 -I sol/apercu.py <scène> <sortie> ete_pres       # essayer un réglage
+```
+
+Ambiances : ete, soir, nuit, pluie, hiver, hiversoir, hivernuit, peu (un peu de neige). Vues : ouest, est, sentier, hauteur (les photos de contrôle du jeu), pres, bord,
+mur, dessus, loin, jeu. La lumière est recopiée de `LightTable` ; les photos d'herbe et de terre sont des remplaçantes.
+
+### Trous des bâtiments (V3.26.4)
+
+```bash
+v/bin/python -I facades/trous.py $B <planches> [<modèle> ...]  # dos des faces en rouge, 24 vues par bâtiment ; trous.json : où ils sont
+python3 facades/vitrine_mercerie.py $B                         # les étoffes de la mercerie, dans un vide de sa couleur cuite (sur l'image livrée)
+v/bin/python -I facades/boucher_trous.py $B                    # ajoute les faces manquantes ; relançable, vérifie que rien d'autre ne change
+```
+
+`ajouts.py` dit combien de faces l'atelier avait livrées (`LIVRES`), quel bois déjà cuit reprennent les faces ajoutées et où sont les cases de la vitrine ;
+`maillages.py` et `masques.py` s'en servent : les masques ne dépendent pas des faces ajoutées. Ensuite, relancer `maillages.py` et `masques.py`. Dans `trous.py`, un
+objet mince aux deux faces confondues (les ciseaux de l'enseigne) peut rester un peu rouge sans être un trou.

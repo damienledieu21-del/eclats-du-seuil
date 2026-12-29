@@ -118,6 +118,13 @@ namespace EdS.Game
                 _material.SetColor("_BaseColor", new Color(0.82f, 0.86f, 0.78f));
             }
             _material.SetFloat("_Smoothness", 0.05f);
+            // V3.26.5 : le même sol que la zone (couleurs du pré, neige), sans couture entre les deux.
+            Material skin = GroundSkin.Far(catalog);
+            if (skin != null)
+            {
+                Object.Destroy(_material);
+                _material = skin;
+            }
             Apron(grid, profile, relief);   // V3.16 : le sol continue au-delà du bord de la région
         }
 

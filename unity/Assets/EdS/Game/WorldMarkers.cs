@@ -1176,8 +1176,8 @@ namespace EdS.Game
         /// <summary>Noms des repères proches du joueur (essai réaliste 6 : dans l'interface uGUI, à chaque image).</summary>
         public void Labels(Camera camera, Vector3 player, HudView hud)
         {
-            // Sous-lot V2.12.6 (essai du 9 novembre 2026 : étiquettes empilées et illisibles à la forge) : une étiquette par PNJ. V3.25.7 : l'interface choisit entre
-            // tous les noms de l'image (HudView.Names, LabelLayout) : deux noms qui se touchent ne se lisent jamais ensemble, le plus proche gagne.
+            // Sous-lot V2.12.6 (essai du 9 novembre 2026 : étiquettes empilées et illisibles à la forge) : une étiquette par PNJ. V3.26.4 : tous sont proposés,
+            // l'interface choisit entre tous les noms de l'image (HudView.Names, NameBoard) : jamais deux qui se touchent, un nom entier ou absent.
             foreach (Marker m in _markers)
             {
                 // Correctifs du 21 décembre 2026 : derrière sa porte, son corps est caché, son nom reste sur la porte (on lui parle à travers).
@@ -1189,13 +1189,10 @@ namespace EdS.Game
                 // Revue Codex de la PR #144 : le nom suit le sol affiché sous le repère (PNJ qui marchent compris).
                 Vector3 screen = camera.WorldToScreenPoint(new Vector3(at.x, m.Height + StyleWorld.StandHeight(at.x, at.z), at.z));
                 if (screen.z < WorldLabels.MinDepth) continue;   // V3.23.20
-                // V3.26.1 : en promenade, un nom vient de près ou sous le regard ; celui qui sert à la quête passe avant tous les autres.
-                bool awaited = hud.Awaited(m.Data.Id);
-                float opacity = hud.NameOpacity(m.Data.Id, screen, Mathf.Sqrt(d2));
-                if (opacity < HudPresence.NameFloor) continue;
+                // Celui qui sert à la quête passe avant les autres ; une personne passe avant un lieu (Rank : 3 un PNJ, 2 une porte ou un atelier…).
+                NameRole role = hud.Awaited(m.Data.Id) ? NameRole.Quest : m.Rank >= 3 ? NameRole.Person : NameRole.Place;
                 string text = m.Label ?? m.Data.Name;   // sous-lot V2.3 : et son activité
-                // À distance voisine, une personne passe avant un lieu (Rank : 3 un PNJ, 1 un point de voyage).
-                hud.Label(screen, text, UiKit.Alpha(Color.Lerp(m.Color, Color.white, 0.5f), opacity), false, m.Data.Id, Mathf.Sqrt(d2) + 1.5f * (3 - m.Rank), awaited, at);   // essai réaliste 6 : interface uGUI
+                hud.Label(screen, text, Color.Lerp(m.Color, Color.white, 0.5f), role, m.Data.Id, Mathf.Sqrt(d2) + 1.5f * (3 - m.Rank), at);   // essai réaliste 6 : interface uGUI
             }
         }
 

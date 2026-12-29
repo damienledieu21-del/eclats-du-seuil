@@ -273,7 +273,8 @@ public sealed class V299DefautsTests : IDisposable
         Assert.All(a.Workshops().Where(w => w.Id != "moulin"), w => Assert.False(AdventureSession.SameAsNearDoor(w, doors), w.Id));
         Assert.False(AdventureSession.SameAsNearDoor(mill, Array.Empty<WorldMarker>()));
         // Défaut 15 : une étiquette de la scène sur un panneau du jeu n'est pas montrée (comme celles des combattants).
-        Assert.Contains("_layout.CoversPanels(lx - lw / 2f, ly - LabelHeight / 2f, lw, LabelHeight)", Script("Game", "HudView.cs"), StringComparison.Ordinal);
+        Assert.Contains("float left = lx - lw / 2f, top = ly - LabelHeight / 2f;", Script("Game", "HudView.cs"), StringComparison.Ordinal);
+        Assert.Contains("_layout.CoversPanels(left, top, lw, LabelHeight)", Script("Game", "HudView.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

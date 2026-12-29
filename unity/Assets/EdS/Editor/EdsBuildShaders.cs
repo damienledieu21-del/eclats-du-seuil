@@ -1,4 +1,5 @@
 using System.IO;
+using EdS.Runtime;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -52,6 +53,9 @@ namespace EdS.Editor
 
         /// <summary>V3.26.3 : façades des bâtiments de l'atelier (nom partagé avec <c>SpaceView.FacadeMaterialName</c>).</summary>
         public const string FacadeName = "EdsFacade";
+
+        /// <summary>V3.26.5 : le sol du dehors sur ordinateur.</summary>
+        public const string SolName = GroundLooks.MaterialName;
 
         private const string Folder = "Assets/EdS/Resources";
 
@@ -133,8 +137,8 @@ namespace EdS.Editor
             if (neige != null) AssetDatabase.CreateAsset(new Material(neige), Folder + "/" + NeigeName + ".mat");
             else Debug.LogWarning("Éclats du Seuil : shader « EdS/Neige » absent ; le jeu construit n'aura pas de neige sur le décor.");
             // Essai du 22 décembre 2026 : l'eau de la crue, les berges fondues, les nuages d'orage (sans eux : eau simple, bande de terre, ciel assombri).
-            Shader crue = Shader.Find("EdS/Crue"), berge = Shader.Find("EdS/Berge"), orage = Shader.Find("EdS/CielOrage"), ciel = Shader.Find("EdS/Ciel"), facade = Shader.Find("EdS/Facade");
-            foreach ((string name, Shader wanted) in new[] { (CrueName, crue), (BergeName, berge), (OrageName, orage), (CielName, ciel), (FacadeName, facade) })
+            Shader crue = Shader.Find("EdS/Crue"), berge = Shader.Find("EdS/Berge"), orage = Shader.Find("EdS/CielOrage"), ciel = Shader.Find("EdS/Ciel"), facade = Shader.Find("EdS/Facade"), sol = Shader.Find(GroundLooks.ShaderName);
+            foreach ((string name, Shader wanted) in new[] { (CrueName, crue), (BergeName, berge), (OrageName, orage), (CielName, ciel), (FacadeName, facade), (SolName, sol) })
                 if (wanted != null) AssetDatabase.CreateAsset(new Material(wanted), Folder + "/" + name + ".mat");
                 else Debug.LogWarning("Éclats du Seuil : shader de « " + name + " » absent ; le jeu construit garde son repli.");
             AssetDatabase.SaveAssets();

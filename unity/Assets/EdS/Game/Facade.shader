@@ -198,8 +198,8 @@ Shader "EdS/Facade"
                 {
                     int2 ou = int2(saturate(uv) * (FACADE_CASES - 0.001));
                     half3 feu = FacadeFenetre(LOAD_TEXTURE2D(_Matieres, ou + int2(0, FACADE_CASES)).r, _Plancher);
-                    // Dans la vitre, la lampe ; autour, sa lumière sur le cadre et le mur.
-                    surface.emission = feu * (vitre * FacadeCoeur(masque.r) + (1.0h - vitre) * albedo * min(masque.r, 0.5h) * 0.9h);
+                    // Dans la vitre, la lampe ; autour, sa lumière sur le cadre et le mur ; dans une vitrine ouverte, sur les étoffes (V3.26.4).
+                    surface.emission = feu * (vitre * FacadeCoeur(masque.r) + (1.0h - vitre) * albedo * (min(masque.r, 0.5h) * 0.9h + FacadeVitrine(masque)));
                 }
 
                 half4 color = UniversalFragmentPBR(inputData, surface);

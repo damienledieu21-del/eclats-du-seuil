@@ -2074,7 +2074,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
   - Construire le jeu pour ce PC ; Régler le projet pour ce PC ; Préparer l'essai de style ; Préparer et lancer l'essai ; Lancer l'essai (déjà préparé) ; Vérifier l'essai ; Sauvegarder le dossier des ressources ;
   - Créer la scène de démarrage ; Configurer le rendu URP ; Préparer l'interface (TextMeshPro) ; Appliquer l'icône de l'application ; Importer les personnages MakeHuman ; Textures intégrées des modèles (Sketchfab) ; Textures des bâtiments (netteté en qualité Basse) ; Textures : chargement progressif (lancement plus court) ; Shaders : relever en jouant (lancement plus court) ; Poses calmes des villageois (sans tout préparer) ;
   - **Mesures** → Construire le jeu de mesure (Profiler), Analyser le relevé du lancement (Profiler), Rapport du catalogue (tailles par famille) ;
-  - **Essais** → dix-huit sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière » ; V3.26.3 : « Façades ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
+  - **Essais** → dix-neuf sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière » ; V3.26.3 : « Façades » ; V3.26.5 : « Sol ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
 
 | Sous-menu de « Essais » | Ancien début du nom | Entrées |
 |---|---|---|
@@ -2089,6 +2089,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
 | Nuit | Essai de la nuit : | Avancer la partie à 21 h 55 ; Avancer la partie à 4 h 55 ; Avancer la partie à minuit |
 | Lumière | (nouveau, V3.26.2) | affichage seul, le héros sur la place du Bourg : Photos de la place ; Montrer midi ; Montrer le soir (20 h 30) ; Table et heure du monde |
 | Façades | (nouveau, V3.26.3) | affichage seul, mode Jeu : Sans le détail de près ; Détail renforcé ; Toutes les fenêtres allumées (la nuit) ; Réglages du jeu |
+| Sol | (nouveau, V3.26.5) | affichage seul, mode Jeu : Sol trempé, sans pluie ; Relief renforcé ; Sans usure ni bords irréguliers ; Réglages du jeu |
 | Saisons | Essai des saisons : | Printemps ; Été ; Automne ; Hiver ; Saison du monde (ne plus forcer) |
 | Animaux | Essai des animaux : | L'aube des cerfs ; Le crépuscule des lièvres ; La brume (loups gris et échos) |
 | Bêtes qui se promènent | Essai des bêtes qui se promènent : | Le matin (harde, meute, sangliers) ; Le crépuscule (lièvres) |
@@ -2680,7 +2681,7 @@ Décision de Damien du 29 décembre 2026, 1 h 14 : « un HUD qui s'efface ». Af
 | Petite carte | toujours | 4 s : 70 % ; étoile, lieu à trouver et boss du monde à 100 % |
 | Nom du lieu, zone, fête, marché | quand le lieu, la zone, la fête ou l'état du marché change (ni l'heure seule, ni les criées de la place), à la tombée de la nuit ; toujours si la Nuit Rouge est en cours ou annoncée | 6 s après |
 | Quête suivie | titre toujours ; étape entière à une nouvelle étape ou avancée | 9 s : le panneau se replie sur le titre |
-| Noms au-dessus des têtes | à moins de 3,5 m, ou regardés à moins de 12 m ; PNJ utile à la quête toujours | fondu jusqu'à 6 m et 16 m ; deux noms qui se gênent : l'un monte d'un cran, comme avant |
+| Noms au-dessus des têtes | une seule personne (celle à qui l'on parlerait, sinon regardée, sinon la plus proche) et ceux qui importent : [V3.26.4](#les-trous-des-maisons-et-les-noms-de-la-place-v3264) | fondu de 0,2 s ; jamais deux noms qui se touchent |
 | Titre du héros | comme les noms de tous | 4 s après |
 
 - **Tout revient à la première image**, à la même place : ennemi engagé à moins de 45 m, ennemi calme à moins de 22 m (6 m pour un mannequin ou un
@@ -2776,3 +2777,64 @@ avec et sans le détail (menu « Sans le détail de près »).
 **Limites** : rien n'a été vu dans Unity. Le shader a été compilé hors de Unity avec les fichiers d'URP 6000.3 (DXC : Direct3D et Vulkan, pas le compilateur FXC de
 Direct3D 11) ; l'aspect a été jugé sur un calcul refait hors de Unity (`apercu.py`), à la lumière simplifiée. Les maisons du kit du Bourg (`Modeles/Decor`), le
 puits, les étals et la roue du moulin gardent leur matière. Avec des textures au quart, les enseignes peintes restent illisibles et les croisillons un peu sombres.
+
+## Le sol de la place et l'herbe (V3.26.5)
+
+Accord de Damien du 29 décembre 2026 (« place vitrine ») : prés d'un vert uni, touffes d'une autre couleur que leur sol, bord des pavés tiré à la règle, flaques
+mates, neige tachée avec une ligne droite. Affichage seulement. Sur ordinateur, le terrain peint de la zone et le terrain de la région portent le shader `EdS/Sol`.
+
+- **D'où venait la ligne droite dans la neige** : pas d'une case du terrain, mais du bord des pavés (z = -41). La nappe de neige du sol et la neige des pavés, à demi
+  transparentes, se superposaient sur la place (deux couches) et pas à côté (une seule). `EdS/Sol` peint la neige lui-même : plus de nappe, plus de couture. Là où la
+  nappe reste (téléphone, ancien sol), un point de l'image n'en reçoit plus qu'une (`Stencil` de `Neige.shader`).
+- **Un seul passage** (`Sol.shader`, calcul dans `Sol.hlsl`) : les cinq couches de la peinture, les pavés, la pluie et la neige. Les pavés de la place ne sont plus un
+  maillage posé par-dessus ; il revient sans le shader, et dans l'Envers.
+- **Herbe** : la couleur du pré vient de `SolTeinte.hlsl`, lu par le sol **et** par les touffes (`Herbe.shader`), avec de grandes taches sèches, grasses ou à l'abri ; des
+  photos du catalogue, le sol ne garde que le grain. Une touffe prend la normale de son sol. « Teinte de l'herbe » du catalogue agit toujours, en écart à sa valeur
+  d'origine. Saisons, givre et Nuit Rouge comme avant ; le blé et les roseaux gardent leurs couleurs.
+- **Plan de la place** (`GroundPlan`, sans Unity) : 118 m de côté, 512 points, calculé sur un fil au chargement d'après les routes, les obstacles et les places des PNJ
+  et des portes : distance au bord des pavés, chemins que tracent les gens (au plus court, en contournant les murs), pied des murs, ombre des bâtiments.
+  Il règle les pavés qui manquent, l'usure, la mousse, les chemins tassés dans la neige, la neige plus épaisse contre les murs, et place 1 300 touffes et cailloux
+  de bord (une moitié sur PC modeste).
+- **Pluie** : le sol fonce, l'eau reste dans les creux ; elle renvoie le ciel (nuages compris) et la masse sombre des bâtiments, les lanternes y brillent. Les anciens
+  disques de flaque ne sont plus posés.
+- **Rien à préparer** : ni « Préparer l'essai de style », ni import. Les trois images (bruit, pavés, traces) sont calculées par `GroundImages` au lancement.
+- **Coût** : à la compilation, 2 454 instructions et 62 lectures d'image si toutes les branches servaient à la fois, contre 1 223 et 41 pour **chacun** des deux passages du
+  terrain d'URP (cinq couches) ; l'hiver, la nappe de neige en moins (1 076 instructions, 31 lectures, sur tout l'écran) et le sol n'est plus affiné. Mémoire
+  vidéo : 8,3 Mo. Variantes : 48 écrites dans la passe éclairée, hors brume ; il doit en rester 24 par état de la brume, soit 72, plus 3 pour l'ombre et la
+  profondeur ; aucun mot-clé à nous, aucune variante de plus dans `Herbe` et `Neige`. C'est un calcul, pas une mesure sur la GTX 470.
+
+**Régler en direct** (éditeur, mode Jeu) : `EdS.Game.SolTuning.Set("herbe.taches", 0.5)` ; `"herbe.r"`, `"herbe.v"`, `"herbe.b"` (teinte, sol et touffes), `"bords"`,
+`"usure"` (chemins et mousse), `"relief"`, `"flaques"`, `"neige.relief"`, `"neige.traces"`, `"neige.murs"`, `"paves.clarte"`, `"mouille"` (1 : trempé sans pluie) ;
+`ResetAll()`, `Names()` ; ou « Éclats du Seuil → Essais → Sol ».
+
+**À regarder** : la place aux quatre photos de contrôle, été, pluie et hiver ; le bord des pavés et le pied de l'auberge à 3 m ; un pré en pente avec ses touffes,
+de près puis au loin ; la limite entre le terrain de la zone et celui de la région ; la neige qui commence (pavés d'abord découverts) ; les flaques le soir, près d'une
+lanterne ; les pavés en marchant (rien ne doit grésiller) ; F9 sur la place, avant et après ; l'entrée du Bourg (pas d'attente plus longue).
+
+**Rendu de contrôle** : `eds apercu-sol <scène>` puis `scripts/atelier/sol/apercu.py` (voir `scripts/atelier/README.md`) : les fichiers `.hlsl` y sont lus tels quels.
+
+**Limites** : rien n'a été vu dans Unity. Le shader a été compilé avec les fichiers d'URP 6000.3 (DXC : Direct3D et Vulkan, pas FXC). Dans le rendu de contrôle, les photos
+d'herbe et de terre sont dessinées à la place de celles du catalogue, absentes du dépôt : la clarté de la terre est à juger dans Unity. Les routes des cases lointaines
+et les berges gardent leur matière. Téléphone : ancien sol, touffes d'avant.
+
+## Les trous des maisons et les noms de la place (V3.26.4)
+
+Défauts vus par Damien dans Unity le 29 décembre 2026. Affichage seulement ; rien à préparer : Unity réimporte seul huit modèles et trois images.
+
+- **Trous** : Unity ne dessine pas le dos d'une face. `scripts/atelier/facades/trous.py` rend chaque bâtiment, dos des faces en rouge, sous 24 angles. Huit
+  bâtiments sur quinze avaient des trous visibles : la **mercerie** (vitrines, angles des murs, ciseaux), l'**auberge** (dessous des deux
+  encorbellements et du toit), la **grange**, la maison 3, l'**épicerie** et le **moulin** (dessous du toit), la **boulangerie** (dessous et bout de l'étage), la
+  **guilde** (dessus du soubassement). `boucher_trous.py` ajoute 748 triangles en tout. Les faces livrées, le matériau, le pivot, l'échelle, les axes et le dépliage
+  sont relus et identiques.
+- **Vitrines de la mercerie** : deux petites boutiques ouvertes, avec étagères, rouleaux, piles et une étoffe pendue. Le soir, elles s'éclairent comme une fenêtre (rang
+  159 sur 255 : allumées au souper, éteintes vers 23 h).
+- **Noms** (`NameBoard`) : en promenade, le nom de **la personne à qui F parlerait** ; à défaut celle que l'on regarde (14 m), sinon la plus proche (4 m).
+  S'y ajoutent la cible, les ennemis, un compagnon à la moitié de sa vie ou moins, la personne de la quête, les bulles et le titre du héros. Un nom est entier ou
+  absent (fondu de 0,2 s) ; deux noms ne se touchent jamais : **Alt** les montre tous, décalés vers le haut, puis vers le bas ; s'il n'y a vraiment plus de
+  place, le moins important manque.
+
+**À regarder** : la mercerie de face à 3 m, puis de biais, à midi et à 20 h 30 ; l'auberge vue d'en bas, contre la façade ; les dessous de toit de la grange et du
+moulin ; la place un jour de marché ou de noces, en marchant, puis Alt tenu ; un combat contre une meute (noms et barres décalés).
+
+**Limites** : rien n'a été vu dans Unity ; la nouvelle ligne du shader (`FacadeVitrine`) n'y a pas été compilée. Les vitrines n'ont pas de verre. Les bâtiments hors
+des quinze (carrière, étals, puits, ruines, kit du Bourg) n'ont pas été examinés.

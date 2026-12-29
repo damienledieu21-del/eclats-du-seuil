@@ -998,8 +998,13 @@ namespace EdS.Game
             go.transform.position = new Vector3(x0, -TerrainBase, z0);
             Terrain terrain = go.AddComponent<Terrain>();
             terrain.terrainData = data;
-            if (catalog.Terrain != null) terrain.materialTemplate = catalog.Terrain;
-            terrain.basemapDistance = 400f;
+            // V3.26.5 : « EdS/Sol » sur ordinateur (herbe, terre, pavés, pluie et neige en un passage) ; il ne connaît ni les instances de Unity ni son sol
+            // simplifié du lointain. Sans lui, le terrain d'URP, comme avant.
+            Material skin = GroundSkin.Terrain(data, layers, x0, z0);
+            if (skin != null) terrain.materialTemplate = skin;
+            else if (catalog.Terrain != null) terrain.materialTemplate = catalog.Terrain;
+            if (skin != null) terrain.drawInstanced = false;
+            terrain.basemapDistance = skin != null ? 20000f : 400f;
             // Berges fines sur ordinateur (le lit ne doit pas remonter au-dessus de l'eau au loin) ; moins de détail sur téléphone.
             terrain.heightmapPixelError = DeviceQuality.Scene.TerrainError;   // V2.63 : 5 sur PC modeste
             terrain.drawTreesAndFoliage = false;
@@ -1292,6 +1297,7 @@ namespace EdS.Game
             Flat.Remove(terrain.terrainData);
             foreach (TerrainLayer layer in terrain.terrainData.terrainLayers)
                 if (layer != null) Object.Destroy(layer);
+            GroundSkin.Release(terrain.materialTemplate);   // V3.26.5 : jamais celle du catalogue
             Object.Destroy(terrain.terrainData);
         }
 

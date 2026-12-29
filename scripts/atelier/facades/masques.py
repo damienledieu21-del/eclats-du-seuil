@@ -16,6 +16,7 @@ Pour chaque bâtiment, tirés de sa couleur cuite (2 048 px) et de son maillage 
   haut  rang de la fenêtre la plus proche (0 à 255) : elle est allumée quand la part des fenêtres allumées dépasse son rang.
 
 Le rang suit l'empreinte FNV-1a de « <modèle>/<numéro> » (la même que StyleRules.Variant) : stable d'un lancement à l'autre.
+V3.26.4 : les vitrines ouvertes de la mercerie (ajouts.CASES) : R plein et G nul, une étoffe et non une vitre ; le shader les éclaire comme une pièce.
 fenetres.json : le nombre de fenêtres de chaque bâtiment (relu par les tests).
 """
 import glob
@@ -26,6 +27,9 @@ import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ajouts import APPUI, BAIES, CASE, CASES, LINTEAU, VITRINE  # noqa: E402
 
 T = 2048            # côté de la couleur cuite
 PORTEE = 8.0        # px : distance où les distances signées saturent
@@ -200,6 +204,8 @@ def empreinte(texte):
 
 
 def batiment(nom, donnees, couleur):
+    livres = int(donnees["livres"])                                    # les faces ajoutées après coup (V3.26.4) reprennent une matière déjà dépliée
+    donnees = {cle: donnees[cle][:livres] for cle in ("p", "uv", "n")}
     p, uv = donnees["p"], donnees["uv"]
     image = np.asarray(Image.open(couleur).convert("RGB"))[::-1]       # ligne 0 : v = 0
     assert image.shape[0] == T, nom
@@ -307,6 +313,8 @@ def batiment(nom, donnees, couleur):
                 break
         else:
             groupes.append([f])
+    if nom == VITRINE:                                                 # les deux vitrines : une seule boutique, une seule « fenêtre », au milieu
+        groupes.append([dict(vitrine=True, centre=np.array((0.0, (APPUI + LINTEAU) / 2, 2.9)))])
     # Rang stable : les groupes dans l'ordre de leur empreinte, étalés de 0 à 255.
     groupes.sort(key=lambda g: tuple(np.round(g[0]["centre"], 2)))
     ordre = sorted(range(len(groupes)), key=lambda i: (empreinte(nom + "/" + str(i)), i))
@@ -319,6 +327,9 @@ def batiment(nom, donnees, couleur):
     rang[len(groupes)] = 0
     for i, g in enumerate(groupes + ([lanternes] if lanternes else [])):
         for f in g:
+            if "vitrine" in f:
+                vitrine(pos, plate[tri], etendue, rang[i], carte, semis, lueur)
+                continue
             ici = marques == f["marque"]
             carte[ici] = rang[i]
             semis |= ici
@@ -358,9 +369,35 @@ def batiment(nom, donnees, couleur):
     ecrire = lambda d: np.clip(0.5 + reduire(d, 2) / (2 * PORTEE), 0, 1)
     masque = np.stack([reduire(lueur, 2), ecrire(d_vitre), reduire(np.where(vitre_pleine, fins, 0), 2), ecrire(d_relief)], -1)
     masque = np.round(masque * 255).astype(np.uint8)
+    # Une traverse ou une ogive loin de tout verre garde la lueur d'un mur : au-dessus de 0,5 sans vitre, c'est la marque de la vitrine (FacadeVitrine).
+    masque[..., 0] = np.where(masque[..., 1] <= 26, np.minimum(masque[..., 0], 127), masque[..., 0])
+    if nom == VITRINE:
+        cases(masque, code)
     matieres = np.concatenate([code, carte[2::4, 2::4]], 0).astype(np.uint8)          # ligne 0 : v = 0
     return masque, matieres, len(groupes), dict(tri=tri, bois=bois, moellon=moellon, tuile=tuile, enduit=enduit, taille=taille, vitre=vitre, lanterne=len(lanternes),
                                                objet=objet, fer=fer, joint=joint, fil=fil, etendue=etendue, image=image)
+
+
+def vitrine(pos, normale, etendue, rang, carte, semis, lueur):
+    """La lumière qui déborde des deux baies sur leur cadre et leur mur (comme autour d'une vitre), et le rang de leurs cases."""
+    for x0, x1 in BAIES:
+        dehors = np.hypot(np.maximum(np.maximum(x0 - pos[..., 0], pos[..., 0] - x1), 0), np.maximum(np.maximum(APPUI - pos[..., 2], pos[..., 2] - LINTEAU), 0))
+        autour = etendue & (dehors < HALO) & (pos[..., 1] < -2.6) & (normale[..., 2] > -0.5)
+        lueur[autour] = np.maximum(lueur, 0.5 * np.clip(1 - dehors / HALO, 0, 1) ** 2)[autour]
+        carte[autour] = rang
+        semis |= autour
+    u0, v0, u1, v1 = CASE
+    carte[v0:v1, u0:u1] = rang
+    semis[v0:v1, u0:u1] = True
+
+
+def cases(masque, code):
+    """Les cases de la vitrine : ni bord, ni vitre, ni détail ; éclairées, moins contre les murs de côté et au plancher."""
+    for cle, force in [(None, 0.5)] + [(cle, {"flanc": 0.75, "plancher": 0.75}.get(cle, 1.0)) for cle in CASES]:
+        u0, v0, u1, v1 = CASE if cle is None else CASES[cle]
+        masque[v0 // 2:-(-v1 // 2), u0 // 2:-(-u1 // 2)] = (round(255 * force), 0, 0, 0)
+    u0, v0, u1, v1 = (c // 4 for c in CASE)
+    code[v0:v1, u0:u1] = LISSE + 4 * LISSE
 
 
 def controle(chemin, nom, vus, masque, matieres):

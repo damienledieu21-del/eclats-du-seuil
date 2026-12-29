@@ -220,6 +220,7 @@ namespace EdS.Game
         {
             SeuilGlow(StyleWorld.Lamps);   // V2.25.2 : fissures et éclats des pierres du Seuil
             FacadeLight.Show(Lit(WindowNight, StyleWorld.Lamps * StyleWorld.LanternForce));   // V3.26.3 : fenêtres et détail des bâtiments de l'atelier
+            GroundSkin.Show();   // V3.26.5 : images et réglages du sol
             if (_nightRoot == null) return;
             float lamps = StyleWorld.Lamps, night = StyleWorld.NightShare;
             StyleCatalog catalog = StyleCatalog.Loaded;

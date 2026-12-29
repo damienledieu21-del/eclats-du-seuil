@@ -265,6 +265,7 @@ namespace EdS.Game
                 _rivers.Select(r => (IReadOnlyList<(double X, double Z)>)r.Select(p => ((double)p.x, (double)p.z)).ToList()).ToList(), _roads, _fields,
                 _shapes.Where((o, i) => TownRules.BuildingFor(space.Obstacles[i].Id) == StyleBuilding.Woods).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points).ToList(),
                 map != null ? map.Signature + "|" + _fields.Count : null, out _groundJob);   // V2.90 : sol repris d'une visite à l'autre (GroundCache)
+            if (_terrain != null && !_envers) GroundSkin.PlanOf(map);   // V3.26.5 : en route pendant que le reste se construit (l'Envers garde ses pavés assombris)
             FrameProbe.Lap("zone : sol et relief");   // V2.90 : relevé des chargements de zone
             yield return true;   // V3.05 (8e partie)
             bool terrain = _terrain != null;
@@ -314,6 +315,10 @@ namespace EdS.Game
 
         /// <summary>V3.04 : sol en calcul sur un fil de calcul (null s'il est posé).</summary>
         private StyleWorld.GroundJob _groundJob;
+
+        /// <summary>V3.26.5 : le plan de la place pavée, et vrai quand le sol peint lui-même ses pavés (« EdS/Sol »).</summary>
+        private GroundPlan _plan;
+        private bool _paved;
 
         /// <summary>
         /// V3.05 (3e partie) : prépare d'avance le sol que le décor de <paramref name="map"/> (son espace, <see cref="AdventureMap.Space"/>)
@@ -535,6 +540,33 @@ namespace EdS.Game
             _rebuildKey = null;   // V2.43.3 : décor des chantiers refait à la première relecture (Rebuilds)
             _rebuildRoot = null;
             _rebuildOccluders.Clear();
+            // V3.26.5 : le plan de la place, calculé sur un fil depuis le début du décor ; sans lui (ancien sol, échec), les pavés posés, comme avant.
+            _paved = false;
+            _plan = null;
+            Terrain painted = _terrain != null ? _terrain.GetComponent<Terrain>() : null;
+            if (painted != null) GroundSkin.Bind(painted.materialTemplate, painted.terrainData);
+            System.Threading.Tasks.Task<GroundPlan> plan = painted != null && !_envers ? GroundSkin.PlanOf(map) : null;
+            if (plan != null)
+            {
+                while (!plan.IsCompleted && !_finishing)
+                {
+                    FrameProbe.Wait("plan de la place");
+                    yield return false;
+                }
+                try
+                {
+                    _plan = plan.GetAwaiter().GetResult();
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogException(e);
+                }
+                if (_plan != null && painted != null && GroundSkin.Ours(painted.materialTemplate))
+                {
+                    GroundSkin.SetPlan(painted.materialTemplate, _plan);
+                    _paved = true;
+                }
+            }
             Pavements();
             FrameProbe.Lap("zone : pavés");   // V3.05
             // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,3 à 0,6 s d'une image pour les champs, 0,1 à 0,45 s pour les villageois) :
@@ -587,6 +619,7 @@ namespace EdS.Game
                 }
                 FrameProbe.Lap("zone : herbe attendue");
                 _grass = grassJob.Finish();
+                if (_paved && _grass != null) _grass.AddEdges(_plan.Spots, minX, minZ, maxX, maxZ);   // V3.26.5 : touffes et cailloux des murs et des bords
             }
             FrameProbe.Lap("zone : herbe");
             yield return true;
@@ -2185,6 +2218,7 @@ namespace EdS.Game
         /// <summary>Vallons agrandis : les rues pavées (la place du bourg), en pavés du catalogue posés sur le sol (<see cref="TownShapes.Pavement"/>).</summary>
         private void Pavements()
         {
+            if (_paved) return;   // V3.26.5 : les pavés sont peints par le sol
             foreach (StyleRoad road in _roads.Where(r => r.Paved))
             {
                 Material cobble = Built(StyleSurface.Cobble, new Color(0.42f, 0.4f, 0.37f), out float tile);

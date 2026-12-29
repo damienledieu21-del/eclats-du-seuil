@@ -32,6 +32,9 @@ namespace EdS.Game
 
             /// <summary>Essai réaliste 5 : les touffes de ce paquet portent des fleurs.</summary>
             public bool Flowers;
+
+            /// <summary>V3.26.5 : des cailloux, pas de l'herbe.</summary>
+            public bool Stones;
         }
 
         private StyleGrass(Mesh mesh, Mesh flowers, Material material, float distance)
@@ -62,6 +65,9 @@ namespace EdS.Game
         private static readonly Dictionary<string, System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)>> Pending =
             new Dictionary<string, System.Threading.Tasks.Task<(List<Cell> Cells, bool FromDisk)>>(System.StringComparer.Ordinal);
         private static int _nextCached;
+
+        /// <summary>V3.26.5 : fin de la clé des herbes gardées, dont chaque touffe porte la pente de son sol (<see cref="Lean"/>).</summary>
+        private const string Tilted = "|pente";
 
         /// <summary>Relecture indépendante de la PR #304 : oublie les paquets gardés (appelé par GroundCache.Clear).</summary>
         public static void ClearCache()
@@ -98,8 +104,9 @@ namespace EdS.Game
             var grass = new StyleGrass(Clump(phone ? 8 : 16, 0), Clump(phone ? 6 : 12, phone ? 2 : 4), material, distance);
             material.SetFloat("_FadeEnd", distance);
             material.SetFloat("_FadeStart", distance * 0.7f);
+            material.SetFloat("_SolPart", GroundSkin.On ? 1f : 0f);   // V3.26.5 : la couleur du pré à son pied
             float density = catalog.GrassDensity * load.Grass;
-            string kept = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{minX}/{minZ}/{maxX}/{maxZ}/{density}");
+            string kept = cacheKey == null ? null : cacheKey + System.FormattableString.Invariant($"|{minX}/{minZ}/{maxX}/{maxZ}/{density}{Tilted}");
             for (int i = 0; kept != null && i < CachedKeys.Length; i++)
                 if (CachedKeys[i] == kept)
                 {
@@ -135,7 +142,7 @@ namespace EdS.Game
                 || catalog.GrassDensity <= 0f)
                 return null;
             float density = catalog.GrassDensity * DeviceQuality.Scene.Grass;
-            string kept = cacheKey + System.FormattableString.Invariant($"|{minX}/{minZ}/{maxX}/{maxZ}/{density}");
+            string kept = cacheKey + System.FormattableString.Invariant($"|{minX}/{minZ}/{maxX}/{maxZ}/{density}{Tilted}");
             for (int i = 0; i < CachedKeys.Length; i++)
                 if (CachedKeys[i] == kept) return null;
             if (Pending.ContainsKey(kept)) return null;
@@ -268,6 +275,13 @@ namespace EdS.Game
                 keep[i] = true;
                 heights[i] = height(px, pz);
             });
+            // V3.26.5 : la pente du sol, prise aux coins des cases (quatre hauteurs par case, pas par touffe).
+            var corners = new Dictionary<(int, int), float>();
+            float Corner(int cx, int cz)
+            {
+                if (!corners.TryGetValue((cx, cz), out float h)) corners[(cx, cz)] = h = height(cx * CellSize, cz * CellSize);
+                return h;
+            }
             for (int i = 0; i < spots.Count; i++)
             {
                 if (!keep[i]) continue;
@@ -275,7 +289,10 @@ namespace EdS.Game
                 float x = (float)spot.X, z = (float)spot.Z;
                 var key = ((int)System.Math.Floor(x / CellSize), (int)System.Math.Floor(z / CellSize), spot.Flowers);
                 if (!byCell.TryGetValue(key, out List<Matrix4x4> items)) byCell[key] = items = new List<Matrix4x4>();
+                float u = x / CellSize - key.Item1, v = z / CellSize - key.Item2;
+                float a = Corner(key.Item1, key.Item2), b = Corner(key.Item1 + 1, key.Item2), c = Corner(key.Item1, key.Item2 + 1), d = Corner(key.Item1 + 1, key.Item2 + 1);
                 items.Add(YawScale(x, heights[i], z, (float)spot.Yaw, (float)spot.Scale));
+                items[items.Count - 1] = Lean(items[items.Count - 1], ((b - a) * (1f - v) + (d - c) * v) / CellSize, ((c - a) * (1f - u) + (d - b) * u) / CellSize);
             }
             var cells = new List<Cell>();
             foreach (KeyValuePair<(int, int, bool), List<Matrix4x4>> cell in byCell)
@@ -317,6 +334,97 @@ namespace EdS.Game
             m.m23 = z;
             m.m33 = 1f;
             return m;
+        }
+
+        /// <summary>
+        /// V3.26.5 : la touffe pousse le long de la normale du sol, de pente (<paramref name="slopeX"/>, <paramref name="slopeZ"/>) : le shader lit cette normale dans
+        /// la matrice (son axe vertical) et donne à la touffe la lumière du pré. Un sol trop raide compte pour 45 degrés.
+        /// </summary>
+        private static Matrix4x4 Lean(Matrix4x4 m, float slopeX, float slopeZ)
+        {
+            double steep = System.Math.Sqrt(slopeX * slopeX + slopeZ * slopeZ), cut = steep > 1 ? 1 / steep : 1;
+            double nx = -slopeX * cut, nz = -slopeZ * cut, length = m.m11 / System.Math.Sqrt(nx * nx + nz * nz + 1);
+            m.m01 = (float)(nx * length);
+            m.m11 = (float)length;
+            m.m21 = (float)(nz * length);
+            return m;
+        }
+
+        /// <summary>
+        /// V3.26.5 : touffes et cailloux du pied des murs et du bord des pavés (<see cref="GroundPlan.Spots"/>), dans l'aire de ce décor ; moitié moins là où
+        /// l'herbe est allégée. Ajoutés à cette herbe seulement, jamais aux paquets gardés.
+        /// </summary>
+        internal void AddEdges(IReadOnlyList<GroundSpot> spots, float minX, float minZ, float maxX, float maxZ)
+        {
+            var byCell = new Dictionary<(int, int, bool), List<Matrix4x4>>();
+            for (int i = 0, step = GroundLooks.SpotStep(DeviceQuality.Scene.Grass); i < spots.Count; i += step)
+            {
+                GroundSpot spot = spots[i];
+                float x = (float)spot.X, z = (float)spot.Z;
+                if (x < minX || x > maxX || z < minZ || z > maxZ) continue;
+                var key = (Mathf.FloorToInt(x / CellSize), Mathf.FloorToInt(z / CellSize), spot.Stones);
+                if (!byCell.TryGetValue(key, out List<Matrix4x4> items)) byCell[key] = items = new List<Matrix4x4>();
+                if (items.Count < Batch) items.Add(YawScale(x, StyleWorld.StandHeight(x, z), z, (float)spot.Yaw, (float)spot.Scale));
+            }
+            foreach (KeyValuePair<(int, int, bool), List<Matrix4x4>> cell in byCell)
+            {
+                float cx = (cell.Key.Item1 + 0.5f) * CellSize, cz = (cell.Key.Item2 + 0.5f) * CellSize;
+                var center = new Vector3(cx, StyleWorld.StandHeight(cx, cz), cz);
+                _cells.Add(new Cell
+                {
+                    Center = center, Items = cell.Value.ToArray(), Stones = cell.Key.Item3,
+                    Bounds = new Bounds(center + Vector3.up * 0.6f, new Vector3(CellSize + 2f, 2.4f + CellSize, CellSize + 2f)),
+                });
+            }
+            if (_stones == null) _stones = Pebbles();
+        }
+
+        private Mesh _stones;
+
+        /// <summary>V3.26.5 : six petits cailloux à demi enterrés, sur 28 cm ; y = -1 dans les coordonnées de texture : « EdS/Herbe » les peint en pierre, sans vent.</summary>
+        private static Mesh Pebbles()
+        {
+            const int Stones = 6, Sides = 6, Rings = 3;
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+            uint seed = 0x2F6E2B1;
+            float Next()
+            {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                return (seed >> 8) / 16777216f;
+            }
+            for (int s = 0; s < Stones; s++)
+            {
+                float angle = Next() * 2f * Mathf.PI, radius = Mathf.Sqrt(Next()) * 0.28f, size = 0.018f + 0.042f * Next() * Next(), turn = Next() * 6f, flat = 0.5f + 0.3f * Next();
+                var at = new Vector3(Mathf.Cos(angle) * radius, -0.004f, Mathf.Sin(angle) * radius);
+                int first = vertices.Count;
+                for (int r = 0; r <= Rings; r++)
+                    for (int k = 0; k < Sides; k++)
+                    {
+                        float up = r * Mathf.PI / 2f / Rings, round = k * 2f * Mathf.PI / Sides + turn, rough = 0.85f + 0.3f * Next();
+                        var n = new Vector3(Mathf.Cos(up) * Mathf.Cos(round) * 1.2f, Mathf.Sin(up) * flat, Mathf.Cos(up) * Mathf.Sin(round));
+                        vertices.Add(at + n * (size * (r == Rings ? 1f : rough)));
+                        normals.Add(Vector3.Normalize(n));
+                        uvs.Add(new Vector2((s + 0.5f) / Stones, -1f));
+                    }
+                for (int r = 0; r < Rings; r++)
+                    for (int k = 0; k < Sides; k++)
+                    {
+                        int a = first + r * Sides + k, b = first + r * Sides + (k + 1) % Sides;
+                        triangles.AddRange(new[] { a, a + Sides, b, b, a + Sides, b + Sides });
+                    }
+            }
+            var mesh = new Mesh { name = "Cailloux" };
+            mesh.vertices = vertices.ToArray();
+            mesh.normals = normals.ToArray();
+            mesh.uv = uvs.ToArray();
+            mesh.triangles = triangles.ToArray();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         /// <summary>Garde les cases de <paramref name="kept"/> (V3.05, 3e partie : une seule fois ; faux si elles l'étaient déjà).</summary>
@@ -483,7 +591,8 @@ namespace EdS.Game
                 Matrix4x4[] items = _kept.Count > 0 && _kept.TryGetValue(i, out Matrix4x4[] kept) ? kept : cell.Items;
                 if (items.Length == 0) continue;
                 var parameters = new RenderParams(_material) { worldBounds = cell.Bounds, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true };
-                Graphics.RenderMeshInstanced(parameters, cell.Flowers ? _flowers : _mesh, 0, items);
+                if (cell.Stones) Graphics.RenderMeshInstanced(parameters, _stones, 0, items);
+                else Graphics.RenderMeshInstanced(parameters, cell.Flowers ? _flowers : _mesh, 0, items);
             }
         }
 
@@ -491,6 +600,7 @@ namespace EdS.Game
         {
             Object.Destroy(_mesh);
             if (_flowers != null) Object.Destroy(_flowers);
+            if (_stones != null) Object.Destroy(_stones);
             Object.Destroy(_material);
         }
 

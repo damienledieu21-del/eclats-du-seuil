@@ -146,34 +146,13 @@ public class V3261InterfaceDiscreteTests
         {
             p.Update(s, Frame);
             p.News(HudElement.Place);
-            sum += p[HudElement.Vitals] + p.Strength(HudElement.Compass) + HudPresence.NameOpacity(p[HudElement.Names], false, 5, 0.12);
+            sum += p[HudElement.Vitals] + p.Strength(HudElement.Compass) + p[HudElement.Names];
         }
         for (int i = 0; i < 200; i++) Once();
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < 2000; i++) Once();
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
         Assert.True(sum > 0f);
-    }
-
-    [Fact]
-    public void Noms_de_pres_ou_sous_le_regard_et_celui_de_la_quete_toujours()
-    {
-        Assert.Equal(1f, HudPresence.NameOpacity(0f, false, 2, 0.8));     // tout près, même de côté
-        Assert.Equal(0f, HudPresence.NameOpacity(0f, false, 8, 0.5));     // plus loin, hors du regard
-        Assert.Equal(1f, HudPresence.NameOpacity(0f, false, 10, -0.05));  // plus loin, regardé
-        Assert.Equal(0f, HudPresence.NameOpacity(0f, false, 17, 0));      // trop loin
-        Assert.Equal(1f, HudPresence.NameOpacity(0f, true, 24, 0.9));     // la quête l'attend
-        Assert.Equal(1f, HudPresence.NameOpacity(1f, false, 24, 0.9));    // combat, Alt, « toujours visible »
-        Assert.Equal(0f, HudPresence.NameOpacity(0f, false, double.NaN, double.NaN));
-        // Continue : un pas de 5 cm ou un léger tour de tête ne fait jamais clignoter un nom.
-        for (double d = 0; d < 20; d += 0.05)
-            for (double c = 0; c < 0.5; c += 0.05)
-            {
-                float here = HudPresence.NameOpacity(0f, false, d, c);
-                Assert.InRange(here, 0f, 1f);
-                Assert.True(Math.Abs(here - HudPresence.NameOpacity(0f, false, d + 0.05, c)) < 0.03f);
-                Assert.True(Math.Abs(here - HudPresence.NameOpacity(0f, false, d, c + 0.002)) < 0.03f);
-            }
     }
 
     [Fact]
@@ -219,7 +198,6 @@ public class V3261InterfaceDiscreteTests
         Assert.Contains("Alert = _adventure != null && _adventure.MoonAlert,", game, StringComparison.Ordinal);
         Assert.Contains("s.Observe(player, others, _combat.PlayerId, _seen);", game, StringComparison.Ordinal);
         Assert.Contains("_arena.CrowdEnemies(_sectorCrowd, _neighbours, null);", game, StringComparison.Ordinal);
-        Assert.Contains("_names.Solve(0, 0, NameStay);", hud, StringComparison.Ordinal);   // V3.25.7 : un nom gêné ne monte plus d'un cran : il se tait, le plus proche gagne
     }
 
     private static string Grouped(string name) => @"UiKit\.Group\(\s*" + name + @"\s*[,).]";

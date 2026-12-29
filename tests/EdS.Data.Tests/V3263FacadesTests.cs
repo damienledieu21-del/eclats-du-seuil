@@ -21,7 +21,7 @@ public class V3263FacadesTests
     private static string Script(string name, string folder = "Game") => Read("unity", "Assets", "EdS", folder, name);
 
     /// <summary>Lit un PNG de 8 bits par canal ; ligne 0 : le haut de l'image.</summary>
-    private static (int W, int H, int Channels, byte[] Pixels) Png(string file)
+    internal static (int W, int H, int Channels, byte[] Pixels) Png(string file)
     {
         byte[] data = File.ReadAllBytes(file);
         int w = 0, h = 0, channels = 0;
@@ -120,16 +120,18 @@ public class V3263FacadesTests
         {
             var (w, h, _, pixels) = Png(Path.Combine(Images, model + "_masque.png"));
             Assert.Equal((1024, 1024), (w, h));
-            int glass = 0, lit = 0, dark = 0;
+            int glass = 0, lit = 0, dark = 0, shop = 0;
             for (int i = 0; i < pixels.Length; i += 4)
             {
                 if (pixels[i] > 2) lit++;
+                if (pixels[i] > 128 && pixels[i + 1] <= 25) shop++;   // V3.26.4 : la marque de l'intérieur d'une vitrine (FacadeVitrine)
                 if (pixels[i + 1] <= 160) continue;
                 glass++;
                 if (pixels[i] < 110) dark++;   // une vitre sans lueur ne s'allumerait jamais
             }
             Assert.Equal(count > 0, glass > 200);
             Assert.Equal(count > 0, lit > 200);
+            Assert.Equal(model == "mercerie_vallons", shop > 0);
             Assert.True(dark <= glass * 0.02, model + " : " + dark + " px de vitre sans lueur");
         }
     }

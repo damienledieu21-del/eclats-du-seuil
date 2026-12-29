@@ -70,6 +70,7 @@ namespace EdS.Game
         /// <summary>Applique la limite des textures de cette partie (au démarrage seulement depuis la V2.99).</summary>
         public static void Apply()
         {
+            GroundSkin.Prepare();   // V3.26.5 : les images du sol se calculent pendant que le jeu s'ouvre
             GroundCache.Clear();   // V2.90 : résolutions et densités changent avec la qualité
             _ = Session;   // fige le niveau de la partie avant tout changement de réglage
             if (QualitySettings.globalTextureMipmapLimit != Limit) QualitySettings.globalTextureMipmapLimit = Limit;
