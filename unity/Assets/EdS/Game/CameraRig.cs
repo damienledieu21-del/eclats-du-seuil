@@ -306,6 +306,7 @@ namespace EdS.Game
         /// </summary>
         public void Nudge(float yawDegrees, float settingDelta, float pitchDegrees = 0f)
         {
+            if (yawDegrees != 0f || pitchDegrees != 0f) _turnedAt = Time.frameCount;
             if (_portrait) return;   // V2.90 (relecture indépendante de la PR #304) : la pose du créateur ne change pas les réglages
             if (yawDegrees != 0f) _yaw = (float)CameraRules.Wrap(_yaw + yawDegrees);
             // Relecture : le doigt qui glisse vers le haut ou le bas incline aussi la vue (vue haute ou derrière le personnage).
@@ -316,6 +317,17 @@ namespace EdS.Game
             }
             if (settingDelta == 0f) return;
             Zoom(CameraRules.Pinch(Wanted, settingDelta, _indoors));
+        }
+
+        private int _turnedAt = -1;
+
+        /// <summary>V3.25.5 : le joueur a tourné ou incliné la vue lui-même à cette image (doigt, touches ou souris), si peu que ce soit.</summary>
+        public bool PlayerTurned => _turnedAt == Time.frameCount;
+
+        /// <summary>V3.25.5 : tourne la vue pour la mise en scène (plans courts des noces) : ce n'est pas un geste du joueur.</summary>
+        public void Pan(float yawDegrees)
+        {
+            if (!_portrait) _yaw = (float)CameraRules.Wrap(_yaw + yawDegrees);
         }
 
         /// <summary>Nouvelle distance, là où l'on est : celle de dehors est gardée d'une partie à l'autre.</summary>
@@ -404,7 +416,7 @@ namespace EdS.Game
             float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;
             if (scroll != 0f) Zoom(CameraRules.Zoom(Wanted, scroll, _indoors));
             // Par position : A / E en AZERTY, Q / E en QWERTY (voir Keys) ; tenues, elles tournent en douceur.
-            float turn = (float)CameraRules.TurnSpeed * deltaTime;
+            float turn = (float)CameraRules.TurnSpeed * deltaTime, before = _yaw, leaning = _pitch;
             if (!_portrait && Input.GetKey(Keys.TurnLeft)) _yaw -= turn;
             if (!_portrait && Input.GetKey(Keys.TurnRight)) _yaw += turn;
             // Clic gauche maintenu (réglage) : seulement s'il commence hors de l'interface (boutons, carte, écrans).
@@ -423,6 +435,7 @@ namespace EdS.Game
                     _unsaved = true;
                 }
             }
+            if (_yaw != before || _pitch != leaning) _turnedAt = Time.frameCount;   // V3.25.5
             _yaw = (float)CameraRules.Wrap(_yaw);
             if (_unsaved && Time.time - _savedAt >= 0.5f) Save();
         }

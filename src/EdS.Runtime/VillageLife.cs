@@ -75,10 +75,10 @@ namespace EdS.Runtime
     public readonly struct VillageContext
     {
         public VillageContext(WardrobeSeason season, bool shelter, bool festive, bool marketDay, double metersPerMinute = DefaultPace, bool redNight = false,
-            bool lateBall = false)
+            WeddingCrowd wedding = WeddingCrowd.None)
         {
             RedNight = redNight;
-            LateBall = lateBall;
+            Wedding = wedding;
             Season = season;
             Shelter = shelter;
             Festive = festive;
@@ -100,8 +100,11 @@ namespace EdS.Runtime
         /// </summary>
         public bool RedNight { get; }
 
-        /// <summary>V3.25.5 : les élixirs de vigueur sont offerts à la noce : les grandes personnes dansent jusqu'à minuit (23 h 15 les autres fêtes).</summary>
-        public bool LateBall { get; }
+        /// <summary>
+        /// V3.25.5 : les noces du Bourg : les places prises par la noce passent à l'est du puits (<see cref="WeddingLooks.ResidentSpot"/>), personne ne danse
+        /// avant les vœux, et les trajets contournent le parvis. Élixirs offerts : tous dansent, et les grandes personnes restent jusqu'à minuit.
+        /// </summary>
+        public WeddingCrowd Wedding { get; }
     }
 
     /// <summary>V2.58 : où est un habitant à une minute : place, orientation, geste ; en marche ou non ; caché (rentré dans une maison).</summary>
@@ -395,6 +398,19 @@ namespace EdS.Runtime
             return path;
         }
 
+        /// <summary>V3.25.5 : détours de la noce, un par trajet gardé ; oubliés avec lui.</summary>
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<(double X, double Z)>, IReadOnlyList<(double X, double Z)>> _around =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<(double X, double Z)>, IReadOnlyList<(double X, double Z)>>();
+
+        /// <summary>V3.25.5 : le trajet <paramref name="path"/> un jour de noces (<see cref="WeddingLooks.Around"/>), calculé une fois.</summary>
+        public IReadOnlyList<(double X, double Z)> AroundWedding(IReadOnlyList<(double X, double Z)> path)
+        {
+            if (_around.TryGetValue(path, out var known)) return known;
+            IReadOnlyList<(double X, double Z)> made = WeddingLooks.Around(path);
+            _around.Add(path, made);
+            return made;
+        }
+
         private (double X, double Z)[] Build((double X, double Z) from, (double X, double Z) to)
         {
             if (_segments.Count == 0 || D2(from, to) < DirectDistance * DirectDistance) return new[] { from, to };
@@ -522,7 +538,7 @@ namespace EdS.Runtime
         }
 
         private static bool Same(VillageContext a, VillageContext b) =>
-            a.Season == b.Season && a.Shelter == b.Shelter && a.Festive == b.Festive && a.MarketDay == b.MarketDay && a.RedNight == b.RedNight && a.LateBall == b.LateBall
+            a.Season == b.Season && a.Shelter == b.Shelter && a.Festive == b.Festive && a.MarketDay == b.MarketDay && a.RedNight == b.RedNight && a.Wedding == b.Wedding
             && a.MetersPerMinute == b.MetersPerMinute;
     }
 
@@ -997,7 +1013,7 @@ namespace EdS.Runtime
                 s.RemoveAll(x => x.Start - o >= 15 * 60 && !(keepsStall && x.Start - o < 18 * 60));
                 if (!keepsStall) s.Add((15 * 60 + o, r.Feast.With(LifePlace.Feast, VillagerActivity.Talk, false)));
                 s.Add((18 * 60 + o, r.Feast));
-                s.Add(((r.Child ? 21 * 60 : r.Elder ? 21 * 60 + 30 : c.LateBall ? 23 * 60 + 38 : 23 * 60 + 15) + o, home));
+                s.Add(((r.Child ? 21 * 60 : r.Elder ? 21 * 60 + 30 : c.Wedding == WeddingCrowd.LivelyBall ? 23 * 60 + 38 : 23 * 60 + 15) + o, home));
             }
 
             // Ordre, minute ramenée dans le jour, doublons à la même minute (le dernier ajouté l'emporte).
@@ -1009,7 +1025,7 @@ namespace EdS.Runtime
                     place = r.Child ? r.Home.With(LifePlace.Shelter, VillagerActivity.Idle, true)
                         : place.Place == LifePlace.Tavern && r.Tavern != null ? place.With(LifePlace.Tavern, VillagerActivity.Drink, true)   // dans la salle
                         : r.Shelter;
-                slots[Wrap(start)] = place;
+                slots[Wrap(start)] = WeddingLooks.ResidentAt(c.Wedding, place);
             }
             if (c.RedNight) StayHome(slots, home);
             return slots.Select(kv => new LifeSlot(kv.Key, kv.Value)).ToList();
@@ -1099,6 +1115,7 @@ namespace EdS.Runtime
             if (Math.Abs(fromX - to.X) < 0.05 && Math.Abs(fromZ - to.Z) < 0.05)
                 return new LifePose(to.X, to.Z, to.Yaw, to.Activity, to.Place, false, to.Indoors);
             var path = world.Roads.Route(fromX, fromZ, to.X, to.Z);
+            if (c.Wedding != WeddingCrowd.None) path = world.Roads.AroundWedding(path);
             double walked = elapsed * c.MetersPerMinute * r.Pace;
             if (walked >= VillageRoads.Length(path)) return new LifePose(to.X, to.Z, to.Yaw, to.Activity, to.Place, false, to.Indoors);
             var (x, z, yaw) = VillageRoads.Along(path, walked);

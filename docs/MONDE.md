@@ -3632,13 +3632,14 @@ Affichage seulement : aucune règle, aucun texte, aucun format ne change, aucun 
 - **La cérémonie** suit les répliques : elle s'avance de la guilde en contournant l'étal de l'officine, tout le monde la regarde ; Thibaut va un instant au
   banc des places vides ; les mariés regardent frère Anselme, puis l'un l'autre, puis le héros ; à « vous voilà mariés », ils se rejoignent, la cloche sonne à
   toute volée (ou Lison tape sur sa marmite), les pétales tombent, les invités saluent, Aldric regarde ses pieds. Personne ne rejoint la fête avant la fin de
-  la dernière réplique. Trois plans courts tournent la vue en douceur (deux secondes au plus ; le joueur garde la main). Interrompue, la mariée retourne
+  la dernière réplique. Trois plans courts tournent la vue en douceur (deux secondes au plus ; dès que le joueur tourne la vue, le plan s'arrête). Interrompue, la mariée retourne
   devant la guilde.
 - **La fête** : silence pendant les vœux, puis la grande musique du banquet jusqu'à 19 h et celle du bal ensuite. Rosalie, Lison, Maëlle, puis Aldric dansent
   autour du mât. Les élixirs offerts : tous les habitants de la place dansent, et les grandes personnes restent jusqu'à minuit.
 - **Pluie et neige** : le banquet reste sous son dais, qu'aucun flocon ne traverse ; bancs, mâts et toile prennent la neige de l'hiver.
 - **Place libre** : le décor de fête ordinaire (étal sous tente, guirlande, bannières) et les tonneaux, caisses et charrette de la place sont rangés ce
-  jour-là ; les habitants du décor qui se tenaient à l'ouest du puits passent à l'est. Les tests vérifient obstacles, étals, portes, PNJ, et un passage
+  jour-là ; les habitants du décor qui se tenaient à l'ouest du puits passent à l'est, et
+  ceux qui traversent la place longent l'auberge et contournent mâts et bancs (leur journée elle-même change, `VillageContext.Wedding`). Les tests vérifient obstacles, étals, portes, PNJ, et un passage
   pour le héros vers chaque porte et chaque invité, avant et après les vœux.
 - **Machine** : deux matières et trois maillages pour tout le décor fait par le code (moins de 30 000 triangles), rien au-delà de 75 m, deux lumières sur un PC
   modeste (quatre sur un PC complet, aucune sur téléphone), un seul système de pétales. À moins de 60 m, les habitants du décor sont réduits à 60 %

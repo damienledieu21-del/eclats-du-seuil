@@ -15,7 +15,8 @@ namespace EdS.Game
     {
         private readonly GameObject _root;
         private GameObject _decor, _table, _glow, _models;
-        private string _decorKey, _tableKey, _glowKey, _modelsKey;
+        private string _decorKey, _tableKey, _glowKey;
+        private bool _hasArch, _hasPole, _modelsAsked, _modelsPlaced;
         private Material _stuff, _glass;
         private readonly List<Light> _lights = new List<Light>();
         private float _lampsShown = -1f, _since = 1f;
@@ -26,8 +27,7 @@ namespace EdS.Game
         private string _node = string.Empty;
 
         // Plan court en cours.
-        private WeddingGaze? _shot;
-        private float _shotLeft, _yawAfter;
+        private readonly WeddingShot _shot = new WeddingShot();
 
         // Sons et pétales.
         private AudioSource _voice;
@@ -112,20 +112,17 @@ namespace EdS.Game
         private void Build(WeddingScene scene)
         {
             if (!_near) return;
-            StyleCatalog catalog = StyleCatalog.Loaded;
-            bool arch = catalog != null && catalog.FeastModel(WeddingLooks.ArchModel) != null, pole = catalog != null && catalog.FeastModel(WeddingLooks.PoleModel) != null;
-            string models = arch || pole ? (arch ? "a" : "-") + (pole ? "m" : "-") : string.Empty;
-            if (_modelsKey != models)
+            if (!_modelsPlaced)
             {
-                _modelsKey = models;
+                _modelsPlaced = true;
                 _decorKey = null;   // les formes simples prennent la place d'un modèle absent
-                Models(arch, pole);
+                Models(_hasArch, _hasPole);
                 return;
             }
             if (_decorKey != scene.DecorKey)
             {
                 _decorKey = scene.DecorKey;
-                Raise(ref _decor, "décor", WeddingBuild.Decor(scene, !arch, !pole, Ground), Stuff(), true);
+                Raise(ref _decor, "décor", WeddingBuild.Decor(scene, !_hasArch, !_hasPole, Ground), Stuff(), true);
                 return;
             }
             if (_tableKey != scene.TableKey)
@@ -213,11 +210,17 @@ namespace EdS.Game
 
         private void Measure()
         {
+            // Le catalogue peut arriver, ou être refait, pendant la noce : ses modèles se redemandent deux fois par seconde, pas à chaque image.
+            StyleCatalog catalog = StyleCatalog.Loaded;
+            bool arch = catalog != null && catalog.FeastModel(WeddingLooks.ArchModel) != null, pole = catalog != null && catalog.FeastModel(WeddingLooks.PoleModel) != null;
+            if (!_modelsAsked || arch != _hasArch || pole != _hasPole) _modelsPlaced = false;
+            _modelsAsked = true;
+            _hasArch = arch;
+            _hasPole = pole;
             Camera camera = Camera.main;
             if (camera == null) return;
             Vector3 eye = camera.transform.position;
-            float dx = eye.x - (float)WeddingLooks.CenterX, dz = eye.z - (float)WeddingLooks.CenterZ, reach = (float)WeddingLooks.Reach + (_near ? 5f : 0f);   // marge : pas de clignotement
-            bool near = dx * dx + dz * dz < reach * reach;
+            bool near = WeddingLooks.InReach(eye.x, eye.z, _near);
             if (near == _near) return;
             _near = near;
             foreach (GameObject part in new[] { _decor, _table, _glow, _models })
@@ -229,9 +232,7 @@ namespace EdS.Game
         /// <summary>Une réplique de la cérémonie vient de s'ouvrir (ou de se fermer).</summary>
         private void Cue(WeddingScene scene, WorldMarkers markers)
         {
-            _shot = WeddingLooks.Shot(scene.Node);
-            _shotLeft = _shot.HasValue ? (float)WeddingLooks.ShotSeconds : 0f;
-            _yawAfter = float.NaN;
+            _shot.Start(scene.Node);
             if (scene.Moment != WeddingMoment.Kiss) return;
             _shower = 7f;
             if (scene.Bell) Ring();
@@ -375,32 +376,19 @@ namespace EdS.Game
             return true;
         }
 
-        /// <summary>
-        /// Un plan court : la vue se tourne en douceur vers ce que raconte la réplique, deux secondes au plus. Le joueur garde la main : s'il tourne la vue
-        /// lui-même, le plan s'arrête là.
-        /// </summary>
+        /// <summary>Le plan court en cours (<see cref="WeddingShot"/>) ; la vue tournée par le joueur l'arrête aussitôt.</summary>
         private void Shot(WorldMarkers markers, Transform hero, CameraRig camera, float deltaTime)
         {
-            if (!_shot.HasValue || deltaTime <= 0f) return;
-            _shotLeft -= deltaTime;
-            Vector3? to = markers != null ? markers.Gaze(_shot.Value) : null;
-            if (_shotLeft <= 0f || camera == null || hero == null || !to.HasValue)
+            if (!_shot.Target.HasValue || deltaTime <= 0f) return;
+            Vector3? to = markers != null ? markers.Gaze(_shot.Target.Value) : null;
+            if (camera == null || hero == null || !to.HasValue)
             {
-                _shot = null;
-                return;
-            }
-            float yaw = camera.Yaw;
-            if (!float.IsNaN(_yawAfter) && Mathf.Abs((float)Locomotion.Wrap(yaw - _yawAfter)) > 4f)
-            {
-                _shot = null;
+                _shot.Stop();
                 return;
             }
             Vector3 at = hero.position;
-            float dx = to.Value.x - at.x, dz = to.Value.z - at.z;
-            if (dx * dx + dz * dz < 0.25f) return;
-            float step = (float)WeddingLooks.ShotStep(yaw, StyleRules.FaceYaw(at.x, at.z, to.Value.x, to.Value.z), deltaTime);
-            if (step != 0f) camera.Nudge(step, 0f);
-            _yawAfter = yaw + step;
+            float step = (float)_shot.Step(deltaTime, camera.PlayerTurned, camera.Yaw, StyleRules.FaceYaw(at.x, at.z, to.Value.x, to.Value.z));
+            if (step != 0f) camera.Pan(step);
         }
 
         // --- Fin --------------------------------------------------------------------------------------------------------------------------------
@@ -423,11 +411,12 @@ namespace EdS.Game
             _petals = null;
             _voice = null;
             _glass = _stuff = null;
-            _decorKey = _tableKey = _glowKey = _modelsKey = null;
+            _decorKey = _tableKey = _glowKey = null;
+            _modelsAsked = _modelsPlaced = _hasArch = _hasPole = false;
             _scene = null;
             _session = null;
             _node = string.Empty;
-            _shot = null;
+            _shot.Stop();
             _shower = _pealLength = _petalDebt = 0f;
             _strikesLeft = 0;
             _near = false;

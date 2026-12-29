@@ -421,6 +421,8 @@ public sealed class V3255DecorNocesTests : IDisposable
             Assert.Contains(gone, view, StringComparison.Ordinal);
         Assert.Contains("Undress(m);", guests, StringComparison.Ordinal);
         Assert.Contains("WeddingLooks.ResidentCap(cap, _lifeWedding.Elixirs)", residents, StringComparison.Ordinal);
+        Assert.Equal(3, residents.Split("VillageLife.At(_life, ").Length);   // le corps se crée et se place avec la même journée
+        Assert.Contains("camera.PlayerTurned", view, StringComparison.Ordinal);
     }
 
     // --- Le monde autour --------------------------------------------------------------------------------------------------------------------------
@@ -429,16 +431,22 @@ public sealed class V3255DecorNocesTests : IDisposable
     public void Les_habitants_du_decor_laissent_la_place_et_dansent_apres_les_voeux()
     {
         AdventureMap map = Open(EssaiSave.WeddingMorningPlace).RegionMap!.Whole;
-        VillageWorld life = VillageLife.World(map, map.AreaFields(map.Roads), VillageLife.RegionAvoid(map));
+        VillageWorld life = Life(map);
         IReadOnlyList<WeddingPiece> pieces = WeddingLooks.Pieces(false);
         int moved = 0;
+        // Toutes leurs places dehors, de 10 h à minuit, à toute saison, sous la pluie ou non : fête, marché, jeux, chapelle, terrasse…
         foreach (Resident r in life.Residents)
-        {
-            (double x, double z, _) = WeddingLooks.ResidentSpot(r.Feast.X, r.Feast.Z, r.Feast.Yaw);
-            if (x != r.Feast.X) moved++;
-            Assert.All(pieces, p => Assert.True(p.Distance(x, z) > 0.2, $"{r.Id} dans {p.Id} ({x:0.0} ; {z:0.0})"));
-        }
-        Assert.InRange(moved, 10, life.Residents.Count / 2);
+            foreach (WardrobeSeason season in new[] { WardrobeSeason.Winter, WardrobeSeason.Summer })
+                foreach (bool rain in new[] { false, true })
+                    foreach (int minute in Enumerable.Range(0, 28).Select(i => 600 + 30 * i))
+                    {
+                        LifeSpot usual = VillageLife.Target(r, minute, new VillageContext(season, rain, true, false)), spot = VillageLife.Target(r, minute, new VillageContext(season, rain, true, false, wedding: WeddingCrowd.Ball));
+                        if (spot.Indoors) continue;
+                        if (spot.X != usual.X && spot.Place == LifePlace.Feast) moved++;
+                        foreach (WeddingPiece p in pieces)
+                            if (p.Distance(spot.X, spot.Z) <= 0.2) Assert.Fail($"{r.Id} dans {p.Id} ({spot.Place}, {spot.X:0.0} ; {spot.Z:0.0})");
+                    }
+        Assert.True(moved > 100);
         // Les habitants cèdent la place, jamais tous.
         foreach (DeviceTier tier in Enum.GetValues<DeviceTier>())
         {
@@ -447,14 +455,131 @@ public sealed class V3255DecorNocesTests : IDisposable
             Assert.InRange(WeddingLooks.ResidentCap(cap, true), WeddingLooks.ResidentCap(cap, false), cap);
         }
         WeddingScene before = Scene(null, true, All), ball = Scene(null, true, "maries"), lively = Scene(null, true, "maries", "elixirs");
-        Assert.Equal(VillagerActivity.Look, WeddingLooks.ResidentPlay(before, LifePlace.Feast, VillagerActivity.Dance));
-        Assert.Equal(VillagerActivity.Talk, WeddingLooks.ResidentPlay(ball, LifePlace.Feast, VillagerActivity.Talk));
-        Assert.Equal(VillagerActivity.Dance, WeddingLooks.ResidentPlay(lively, LifePlace.Feast, VillagerActivity.Talk));
-        Assert.Equal(VillagerActivity.Drink, WeddingLooks.ResidentPlay(lively, LifePlace.Tavern, VillagerActivity.Drink));
+        VillagerActivity Play(WeddingScene scene, LifePlace place, VillagerActivity activity) => WeddingLooks.ResidentAt(scene.Crowd, new LifeSpot(-1085, -35, 0, place, activity, false)).Activity;
+        Assert.Equal(VillagerActivity.Look, Play(before, LifePlace.Feast, VillagerActivity.Dance));
+        Assert.Equal(VillagerActivity.Talk, Play(ball, LifePlace.Feast, VillagerActivity.Talk));
+        Assert.Equal(VillagerActivity.Dance, Play(lively, LifePlace.Feast, VillagerActivity.Talk));
+        Assert.Equal(VillagerActivity.Drink, Play(lively, LifePlace.Tavern, VillagerActivity.Drink));
         // Avec les élixirs, le bal dure jusqu'à minuit.
         Resident dancer = life.Residents.First(r => !r.Child && !r.Elder);
-        int Out(bool late) => Enumerable.Range(18 * 60, 6 * 60).Count(m => VillageLife.Target(dancer, m, new VillageContext(WardrobeSeason.Summer, false, true, false, lateBall: late)).Place == LifePlace.Feast);
+        int Out(bool late) => Enumerable.Range(18 * 60, 6 * 60).Count(m => VillageLife.Target(dancer, m, new VillageContext(WardrobeSeason.Summer, false, true, false, wedding: late ? WeddingCrowd.LivelyBall : WeddingCrowd.Ball)).Place == LifePlace.Feast);
         Assert.Equal(23, Out(true) - Out(false));
+    }
+
+    private static VillageWorld Life(AdventureMap map) => VillageLife.World(map, map.AreaFields(map.Roads), VillageLife.RegionAvoid(map));
+
+    [Fact]
+    public void Un_habitant_apparait_et_marche_hors_de_la_noce_sans_saut()
+    {
+        AdventureMap map = Open(EssaiSave.WeddingMorningPlace).RegionMap!.Whole;
+        VillageWorld life = Life(map);
+        IReadOnlyList<WeddingPiece> pieces = WeddingLooks.Pieces(false);
+        (double X, double Z)[] couple = { (WeddingLooks.BrideX, WeddingLooks.AltarZ), (WeddingLooks.GroomX, WeddingLooks.AltarZ), (WeddingLooks.ArchX, -38.8) };
+        var usual = new VillageContext(WardrobeSeason.Summer, false, true, false);
+        var noce = new VillageContext(WardrobeSeason.Summer, false, true, false, wedding: WeddingCrowd.Before);
+        int walking = 0, before = 0;
+        foreach (Resident r in life.Residents)
+        {
+            LifePose? last = null;
+            for (double minute = 14 * 60; minute < 24 * 60; minute += 0.25)
+            {
+                // Là où son corps se crée (la pose du moment, jamais une autre) est là où il marche et se tient ensuite.
+                LifePose pose = VillageLife.At(life, r, minute, noce);
+                if (last is LifePose from && !pose.Hidden && !from.Hidden)
+                {
+                    double step = Math.Sqrt((pose.X - from.X) * (pose.X - from.X) + (pose.Z - from.Z) * (pose.Z - from.Z));
+                    Assert.True(step < 0.25 * VillageContext.DefaultPace * 1.3 * 2.4, $"{r.Id} saute de {step:0.0} m à {minute}");
+                }
+                last = pose;
+                if (pose.Hidden || pose.X < -1112 || pose.X > -1084 || pose.Z < -48 || pose.Z > -28) continue;
+                if (pose.Moving) walking++;
+                foreach (WeddingPiece p in pieces)
+                    if (p.Distance(pose.X, pose.Z) < 0.1) Assert.Fail($"{r.Id} traverse {p.Id} à {minute} ({pose.X:0.0} ; {pose.Z:0.0})");
+                foreach ((double x, double z) in couple) Assert.True(Math.Abs(pose.X - x) + Math.Abs(pose.Z - z) > 2, $"{r.Id} passe entre les mariés à {minute}");
+            }
+            LifePose at = VillageLife.At(life, r, 18 * 60 + 45, usual);
+            if (!at.Hidden && pieces.Any(p => p.Distance(at.X, at.Z) < 0.2)) before++;
+        }
+        Assert.True(walking > 200, "personne ne marche sur la place");
+        Assert.True(before > 0, "sans la noce, ces places se tiendraient dans le décor : le test ne prouverait rien");
+    }
+
+    [Fact]
+    public void La_foule_et_le_decor_ne_clignotent_pas_a_la_limite()
+    {
+        foreach ((double reach, Func<double, bool, bool> near) in new (double, Func<double, bool, bool>)[]
+                 { (WeddingLooks.CrowdReach, (d, on) => WeddingLooks.CrowdNear(WeddingLooks.CenterX + d, WeddingLooks.CenterZ, on)), (WeddingLooks.Reach, (d, on) => WeddingLooks.InReach(WeddingLooks.CenterX + d, WeddingLooks.CenterZ, on)) })
+        {
+            bool on = false;
+            int changes = 0;
+            for (int i = 0; i < 400; i++)
+            {
+                bool now = near(reach + 2 * Math.Sin(i * 0.7), on);   // on piétine autour de la limite
+                if (now != on) changes++;
+                on = now;
+            }
+            Assert.Equal(1, changes);
+            Assert.False(near(reach + WeddingLooks.ReachMargin + 0.1, true));
+        }
+    }
+
+    [Fact]
+    public void Le_plan_court_s_arrete_des_que_le_joueur_tourne_la_vue_meme_un_peu()
+    {
+        var shot = new WeddingShot();
+        shot.Start(WeddingLooks.EntranceNode);
+        Assert.Equal(WeddingGaze.Bride, shot.Target);
+        Assert.True(shot.Step(1 / 60.0, false, 0, 90) > 0);
+        Assert.Equal(0, shot.Step(1 / 60.0, true, 1.8, 90));   // les touches : 1,8° par image
+        Assert.Null(shot.Target);
+        Assert.Equal(0, shot.Step(1 / 60.0, false, 1.8, 90));   // il ne reprend pas
+        shot.Start(WeddingLooks.EndNode);
+        double given = 0;
+        for (int i = 0; i < 300; i++) given += shot.Step(1 / 60.0, false, 0, 180);
+        Assert.Null(shot.Target);   // deux secondes au plus, même sans arriver
+        Assert.InRange(given, 1, WeddingLooks.ShotSeconds * WeddingLooks.ShotSpeed + 1);
+        shot.Start("accueil");
+        Assert.Null(shot.Target);
+    }
+
+    [Fact]
+    public void La_tenue_attend_que_le_corps_soit_pose()
+    {
+        Assert.False(WeddingLooks.ReadyToDress(0, false));   // jamais animé : les bras en croix
+        Assert.True(WeddingLooks.ReadyToDress(0.5, false));
+        Assert.False(WeddingLooks.ReadyToDress(0.5, true));
+        Assert.True(WeddingLooks.ReadyToDress(4, true));     // elle ne marche pas nue-tête sans fin
+        // La mariée change de but en passant le tournant, à l'aller comme au retour : jamais sans changer de côté.
+        AdventureSession a = Open(EssaiSave.WeddingVowsPlace);
+        Narrative n = a.World.Narrative!;
+        void Same()
+        {
+            foreach (IGrouping<int, double> side in Enumerable.Range(0, 200).Select(i => -1122 + 0.1 * i).GroupBy(WeddingLooks.SideOfTurn))
+                Assert.Single(side.Select(x => a.WeddingPoseOf(Her, x)!.Value).Distinct());
+        }
+        Same();
+        a.World.Talk(Anselme, out _);
+        while (n.OpenNode != WeddingLooks.EndNode)
+        {
+            a.World.Choose(n.Open!.Options[0].Index, out _, out _);
+            Same();
+        }
+    }
+
+    [Theory]
+    [InlineData(EssaiSave.WeddingOfferPlace)]
+    [InlineData(EssaiSave.WeddingAldricPlace)]
+    [InlineData(EssaiSave.WeddingMorningPlace)]
+    [InlineData(EssaiSave.WeddingFeastPlace)]
+    public void La_noce_se_lit_a_chaque_image_sans_rien_creer(string place)
+    {
+        AdventureSession a = Open(place);
+        WeddingScene? scene = a.WeddingNow;
+        for (int i = 0; i < 100; i++) scene = a.WeddingNow;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 2000; i++)
+            if (!ReferenceEquals(scene, a.WeddingNow)) Assert.Fail("la noce a changé");
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 256);
     }
 
     [Fact]

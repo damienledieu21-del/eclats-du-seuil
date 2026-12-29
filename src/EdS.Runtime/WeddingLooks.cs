@@ -26,6 +26,21 @@ namespace EdS.Runtime
         Party,
     }
 
+    /// <summary>V3.25.5 : ce que la noce change à la journée des habitants du décor (<see cref="VillageContext.Wedding"/>).</summary>
+    public enum WeddingCrowd
+    {
+        None,
+
+        /// <summary>Avant les vœux : on regarde, personne ne danse.</summary>
+        Before,
+
+        /// <summary>Le bal ordinaire d'une fête.</summary>
+        Ball,
+
+        /// <summary>Les élixirs sont offerts : tous dansent, jusqu'à minuit.</summary>
+        LivelyBall,
+    }
+
     /// <summary>V3.25.5 : la noce telle qu'elle se montre ; immuable, refaite seulement quand l'histoire change. Rien n'est sauvegardé.</summary>
     public sealed class WeddingScene
     {
@@ -82,6 +97,8 @@ namespace EdS.Runtime
 
         /// <summary>La cérémonie se joue (la réplique ouverte est celle des vœux).</summary>
         public bool Ceremony => Moment != WeddingMoment.Morning && Moment != WeddingMoment.Party;
+
+        public WeddingCrowd Crowd => Moment != WeddingMoment.Party ? WeddingCrowd.Before : Elixirs ? WeddingCrowd.LivelyBall : WeddingCrowd.Ball;
 
         /// <summary>Le recueillement : ni musique ni bal pendant les vœux, jusqu'à « vous voilà mariés ».</summary>
         public bool Quiet => Moment == WeddingMoment.Entrance || Moment == WeddingMoment.Walk || Moment == WeddingMoment.Vows;
@@ -237,7 +254,7 @@ namespace EdS.Runtime
         {
             Bench("rang1_gauche", -1104.55, -33.85, 0), Bench("rang1_droite", -1101.05, -33.85, 0), Bench("rang1_bout", -1098.4, -33.85, 0),
             Bench("rang2_gauche", -1104.1, -32.0, 0), Bench("rang2_droite", -1099.2, -32.0, 0),
-            Bench("table", -1094.9, -34.85, 0), Bench("bal_est", -1084.6, -43.2, 90), Bench("bal_ouest", -1095.3, -45.3, 90),
+            Bench("table", -1094.9, -34.85, 0), Bench("bal_est", -1084.6, -43.2, 90), Bench("bal_sud", -1089.6, -46.6, 0),
         };
 
         private static WeddingPiece Bench(string id, double x, double z, double yaw) => new WeddingPiece("banc_" + id, x, z, yaw, BenchLength, BenchDepth);
@@ -317,6 +334,24 @@ namespace EdS.Runtime
         public const double CrowdReach = 60;
 
         /// <summary>
+        /// La noce est assez près pour ce plafond ; <paramref name="already"/> : il s'applique déjà (la même marge que le décor : on n'ajoute ni ne retire
+        /// des habitants à chaque pas autour de la limite).
+        /// </summary>
+        public static bool CrowdNear(double x, double z, bool already) => Within(x, z, CrowdReach, already);
+
+        /// <summary>Le décor se dessine d'ici ; <paramref name="already"/> : il est déjà montré.</summary>
+        public static bool InReach(double x, double z, bool already) => Within(x, z, Reach, already);
+
+        /// <summary>Marge (m) pour cesser, au-delà de la distance où l'on commence.</summary>
+        public const double ReachMargin = 5;
+
+        private static bool Within(double x, double z, double reach, bool already)
+        {
+            double dx = x - CenterX, dz = z - CenterZ, most = reach + (already ? ReachMargin : 0);
+            return dx * dx + dz * dz < most * most;
+        }
+
+        /// <summary>
         /// Place d'un habitant du décor ce jour-là : le côté ouest du puits est pris par le banquet et les invités ; qui devait s'y tenir passe à l'est du
         /// puits, en face. Les autres places ne changent pas.
         /// </summary>
@@ -329,13 +364,133 @@ namespace EdS.Runtime
             return (Math.Min(mirrored, -1083.2), z, -yaw);
         }
 
-        /// <summary>Geste d'un habitant de la place : avant les vœux, personne ne danse ; après, on danse (tous, si les élixirs sont offerts).</summary>
-        public static VillagerActivity ResidentPlay(WeddingScene scene, LifePlace place, VillagerActivity activity)
+        /// <summary>Une place de la journée d'un habitant, le jour des noces : déplacée si la noce la prend, et son geste sur la place.</summary>
+        public static LifeSpot ResidentAt(WeddingCrowd crowd, LifeSpot spot)
         {
-            if (scene is null) throw new ArgumentNullException(nameof(scene));
-            if (place != LifePlace.Feast) return activity;
-            if (scene.Moment != WeddingMoment.Party) return activity == VillagerActivity.Dance ? VillagerActivity.Look : activity;
-            return scene.Elixirs ? VillagerActivity.Dance : activity;
+            if (crowd == WeddingCrowd.None || spot.Indoors) return spot;
+            (double x, double z, double yaw) = ResidentSpot(spot.X, spot.Z, spot.Yaw);
+            VillagerActivity activity = spot.Place != LifePlace.Feast ? spot.Activity : crowd == WeddingCrowd.LivelyBall ? VillagerActivity.Dance
+                : crowd == WeddingCrowd.Before && spot.Activity == VillagerActivity.Dance ? VillagerActivity.Look : spot.Activity;
+            return new LifeSpot(x, z, yaw, spot.Place, activity, false);
+        }
+
+        /// <summary>Le passage laissé au nord, le long de l'auberge : là marchent les habitants qui traversent la place.</summary>
+        public const double LaneZ = -30.45;
+
+        private const double WestX = -1107.2, EastX = -1092.4, SouthZ = -41.2, NorthZ = -30.9, WestTurn = -1107.6, EastTurn = -1091.65;
+
+        /// <summary>
+        /// Un trajet d'habitant qui passerait entre les mariés et le banquet (la rue traverse le parvis) longe l'auberge à la place : de là où il entre dans la
+        /// noce à là où il en sort. Rend <paramref name="path"/> lui-même s'il n'y entre pas.
+        /// </summary>
+        public static IReadOnlyList<(double X, double Z)> Around(IReadOnlyList<(double X, double Z)> path)
+        {
+            if (path is null) throw new ArgumentNullException(nameof(path));
+            path = Lane(path);
+            foreach (WeddingPiece p in Pieces(true))
+            {
+                if (p.X > WestX && p.X < EastX && p.Z > SouthZ && p.Z < NorthZ) continue;   // dans la noce : déjà contourné
+                bool across = Math.Abs(p.Yaw - 90) < 1;
+                path = Skirt(path, p.X, p.Z, (across ? p.Depth : p.Width) / 2, (across ? p.Width : p.Depth) / 2);
+            }
+            return path;
+        }
+
+        /// <summary>Contourne un objet posé hors du parvis (mâts, bancs du bal, mât des danses) par le côté le plus court ; le même trajet s'il est loin.</summary>
+        private static IReadOnlyList<(double X, double Z)> Skirt(IReadOnlyList<(double X, double Z)> path, double cx, double cz, double halfX, double halfZ)
+        {
+            const double near = 0.3, corner = 0.38;
+            if (!Cross(path, cx - halfX - near, cx + halfX + near, cz - halfZ - near, cz + halfZ + near, out int first, out int last, out (double X, double Z) enter, out (double X, double Z) leave)) return path;
+            // Côtés dans l'ordre ouest, nord, est, sud ; le coin i est entre le côté i et le suivant.
+            double w = cx - halfX - corner, e = cx + halfX + corner, s = cz - halfZ - corner, n = cz + halfZ + corner;
+            (double X, double Z)[] corners = { (w, n), (e, n), (e, s), (w, s) };
+            int Side((double X, double Z) p)
+            {
+                double[] gaps = { p.X - w, n - p.Z, e - p.X, p.Z - s };
+                int best = 0;
+                for (int i = 1; i < 4; i++) if (gaps[i] < gaps[best]) best = i;
+                return best;
+            }
+            int from = Side(enter), to = Side(leave);
+            // Entré et sorti par le même côté : droit de l'un à l'autre, le long de ce côté.
+            var one = new List<(double X, double Z)> { enter };
+            for (int i = from; i != to; i = (i + 1) % 4) one.Add(corners[i]);
+            one.Add(leave);
+            var other = new List<(double X, double Z)> { enter };
+            for (int i = from; i != to; i = (i + 3) % 4) other.Add(corners[(i + 3) % 4]);
+            other.Add(leave);
+            var around = new List<(double X, double Z)>();
+            for (int i = 0; i <= first; i++) around.Add(path[i]);
+            around.AddRange(VillageRoads.Length(one) <= VillageRoads.Length(other) ? one : other);
+            for (int i = last + 1; i < path.Count; i++) around.Add(path[i]);
+            return around;
+        }
+
+        /// <summary>Le trajet passe par un rectangle : son premier et son dernier segment dedans, où il entre et où il sort.</summary>
+        private static bool Cross(IReadOnlyList<(double X, double Z)> path, double minX, double maxX, double minZ, double maxZ, out int first, out int last, out (double X, double Z) enter,
+            out (double X, double Z) leave)
+        {
+            first = last = -1;
+            enter = leave = default;
+            for (int i = 0; i + 1 < path.Count; i++)
+                if (Clip(path[i], path[i + 1], minX, maxX, minZ, maxZ, out double from, out double to))
+                {
+                    (double ax, double az) = path[i];
+                    double dx = path[i + 1].X - ax, dz = path[i + 1].Z - az;
+                    if (first < 0)
+                    {
+                        first = i;
+                        enter = (ax + dx * from, az + dz * from);
+                    }
+                    last = i;
+                    leave = (ax + dx * to, az + dz * to);
+                }
+            return first >= 0;
+        }
+
+        /// <summary>Le parvis lui-même : par le passage du nord.</summary>
+        private static IReadOnlyList<(double X, double Z)> Lane(IReadOnlyList<(double X, double Z)> path)
+        {
+            if (!Cross(path, WestX, EastX, SouthZ, NorthZ, out int first, out int last, out (double X, double Z) enter, out (double X, double Z) leave)) return path;
+            var around = new List<(double X, double Z)>();
+            for (int i = 0; i <= first; i++) around.Add(path[i]);
+            around.Add(enter);
+            Corner(around, enter, false);
+            Corner(around, leave, true);
+            around.Add(leave);
+            for (int i = last + 1; i < path.Count; i++) around.Add(path[i]);
+            return around;
+        }
+
+        /// <summary>Du bord de la noce au passage (<paramref name="back"/> : l'inverse), par le côté le plus proche ; du nord, tout droit.</summary>
+        private static void Corner(List<(double X, double Z)> path, (double X, double Z) edge, bool back)
+        {
+            if (edge.Z > NorthZ - 0.01)
+            {
+                path.Add((edge.X, LaneZ));
+                return;
+            }
+            double x = edge.X < (WestX + EastX) / 2 ? WestTurn : EastTurn;
+            path.Add(back ? (x, LaneZ) : (x, edge.Z));
+            path.Add(back ? (x, edge.Z) : (x, LaneZ));
+        }
+
+        /// <summary>Part du segment (de 0 à 1) dans un rectangle ; faux s'il n'y passe pas.</summary>
+        private static bool Clip((double X, double Z) a, (double X, double Z) b, double minX, double maxX, double minZ, double maxZ, out double from, out double to)
+        {
+            double lo = 0, hi = 1;
+            bool Side(double start, double way, double min, double max)
+            {
+                if (Math.Abs(way) < 1e-9) return start > min && start < max;
+                double p = (min - start) / way, q = (max - start) / way;
+                lo = Math.Max(lo, Math.Min(p, q));
+                hi = Math.Min(hi, Math.Max(p, q));
+                return lo < hi;
+            }
+            bool inside = Side(a.X, b.X - a.X, minX, maxX) && Side(a.Z, b.Z - a.Z, minZ, maxZ);
+            from = lo;
+            to = hi;
+            return inside && hi - lo > 1e-9;
         }
 
         /// <summary>Le banquet dîne en grande musique (« King's Feast »), puis le bal prend le soir (« Minstrel Dance »).</summary>
@@ -437,6 +592,17 @@ namespace EdS.Runtime
             return Math.Max(-most, Math.Min(most, eased));
         }
 
+        // --- Tenues et passage --------------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Une tenue se fixe aux os dans la pose du moment. Elle attend donc que l'animation ait vraiment posé le corps (un corps jamais animé a les bras en
+        /// croix) : <paramref name="animated"/> secondes d'animation, même hors champ, et le corps arrêté ; en marche, on finit par l'habiller.
+        /// </summary>
+        public static bool ReadyToDress(double animated, bool walking) => animated >= 0.4 && (!walking || animated >= 4);
+
+        /// <summary>De quel côté du tournant est montrée la mariée : sa pose (<see cref="PoseOf"/>) ne change que si ce côté change.</summary>
+        public static int SideOfTurn(double shownX) => shownX <= TurnX - 0.3 ? 0 : shownX <= TurnX + 0.2 ? 1 : 2;
+
         // --- Sons faits par le code ------------------------------------------------------------------------------------------------------
 
         /// <summary>« À toute volée » : durée (s) de la volée ; coups de la marmite de Lison et leur écart (s).</summary>
@@ -460,6 +626,40 @@ namespace EdS.Runtime
             }
             for (int i = 0; i < raw.Length; i++) data[i] = (float)(raw[i] / peak * 0.8);
             return data;
+        }
+    }
+
+    /// <summary>
+    /// V3.25.5 : un plan court en cours. La vue se tourne en douceur vers ce que raconte la réplique ; dès que le joueur la tourne lui-même, si peu que ce
+    /// soit, le plan est fini : jamais deux mains sur la caméra.
+    /// </summary>
+    public sealed class WeddingShot
+    {
+        private double _left;
+
+        /// <summary>Ce qui est visé ; null : aucun plan.</summary>
+        public WeddingGaze? Target { get; private set; }
+
+        /// <summary>La réplique <paramref name="node"/> vient de s'ouvrir : son plan remplace celui d'avant.</summary>
+        public void Start(string? node)
+        {
+            Target = WeddingLooks.Shot(node);
+            _left = Target.HasValue ? WeddingLooks.ShotSeconds : 0;
+        }
+
+        public void Stop() => Target = null;
+
+        /// <summary>Rotation (degrés) à donner à la vue cette image ; <paramref name="turned"/> : le joueur l'a tournée ; <paramref name="wanted"/> : vers la cible.</summary>
+        public double Step(double deltaTime, bool turned, double yaw, double wanted)
+        {
+            if (!Target.HasValue || deltaTime <= 0) return 0;
+            _left -= deltaTime;
+            if (turned || _left <= 0)
+            {
+                Stop();
+                return 0;
+            }
+            return WeddingLooks.ShotStep(yaw, wanted, deltaTime);
         }
     }
 }

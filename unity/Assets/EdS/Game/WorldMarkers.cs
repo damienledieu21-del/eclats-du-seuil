@@ -80,6 +80,10 @@ namespace EdS.Game
             public WeddingPose? Pose;
             public VillagerActivity? Playing;
             public List<GameObject> Worn;
+            public int TurnSide = -1;
+            public List<(Animator, AnimatorCullingMode)> Animated;
+            public List<(Animation, AnimationCullingType)> AnimatedOld;
+            public float AnimatedSince;
 
             public readonly Walker Route = new Walker { StraightWhenBlocked = true };
         }

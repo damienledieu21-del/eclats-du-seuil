@@ -75,7 +75,7 @@ namespace EdS.Game
         {
             _lifeMinute = minute;
             _lifeWedding = wedding;
-            _lifeContext = new VillageContext(season, _sheltering, festive, marketDay, metersPerMinute, redNight, wedding != null && wedding.Elixirs);
+            _lifeContext = new VillageContext(season, _sheltering, festive, marketDay, metersPerMinute, redNight, wedding != null ? wedding.Crowd : WeddingCrowd.None);
         }
 
         private WeddingScene _lifeWedding;
@@ -84,17 +84,11 @@ namespace EdS.Game
         private int ResidentsAllowed(DeviceTier tier, Vector3 camera)
         {
             int cap = StallClients.ResidentsLeft(tier, DeviceQuality.Light, StallView.ClientsShown);
-            float dx = camera.x - (float)WeddingLooks.CenterX, dz = camera.z - (float)WeddingLooks.CenterZ, reach = (float)WeddingLooks.CrowdReach;
-            return _lifeWedding != null && dx * dx + dz * dz < reach * reach ? WeddingLooks.ResidentCap(cap, _lifeWedding.Elixirs) : cap;
+            _lifeCrowded = _lifeWedding != null && WeddingLooks.CrowdNear(camera.x, camera.z, _lifeCrowded);
+            return _lifeCrowded ? WeddingLooks.ResidentCap(cap, _lifeWedding.Elixirs) : cap;
         }
 
-        /// <summary>Le jour des noces, un habitant arrivé sur la place s'y tient et y danse selon la noce ; en chemin ou ailleurs, sa pose ne change pas.</summary>
-        private LifePose AtWedding(LifePose pose)
-        {
-            if (_lifeWedding == null || pose.Moving || pose.Place != LifePlace.Feast) return pose;
-            (double x, double z, double yaw) = WeddingLooks.ResidentSpot(pose.X, pose.Z, pose.Yaw);
-            return new LifePose(x, z, yaw, WeddingLooks.ResidentPlay(_lifeWedding, pose.Place, pose.Activity), pose.Place, false, pose.Hidden);
-        }
+        private bool _lifeCrowded;
 
         /// <summary>Les habitants de la carte (une fois par région ; aucun dans un intérieur, dans l'Envers ni sans villageois au catalogue).</summary>
         private void ResidentsOf(AdventureMap map)
@@ -165,7 +159,7 @@ namespace EdS.Game
             foreach (ResidentBody b in _residentBodies.Values)
             {
                 if (b.Body == null) continue;
-                LifePose pose = AtWedding(VillageLife.At(_life, b.Data, _lifeMinute, _lifeContext));
+                LifePose pose = VillageLife.At(_life, b.Data, _lifeMinute, _lifeContext);
                 PlaceResident(b, pose, player, deltaTime);
                 if (!b.Body.gameObject.activeSelf) continue;
                 // V2.99 (défaut 14 de l'essai du 3 décembre 2026) : un habitant entre la caméra et le héros ne se dessine plus (son ombre reste).
@@ -234,6 +228,7 @@ namespace EdS.Game
                 if (b.Chase == null || b.ChaseStep >= b.Chase.Count || (b.ChaseToX - pose.X) * (b.ChaseToX - pose.X) + (b.ChaseToZ - pose.Z) * (b.ChaseToZ - pose.Z) > 9.0)
                 {
                     b.Chase = _life.Roads.Route(at.x, at.z, pose.X, pose.Z, false);
+                    if (_lifeWedding != null) b.Chase = WeddingLooks.Around(b.Chase);   // V3.25.5 : jamais entre les mariés et le banquet
                     b.ChaseStep = 1;
                     b.ChaseToX = pose.X;
                     b.ChaseToZ = pose.Z;

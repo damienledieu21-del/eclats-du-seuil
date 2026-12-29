@@ -19,9 +19,9 @@ namespace EdS.Runtime
         {
             get
             {
+                // Lu plusieurs fois par image : d'abord la fête d'occasion du jour (jugée une fois par jour du monde), presque toujours absente.
                 Narrative? n = World.Narrative;
-                bool here = n != null && World.InStoryZone && !Indoors && !InEnvers && !InScene && World.Festival?.Id == WeddingLooks.Feast && !World.RedNightHere;
-                if (!here || n is null)
+                if (n is null || World.OccasionToday?.Id != WeddingLooks.Feast || !World.InStoryZone || InEnvers || Indoors || World.Festival is null || World.RedNightHere || WeddingScreened())
                 {
                     _weddingScene = null;
                     _weddingOf = default;
@@ -34,6 +34,15 @@ namespace EdS.Runtime
                 WeddingMoment moment = WeddingLooks.MomentOf(n.Knows(WeddingLooks.Married), node);
                 return _weddingScene = new WeddingScene(moment, node ?? string.Empty, n.Knows, n.IsDone(WeddingLooks.BellQuest), npc == WeddingLooks.Baker);
             }
+        }
+
+        private (object? Zone, bool Scene) _weddingZone;
+
+        /// <summary>Un souvenir se joue dans cette zone (cherché une fois par zone).</summary>
+        private bool WeddingScreened()
+        {
+            if (!ReferenceEquals(_weddingZone.Zone, _zone)) _weddingZone = (_zone, InScene);
+            return _weddingZone.Scene;
         }
 
         private Narrative? _weddingKnower;

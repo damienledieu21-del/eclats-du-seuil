@@ -30,7 +30,13 @@ namespace EdS.Game
         /// <summary>Relu avec sa place (deux fois par seconde, ou dès que la noce change) : la pose et la tenue de noce du PNJ, ou plus rien.</summary>
         private void WeddingGuest(AdventureSession a, Marker m)
         {
-            m.Pose = _weddingShown == null ? null : a.WeddingPoseOf(m.Data.Id, m.Body.transform.position.x);
+            if (_weddingShown == null) m.Pose = null;
+            else
+            {
+                float shownX = m.Body.transform.position.x;
+                m.Pose = a.WeddingPoseOf(m.Data.Id, shownX);
+                m.TurnSide = WeddingLooks.SideOfTurn(shownX);
+            }
             if (m.Look == null) return;
             if (m.Pose == null)
             {
@@ -38,17 +44,19 @@ namespace EdS.Game
                 Undress(m);
                 return;
             }
-            if (m.Worn == null && m.Shown) Dress(m);
+            if (m.Worn == null && m.Shown) Prepare(m);
             WeddingPose pose = m.Pose.Value;
             // « Aldric regarde ses pieds. »
             Vector3 at = m.Body.transform.position;
             m.Look.Watch(pose.EyesDown ? at + m.Body.transform.forward * 0.45f + Vector3.down * m.Base : (Vector3?)null);
         }
 
-        /// <summary>Dame Brunehilde en marche : son point de passage dépend d'où elle est ; relu à chaque image, sans rien créer.</summary>
+        /// <summary>Dame Brunehilde passe le tournant du cortège : sa pose est relue tout de suite, sans attendre la demi-seconde.</summary>
         private void WeddingWalk(AdventureSession a, Marker m, float shownX)
         {
-            if (m.Pose != null && _weddingShown != null && _weddingShown.Moment != WeddingMoment.Party && m.Data.Id == WeddingLooks.Bride) m.Pose = a.WeddingPoseOf(m.Data.Id, shownX);
+            if (_weddingShown == null || m.Pose == null || WeddingLooks.SideOfTurn(shownX) == m.TurnSide || m.Data.Id != WeddingLooks.Bride) return;
+            m.TurnSide = WeddingLooks.SideOfTurn(shownX);
+            m.Pose = a.WeddingPoseOf(m.Data.Id, shownX);
         }
 
         /// <summary>Joue le geste de noce du PNJ arrêté (danse, salut) ; faux s'il n'en a pas, marche, ou parle au héros.</summary>
@@ -99,9 +107,41 @@ namespace EdS.Game
 
         // --- Tenues ---------------------------------------------------------------------------------------------------------------------------
 
+        /// <summary>
+        /// Avant d'habiller : hors champ, Unity ne pose pas les os (<c>CullUpdateTransforms</c>), et le corps garde les bras en croix ; le bouquet s'y fixerait de
+        /// travers. Pour ces trois-là, l'animation tourne toujours le jour des noces, et l'on attend qu'elle ait posé le corps (<see cref="WeddingLooks.ReadyToDress"/>).
+        /// </summary>
+        private void Prepare(Marker m)
+        {
+            string id = m.Data.Id;
+            if (id != WeddingLooks.Groom && id != WeddingLooks.Bride && id != _weddingShown.Witness)
+            {
+                m.Worn = new List<GameObject>();   // invité ordinaire : cherché une seule fois
+                return;
+            }
+            if (m.Animated == null)
+            {
+                m.Animated = new List<(Animator, AnimatorCullingMode)>();
+                foreach (Animator each in m.Body.GetComponentsInChildren<Animator>(true))
+                {
+                    m.Animated.Add((each, each.cullingMode));
+                    each.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                }
+                m.AnimatedOld = new List<(Animation, AnimationCullingType)>();
+                foreach (Animation each in m.Body.GetComponentsInChildren<Animation>(true))
+                {
+                    m.AnimatedOld.Add((each, each.cullingType));
+                    each.cullingType = AnimationCullingType.AlwaysAnimate;
+                }
+                m.AnimatedSince = Time.time;
+                return;
+            }
+            if (WeddingLooks.ReadyToDress(Time.time - m.AnimatedSince, m.Walking)) Dress(m);
+        }
+
         private void Dress(Marker m)
         {
-            m.Worn = new List<GameObject>();   // vide pour un invité ordinaire : cherché une seule fois
+            m.Worn = new List<GameObject>();
             if (m.Data.Id == WeddingLooks.Groom) Wear(m, FeastAccessoryPlace.Chest, "écharpe du marié", WeddingBuild.Sash(false));
             else if (m.Data.Id == WeddingLooks.Bride)
             {
@@ -134,6 +174,14 @@ namespace EdS.Game
 
         private static void Undress(Marker m)
         {
+            if (m.Animated != null)
+                foreach ((Animator each, AnimatorCullingMode before) in m.Animated)
+                    if (each != null) each.cullingMode = before;
+            if (m.AnimatedOld != null)
+                foreach ((Animation each, AnimationCullingType before) in m.AnimatedOld)
+                    if (each != null) each.cullingType = before;
+            m.Animated = null;
+            m.AnimatedOld = null;
             if (m.Worn == null) return;
             for (int i = 0; i < m.Worn.Count; i++)
             {
