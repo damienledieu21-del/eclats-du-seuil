@@ -148,14 +148,17 @@ namespace EdS.Game
             }
             if (shape.Colliders)
                 foreach (Collider c in look.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
-            float x = (float)prop.X, z = (float)prop.Z, ground = 0f;
+            float x = (float)prop.X, z = (float)prop.Z, ground = 0f, slant = 0f;
             if (height != null)
             {
                 (double ax, double az) = ValleyLooks.AxisOf(prop.Yaw);
                 float hx = (float)(ax * prop.Along / 2), hz = (float)(az * prop.Along / 2);
-                ground = Mathf.Min(height(x, z), Mathf.Min(height(x - hx, z - hz), height(x + hx, z + hz)));
+                float before = height(x - hx, z - hz), after = height(x + hx, z + hz);
+                ground = Mathf.Min(height(x, z), prop.Lean.HasValue ? (before + after) / 2f : Mathf.Min(before, after));
+                // V3.29.0 : un pan d'une crête se couche sur la pente (CragLooks.Slant), penché en plus de ce que dit sa pièce.
+                if (prop.Lean.HasValue) slant = (float)CragLooks.Slant(after - before, prop.Along, prop.Lean.Value);
             }
-            Quaternion turn = Quaternion.Euler(0f, (float)prop.Yaw, 0f);
+            Quaternion turn = Quaternion.Euler(0f, (float)prop.Yaw, 0f) * Quaternion.Euler(0f, 0f, slant);
             Vector3 scale = Vector3.one, center = Vector3.zero;
             float foot = 0f;
             if (shape.Known)
