@@ -29,6 +29,88 @@ namespace EdS.Runtime
             Triangles.Add(up ? b : c);
             Triangles.Add(up ? c : b);
         }
+
+        /// <summary>
+        /// Ce maillage coupé aux rectangles <paramref name="parts"/> (sans chevauchement), vu de dessus : ses triangles, pas la ligne qui les porte. Un ruban déborde de
+        /// sa ligne : deux cases voisines, ou une case et la fenêtre détaillée, le montraient deux fois (revue Codex de la PR #450).
+        /// </summary>
+        internal ShoreMesh Cut(IReadOnlyList<(double MinX, double MinZ, double MaxX, double MaxZ)> parts)
+        {
+            if (parts.Count == 1)
+            {
+                var only = parts[0];
+                bool all = true;
+                foreach (var v in Vertices) if (v.X < only.MinX || v.X > only.MaxX || v.Z < only.MinZ || v.Z > only.MaxZ) { all = false; break; }
+                if (all) return this;
+            }
+            var cut = new ShoreMesh();
+            var kept = new Dictionary<int, int>();
+            var polygon = new List<(double X, double Y, double Z, double R, double G, double B, double A)>();
+            var next = new List<(double X, double Y, double Z, double R, double G, double B, double A)>();
+            foreach (var part in parts)
+                for (int t = 0; t < Triangles.Count; t += 3)
+                {
+                    double x0 = double.PositiveInfinity, x1 = double.NegativeInfinity, z0 = x0, z1 = x1;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var v = Vertices[Triangles[t + k]];
+                        x0 = Math.Min(x0, v.X);
+                        x1 = Math.Max(x1, v.X);
+                        z0 = Math.Min(z0, v.Z);
+                        z1 = Math.Max(z1, v.Z);
+                    }
+                    if (x1 <= part.MinX || x0 >= part.MaxX || z1 <= part.MinZ || z0 >= part.MaxZ) continue;
+                    if (x0 >= part.MinX && x1 <= part.MaxX && z0 >= part.MinZ && z1 <= part.MaxZ)
+                    {
+                        for (int k = 0; k < 3; k++)
+                        {
+                            int from = Triangles[t + k];
+                            if (!kept.TryGetValue(from, out int to))
+                            {
+                                to = cut.Vertices.Count;
+                                kept.Add(from, to);
+                                cut.Vertices.Add(Vertices[from]);
+                                cut.Colors.Add(Colors[from]);
+                            }
+                            cut.Triangles.Add(to);
+                        }
+                        continue;
+                    }
+                    polygon.Clear();
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var v = Vertices[Triangles[t + k]];
+                        var c = Colors[Triangles[t + k]];
+                        polygon.Add((v.X, v.Y, v.Z, c.R, c.G, c.B, c.A));
+                    }
+                    for (int side = 0; side < 4 && polygon.Count > 0; side++)
+                    {
+                        next.Clear();
+                        for (int k = 0; k < polygon.Count; k++)
+                        {
+                            var a = polygon[k];
+                            var b = polygon[(k + 1) % polygon.Count];
+                            double da = side == 0 ? a.X - part.MinX : side == 1 ? part.MaxX - a.X : side == 2 ? a.Z - part.MinZ : part.MaxZ - a.Z;
+                            double db = side == 0 ? b.X - part.MinX : side == 1 ? part.MaxX - b.X : side == 2 ? b.Z - part.MinZ : part.MaxZ - b.Z;
+                            if (da >= 0) next.Add(a);
+                            if (da >= 0 == db >= 0) continue;
+                            double f = da / (da - db);
+                            next.Add((a.X + (b.X - a.X) * f, a.Y + (b.Y - a.Y) * f, a.Z + (b.Z - a.Z) * f, a.R + (b.R - a.R) * f, a.G + (b.G - a.G) * f, a.B + (b.B - a.B) * f, a.A + (b.A - a.A) * f));
+                        }
+                        (polygon, next) = (next, polygon);
+                    }
+                    int first = cut.Vertices.Count;
+                    foreach (var v in polygon) cut.Add(v.X, v.Y, v.Z, (v.R, v.G, v.B), v.A);
+                    for (int k = 1; k + 1 < polygon.Count; k++)
+                    {
+                        var (ax, _, az) = cut.Vertices[first];
+                        var (bx, _, bz) = cut.Vertices[first + k];
+                        var (cx, _, cz) = cut.Vertices[first + k + 1];
+                        if (Math.Abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax)) > 1e-6) cut.Triangle(first, first + k, first + k + 1);
+                    }
+                }
+            return cut;
+        }
     }
 
     /// <summary>La sorte d'une eau, d'après sa taille : elle règle l'ampleur des anses, des roselières et des hauts-fonds.</summary>
@@ -546,6 +628,9 @@ namespace EdS.Runtime
         /// <summary>De combien (m) la terre et les roselières lointaines dépassent de l'eau.</summary>
         private const double FarLand = 0.03, FarReeds = 0.015;
 
+        /// <summary>De combien (m) la rive lointaine du lac s'écarte de son bord, au plus : la roselière et son fond (test).</summary>
+        internal const double FarReach = 20;
+
         /// <summary>Le raccord de deux bords : leur bissectrice, telle qu'avancer de a m sur elle éloigne de a m de chacun, et la plus petite de leurs deux eaux.</summary>
         private readonly struct Joint
         {
@@ -582,40 +667,41 @@ namespace EdS.Runtime
 
         /// <summary>
         /// La rive des cases lointaines (l'eau y est à plat, <paramref name="water"/> m au-dessus d'un sol non creusé) : un ruban le long des bords,
-        /// coupé au rectangle, hors de <paramref name="hole"/> (la fenêtre peinte) : la même ligne d'eau que de près, et les roselières du lac. Deux
+        /// lui-même coupé au rectangle (<see cref="ShoreMesh.Cut"/> : chaque case montre sa part, un bord de la voisine compris), hors de <paramref name="hole"/> (la fenêtre peinte) : la même ligne d'eau que de près, et les roselières du lac. Deux
         /// bords qui se touchent partagent la bissectrice de leur coin : ni trou côté terre, ni bandes l'une sur l'autre côté eau.
         /// </summary>
         public ShoreMesh Far((double MinX, double MinZ, double MaxX, double MaxZ) rect, (double MinX, double MinZ, double MaxX, double MaxZ)? hole, double water)
         {
             var mesh = new ShoreMesh();
+            var parts = CellDecor.Outside(rect, hole);
+            if (parts.Count == 0) return mesh;
             for (int n = 0; n < _edges.Length; n++)
             {
                 Edge e = _edges[n];
-                if (Math.Max(e.X0, e.X1) < rect.MinX || Math.Min(e.X0, e.X1) > rect.MaxX || Math.Max(e.Z0, e.Z1) < rect.MinZ || Math.Min(e.Z0, e.Z1) > rect.MaxZ) continue;
+                double step = e.Kind == ShoreKind.Lake ? 4 : 2.5, wide = e.Kind == ShoreKind.Lake ? FarReach : 8;
+                if (Math.Max(e.X0, e.X1) < rect.MinX - wide || Math.Min(e.X0, e.X1) > rect.MaxX + wide || Math.Max(e.Z0, e.Z1) < rect.MinZ - wide || Math.Min(e.Z0, e.Z1) > rect.MaxZ + wide) continue;
                 Joint? start = _joints[2 * n], end = _joints[2 * n + 1];
-                double ux = (e.X1 - e.X0) / e.Length, uz = (e.Z1 - e.Z0) / e.Length, step = e.Kind == ShoreKind.Lake ? 4 : 2.5;
-                foreach (var part in CellDecor.Outside(rect, hole))
-                    foreach (var piece in CellDecor.ClipPolyline(new[] { (e.X0, e.Z0), (e.X1, e.Z1) }, part))
+                double ux = (e.X1 - e.X0) / e.Length, uz = (e.Z1 - e.Z0) / e.Length;
+                foreach (var piece in CellDecor.ClipPolyline(new[] { (e.X0, e.Z0), (e.X1, e.Z1) }, (rect.MinX - wide, rect.MinZ - wide, rect.MaxX + wide, rect.MaxZ + wide)))
+                {
+                    // Les mêmes rangées d'une case à l'autre : elles partent du début du bord, pas de la coupe.
+                    double from = (piece[0].X - e.X0) * ux + (piece[0].Z - e.Z0) * uz, to = (piece[piece.Count - 1].X - e.X0) * ux + (piece[piece.Count - 1].Z - e.Z0) * uz;
+                    int rows = Math.Max(1, (int)Math.Ceiling(e.Length / step)), before = -1;
+                    for (int i = Math.Max(0, (int)Math.Floor(from / e.Length * rows)); i <= Math.Min(rows, (int)Math.Ceiling(to / e.Length * rows)); i++)
                     {
-                        double from = (piece[0].X - e.X0) * ux + (piece[0].Z - e.Z0) * uz, to = (piece[piece.Count - 1].X - e.X0) * ux + (piece[piece.Count - 1].Z - e.Z0) * uz;
-                        int rows = Math.Max(1, (int)Math.Ceiling((to - from) / step)), before = -1;
-                        for (int i = 0; i <= rows; i++)
-                        {
-                            double s = from + (to - from) * i / rows;
-                            Joint? here = s < 1e-6 ? start : s > e.Length - 1e-6 ? end : null;
-                            int at = mesh.Vertices.Count;
-                            FarRow(mesh, e, ux, uz, s, here, start, end, water);
-                            if (before >= 0)
-                                for (int k = 0; k + 1 < at - before; k++)
-                                {
-                                    FarTriangle(mesh, before + k, at + k, before + k + 1);
-                                    FarTriangle(mesh, before + k + 1, at + k, at + k + 1);
-                                }
-                            before = at;
-                        }
+                        int at = mesh.Vertices.Count;
+                        FarRow(mesh, e, ux, uz, e.Length * i / rows, i == 0 ? start : i == rows ? end : null, start, end, water);
+                        if (before >= 0)
+                            for (int k = 0; k + 1 < at - before; k++)
+                            {
+                                FarTriangle(mesh, before + k, at + k, before + k + 1);
+                                FarTriangle(mesh, before + k + 1, at + k, at + k + 1);
+                            }
+                        before = at;
                     }
+                }
             }
-            return mesh;
+            return mesh.Cut(parts);
         }
 
         /// <summary>Une rangée du ruban, à <paramref name="s"/> m du début du bord ; sur un coin (<paramref name="here"/>), la même pour ses deux bords.</summary>

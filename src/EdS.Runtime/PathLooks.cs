@@ -418,6 +418,9 @@ namespace EdS.Runtime
 
         private static readonly (double R, double G, double B) Dirt = (0.150, 0.108, 0.070), Rut = (0.122, 0.087, 0.056), Verge = (0.110, 0.104, 0.048);
 
+        /// <summary>Distance (m) à une case au-delà de laquelle un chemin n'y laisse rien, bords et virages compris.</summary>
+        private const double FarReach = 12;
+
         /// <summary>
         /// Les chemins de terre des cases lointaines, dans le rectangle donné et hors de <paramref name="hole"/> (la fenêtre peinte) : l'axe dessiné, pas la ligne
         /// brisée des données, comme sous la fenêtre (<see cref="Ribbon"/>).
@@ -425,14 +428,24 @@ namespace EdS.Runtime
         public ShoreMesh Far((double MinX, double MinZ, double MaxX, double MaxZ) rect, (double MinX, double MinZ, double MaxX, double MaxZ)? hole, Func<double, double, double> ground)
         {
             var mesh = new ShoreMesh();
+            var parts = CellDecor.Outside(rect, hole);
+            if (parts.Count == 0) return mesh;
             foreach (var axis in _axes.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Value))
             {
-                if (axis.Max(p => p.X) < rect.MinX || axis.Min(p => p.X) > rect.MaxX || axis.Max(p => p.Z) < rect.MinZ || axis.Min(p => p.Z) > rect.MaxZ) continue;
-                var line = axis.Select(p => (p.X, p.Z)).ToList();
-                foreach (var part in CellDecor.Outside(rect, hole))
-                    foreach (var piece in CellDecor.ClipPolyline(line, part)) Ribbon(piece, ground, mesh);
+                // Les points de l'axe à moins de FarReach de la case, pris entiers, puis le ruban coupé (ShoreMesh.Cut) : le même bord d'une case à l'autre.
+                var run = new List<(double X, double Z)>();
+                for (int i = 0; i + 1 < axis.Length; i++)
+                {
+                    bool near = Math.Max(axis[i].X, axis[i + 1].X) > rect.MinX - FarReach && Math.Min(axis[i].X, axis[i + 1].X) < rect.MaxX + FarReach
+                        && Math.Max(axis[i].Z, axis[i + 1].Z) > rect.MinZ - FarReach && Math.Min(axis[i].Z, axis[i + 1].Z) < rect.MaxZ + FarReach;
+                    if (near && run.Count == 0) run.Add((axis[i].X, axis[i].Z));
+                    if (near) run.Add((axis[i + 1].X, axis[i + 1].Z));
+                    if (near && i + 2 < axis.Length) continue;
+                    if (run.Count > 1) Ribbon(run, ground, mesh);
+                    run.Clear();
+                }
             }
-            return mesh;
+            return mesh.Cut(parts);
         }
 
         /// <summary>

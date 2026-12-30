@@ -468,15 +468,27 @@ public sealed class V3291CampagneEauTests
         // La case du virage de la mine : une seule route, la même ligne qu'au plus près.
         var rect = (960.0, 100.0, 1088.0, 228.0);
         ShoreMesh ribbon = Paths.Value.Far(rect, null, (x, z) => Relief.Value.Height(x, z));
-        Assert.Equal(0, ribbon.Vertices.Count % 7);
         Assert.InRange(ribbon.Triangles.Count / 3, 300, 1500);
-        for (int i = 0; i < ribbon.Vertices.Count; i += 7)
+        int middle = 0;
+        for (int i = 0; i < ribbon.Vertices.Count; i++)
         {
-            Assert.True(Paths.Value.Nearest(ribbon.Vertices[i + 3].X, ribbon.Vertices[i + 3].Z).Across < 0.3);
-            Assert.Equal(0, ribbon.Colors[i].A);
-            Assert.Equal(0, ribbon.Colors[i + 6].A);
-            Assert.True(ribbon.Colors[i + 2].A > 0.99);
-            Assert.Equal(Relief.Value.Height(ribbon.Vertices[i + 3].X, ribbon.Vertices[i + 3].Z) + 0.06, ribbon.Vertices[i + 3].Y, 6);
+            var (x, y, z) = ribbon.Vertices[i];
+            Assert.InRange(x, rect.Item1 - 1e-6, rect.Item3 + 1e-6);
+            Assert.InRange(z, rect.Item2 - 1e-6, rect.Item4 + 1e-6);
+            Assert.InRange(y - Relief.Value.Height(x, z), 0.0, 0.12);
+            if (ribbon.Colors[i].A > 0.99) middle++;
+            if (ribbon.Colors[i].A > 0.99) Assert.True(Paths.Value.Nearest(x, z).Across < 1.6);   // les ornières, de part et d'autre de l'axe
+        }
+        Assert.True(middle > 100);
+        ShoreMesh rows = Paths.Value.Ribbon(Paths.Value.Axis(Whole.Value.Roads.First(r => !r.Paved).Id).Select(p => (p.X, p.Z)).ToList(), (x, z) => Relief.Value.Height(x, z));
+        Assert.Equal(0, rows.Vertices.Count % 7);
+        for (int i = 0; i < rows.Vertices.Count; i += 7)
+        {
+            Assert.True(Paths.Value.Nearest(rows.Vertices[i + 3].X, rows.Vertices[i + 3].Z).Across < 0.3);
+            Assert.Equal(0, rows.Colors[i].A);
+            Assert.Equal(0, rows.Colors[i + 6].A);
+            Assert.True(rows.Colors[i + 2].A > 0.99);
+            Assert.Equal(Relief.Value.Height(rows.Vertices[i + 3].X, rows.Vertices[i + 3].Z) + 0.06, rows.Vertices[i + 3].Y, 6);
         }
         // Rien sous la fenêtre peinte.
         Assert.Empty(Paths.Value.Far(rect, (900, 50, 1100, 250), (_, _) => 0).Vertices);
@@ -626,6 +638,47 @@ public sealed class V3291CampagneEauTests
             var (bx, _, bz) = all.Vertices[all.Triangles[t + 1]];
             var (cx, _, cz) = all.Vertices[all.Triangles[t + 2]];
             Assert.True((bz - az) * (cx - ax) - (bx - ax) * (cz - az) > 0);
+        }
+    }
+
+    /// <summary>Revue Codex de la PR #450 : un ruban déborde de la ligne qui le porte ; coupé après coup, chaque case montre sa part, une fois.</summary>
+    [Fact]
+    public void Au_loin_chaque_case_montre_sa_part_des_rives_et_des_chemins_une_seule_fois()
+    {
+        static double Area(ShoreMesh m)
+        {
+            double sum = 0;
+            for (int t = 0; t < m.Triangles.Count; t += 3)
+            {
+                var (ax, _, az) = m.Vertices[m.Triangles[t]];
+                var (bx, _, bz) = m.Vertices[m.Triangles[t + 1]];
+                var (cx, _, cz) = m.Vertices[m.Triangles[t + 2]];
+                sum += Math.Abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax)) / 2;
+            }
+            return sum;
+        }
+        Func<double, double, double> flat = (_, _) => 0;
+        // Des rives obliques (la vallée), un coin du grand lac, l'étang, et la fenêtre détaillée au milieu.
+        foreach (var (x0, z0) in new[] { (0.0, 128.0), (128.0, 256.0), (-300.0, -1100.0), (-60.0, -100.0) })
+        {
+            var whole = (MinX: x0, MinZ: z0, MaxX: x0 + 256, MaxZ: z0 + 256);
+            var hole = (MinX: x0 + 90, MinZ: z0 + 40, MaxX: x0 + 201, MaxZ: z0 + 170);
+            foreach (bool water in new[] { true, false })
+            {
+                ShoreMesh Of((double, double, double, double) r, (double, double, double, double)? h) => water ? Shore.Value.Far(r, h, WaterfallLooks.CellWater) : Paths.Value.Far(r, h, flat);
+                double all = Area(Of(whole, null)), under = Area(Of(hole, null)), cells = 0;
+                for (int c = 0; c < 2; c++)
+                    for (int r = 0; r < 2; r++)
+                    {
+                        var cell = (MinX: x0 + 128 * c, MinZ: z0 + 128 * r, MaxX: x0 + 128 * c + 128, MaxZ: z0 + 128 * r + 128);
+                        ShoreMesh far = Of(cell, hole);
+                        cells += Area(far);
+                        Assert.All(far.Vertices, v => Assert.True(v.X > cell.MinX - 1e-6 && v.X < cell.MaxX + 1e-6 && v.Z > cell.MinZ - 1e-6 && v.Z < cell.MaxZ + 1e-6, "hors de sa case"));
+                        Assert.All(far.Vertices, v => Assert.False(v.X > hole.MinX + 1e-6 && v.X < hole.MaxX - 1e-6 && v.Z > hole.MinZ + 1e-6 && v.Z < hole.MaxZ - 1e-6, "sous la fenêtre détaillée"));
+                    }
+                if (water) Assert.True(all > 50, $"rien à voir en {x0}, {z0}");
+                Assert.Equal(all - under, cells, 1);   // ni manque, ni double, à 0,1 m² près
+            }
         }
     }
 
