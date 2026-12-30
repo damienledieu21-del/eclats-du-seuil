@@ -385,6 +385,9 @@ public sealed class V3281DessousObjetsTests
         // Le même calcul que le shader, nombre pour nombre.
         string hlsl = Game("Lueurs.hlsl");
         foreach (string term in new[] { "0.90 + 0.055 * sin(t * 7.3)", "0.035 * sin(t * 13.1 + 1.7)", "0.05 * sin(t * 2.1 + graine * 9.0)", "0.10 * saturate(sin(t * 0.83) * 6.0 - 5.2)" }) Assert.Contains(term, hlsl);
+        // Revue Codex de la PR #447 : le cœur blanc et le pied bleu suivent la force de la flamme ; une force nulle éteint tout.
+        Assert.Contains("float vif = couleur.r / 2.34;", hlsl);
+        Assert.Matches(new Regex(@"return \(couleur \* [^;]*\+ \(float3\([^;]*\) \* vif\) \* saturate\(y \* 12\.0\);"), hlsl);
         foreach (DungeonGlint kind in Enum.GetValues<DungeonGlint>())
         {
             string name = new[] { "FLAMME", "HALO", "BRAISE", "POUSSIERE", "GOUTTE", "JOUR", "ECLAT", "BRUME", "FUMEE" }[(int)kind];

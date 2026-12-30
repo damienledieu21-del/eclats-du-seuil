@@ -104,7 +104,8 @@ float3 LueurForme(float2 coin, float genre, float graine, float3 couleur, float 
         float large = 0.78 * sqrt(saturate(y * 5.0)) * pow(saturate(1.0 - y), 0.75) + 0.02;
         float bord = abs(coin.x + bruit * 0.85 * y) / large;
         float corps = saturate(1.35 - bord * 1.35), coeur = saturate(1.0 - bord * 1.9) * saturate(1.15 - y * 1.25);
-        return (couleur * corps * corps * 1.5 + float3(1.0, 0.82, 0.48) * coeur * coeur * 2.2 + float3(0.10, 0.16, 0.42) * corps * saturate(1.0 - y * 7.0) * 0.6) * saturate(y * 12.0);
+        float vif = couleur.r / 2.34;   // 1 pour une torche (2,6 × un vacillement moyen de 0,9) : cœur et pied s'éteignent avec le reste (distance, réglage, noir)
+        return (couleur * corps * corps * 1.5 + (float3(1.0, 0.82, 0.48) * coeur * coeur * 2.2 + float3(0.10, 0.16, 0.42) * corps * saturate(1.0 - y * 7.0) * 0.6) * vif) * saturate(y * 12.0);
     }
     if (genre < 1.5) { float d = saturate(1.0 - r2); d *= d; return couleur * (d * d * 0.32 + d * d * d * d * d * d * 0.9); }
     if (genre < 2.5 || (genre > 2.5 && genre < 3.5)) { float d = saturate(1.0 - r2); return couleur * d * d; }
