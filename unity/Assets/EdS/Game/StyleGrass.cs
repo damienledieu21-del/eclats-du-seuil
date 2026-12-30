@@ -15,6 +15,9 @@ namespace EdS.Game
     {
         private const float CellSize = 8f;
 
+        /// <summary>V3.29.1 : côté (m) des cases de cette nappe : plus grand pour des plantes clairsemées, un dessin pour neuf cases.</summary>
+        private float _side = CellSize;
+
         /// <summary>Touffes par dessin répété : 511, limite de <c>Graphics.RenderMeshInstanced</c> avec les deux matrices.</summary>
         private const int Batch = 511;
 
@@ -497,28 +500,33 @@ namespace EdS.Game
         /// touffes de l'herbe, deux fois plus hautes (40 cm à 1 m), couleurs du pied et de l'épi données, moins de vent ; dessiné jusqu'à
         /// 90 m (40 sur téléphone) pour que les champs se voient de loin. Null sans place, sans matériau d'herbe ou sans son shader.
         /// </summary>
-        public static StyleGrass CreateCrop(IReadOnlyList<(double X, double Z, double Yaw, double Scale)> spots, Color root, Color tip)
+        /// <remarks>
+        /// V3.29.1 : <paramref name="feet"/> (m, mêmes rangs) : de combien descend le pied de chaque touffe (roseaux dans l'eau) ; null : au sol.
+        /// <paramref name="side"/> : côté (m) des cases, une par dessin.
+        /// </remarks>
+        public static StyleGrass CreateCrop(IReadOnlyList<(double X, double Z, double Yaw, double Scale)> spots, Color root, Color tip, IReadOnlyList<float> feet = null, float side = CellSize)
         {
             Material material = spots == null || spots.Count == 0 ? null : CropMaterial(root, tip);
             if (material == null) return null;
-            var crop = new StyleGrass(CropClump(), null, material, CropDistance);   // une seule touffe (pas de fleurs)
+            var crop = new StyleGrass(CropClump(), null, material, CropDistance) { _side = side };   // une seule touffe (pas de fleurs)
             var byCell = new Dictionary<(int, int), List<Matrix4x4>>();
             // V3.05 (essai automatique du 5 décembre 2026 : 9,3 s d'une image pour les champs de l'Envers) : la hauteur du sol sous chaque
             // touffe est prise en parallèle (le relief n'est que lu), puis les matrices sont posées dans l'ordre, comme avant.
             var heights = new float[spots.Count];
             if (spots.Count >= 20000) System.Threading.Tasks.Parallel.For(0, spots.Count, i => heights[i] = StyleWorld.StandHeight((float)spots[i].X, (float)spots[i].Z));
             else for (int i = 0; i < spots.Count; i++) heights[i] = StyleWorld.StandHeight((float)spots[i].X, (float)spots[i].Z);   // petit champ : sur le fil du jeu
+            for (int i = 0; feet != null && i < spots.Count; i++) heights[i] += feet[i];
             for (int i = 0; i < spots.Count; i++)
             {
                 (double x, double z, double yaw, double scale) = spots[i];
-                var key = (Mathf.FloorToInt((float)x / CellSize), Mathf.FloorToInt((float)z / CellSize));
+                var key = (Mathf.FloorToInt((float)x / side), Mathf.FloorToInt((float)z / side));
                 if (!byCell.TryGetValue(key, out List<Matrix4x4> items)) byCell[key] = items = new List<Matrix4x4>();
                 items.Add(Matrix4x4.TRS(new Vector3((float)x, heights[i], (float)z), Quaternion.Euler(0f, (float)yaw, 0f), Vector3.one * (float)(2.0 * scale)));
             }
             foreach (KeyValuePair<(int, int), List<Matrix4x4>> cell in byCell)
             {
                 // V2.24 : la case suit le relief affiché (sa boîte s'allonge d'une case de pente).
-                float cx = (cell.Key.Item1 + 0.5f) * CellSize, cz = (cell.Key.Item2 + 0.5f) * CellSize;
+                float cx = (cell.Key.Item1 + 0.5f) * side, cz = (cell.Key.Item2 + 0.5f) * side;
                 var center = new Vector3(cx, StyleWorld.StandHeight(cx, cz), cz);
                 for (int start = 0; start < cell.Value.Count; start += Batch)
                 {
@@ -526,7 +534,7 @@ namespace EdS.Game
                     crop._cells.Add(new Cell
                     {
                         Center = center, Items = cell.Value.GetRange(start, count).ToArray(), Flowers = false,
-                        Bounds = new Bounds(center + Vector3.up * 1.2f, new Vector3(CellSize + 2f, 3f + CellSize, CellSize + 2f)),
+                        Bounds = new Bounds(center + Vector3.up * 1.2f, new Vector3(side + 2f, 3f + side, side + 2f)),
                     });
                 }
             }
@@ -570,7 +578,7 @@ namespace EdS.Game
             for (int i = 0; i < _cells.Count; i++)
             {
                 Cell cell = _cells[i];
-                if (!FieldMask.Touches(cell.Center.x, cell.Center.z, CellSize * 0.5f + 0.5f)) continue;
+                if (!FieldMask.Touches(cell.Center.x, cell.Center.z, _side * 0.5f + 0.5f)) continue;
                 var kept = new List<Matrix4x4>();
                 foreach (Matrix4x4 m in cell.Items)
                     if (!FieldMask.Hides(m.m03, m.m23)) kept.Add(m);
@@ -582,7 +590,7 @@ namespace EdS.Game
         public void Draw(Vector3 camera)
         {
             if (_maskSeen != FieldMask.Version) Mask();
-            float max = (_distance + CellSize) * (_distance + CellSize);
+            float max = (_distance + _side) * (_distance + _side);
             for (int i = 0; i < _cells.Count; i++)
             {
                 Cell cell = _cells[i];
