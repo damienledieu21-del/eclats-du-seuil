@@ -135,7 +135,7 @@ public class V3280DessousTests
         foreach ((double x, double z) in Walkable(plan, 5.3))
         {
             Assert.InRange(scene.Hit((x, 1.7, z), (1e-6, 1, 1e-6), 30, out _), 1.0, 9.5);    // plafond de 2,7 à 11 m
-            Assert.InRange(scene.Hit((x, 1.0, z), (1e-6, -1, 1e-6), 30, out _), 0.95, 1.06);   // pieds posés, à quelques centimètres près
+            Assert.InRange(scene.Hit((x, 1.0, z), (1e-6, -1, 1e-6), 30, out _), 0.993, 1.06);   // pieds posés, et le sol sous les marques des pièges (à 1 cm)
             for (int k = 0; k < 34; k++)
             {
                 double a = k * 2.399963, y = -0.85 + 1.8 * k / 33, h = Math.Sqrt(1 - y * y);
@@ -168,6 +168,17 @@ public class V3280DessousTests
         foreach (DungeonDoor d in plan.Doors)
             // De la porte vers la salle, deux mètres libres, à hauteur de genou, de poitrine et de tête.
             foreach (double y in new[] { 0.3, 1.1, 1.9 }) Assert.True(scene.Hit((d.X, y, d.Z), (-d.OutX, 0, -d.OutZ), 2, out _) >= 2, d.Door.Id + " est bouchée");
+    }
+
+    /// <summary>Relecture indépendante de la PR #448 : à marée basse, la lueur du passage s'éteint ; cuite, elle serait restée sur la roche.</summary>
+    [Fact]
+    public void La_lueur_de_la_maree_n_est_pas_cuite()
+    {
+        Assert.Contains(Plans.Value.Values, p => DungeonLamps.For(p).Any(l => l.Tide));
+        string bake = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "src", "EdS.Runtime", "DungeonBake.cs"));
+        Assert.Contains("lamps.Where(l => !l.Tide)", bake, StringComparison.Ordinal);
+        string drowned = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "SpaceView.Drowned.cs"));
+        Assert.Contains("light.cullingMask = ~0;", drowned, StringComparison.Ordinal);
     }
 
     [Fact]

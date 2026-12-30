@@ -150,17 +150,23 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// Le sol ne monte pas plus haut (m) : les marques des pièges et les dalles, à 1 ou 2 cm du sol du cœur, restent entières (relecture indépendante de
+        /// la PR #448).
+        /// </summary>
+        public const double MostRise = 0.006;
+
+        /// <summary>
         /// Relief de l'aire (m), quelques centimètres au plus : bosses molles, un peu creusé sur les chemins ; et le lit des eaux basses.
         /// </summary>
         protected double Relief(double x, double z, double force, double bed)
         {
-            double h = force * Cloud(x / 2.6, z / 2.6, 3, 71) - 0.018 * Ways.Wear(x, z);
+            double h = force * (Cloud(x / 2.6, z / 2.6, 3, 71) - 0.45) - 0.018 * Ways.Wear(x, z);
             foreach (DungeonBox w in Plan.Waters)
             {
                 double d = w.Distance(x, z);
                 if (d < 0) return -bed * Clamp01(-d / 0.5);
             }
-            return Math.Max(-0.045, Math.Min(0.035, h));
+            return Math.Max(-0.045, Math.Min(MostRise, h));
         }
 
         protected double Water(double x, double z)
