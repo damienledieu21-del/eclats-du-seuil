@@ -551,6 +551,8 @@ public sealed class V3271EssaiJoueTests : IDisposable
         Assert.Contains("_warmRenders = ArrivalSettle.Directions;", arrival, StringComparison.Ordinal);
         Assert.Contains("if (eye != null) eye.rotation = straight;", arrival, StringComparison.Ordinal);
         Assert.Contains("_wedding.Sync(a, _markers, _arena, _combat, null, 0f, _stall);", arrival, StringComparison.Ordinal);
+        // Les étals, un morceau à la fois, comptent dans ce qui reste à poser (revue Codex de la PR #446).
+        Assert.Contains("pending = _arena.Settle(_combat, eye) | _wedding.Pending | _stall.Pending;", arrival, StringComparison.Ordinal);
         // Le monde n'avance pas, rien n'est lu, aucun son.
         foreach (string absent in new[] { "Advance(", "Input.", "_worldEvents", "_music", "_stage", "Time.deltaTime" }) Assert.DoesNotContain(absent, arrival, StringComparison.Ordinal);
         Assert.Contains("BodyBuild.LaterDue(Time.unscaledTime - _laterAt)", arena, StringComparison.Ordinal);
