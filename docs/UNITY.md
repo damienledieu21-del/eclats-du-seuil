@@ -2899,3 +2899,30 @@ moulin ; la place un jour de marché ou de noces, en marchant, puis Alt tenu ; u
 
 **Limites** : rien n'a été vu dans Unity ; la nouvelle ligne du shader (`FacadeVitrine`) n'y a pas été compilée. Les vitrines n'ont pas de verre. Les bâtiments hors
 des quinze (carrière, étals, puits, ruines, kit du Bourg) n'ont pas été examinés.
+
+## L'essai joué du 29 décembre 2026 (V3.27.1)
+
+Défauts, causes et corrections : [ESSAI_JOUE_2026-12-29.md](ESSAI_JOUE_2026-12-29.md). Affichage seulement ; rien à préparer ni à réimporter.
+
+**À regarder**, dans l'ordre d'une partie :
+
+- **« Continuer » en pleine fête** : F9 dès l'arrivée, puis tourner la vue d'un tour complet. Dans le journal du jeu, la ligne « Pose finie derrière l'écran titre
+  (V3.27.1) » donne la durée ; « il en reste » : quatre secondes n'ont pas suffi sur ce PC. L'écran titre attend jusqu'à quatre secondes de plus.
+- **Promenade avec Gaspard et Cendre** : aucune invite en marchant ; elle vient une seconde et demie après l'arrêt et part au premier pas. F lui parle quand même.
+  À l'arrivée, Cendre ne doit plus cacher le héros ; il ne doit pas clignoter non plus.
+- **Dialogue à bout touchant** : le héros recule d'un pas, sans entrer dans un mur ni un étal, puis reprend sa place. Essayer Gaspard, Firmin derrière son étal, et une
+  personne dans l'angle d'une pièce.
+- **Caméra basse** derrière un banc des noces, la table du banquet, un tonneau du Bourg, la forge de Maëlle, une table de l'auberge : l'objet devient transparent.
+- **Haut de l'écran** à l'aube, à midi sur la neige et la nuit : l'heure se lit, le voile ne fait pas une barre noire, aucun nom ne s'y pose.
+- **La mine** (1185 ; 360), **la cascade** (600 ; 1076) et **la crypte** de l'abbaye (1759 ; 146), de loin, de près, puis à 21 h : bouche tournée vers l'arrivant, noir
+  du passage sans trait clair, lanterne allumée, roche de la même teinte que celle du lieu. Les quatre autres entrées ont une lanterne.
+- **Mini-carte** dans la mine, puis dehors l'hiver, l'été et l'automne ; **carte (M)** aux quatre grossissements, autour du Bourg et de la carrière ; les boutons de
+  voyage.
+
+**Coût** : une boîte comparée par petit meuble et par image (quelques centaines), aucun rayon ; neuf maillages de plus les jours de noce (huit bancs, un tonneau), avec
+la même matière ; trois bouches construites avec leur zone ; la teinte de la carte, 10 ms sur un fil de calcul, une fois par saison.
+
+**Shaders** : l'arrivée ne demande plus de relevé. Pour le premier soir ou la première pluie, refaire « Éclats du Seuil → Shaders : relever en jouant » (l'ancien relevé
+date d'avant `EdS/Ciel`, `EdS/Sol` et `EdS/Facade`).
+
+**Limites** : rien n'a été vu dans Unity ; le gain des premières secondes n'est pas mesuré. Le voyage rapide vers la fête n'est pas concerné.

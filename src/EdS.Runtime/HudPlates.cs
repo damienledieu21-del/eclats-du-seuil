@@ -56,6 +56,17 @@ namespace EdS.Runtime
         /// </summary>
         public const float PanelAlpha = 0.96f;
 
+        /// <summary>
+        /// V3.27.1 (essai joué du 29 décembre 2026 : l'heure et la boussole illisibles sur un ciel clair) : opacité du voile sombre derrière la boussole, l'heure et
+        /// l'état du monde, au milieu du voile (ses bouts se fondent). Le mélange se fait en espace linéaire : sur la neige, l'heure garde un contraste de 4,5 et
+        /// l'or des directions 3 (testé) ; à 0,86, il tombait à 2.
+        /// </summary>
+        public const float VeilAlpha = 0.96f;
+
+        /// <summary>V3.27.1 : largeur du voile derrière <paramref name="text"/> à la taille <paramref name="size"/> : ses lettres, et une marge où il se fond, au plus <paramref name="most"/>.</summary>
+        public static float VeilWidth(string? text, float size, float most) =>
+            string.IsNullOrEmpty(text) ? 0f : Math.Min(most, WidthOf(text!.Length, size) + 3f * size);
+
         /// <summary>Hauteur d'une ligne, en part de la taille de police.</summary>
         public const float LineHeight = 1.2f;
 

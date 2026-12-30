@@ -24,9 +24,10 @@ namespace EdS.Runtime
         /// Rangs des combattants <paramref name="spots"/> (place, null : inconnue) à construire sous l'écran de chargement, du plus proche de
         /// (<paramref name="x"/>, <paramref name="z"/>) au plus loin : ceux à moins de <see cref="LoadMeters"/>, et au moins les
         /// <see cref="LoadAtLeast"/> plus proches ; une place inconnue (combattant pas encore là) n'est jamais construite d'avance. Les autres
-        /// rangs sont rendus dans <paramref name="later"/>, du plus proche au plus loin (à égalité, dans l'ordre des rangs).
+        /// rangs sont rendus dans <paramref name="later"/>, du plus proche au plus loin (à égalité, dans l'ordre des rangs). <paramref name="atLeast"/> :
+        /// 0 pendant le jeu (revue Codex de la PR #446 : sinon les huit premiers, même lointains, passaient toujours pour proches).
         /// </summary>
-        public static int[] AtLoad(IReadOnlyList<(double X, double Z)?> spots, double x, double z, out int[] later)
+        public static int[] AtLoad(IReadOnlyList<(double X, double Z)?> spots, double x, double z, out int[] later, int atLeast = LoadAtLeast)
         {
             if (spots == null) throw new ArgumentNullException(nameof(spots));
             int n = spots.Count;
@@ -52,12 +53,21 @@ namespace EdS.Runtime
             foreach (int i in order)
             {
                 bool known = !double.IsPositiveInfinity(keys[i]);
-                if (known && (keys[i] <= LoadMeters * LoadMeters || now.Count < LoadAtLeast)) now.Add(i);
+                if (known && (keys[i] <= LoadMeters * LoadMeters || now.Count < atLeast)) now.Add(i);
                 else rest.Add(i);
             }
             later = rest.ToArray();
             return now.ToArray();
         }
+
+        /// <summary>
+        /// V3.27.1 (essai joué du 29 décembre 2026 : 13 images par seconde pendant dix secondes) : temps (s) entre deux corps lointains, au-delà de
+        /// <see cref="LoadMeters"/>. Un corps habillé coûte à lui seul plusieurs budgets d'image : un par image, des dizaines de suite ralentissaient tout.
+        /// </summary>
+        public const double LaterGapSeconds = 0.15;
+
+        /// <summary>Un corps lointain de plus, <paramref name="sinceLast"/> s après le précédent ? Les proches, eux, n'attendent jamais.</summary>
+        public static bool LaterDue(double sinceLast) => !(sinceLast < LaterGapSeconds);
 
         /// <summary>Construire un corps de plus dans cette image, après <paramref name="builtThisFrame"/> corps et <paramref name="elapsedMs"/> ms ?</summary>
         public static bool Continue(int builtThisFrame, double elapsedMs) =>

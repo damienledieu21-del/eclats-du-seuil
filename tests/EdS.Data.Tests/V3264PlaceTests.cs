@@ -230,9 +230,16 @@ public class V3264PlaceTests
             sum += b.Opacity(0);
         }
         for (int f = 0; f < 800; f++) Image(f);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int f = 0; f < 800; f++) Image(f);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        // Un ramassage pendant la mesure (d'autres tests tournent à côté) compte le reste du bloc du fil, environ 8 Ko : vu une fois en CI le 30 décembre 2026.
+        // Ce que l'image allouerait vraiment se verrait à chaque essai.
+        long least = long.MaxValue;
+        for (int attempt = 0; attempt < 5 && least != 0; attempt++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int f = 0; f < 800; f++) Image(f);
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        Assert.Equal(0, least);
         Assert.True(sum > 0);
     }
 
@@ -256,7 +263,7 @@ public class V3264PlaceTests
         string hud = Script("HudView.cs"), game = Script("EdsGame.cs");
         Assert.Contains("_names.Solve(NameBoard.ModeOf(Presence.Staged, Speaker, Presence[HudElement.Names]), TalkTo, Speaker, deltaTime, _nameBlocked);", hud, StringComparison.Ordinal);
         Assert.Contains("_names.Begin();", hud, StringComparison.Ordinal);
-        Assert.Contains("_hud.TalkTo = (_adventure?.NpcInReach ?? _adventure?.TroopNpcInReach)?.Id;", game, StringComparison.Ordinal);
+        Assert.Contains("_hud.TalkTo = _adventure?.NpcToShow(_companionPrompt.Shown)?.Id;", game, StringComparison.Ordinal);
         // Un nom ne se dessine que dans Names, à la fin de l'image.
         Assert.Equal(2, Regex.Matches(hud, @"\bDrawLabel\(").Count);
         Assert.Equal(2, Regex.Matches(hud, @"\bDrawPlate\(").Count);

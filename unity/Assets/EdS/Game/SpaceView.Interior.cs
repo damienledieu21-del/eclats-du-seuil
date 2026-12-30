@@ -691,6 +691,7 @@ namespace EdS.Game
             // Relecture indépendante : les lustres et les chandeliers de laiton brillent aussi (leurs bougies).
             if (piece.Prop == InteriorProp.Chandelier || piece.Prop == InteriorProp.Candelabra) Lit(holder, 0.18f);
             if (b.size.y > 1.6f && !piece.OnWall) AddModelOccluders(holder);
+            else if (!piece.OnWall) Prop(holder);   // V3.27.1 : tables, bancs, tonneaux
             return holder;
         }
 
@@ -743,6 +744,7 @@ namespace EdS.Game
                     (float)k.ThinX, (float)k.ThinZ);
                 if (copy == null) continue;
                 if (StyleLook.VisibleBounds(copy, out Bounds b) && b.size.y > 1.6f) AddModelOccluders(copy);
+                else Prop(copy);
                 if (first == null) first = copy;
             }
             return first;

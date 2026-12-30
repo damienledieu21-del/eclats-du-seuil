@@ -43,7 +43,7 @@ namespace EdS.Runtime
             /// <summary>V2.96 : dernière demande de cette image (la moins récente des aires entières part la première).</summary>
             internal long Used { get; set; }
             internal Task<byte[]>? Work { get; set; }
-            internal CancellationTokenSource Cancel { get; } = new CancellationTokenSource();
+            internal CancellationTokenSource Cancel { get; set; } = new CancellationTokenSource();
 
             /// <summary>
             /// Pixels peints (RVBA, comme <see cref="MapPainter.Paint(AdventureMap, int, int, double)"/>), null tant que le calcul n'est pas fini ;
@@ -72,6 +72,9 @@ namespace EdS.Runtime
 
             /// <summary>L'image est-elle prête ?</summary>
             public bool Ready => Pixels != null || Tag != null;
+
+            /// <summary>V3.27.1 : cette carte suit-elle les saisons (dehors, pas dans l'Envers) ?</summary>
+            public bool Seasonal => !Source.Indoor && !Source.Underground && !Source.Envers;
 
             internal bool IsWindow => !ReferenceEquals(Source.Whole, Source);
         }
@@ -158,6 +161,24 @@ namespace EdS.Runtime
                     return e;
                 }
             return null;
+        }
+
+        /// <summary>
+        /// V3.27.1 : la saison a changé : chaque image du dehors est redemandée au calcul (qui la relit de son cache s'il le peut, puis la teinte), et celle d'avant
+        /// reste montrée jusque-là (<see cref="Entry.Tag"/>). Un calcul encore en cours pour l'ancienne saison est annulé.
+        /// </summary>
+        public void Restyle()
+        {
+            Collect();
+            foreach (Entry e in _entries)
+            {
+                if (!e.Seasonal) continue;
+                e.Cancel.Cancel();
+                e.Cancel = new CancellationTokenSource();
+                e.Pixels = null;
+                e.Error = null;
+                e.Work = _paint(e.Source, e.Width, e.Height, e.Cancel.Token);
+            }
         }
 
         /// <summary>Oublie toutes les images (nouvelle aventure).</summary>
