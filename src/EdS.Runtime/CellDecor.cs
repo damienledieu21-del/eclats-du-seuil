@@ -192,9 +192,11 @@ namespace EdS.Runtime
                         if (Owns(spot.X, spot.Z, x0, z0, x1, z1) && InAny(rects, spot.X, spot.Z))
                             rocks.Add(new CellRock(o.Id + "/" + spot.Index, spot.X, spot.Z, spot.Depth));
             }
+            // V3.29.1 : un chemin de terre suit son axe dessiné (PathLooks), comme sous la fenêtre de la zone ; une rue pavée, ses points.
+            PathLooks? paths = whole.Roads.Any(r => !r.Paved) ? PathLooks.Of(whole) : null;
             foreach (StyleRoad road in whole.Roads)
                 foreach (var r in rects)
-                    foreach (List<(double X, double Z)> piece in ClipPolyline(road.Points, r))
+                    foreach (List<(double X, double Z)> piece in ClipPolyline(road.Paved || paths is null ? road.Points : paths.Axis(road.Id).Select(p => (p.X, p.Z)).ToList(), r))
                         roads.Add(new CellRoad(road.Id, road.Width, road.Paved, piece));
 
             // Arbres : bois (obstacles « bois… », leurs arbres comme dans la vue de la zone), puis nappes des lieux de forêt.
