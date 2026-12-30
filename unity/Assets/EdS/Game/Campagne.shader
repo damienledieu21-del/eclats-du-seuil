@@ -68,6 +68,7 @@ Shader "EdS/Campagne"
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SoleilOmbre.hlsl"
             #include "NeigeRouge.hlsl"
 
             // Neige (SeasonView) ; jamais posée, elle vaut 0.
@@ -132,7 +133,7 @@ Shader "EdS/Campagne"
                 half neige = max(_EdsSnow, neigeCol);
                 teinte = CampagneNeige(teinte, normale.y, neige);
 
-                Light soleil = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light soleil = EdsSoleil(input.positionWS);
                 half ombre = soleil.shadowAttenuation, ouvert = input.teinte.a;
                 float2 ecran = GetNormalizedScreenSpaceUV(input.positionCS);
                 #if defined(_SCREEN_SPACE_OCCLUSION)

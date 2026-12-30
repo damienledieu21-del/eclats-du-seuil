@@ -32,6 +32,7 @@ Shader "EdS/Crue"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SoleilOmbre.hlsl"
             #if defined(SHADER_API_MOBILE)
                 #define CRUE_LEGER
             #endif
@@ -87,7 +88,7 @@ Shader "EdS/Crue"
                 float2 pente = eau.pente.x * aval + eau.pente.y * travers;
                 float3 normale = normalize(float3(-pente.x, 1.0, -pente.y));
                 float3 regard = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light sun = EdsSoleil(input.positionWS);
                 float3 reflet = reflect(-regard, normale);
                 reflet.y = abs(reflet.y);
                 float3 couleur = CrueCouleur(eau, fond, normale, regard, sun.direction, sun.color * CrueOmbre(sun.shadowAttenuation), SampleSH(float3(0.0, 1.0, 0.0)), SampleSH(reflet));

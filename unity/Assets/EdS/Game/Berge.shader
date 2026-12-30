@@ -34,6 +34,7 @@ Shader "EdS/Berge"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SoleilOmbre.hlsl"
             #include "NeigeRouge.hlsl"
             #include "NeigeLumiere.hlsl"
             #include "Berge.hlsl"
@@ -96,7 +97,7 @@ Shader "EdS/Berge"
                 half vert = saturate((input.color.g - input.color.r) * 40.0h) * _EdsSeasonTint.a * (half)step(_Sec.x, input.positionWS.y);
                 albedo = lerp(albedo, albedo * _EdsSeasonTint.rgb * 2.0h, vert);
                 half3 normal = normalize(input.normalWS);
-                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light sun = EdsSoleil(input.positionWS);
                 half3 light = SampleSH(normal) + sun.color * saturate(dot(normal, sun.direction)) * sun.shadowAttenuation;
                 half3 color = albedo * light;
                 // L'hiver, la neige de la plaine (ou du col) la couvre, sauf au ras de l'eau.

@@ -23,7 +23,6 @@ namespace EdS.Game
         private readonly AudioSource _audio;
         private readonly Dictionary<string, List<Transform>> _rifts = new Dictionary<string, List<Transform>>();
         private readonly Dictionary<string, GameObject> _aftermaths = new Dictionary<string, GameObject>();
-        private readonly Dictionary<string, List<Transform>> _smokes = new Dictionary<string, List<Transform>>();
         private readonly List<string> _gone = new List<string>();
         private int _heard;
         private float _time;
@@ -166,7 +165,6 @@ namespace EdS.Game
                 if (t.Material != null) Object.Destroy(t.Material);
             _tears.Clear();
             _aftermaths.Clear();
-            _smokes.Clear();
         }
 
         private static AudioClip Bell
@@ -219,14 +217,12 @@ namespace EdS.Game
                     if (e.Place == null) continue;
                     bool show = w.Aftermath(e.Id);
                     _aftermaths.TryGetValue(e.Id, out GameObject shown);
-                    if (show && shown == null) _aftermaths[e.Id] = BuildAftermath(e, w.Definition);
+                    if (show && shown == null) _aftermaths[e.Id] = BuildAftermath(e, w.Definition, a.RegionMap);
                     else if (!show && shown != null)
                     {
                         Object.Destroy(shown);
                         _aftermaths.Remove(e.Id);
-                        _smokes.Remove(e.Id);
                     }
-                    else if (show && _smokes.TryGetValue(e.Id, out List<Transform> smokes)) AnimateSmoke(smokes, deltaTime);
                 }
             // Sons : la cloche au départ d'une attaque, la cloche grave et lente (un cri de verre) à l'ouverture d'une faille.
             if (a.EventsAnnounced != _heard)
@@ -498,45 +494,20 @@ namespace EdS.Game
             }
         }
 
-        private GameObject BuildAftermath(WorldEventDefinition e, ZoneDefinition zone)
+        /// <summary>
+        /// Un lieu pillé : foyers calcinés, panaches de fumée et caisses éventrées, hors des obstacles (V3.29.0 : <see cref="PillageLooks"/>, <see cref="SoftSmoke"/> ;
+        /// avant, des sphères et des cubes de Unity : deux « œufs » gris au-dessus des charrettes du hameau).
+        /// </summary>
+        private GameObject BuildAftermath(WorldEventDefinition e, ZoneDefinition zone, AdventureMap map)
         {
-            var root = new GameObject("Pillage " + e.Id);
-            root.transform.SetParent(_root.transform, false);
             Place place = zone.Places.FirstOrDefault(p => p.Id == e.Place);
-            if (place == null) return root;
-            var smokes = new List<Transform>();
-            _smokes[e.Id] = smokes;
-            int n = 0;
-            foreach ((string kind, double x, double z) in EventLooks.Aftermath(place))
+            if (place == null)
             {
-                bool smoke = kind == "fumee";
-                GameObject piece = GameObject.CreatePrimitive(smoke ? PrimitiveType.Sphere : PrimitiveType.Cube);
-                piece.name = kind + n++;
-                Object.Destroy(piece.GetComponent<Collider>());
-                (double R, double G, double B) c = smoke ? EventLooks.Smoke : EventLooks.Debris;
-                piece.GetComponent<Renderer>().sharedMaterial = MaterialFor(new Color((float)c.R, (float)c.G, (float)c.B), 0f);
-                piece.transform.SetParent(root.transform, false);
-                piece.transform.position = StyleWorld.OnGround(new Vector3((float)x, smoke ? 2f : 0.2f, (float)z));   // V2.24
-                piece.transform.localScale = smoke ? new Vector3(1.6f, 3.5f, 1.6f) : new Vector3(0.7f, 0.4f, 0.5f);
-                piece.transform.rotation = Quaternion.Euler(smoke ? 0f : 18f * n, 37f * n, smoke ? 0f : 9f * n);
-                if (smoke) smokes.Add(piece.transform);
+                var none = new GameObject("Pillage " + e.Id);
+                none.transform.SetParent(_root.transform, false);
+                return none;
             }
-            return root;
-        }
-
-        private static void AnimateSmoke(List<Transform> smokes, float deltaTime)
-        {
-            foreach (Transform t in smokes)
-            {
-                if (t == null) continue;
-                Vector3 p = t.position;
-                float ground = StyleWorld.StandHeight(p.x, p.z);   // V2.24 : la fumée monte au-dessus du sol affiché
-                p.y += deltaTime * 0.6f;
-                if (p.y - ground > 6f) p.y = ground + 1.5f;
-                t.position = p;
-                float s = 1.2f + (p.y - ground - 1.5f) * 0.25f;
-                t.localScale = new Vector3(s, 3.5f, s);
-            }
+            return SoftSmoke.Pillage(_root.transform, "Pillage " + e.Id, PillageLooks.Spots(place, map != null ? Wave5View.Polygons(map.Obstacles) : null));
         }
 
         private static float Raw(EdS.Domain.Numerics.Fixed f) => f.Raw / 10000f;

@@ -157,7 +157,9 @@ namespace EdS.Game
                     break;
                 case "gaz":
                     Box(PrimitiveType.Cylinder, "bouche", color, t, new Vector3(l, h, w), new Vector3(0f, h / 2f, 0f));
-                    if (m.Armed) Box(PrimitiveType.Sphere, "vapeur", new Color(0.55f, 0.75f, 0.4f), t, new Vector3(l * 1.4f, 0.6f, w * 1.4f), new Vector3(0f, 0.5f, 0f));
+                    // V3.29.0 : une vraie vapeur ; la boule verte seulement sans la matière des fumées.
+                    if (m.Armed && SoftSmoke.Mist(t, t.position + Vector3.up * (h + 0.05f), Mathf.Max(l, w) * 0.6f, 10, new Color(0.55f, 0.75f, 0.4f, 0.3f), 0.8f, 0.3f, false) == null)
+                        Box(PrimitiveType.Sphere, "vapeur", new Color(0.55f, 0.75f, 0.4f), t, new Vector3(l * 1.4f, 0.6f, w * 1.4f), new Vector3(0f, 0.5f, 0f));
                     break;
                 case "lames":
                     Box(PrimitiveType.Cylinder, "axe", Dark, t, new Vector3(0.2f, 0.5f, 0.2f), new Vector3(0f, 0.5f, 0f));

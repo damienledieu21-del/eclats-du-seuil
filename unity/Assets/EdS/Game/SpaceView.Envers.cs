@@ -123,6 +123,7 @@ namespace EdS.Game
                 if (door.Kind != DoorKind.Rift) continue;
                 int first = _root.transform.childCount;
                 RiftDoor(door);
+                RiftFoot(door);   // V3.29.0 : à la surface, la terre ouverte autour d'elle
                 KeepBrightFrom(first);   // la faille garde sa lumière (jamais assombrie)
             }
         }

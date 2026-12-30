@@ -130,6 +130,17 @@ def scene_of(folder, scenario, out, sheet):
         o.data.materials.append(flat((0.86, 0.94, 0.98)))
         fx = sum(v[0] for v in verts[-3:]) / 3; fy = sum(v[1] for v in verts[-3:]) / 3
         prism([(fx + 3.2 * math.cos(k * math.pi / 8), fy + 2.0 * math.sin(k * math.pi / 8)) for k in range(16)], -0.3, -0.24, flat((0.95, 0.97, 0.98)), "écume")
+    if "eboulis" in sheet:   # V3.29.0 : les rochers de CragLooks dans les trouées et au pied (ici des boules cabossées ; dans le jeu, StoneShapes.Boulder)
+        import random
+        stone = flat((0.24, 0.23, 0.21))
+        for k, (x, z, rx, rz, high, yaw, sink) in enumerate(sheet["eboulis"]):
+            dice = random.Random(k)
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0)
+            o = bpy.context.object
+            for v in o.data.vertices:
+                v.co *= dice.uniform(0.86, 1.06)
+            o.scale = (rx, rz, (high + sink) / 1.6); o.rotation_euler = (0, 0, math.radians(180 - yaw)); o.location = (x, z, high - (high + sink) / 1.6)
+            o.data.materials.append(stone)
     cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
     hero = sheet.get("heros", [cx, z0 + (z1 - z0) * 0.22])
     prism([(hero[0] + 0.22 * math.cos(k * math.pi / 4), hero[1] + 0.22 * math.sin(k * math.pi / 4)) for k in range(8)], 0.0, 1.8, red, "héros")

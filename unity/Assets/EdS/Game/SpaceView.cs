@@ -529,6 +529,7 @@ namespace EdS.Game
             SeuilDecor(space);   // V2.25.2 : cercle de cailloux et touffes autour des pierres du Seuil de l'atelier
             QuarryDecor();   // V2.25.2 : accessoires de la carrière devant le front de taille de l'atelier
             ValleyDecor(space, map);   // V3.15.4 : souches, troncs couchés, pont suspendu ouvert et pièces du kit de la vallée absentes de la session
+            CragDecor(map);   // V3.29.0 : éboulis des crêtes
             FortMineDecor(space, map);   // V3.15.6 : rails, wagonnets, failles, arche, pont et pièces du kit de la mine et du fort absentes de la session
             BourgDecor();   // V2.30.2 : palissade, tours et portes du Bourg fortifié (modèles de l'atelier)
             SewerEntrances();   // V2.49.2 : bouche d'égout du marché et déversoir du fossé (entrées des égouts)
@@ -958,6 +959,7 @@ namespace EdS.Game
             List<Vector3> points = obstacle.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList();
             // V3.15.4 : falaises, cabanes du pêcheur et du bûcheron, tanière et pierres des druides prennent les modèles de leur kit ; sans eux, l'habit d'avant.
             if (ValleyObstacle(obstacle, points)) return;
+            if (CampagneObstacle(obstacle, points)) return;   // V3.29.0 : pierres taillées (carrière, ruines, ponts), maison du berger
             // Relecture indépendante de la PR #167 : gorge et ravins de la surface étendue, en creux de roche sombre (prisme bas, non occultant).
             if (StyleRules.Ravine(id))
             {
@@ -1510,7 +1512,8 @@ namespace EdS.Game
             StyleCatalog catalog = StyleCatalog.Loaded;
             if (_quarryFront == null || catalog == null) return;
             var f = _quarryFront.Value;
-            foreach (DecorSpot spot in AtelierDecor.QuarryProps(f.X0, f.Z0, f.X1, f.Z1, f.Facing)) DecorPiece(catalog, spot, true);
+            foreach (DecorSpot spot in AtelierDecor.QuarryProps(f.X0, f.Z0, f.X1, f.Z1, f.Facing))
+                if (!QuarrySpoil(spot)) DecorPiece(catalog, spot, true);   // V3.29.0 : le tas d'éclats en pierrailles
         }
 
         /// <summary>V2.25.2 : un petit décor de l'atelier à sa place (pivot au sol), tourné, à son échelle ; rien sans son modèle.</summary>

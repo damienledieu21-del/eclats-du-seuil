@@ -151,6 +151,7 @@ Shader "EdS/Feuillage"
 
             #define _SPECULAR_SETUP 1   // V3.29.2 : l'éclat se règle à part (SurfaceData.specular) : celui de l'écorce, presque rien pour les feuilles
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SoleilOmbre.hlsl"
             #include "NeigeRouge.hlsl"
             #include "FeuilleLumiere.hlsl"
 
@@ -245,9 +246,9 @@ Shader "EdS/Feuillage"
 
                 // Contre-jour : la lumière du soleil traverse les feuilles vues face au soleil. V3.29.2 : et celles qu'une ou deux autres cachent (l'ombre est lue
                 // un peu plus près du soleil) ; d'un vert jaune, comme une vraie feuille (FeuilleLumiere.hlsl).
-                Light sun = GetMainLight(inputData.shadowCoord);
+                Light sun = EdsSoleil(input.positionWS);
                 half back = saturate(dot(-inputData.viewDirectionWS, sun.direction));
-                half through = max(sun.shadowAttenuation, 0.6h * GetMainLight(TransformWorldToShadowCoord(input.positionWS + sun.direction * 1.1)).shadowAttenuation);
+                half through = max(sun.shadowAttenuation, 0.6h * EdsSoleil(input.positionWS + sun.direction * 1.1).shadowAttenuation);
                 color.rgb += FeuilleTraverse(surface.albedo, back, dot(houppier, sun.direction)) * sun.color * (_Translucency * 1.3h * through);
                 // Essai du 21 décembre 2026 (« de grandes taches vert pâle presque blanches » sur les arbres d'été) : le revers clair des feuilles,
                 // peint dans les textures d'été, montait au blanc au soleil de midi. Une feuille verte très éclairée est adoucie sans changer de
