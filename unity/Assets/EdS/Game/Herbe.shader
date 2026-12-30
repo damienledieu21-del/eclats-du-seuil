@@ -44,6 +44,7 @@ Shader "EdS/Herbe"
         CBUFFER_END
 
         #include "SolTeinte.hlsl"   // V3.26.5 : la couleur du pré, la même que sous la touffe
+        #include "CampagneSol.hlsl"   // V3.29.2 : et celle de la parcelle
 
         // Saisons : teinte de saison et neige posées par SeasonView (globales ; jamais posées, elles valent 0 et rien ne change).
         half4 _EdsSeasonTint;
@@ -168,6 +169,7 @@ Shader "EdS/Herbe"
                 {
                     half4 grand = SAMPLE_TEXTURE2D_LOD(_EdsSolBruit, sampler_EdsSolBruit, pivot.xz / SOL_GRAND, 0.0), moyen = SAMPLE_TEXTURE2D_LOD(_EdsSolBruit, sampler_EdsSolBruit, pivot.xz / SOL_MOYEN, 0.0);
                     half3 pre = SolHerbe(grand, moyen, 0.0h) * lerp(0.80, 1.45, h) * (0.88 + 0.24 * tint);
+                    pre *= CampagneSol(pivot.xz).rgb;
                     half jauni = step(0.86, Hash(pivot.xz + input.uv.x * 17.0));
                     output.color = lerp(pre, dot(pre, half3(0.3h, 0.59h, 0.11h)) * half3(1.55h, 1.25h, 0.62h) * lerp(0.8, 1.25, h), jauni);
                 }

@@ -6,6 +6,7 @@
 
 #include "NeigeLumiere.hlsl"
 #include "SolTeinte.hlsl"
+#include "CampagneSol.hlsl"
 
 TEXTURE2D(_EdsSolPaves); SAMPLER(sampler_EdsSolPaves);     // GroundImages.Cobbles : pente, hauteur, numéro du pavé
 TEXTURE2D(_EdsSolTraces); SAMPLER(sampler_EdsSolTraces);   // GroundImages.Tracks : pente et hauteur des pas, cailloux
@@ -75,7 +76,11 @@ SolPoint SolCalcul(float2 monde, float2 place, half4 couches, half champ, half3 
     half battu = couches.a / max(couches.a + couches.r, 0.001h);
     half3 sol = lerp(terre, chemin, battu) * lerp(0.78h, 1.16h, saturate(moyen.r * 0.6h + petit.g * 0.4h));
     sol = lerp(sol, sol * half3(1.12h, 1.06h, 0.96h) + 0.012h, passage);
-    half3 teinteHerbe = SolHerbe(grand, moyen, plan.a) * pre * lerp(0.80h, 1.18h, petit.a * 0.5h + fin.a * 0.5h);
+    // V3.29.2 : parcelles, landes et nuances larges de la rase campagne ; au loin, les taches du pré, qui se répètent, s'effacent.
+    half4 campagne = CampagneSol(monde);
+    half taches = CampagneTaches(campagne.a, loin);
+    half4 uni = half4(0.5h, 0.5h, 0.5h, 0.5h);
+    half3 teinteHerbe = SolHerbe(lerp(uni, grand, taches), lerp(uni, moyen, taches), plan.a) * campagne.rgb * pre * lerp(0.80h, 1.18h, petit.a * 0.5h + fin.a * 0.5h);
     // Autour des plaques de terre, l'herbe est plus rase et plus jaune.
     teinteHerbe = lerp(teinteHerbe, teinteHerbe * half3(1.25h, 1.08h, 0.85h), saturate(use + 1.0h - couches.b) * 0.6h);
     teinteHerbe = lerp(teinteHerbe, teinteHerbe * _EdsSeasonTint.rgb * 2.0h, _EdsSeasonTint.a);
