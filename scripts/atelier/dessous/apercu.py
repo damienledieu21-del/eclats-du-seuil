@@ -46,7 +46,9 @@ HLSL = """#version 330
 #define saturate(x) clamp(x, 0.0, 1.0)
 #define TEXTURE2D_PARAM(n, s) sampler2D n
 #define TEXTURE2D_ARGS(n, s) n
-#define SAMPLE_TEXTURE2D(t, s, u) texture(t, u)
+#define SAMPLE_TEXTURE2D_GRAD(t, s, u, x, y) textureGrad(t, u, x, y)
+#define ddx dFdx
+#define ddy dFdy
 #define UNITY_BRANCH
 uniform sampler2D _Paroi, _Sol, _Bois;
 uniform vec4 _ParoiCreux, _ParoiPlein, _ParoiMarque, _SolCreux, _SolPlein, _SolMarque, _BoisCreux, _BoisPlein, _BoisMarque, _Fer, _Salissure, _Lueur, _Genre;

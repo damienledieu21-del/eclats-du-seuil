@@ -271,8 +271,12 @@ public class V3280DessousTests
         Assert.Contains("#define DESSOUS_LUMIERE " + ShellPiece.LightMost.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), hlsl, StringComparison.Ordinal);
         foreach (string pass in new[] { "UniversalForward", "ShadowCaster", "DepthOnly", "DepthNormals" }) Assert.Contains("\"LightMode\" = \"" + pass + "\"", shader, StringComparison.Ordinal);
         foreach (string word in new[] { "_SCREEN_SPACE_OCCLUSION", "multi_compile_fog", "_ADDITIONAL_LIGHTS", "_BaseColor", "_Surface", "_ZWrite" }) Assert.Contains(word, shader, StringComparison.Ordinal);
-        // Aucune normale tirée des dérivées d'une place dans le monde.
-        Assert.DoesNotContain("ddx", hlsl + shader, StringComparison.Ordinal);
+        // Aucune dérivée d'une place dans le monde : seulement le pas de lecture des images, pris dans le maillage ; et des lectures sûres dans les branches.
+        Assert.DoesNotContain("ddx", shader, StringComparison.Ordinal);
+        Assert.Equal(3, hlsl.Split("ddx(").Length);
+        Assert.Contains("lieuX = ddx(lieu)", hlsl, StringComparison.Ordinal);
+        Assert.Contains("output.lieu = input.positionOS.xyz;", shader, StringComparison.Ordinal);
+        Assert.DoesNotContain("SAMPLE_TEXTURE2D(", hlsl, StringComparison.Ordinal);
         // Les numéros des thèmes que le shader connaît : la mine (veines) et les galeries (joints).
         Assert.Equal((1, 5), ((int)DungeonTheme.Mine, (int)DungeonTheme.Gallery));
         Assert.Contains("ShaderName = \"EdS/Dessous\"", skin, StringComparison.Ordinal);

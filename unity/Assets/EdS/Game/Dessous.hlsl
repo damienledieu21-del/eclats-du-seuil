@@ -29,12 +29,13 @@ struct DessousPoint
 };
 
 // Roche : trois projections (à plat, de face, de côté), pesées par la normale.
-DessousMatiere DessousRoche(TEXTURE2D_PARAM(image, prise), float3 lieu, half3 n, float pas, half relief)
+DessousMatiere DessousRoche(TEXTURE2D_PARAM(image, prise), float3 lieu, float3 lieuX, float3 lieuY, half3 n, float pas, half relief)
 {
     half3 p = pow(abs(n), half3(5.0h, 5.0h, 5.0h));
     p /= p.x + p.y + p.z;
-    float3 q = lieu * pas;
-    half4 a = SAMPLE_TEXTURE2D(image, prise, q.zy), b = SAMPLE_TEXTURE2D(image, prise, q.xz + 0.37), c = SAMPLE_TEXTURE2D(image, prise, q.xy + 0.71);
+    float3 q = lieu * pas, qx = lieuX * pas, qy = lieuY * pas;
+    half4 a = SAMPLE_TEXTURE2D_GRAD(image, prise, q.zy, qx.zy, qy.zy), b = SAMPLE_TEXTURE2D_GRAD(image, prise, q.xz + 0.37, qx.xz, qy.xz),
+        c = SAMPLE_TEXTURE2D_GRAD(image, prise, q.xy + 0.71, qx.xy, qy.xy);
     half4 t = a * p.x + b * p.y + c * p.z;
     half2 sa = (a.ba - 0.5h) * p.x, sb = (b.ba - 0.5h) * p.y, sc = (c.ba - 0.5h) * p.z;
     // Pentes en u et v de chaque projection, portées sur les axes du monde.
@@ -47,9 +48,9 @@ DessousMatiere DessousRoche(TEXTURE2D_PARAM(image, prise), float3 lieu, half3 n,
 }
 
 // Maçonnerie, dallage, bois : l'image suit la pièce (u le long, v en travers).
-DessousMatiere DessousPosee(TEXTURE2D_PARAM(image, prise), float2 uv, half3 n, half3 le, half3 vers, half relief)
+DessousMatiere DessousPosee(TEXTURE2D_PARAM(image, prise), float2 uv, float2 uvX, float2 uvY, half3 n, half3 le, half3 vers, half relief)
 {
-    half4 t = SAMPLE_TEXTURE2D(image, prise, uv);
+    half4 t = SAMPLE_TEXTURE2D_GRAD(image, prise, uv, uvX, uvY);
     half2 pente = (t.ba - 0.5h) * (2.0h * DESSOUS_PENTE * relief);
     DessousMatiere m;
     m.ton = t.r;
@@ -81,10 +82,14 @@ DessousPoint DessousCalcul(float3 lieu, half3 geo, half4 sens, float4 uv, half4 
     half ton, joint = 0.0h, brillance, large = 0.0h;
     half3 normale;
 
+    // Pas de lecture prêts d'avance : chaque branche ne lit que ses images (comme « EdS/Facade »). La place est celle du maillage, jamais celle du monde.
+    float3 lieuX = ddx(lieu), lieuY = ddy(lieu);
+    float2 uvX = ddx(uv.xy), uvY = ddy(uv.xy);
+
     UNITY_BRANCH
     if (part.y > 0.25h)
     {
-        DessousMatiere m = DessousPosee(TEXTURE2D_ARGS(_Bois, sampler_Bois), uv.xy * _BoisCreux.w, geo, le, vers, _BoisPlein.w * relief);
+        DessousMatiere m = DessousPosee(TEXTURE2D_ARGS(_Bois, sampler_Bois), uv.xy * _BoisCreux.w, uvX * _BoisCreux.w, uvY * _BoisCreux.w, geo, le, vers, _BoisPlein.w * relief);
         couleur = DessousTeinte(m, _BoisCreux.rgb, _BoisPlein.rgb, _BoisMarque.rgb, nuance * 2.0h, 1.0h);
         couleur = lerp(couleur, _Fer.rgb * (0.55h + 0.9h * m.ton), fer);
         ton = m.ton;
@@ -101,14 +106,14 @@ DessousPoint DessousCalcul(float3 lieu, half3 geo, half4 sens, float4 uv, half4 
         if (sol < 0.99h)
         {
             UNITY_BRANCH
-            if (posee) paroi = DessousPosee(TEXTURE2D_ARGS(_Paroi, sampler_Paroi), uv.xy * _ParoiCreux.w, geo, le, vers, _ParoiPlein.w * relief);
-            else paroi = DessousRoche(TEXTURE2D_ARGS(_Paroi, sampler_Paroi), lieu, geo, _ParoiCreux.w, _ParoiPlein.w * relief);
+            if (posee) paroi = DessousPosee(TEXTURE2D_ARGS(_Paroi, sampler_Paroi), uv.xy * _ParoiCreux.w, uvX * _ParoiCreux.w, uvY * _ParoiCreux.w, geo, le, vers, _ParoiPlein.w * relief);
+            else paroi = DessousRoche(TEXTURE2D_ARGS(_Paroi, sampler_Paroi), lieu, lieuX, lieuY, geo, _ParoiCreux.w, _ParoiPlein.w * relief);
             if (mine) marque = saturate(lueur * 1.4h);                           // le minerai seulement dans sa veine
         }
         UNITY_BRANCH
         if (sol > 0.01h)
         {
-            terre = DessousPosee(TEXTURE2D_ARGS(_Sol, sampler_Sol), lieu.xz * _SolCreux.w, geo, half3(1.0h, 0.0h, 0.0h), half3(0.0h, 0.0h, 1.0h), _SolPlein.w * relief);
+            terre = DessousPosee(TEXTURE2D_ARGS(_Sol, sampler_Sol), lieu.xz * _SolCreux.w, lieuX.xz * _SolCreux.w, lieuY.xz * _SolCreux.w, geo, half3(1.0h, 0.0h, 0.0h), half3(0.0h, 0.0h, 1.0h), _SolPlein.w * relief);
         }
         // Le passage de l'un à l'autre suit leurs reliefs : les cailloux sortent de la terre, pas l'inverse.
         half mele = saturate((sol - 0.5h) * 2.6h + 0.5h + (terre.ton - paroi.ton) * 1.1h * step(0.01h, sol) * step(sol, 0.99h));
@@ -118,7 +123,10 @@ DessousPoint DessousCalcul(float3 lieu, half3 geo, half4 sens, float4 uv, half4 
         brillance = lerp(_ParoiMarque.w, _SolMarque.w, mele);
 
         // De loin, la même image se répète : une seconde lecture, très large, casse la répétition.
-        large = SAMPLE_TEXTURE2D(_Paroi, sampler_Paroi, (abs(geo.y) > 0.7h ? lieu.xz : float2(lieu.x + lieu.z, lieu.y)) * _ParoiCreux.w * 0.173 + 0.13).r - 0.5h;
+        bool plat = abs(geo.y) > 0.7h;
+        float tour = _ParoiCreux.w * 0.173;
+        large = SAMPLE_TEXTURE2D_GRAD(_Paroi, sampler_Paroi, (plat ? lieu.xz : float2(lieu.x + lieu.z, lieu.y)) * tour + 0.13, (plat ? lieuX.xz : float2(lieuX.x + lieuX.z, lieuX.y)) * tour,
+            (plat ? lieuY.xz : float2(lieuY.x + lieuY.z, lieuY.y)) * tour).r - 0.5h;
         couleur *= 1.0h + 0.55h * large;
 
         if (prismes && !posee)
