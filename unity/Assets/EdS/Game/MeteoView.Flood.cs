@@ -47,9 +47,12 @@ namespace EdS.Game
                 int fords = outside ? a.FloodedFords().Count : 0;
                 if (fords > 0 && fords != _floodedFords)
                 {
+                    // V3.29.1 : les pierres que l'eau frappe se calculent sur un fil ; pas prêtes, la crue se pose à une prochaine lecture.
+                    System.Threading.Tasks.Task<IReadOnlyList<RiverStone>> ready = SpaceView.RiverStonesOf(a.Map.Whole);
+                    if (!ready.IsCompleted) return;
+                    IReadOnlyList<RiverStone> stones = ready.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? ready.Result : System.Array.Empty<RiverStone>();
                     DropFloods();
                     IReadOnlyList<FloodCourse> courses = a.FloodCourses();
-                    IReadOnlyList<RiverStone> stones = SpaceView.SidesOf(a.Map.Whole).Result.Stones;   // déjà prêtes : le décor de la zone les a posées
                     for (int i = 0; i < courses.Count; i++) _floods.Add(BuildFlood(courses[i], stones));
                     _floodLevel = _fordsKnown ? 0f : (float)MeteoLooks.FloodRise;   // en arrivant, elle est déjà là
                 }

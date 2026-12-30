@@ -61,9 +61,9 @@ namespace EdS.Tools.Map
                 for (int c = 0; c < columns; c++)
                 {
                     double x = MinX + c * Cell, z = MinZ + r * Cell, inside = StyleRules.UnionDistance(x, z, near, edges);
-                    double road = TownRules.RoadWeight(x, z, TownRules.RoadAt(x, z, map.Roads));
-                    ground[(r * columns + c) * 2] = (float)(relief.Height(x, z) - StyleRules.ChannelDepth(inside));
-                    ground[(r * columns + c) * 2 + 1] = (float)Math.Max(road, StyleRules.RiverMix(new StyleMix(0, 0, 1), inside).Soil);
+                    double road = PathLooks.Of(map).Weight(x, z, Cell);
+                    ground[(r * columns + c) * 2] = (float)(relief.Height(x, z) - ShoreLooks.Dig(inside));
+                    ground[(r * columns + c) * 2 + 1] = (float)Math.Max(road, ShoreLooks.Wet(inside));
                 }
             });
             Floats("sol", ground, 2);
@@ -76,22 +76,10 @@ namespace EdS.Tools.Map
                     foreach (var q in new[] { p[0], p[i], p[i + 1] }) water.AddRange(new[] { (float)q.X, (float)StyleRules.WaterLevel, (float)q.Z });
             Floats("eau", water, 3);
 
-            var bank = new List<float>();
-            var bankTriangles = new List<int>();
-            int across = RiverDecor.BankColumns.Count;
-            foreach (var strip in StyleRules.RiverBanks(near, RiverDecor.BankWidth, RiverDecor.BankOverlap, 1.0))
-            {
-                int start = bank.Count / 4;
-                foreach (var v in RiverDecor.Bank(strip, relief.Height2(), RiverDecor.SideOf(strip, FloodCourse.Waters(map.Obstacles)))) bank.AddRange(new[] { (float)v.X, (float)v.Y, (float)v.Z, (float)v.Alpha });
-                for (int r = 0; r + 1 < strip.Count; r++)
-                    for (int c = 0; c + 1 < across; c++)
-                    {
-                        int a = start + r * across + c, b = a + across;
-                        bankTriangles.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });
-                    }
-            }
+            ShoreMesh shore = ShoreLooks.Of(map).Bank((MinX - 60, MinZ - 60, MaxX + 60, MaxZ + 60), relief.Height2());
+            var bank = shore.Vertices.Zip(shore.Colors, (v, k) => new[] { (float)v.X, (float)v.Y, (float)v.Z, (float)k.A }).SelectMany(v => v).ToList();
             Floats("berge", bank, 4);
-            Ints("berge_triangles", bankTriangles);
+            Ints("berge_triangles", shore.Triangles);
 
             var stones = RiverDecor.Stones(map).Where(s => s.X > MinX && s.X < MaxX && s.Z > MinZ && s.Z < MaxZ).ToList();
             var stoneVertices = new List<float>();

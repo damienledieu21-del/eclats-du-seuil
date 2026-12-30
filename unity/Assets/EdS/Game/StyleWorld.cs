@@ -1019,13 +1019,16 @@ namespace EdS.Game
         private static int MixResolution(float width, float depth) =>
             Resolution(Mathf.Max(width, depth) / 0.34f, DeviceQuality.Scene.GroundResolution, 256);
 
+        /// <summary>V3.29.1 : à changer quand le calcul du sol change (lit, terre des rives, chemins) : les sols gardés sur le disque sont refaits une fois.</summary>
+        internal const string GroundVersion = "rives1";
+
         /// <summary>V2.90 : clé d'un sol gardé (GroundCache) ; null sans <paramref name="cacheKey"/>. V3.05 (3e partie) : partagée avec <see cref="PrepareGround"/>.</summary>
         private static string GroundKey(string cacheKey, StyleCatalog catalog, float x0, float z0, float width, float depth, int hres, int res,
             IReadOnlyList<IReadOnlyList<(double X, double Z)>> rivers, IReadOnlyList<StyleField> fields)
         {
             if (cacheKey == null) return null;
             bool phone = Application.isMobilePlatform;
-            return cacheKey + System.FormattableString.Invariant($"|{x0}/{z0}/{width}/{depth}/{hres}/{res}/{phone}/{(!phone && (catalog.RoadColor != null || catalog.FieldColor != null))}/{RealWater}/{rivers?.Count ?? 0}/{fields?.Count ?? 0}");
+            return cacheKey + System.FormattableString.Invariant($"|{x0}/{z0}/{width}/{depth}/{hres}/{res}/{phone}/{(!phone && (catalog.RoadColor != null || catalog.FieldColor != null))}/{RealWater}/{rivers?.Count ?? 0}/{fields?.Count ?? 0}/{SoftBank}/{GroundVersion}");
         }
 
         /// <summary>
@@ -1131,6 +1134,7 @@ namespace EdS.Game
             private readonly IReadOnlyList<IReadOnlyList<(double X, double Z)>> _rivers, _floors;
             private readonly IReadOnlyList<StyleRoad> _roads;
             private readonly IReadOnlyList<StyleField> _fields;
+            private readonly bool _soft;   // V3.29.1 : la rive dessinée couvre le bord du lit (ShoreLooks)
 
             public GroundCompute(GroundRelief relief, float x0, float z0, float width, float depth, int hres, int res, bool extra, IReadOnlyList<StyleSpot> spots,
                 IReadOnlyList<IReadOnlyList<(double X, double Z)>> rivers, IReadOnlyList<StyleRoad> roads, IReadOnlyList<StyleField> fields,
@@ -1149,6 +1153,8 @@ namespace EdS.Game
                 _roads = roads;
                 _fields = fields;
                 _floors = floors;
+                RiverBank();
+                _soft = SoftBank;
             }
 
             public (float[,] Heights, float[,,] Maps) Run()
@@ -1161,6 +1167,9 @@ namespace EdS.Game
                 var roads = _roads;
                 var fields = _fields;
                 var floors = _floors;
+                bool soft = _soft;
+                PathLooks paths = roads != null && roads.Count > 0 ? PathLooks.Of(roads) : null;   // V3.29.1 : les chemins dessinés
+                double cell = System.Math.Max(width, depth) / res;
                 IReadOnlyList<(double X0, double Z0, double X1, double Z1)> banks = StyleRules.UnionBoundary(rivers);
                 var heights = new float[hres, hres];
                 float[,] hs = heights;
@@ -1169,7 +1178,8 @@ namespace EdS.Game
                     for (int col = 0; col < hres; col++)
                     {
                         double x = x0 + col / (double)(hres - 1) * width, z = z0 + row / (double)(hres - 1) * depth;
-                        double dig = banks.Count > 0 ? StyleRules.ChannelDepth(StyleRules.UnionDistance(x, z, rivers, banks)) : 0;
+                        double inside = banks.Count > 0 ? StyleRules.UnionDistance(x, z, rivers, banks) : double.NegativeInfinity;
+                        double dig = soft ? ShoreLooks.Dig(inside) : StyleRules.ChannelDepth(inside);
                         hs[row, col] = (float)((TerrainBase - dig + (relief.IsFlat ? 0 : relief.Height(x, z))) / TerrainHeight);   // V2.24 : relief
                     }
                 });
@@ -1184,7 +1194,7 @@ namespace EdS.Game
                     {
                         double x = x0 + (col + 0.5f) / res * width, z = z0 + (row + 0.5f) / res * depth;
                         StyleMix mix = grid.Mix(x, z);
-                        double road = roads != null && roads.Count > 0 ? TownRules.RoadWeight(x, z, TownRules.RoadAt(x, z, roads)) : 0;
+                        double road = paths != null ? paths.Weight(x, z, cell) : 0;
                         if (!extra && road > 0) mix = new StyleMix(mix.Soil * (1 - road) + road, mix.Rock * (1 - road), mix.Grass * (1 - road));
                         // Relecture des Vallons agrandis : sous-bois de terre sous les bois (comme la carte peinte), fondu sur un mètre et demi.
                         if (floors != null)
@@ -1214,7 +1224,7 @@ namespace EdS.Game
                                     break;
                                 }
                         // Chemin et champ prennent leur part ; la berge de la rivière reprend la terre partout (pas de chemin sous l'eau).
-                        double wet = banks.Count > 0 ? StyleRules.RiverWet(StyleRules.UnionDistance(x, z, rivers, banks)) : 0;
+                        double away = banks.Count > 0 ? StyleRules.UnionDistance(x, z, rivers, banks) : double.NegativeInfinity, wet = soft ? ShoreLooks.Wet(away) : StyleRules.RiverWet(away);
                         StyleLayers parts = StyleRules.GroundLayers(mix, extra ? road : 0, field, wet);
                         m[row, col, (int)StyleGround.Soil] = (float)parts.Soil;
                         m[row, col, (int)StyleGround.Rock] = (float)parts.Rock;
@@ -1371,7 +1381,7 @@ namespace EdS.Game
         {
             if (_riverBank != null) return _riverBank;
             // Essai du 22 décembre 2026 (« des berges marron comme découpées ») : « EdS/Berge » fond la terre dans l'herbe ; sans lui, l'ancienne bande.
-            _riverBank = GameMaterial("EdsBerge", "EdS/Berge");
+            _riverBank = GameMaterial("EdsBerge", "EdS/Berge");   // V3.29.1 : sa couleur vient du maillage (ShoreLooks), la photo n'en donne que le grain
             SoftBank = _riverBank != null;
             if (_riverBank == null) _riverBank = ArenaView.MakeMaterial(new Color(0.27f, 0.23f, 0.18f));
             StyleCatalog catalog = StyleCatalog.Loaded;
@@ -1379,7 +1389,7 @@ namespace EdS.Game
             {
                 _riverBank.SetTexture("_BaseMap", catalog.RoadColor);
                 if (!SoftBank) _riverBank.SetTexture("_MainTex", catalog.RoadColor);
-                _riverBank.SetColor("_BaseColor", new Color(0.5f, 0.44f, 0.36f));
+                _riverBank.SetColor("_BaseColor", SoftBank ? Color.white : new Color(0.5f, 0.44f, 0.36f));
                 if (catalog.RoadNormal != null && !SoftBank)
                 {
                     _riverBank.SetTexture("_BumpMap", catalog.RoadNormal);
@@ -1393,10 +1403,39 @@ namespace EdS.Game
         /// <summary>La berge se fond dans l'herbe (vrai une fois <see cref="RiverBank"/> faite avec « EdS/Berge »).</summary>
         public static bool SoftBank { get; private set; }
 
-        /// <summary>V3.01 : largeur (m) des berges vers la terre, ce qu'elles mordent sur l'eau, pas (m) le long du bord, pas de leur texture.</summary>
-        public static float BankWidth => SoftBank ? (float)RiverDecor.BankWidth : 1.1f;
-        public static float BankOverlap => SoftBank ? (float)RiverDecor.BankOverlap : 0.2f;
-        public static float BankStep => SoftBank ? 1f : 2f;
+        /// <summary>
+        /// V3.29.1 : le voile clair des hauts-fonds et des roselières : la matière de la berge, à peine rongée, dessinée juste après l'eau (et avant la
+        /// crue, qui la couvre). Null sans « EdS/Berge ». Partagée par toutes les vues.
+        /// </summary>
+        public static Material Shallows()
+        {
+            if (_shallows != null) return _shallows;
+            Material bank = RiverBank();
+            if (!SoftBank) return null;
+            _shallows = new Material(bank) { name = "Hauts-fonds", renderQueue = 3005 };
+            _shallows.SetFloat("_Ronge", 0.2f);
+            return _shallows;
+        }
+
+        private static Material _shallows, _farBank;
+
+        /// <summary>
+        /// V3.29.1 : la berge des cases lointaines, dont l'eau est à <see cref="WaterfallLooks.CellWater"/> et non dans un lit : la neige s'arrête à cette eau-là, et
+        /// la saison n'y teinte pas les roselières. Nulle sans « EdS/Berge ».
+        /// </summary>
+        public static Material FarBank()
+        {
+            if (_farBank != null) return _farBank;
+            Material bank = RiverBank();
+            if (!SoftBank) return null;
+            (double from, double to) = ShoreLooks.FarDry(WaterfallLooks.CellWater);
+            _farBank = new Material(bank) { name = "Berge lointaine" };
+            _farBank.SetVector("_Sec", new Vector4((float)from, (float)to, 0f, 0f));
+            return _farBank;
+        }
+
+        /// <summary>V3.01 : la bande unie qui remplace la rive sans « EdS/Berge » : largeur (m) vers la terre, ce qu'elle mord sur l'eau, pas (m), pas de sa texture.</summary>
+        public const float BankWidth = 1.1f, BankOverlap = 0.2f, BankStep = 2f;
         public const float BankUvMeters = 4f;
 
         public static Material Water()

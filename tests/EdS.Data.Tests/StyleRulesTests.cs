@@ -770,7 +770,7 @@ public class StyleRulesTests
         Assert.Contains("\"RenderPipeline\" = \"UniversalPipeline\"", shader, StringComparison.Ordinal);
         Assert.Contains("\"LightMode\" = \"UniversalForward\"", shader, StringComparison.Ordinal);
         Assert.Contains("catalog.Water = WaterMaterial(notes);", editor, StringComparison.Ordinal);
-        Assert.Contains("double dig = banks.Count > 0 ? StyleRules.ChannelDepth(StyleRules.UnionDistance(x, z, rivers, banks)) : 0;", world, StringComparison.Ordinal);
+        Assert.Contains("double dig = soft ? ShoreLooks.Dig(inside) : StyleRules.ChannelDepth(inside);", world, StringComparison.Ordinal);   // V3.29.1 : le lit sous la rive dessinée
         Assert.Contains("data.SetHeights(0, 0, heights);", world, StringComparison.Ordinal);
         Assert.Contains("layer.diffuseRemapMax = new Vector4(tint.r, tint.g, tint.b, 1f);", world, StringComparison.Ordinal);
         Assert.Contains("WaterSurface(id, points, water);", view, StringComparison.Ordinal);
