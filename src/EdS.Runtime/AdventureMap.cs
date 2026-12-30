@@ -322,6 +322,12 @@ namespace EdS.Runtime
         /// </summary>
         public IReadOnlyList<(double X, double Z)> ReliefClearings { get; }
 
+        /// <summary>
+        /// V3.29.2 : ce dont le décor de la rase campagne (<see cref="Countryside"/>) s'écarte largement, avec son rayon (m) : créatures, PNJ, récoltes, découvertes…
+        /// Posé par l'aventure sur la carte de l'aire entière ; n'entre dans aucune empreinte (rien d'autre ne le lit).
+        /// </summary>
+        public IReadOnlyList<(double X, double Z, double Radius)> KeepClear { get; set; } = Array.Empty<(double X, double Z, double Radius)>();
+
         /// <summary>Intérieurs : portes de la zone (vide sans porte).</summary>
         public IReadOnlyList<MapDoor> Doors { get; }
 
