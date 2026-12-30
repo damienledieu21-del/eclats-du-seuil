@@ -2074,7 +2074,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
   - Construire le jeu pour ce PC ; Régler le projet pour ce PC ; Préparer l'essai de style ; Préparer et lancer l'essai ; Lancer l'essai (déjà préparé) ; Vérifier l'essai ; Sauvegarder le dossier des ressources ;
   - Créer la scène de démarrage ; Configurer le rendu URP ; Préparer l'interface (TextMeshPro) ; Appliquer l'icône de l'application ; Importer les personnages MakeHuman ; Textures intégrées des modèles (Sketchfab) ; Textures des bâtiments (netteté en qualité Basse) ; Textures : chargement progressif (lancement plus court) ; Shaders : relever en jouant (lancement plus court) ; Poses calmes des villageois (sans tout préparer) ;
   - **Mesures** → Construire le jeu de mesure (Profiler), Analyser le relevé du lancement (Profiler), Rapport du catalogue (tailles par famille) ;
-  - **Essais** → dix-neuf sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière » ; V3.26.3 : « Façades » ; V3.26.5 : « Sol ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
+  - **Essais** → vingt sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière » ; V3.26.3 : « Façades » ; V3.26.5 : « Sol » ; V3.27.0 : « Impacts ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
 
 | Sous-menu de « Essais » | Ancien début du nom | Entrées |
 |---|---|---|
@@ -2090,6 +2090,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
 | Lumière | (nouveau, V3.26.2) | affichage seul, le héros sur la place du Bourg : Photos de la place ; Montrer midi ; Montrer le soir (20 h 30) ; Table et heure du monde |
 | Façades | (nouveau, V3.26.3) | affichage seul, mode Jeu : Sans le détail de près ; Détail renforcé ; Toutes les fenêtres allumées (la nuit) ; Réglages du jeu |
 | Sol | (nouveau, V3.26.5) | affichage seul, mode Jeu : Sol trempé, sans pluie ; Relief renforcé ; Sans usure ni bords irréguliers ; Réglages du jeu |
+| Impacts | (nouveau, V3.27.0) | affichage seul, mode Jeu, une bête à moins de 30 m : Toutes les sortes, une par seconde ; Les sept matières, une par seconde ; Coup léger ; Coup lourd ; Coup critique ; Coup de grâce ; Reçu de la droite ; Reçu dans le dos ; Gardé ; Garde brisée ; Parade parfaite ; Réglages du jeu |
 | Saisons | Essai des saisons : | Printemps ; Été ; Automne ; Hiver ; Saison du monde (ne plus forcer) |
 | Animaux | Essai des animaux : | L'aube des cerfs ; Le crépuscule des lièvres ; La brume (loups gris et échos) |
 | Bêtes qui se promènent | Essai des bêtes qui se promènent : | Le matin (harde, meute, sangliers) ; Le crépuscule (lièvres) |
@@ -2777,6 +2778,66 @@ avec et sans le détail (menu « Sans le détail de près »).
 **Limites** : rien n'a été vu dans Unity. Le shader a été compilé hors de Unity avec les fichiers d'URP 6000.3 (DXC : Direct3D et Vulkan, pas le compilateur FXC de
 Direct3D 11) ; l'aspect a été jugé sur un calcul refait hors de Unity (`apercu.py`), à la lumière simplifiée. Les maisons du kit du Bourg (`Modeles/Decor`), le
 puits, les étals et la roue du moulin gardent leur matière. Avec des textures au quart, les enseignes peintes restent illisibles et les croisillons un peu sombres.
+
+## Les coups qui font mal (V3.27.0)
+
+Chantier 3 validé par Damien le 29 décembre 2026. Affichage et son seulement ; en réseau, tout reste sur ce poste. Ce qui manquait et la table des forces :
+[COUPS.md](COUPS.md). Rien à préparer, rien à importer, aucun achat.
+
+- **Relevé des coups** : `ICombatClient.DrainImpacts` rend, tick par tick, qui a frappé qui, d'où, et avec quel effet (`Impacts.cs`, d'après
+  `CombatEngine.ImpactsLastTick`, relevé d'observation du moteur). `EdsGame.Impacts.cs` montre chaque coup une fois ; un dégât qui dure ne laisse plus que deux gouttes et son nombre.
+- **Pause** : `StyleBody.Tempo` règle l'allure des animations des deux corps (états du composant `Animation`, ou vitesse du mélangeur d'un corps humain). Elles
+  rattrapent ensuite à 1,35 fois leur vitesse. Au plus 240 ms figées par seconde et par corps. Ni `Time.timeScale`, ni caméra, ni autres combattants.
+- **Geste du héros** : une frappe commence 0,14 s avant son contact, l'armé est sauté ; éclats, son et nombre attendent ce contact.
+- **Corps** : buste penché (tout le corps pour une bête), recul au plus de 40 cm sur le **modèle**, enfant du corps, posé après les animations et retiré à l'image
+  suivante. Un mur, un muret ou la rivière raccourcit le recul (`ImpactRules.Room`). Sans animation de mort, le corps s'abat en 0,34 s du côté du coup.
+- **Éclair de la matière** : `MaterialPropertyBlock` sur `_BaseColor`, jamais une copie de matériau, aucun mot-clé. Au plus trois éclairs par seconde à l'écran,
+  tous coups confondus, le dernier gardé pour une parade, une garde brisée, un critique ou un coup de grâce. Un écho brille par son contour.
+- **Caméra et écran** : une poussée dans le sens du coup, un seul retour ; le champ se resserre sur un critique, un coup de grâce ou une parade. Le bord d'où vient un
+  coup reçu rougit (bleuté s'il est gardé).
+- **Sons** : souffle de l'arme, choc de la matière, grave du poids ; enregistrements du projet pour la chair, le bouclier, la parade et l'épée, 56 bruitages calculés
+  au chargement pour le reste. Variante et hauteur changent à chaque fois ; le volume baisse avec la distance (rien au-delà de 28 m).
+- **Réglage** : pause, « Force des impacts : pleine / douce / aucune » (`PlayerPrefs` `eds.impacts`). Douce : tout à moitié. Aucune : ni pause, ni recul, ni éclair
+  (de matière ou autour du coup), ni secousse (scènes comprises), ni bord d'écran, ni traînée ; restent les étincelles, les sons et les nombres. Le jeu n'avait pas d'autre réglage de ce genre.
+
+**Coût** (compté, pas mesuré sur la GTX 470 ni l'i5-760) :
+
+| Quoi | Quand | Combien |
+|---|---|---|
+| Rien ne se passe | chaque image | aucune allocation nouvelle : une liste vide parcourue, quatre bords éteints (non dessinés) |
+| Particules | par coup, PC modeste | 7 à 22 selon la matière et la force, plus 3 à 5 de poussière ; 58 par image au plus, 48 au téléphone |
+| Éclair de matière | 0,09 s, soit 2 à 3 images à 25 images/s, trois fois par seconde au plus | les matières du corps (24 au plus) sortent du lot du SRP Batcher : un appel de dessin chacune pendant ces images, puis le bloc est retiré |
+| Recul contre le décor | une fois par coup | 0,07 ms pour 4 096 obstacles (mesuré dans le cloud ; l'aire des Vallons en a 467) |
+| Traînée | pendant une frappe | un maillage de 90 points, 3 µs de calcul (cloud) |
+| Bruitages | une fois, sous l'écran de chargement | 73 ms dans le cloud, davantage sur l'i5-760 ; 1,4 Mo |
+
+En moins : les effets des packs étaient copiés puis détruits à chaque coup ; quatre copies par effet resservent maintenant. **Le choix de l'éclair** : une copie de matériau
+par corps garderait le lot, mais coûterait de la mémoire et un accroc au premier coup, et se mêlerait à la teinte des morts et des étourdis (`StyleBody.Tint`) ; un mot-clé
+d'émission doublerait des variantes. Le bloc ne coûte que pendant l'éclair.
+
+**Régler en direct** (éditeur, mode Jeu) : `EdS.Game.HitTrial.Play("lourd")` (`leger`, `lourd`, `critique`, `mortel`) sur la bête la plus proche, `Receive("lourd", "droite")` (et
+`bloque`, `brise`, `parade` ; `devant`, `droite`, `derriere`, `gauche`), `All()`, `AllMatters()`, `Material("pierre")`, `Set("pause.lourd", 90)`, `Names()`, `ResetAll()` ; ou « Éclats du
+Seuil → Essais → Impacts ». Ni dégât, ni vie, ni sauvegarde. La Console dit combien de matières le dernier éclair a touchées.
+
+**À regarder** :
+
+1. Une frappe sur un loup : l'arme touche-t-elle quand les éclats jaillissent ? Sinon `geste.contact` (instant du contact dans l'animation, 0,45 s) puis `geste.avance`.
+2. La pause : on la sent sans la voir. Trop : `pause.lourd` à 50 ; pas assez : 90. Les jambes d'un héros qui court ne doivent pas sauter en repartant.
+3. Trois loups autour : chacun recule du bon côté ; personne ne glisse, n'entre dans un mur ni ne reste penché.
+4. Garde, parade et coup reçu, les yeux fermés puis le son coupé : on doit les distinguer des deux façons.
+5. Un coup reçu de chaque côté : le bon bord s'allume ; dans le dos, garde levée : « Dans le dos ! ».
+6. Un mort sans animation (sanglier) et un avec (bandit) : la chute, la poussière et le choc sourd ensemble (`chute.duree`).
+7. La traînée part-elle de la lame ? Avec l'épée du paladin, elle suit le bras, faute d'os d'épée connu.
+8. F9 pendant un combat à cinq ennemis, avant et après ; « Aucune » dans la pause ; la rangée de plus dans le panneau, au PC et au téléphone.
+
+**Vu dans Unity le 29 décembre 2026** (éditeur, au ralenti, un loup au village, un pilleur à la mine) : le choc, l'éclair rouge du pelage, les éclats, la chute et sa
+poussière partent ensemble, au contact ; le bord rouge s'allume du bon côté. Corrigés sur place : un carré rose vif sur chaque critique (la racine de l'effet du pack n'a pas de
+matière : `Effects.Unpaint`), des éclats blancs plus grands que le loup et une parade en boule jaune de trois mètres (réduits de 40 %), et l'herbe : des touffes noires, serrées et
+toutes pareilles sur la neige. Sous la neige, sept touffes sur dix sont maintenant enfouies, par plaques ; les autres montrent un bout de paille givrée (`Herbe.shader`,
+`EdsEnfoui`). Le blé et les roseaux ne changent pas.
+
+**Limites** : les sons n'ont pas été écoutés, et le réseau, la garde et la traînée n'ont pas été regardés de près. Le contact du geste est une estimation, la même que l'avance des adversaires, pas une mesure de chaque animation. Une forme simple sans modèle (mannequin) ne se penche
+pas ; le modèle du Grand Solitaire se penche mais ne se fige pas. Un coup donné au tick même d'un changement de secteur n'est pas montré ; son nombre, si.
 
 ## Le sol de la place et l'herbe (V3.26.5)
 

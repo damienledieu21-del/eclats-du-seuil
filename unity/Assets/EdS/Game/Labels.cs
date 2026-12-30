@@ -46,6 +46,9 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>V3.27.0 : « Dans le dos ! » : la garde n'a rien pu.</summary>
+        public static readonly Color Behind = new Color(1f, 0.45f, 0.3f);
+
         public static Color ColorOf(CombatFeedback f, bool onPlayer)
         {
             switch (f.Kind)

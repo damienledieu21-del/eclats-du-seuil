@@ -215,6 +215,9 @@ namespace EdS.Game
         private readonly List<Image> _levelUpRays = new List<Image>();
         private float _levelUpAge = 99f;
         private Image _dangerTop, _dangerBottom;
+
+        /// <summary>V3.27.0 : les quatre bords qui réagissent aux coups reçus (haut : devant ; droite ; bas : derrière ; gauche).</summary>
+        private readonly Image[] _hurt = new Image[HurtEdges.Count];
         private float _danger;
         private float _targetFlashAlpha;
         private float _lastTargetFraction = -1f;
@@ -581,7 +584,7 @@ namespace EdS.Game
         // --- Réglages (essai réaliste 9) -----------------------------------------------------------------------------------------
 
         private RectTransform _settings;
-        private UiButton _mouseMode, _invertY, _textures, _interface;
+        private UiButton _mouseMode, _invertY, _textures, _interface, _impacts;
         private UiText _sensitivity, _brightness;
         private float _shownSensitivity = float.NaN;
         private UiText _settingsTitle;
@@ -635,6 +638,8 @@ namespace EdS.Game
                     sensitivity.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ','));
             }
             _interface.Text.Value = UiTexts.Get(HudVisibilitySetting.Always ? HudTextsV21.InterfaceAlways : HudTextsV21.InterfaceDiscreet);   // V3.26.1
+            ImpactStrength impacts = ImpactSetting.Strength;   // V3.27.0
+            _impacts.Text.Value = UiTexts.Get(impacts == ImpactStrength.Full ? HudTextsV21.ImpactsFull : impacts == ImpactStrength.Soft ? HudTextsV21.ImpactsSoft : HudTextsV21.ImpactsNone);
             _textures.Text.Value = DeviceQuality.PauseLabel;   // sous-lot V2.12.4 ; réglage « Qualité » du 21 novembre 2026 ; V2.99 : texte court
             _brightness.Value = BrightnessSetting.Label;   // sous-lot V2.13
             _volume.Text.Value = SoundMixer.Label;   // V2.54 : « Musique : 70 % »
@@ -691,6 +696,9 @@ namespace EdS.Game
             // V3.26.1 (décision de Damien du 29 décembre 2026) : l'interface qui s'efface en promenade, ou toujours visible comme avant.
             _interface = UiKit.Button(_settings, "Interface", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, HudVisibilitySetting.Toggle);
             At(_interface.Rect, 280f, PausePanelLayout.Interface, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
+            // V3.27.0 : pauses, reculs, éclairs et secousses des coups : pleine force, douce, ou aucune.
+            _impacts = UiKit.Button(_settings, "Force des impacts", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, ImpactSetting.Next);
+            At(_impacts.Rect, 280f, PausePanelLayout.Impacts, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             _quitButton = UiKit.Button(_settings, "Quitter l'aventure", "bouton_sobre", "", UiFace.Bold, 18f, UiKit.Ink, () => _quitAdventure?.Invoke());
             At(_quitButton.Rect, 280f, PausePanelLayout.Quit, 440f, PausePanelLayout.RowHeight, 0.5f, 0.5f);
             UiKit.Show(_settings, false);
@@ -739,6 +747,39 @@ namespace EdS.Game
             _dangerBottom.rectTransform.sizeDelta = new Vector2(0f, 300f);
             _dangerBottom.rectTransform.SetAsFirstSibling();
             _dangerTop.rectTransform.SetAsFirstSibling();
+            // V3.27.0 : le même voile, tourné vers chaque bord ; éteint, il n'est pas dessiné.
+            for (int i = 0; i < _hurt.Length; i++)
+            {
+                bool flat = i % 2 == 0;
+                Image edge = UiKit.Image(_canvas.transform, "Coup reçu (" + (i == 0 ? "devant" : i == 1 ? "droite" : i == 2 ? "derrière" : "gauche") + ")", UiKit.Sprite("bord_haut"), UiKit.Alpha(UiKit.Health, 0f));
+                RectTransform r = edge.rectTransform;
+                Vector2 side = i == 0 ? new Vector2(0.5f, 1f) : i == 1 ? new Vector2(1f, 0.5f) : i == 2 ? new Vector2(0.5f, 0f) : new Vector2(0f, 0.5f);
+                r.anchorMin = r.anchorMax = side;
+                r.pivot = new Vector2(0.5f, 1f);
+                r.anchoredPosition = Vector2.zero;
+                r.sizeDelta = new Vector2(flat ? UiKit.Width : UiKit.ReferenceHeight, HurtDepth);
+                r.localRotation = Quaternion.Euler(0f, 0f, -90f * i);
+                r.SetAsFirstSibling();
+                edge.enabled = false;
+                _hurt[i] = edge;
+            }
+        }
+
+        private const float HurtDepth = 190f;
+
+        /// <summary>V3.27.0 : le bord de l'écran d'où vient un coup reçu : rouge, ou acier s'il a été gardé.</summary>
+        public void Hurt(HurtEdges edges, bool guarded)
+        {
+            Color tint = guarded ? UiKit.Teal : UiKit.Health;
+            for (int i = 0; i < _hurt.Length; i++)
+            {
+                float alpha = edges != null ? (float)edges[i] : 0f;
+                bool shown = alpha > 0.004f;
+                if (_hurt[i].enabled != shown) _hurt[i].enabled = shown;
+                if (!shown) continue;
+                if (i % 2 == 0) _hurt[i].rectTransform.sizeDelta = new Vector2(UiKit.Width, HurtDepth);
+                _hurt[i].color = UiKit.Alpha(tint, alpha);
+            }
         }
 
         // --- Disposition (interface V2.1) ------------------------------------------------------------------------------------------
@@ -1423,7 +1464,7 @@ namespace EdS.Game
 
         /// <summary>Texte flottant (retour de combat : dégâts, critiques, soins) : position à l'écran, couleur, âge de 0 (naissance) à 1 (effacé).</summary>
         /// <remarks><paramref name="news"/> : un grand écrit (haut fait, avis) reste sous la boussole et les annonces (HudLayoutV21.NewsHeight).</remarks>
-        public void Floating(Vector3 screen, string text, Color color, float age, bool news = false)
+        public void Floating(Vector3 screen, string text, Color color, float age, bool news = false, float size = 1f)
         {
             if (screen.z < WorldLabels.MinDepth) return;   // V3.23.20 : tout contre la caméra, projection sans valeur
             if (_floatCount == _floatPool.Count)
@@ -1440,7 +1481,7 @@ namespace EdS.Game
             At(f.Rect, screen.x * k, y, 360f, 40f, 0.5f, 0.5f);
             f.Value = text;
             f.Color = UiKit.Alpha(color, Mathf.Clamp01(1f - age));
-            float pop = (age < 0.12f ? 1f + 1.6f * (0.12f - age) : 1f) * _worldScale;
+            float pop = (age < 0.12f ? 1f + 1.6f * (0.12f - age) : 1f) * _worldScale * size;   // V3.27.0 : un coup lourd s'écrit plus gros
             f.Rect.localScale = new Vector3(pop, pop, 1f);
         }
 

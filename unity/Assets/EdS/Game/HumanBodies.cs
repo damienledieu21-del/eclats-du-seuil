@@ -18,6 +18,9 @@ namespace EdS.Game
         void CrossFade(string name, float fade);
         void SetTime(string name, float time);
         void SetSpeed(string name, float speed);
+
+        /// <summary>V3.27.0 : allure de toutes les animations du corps à la fois (0 : figé, 1 : normale), par-dessus la vitesse de chacune.</summary>
+        void SetTempo(float tempo);
         void SetLoop(string name, bool loop);
         void Stop();
 
@@ -30,6 +33,8 @@ namespace EdS.Game
     {
         private readonly Animation _animation;
         private readonly List<string> _names = new List<string>();
+        private readonly Dictionary<string, float> _speeds = new Dictionary<string, float>();
+        private float _tempo = 1f;
 
         internal LegacyClips(Animation animation)
         {
@@ -52,10 +57,22 @@ namespace EdS.Game
         {
             AnimationState state = _animation[name];
             if (state == null) return;
-            state.speed = speed;
+            _speeds[name] = speed;
+            state.speed = speed * _tempo;
             // V2.92 (relecture indépendante de la PR #307) : un cycle joué à rebours (pas en reculant) repart de sa fin, comme une boucle
             // jouée à l'endroit repart de son début (sans cela, un état qui n'est pas en boucle resterait figé sur sa première pose).
             if (speed < 0f && state.time <= 0f) state.time += state.length;
+        }
+
+        public void SetTempo(float tempo)
+        {
+            if (tempo == _tempo) return;
+            _tempo = tempo;
+            foreach (string name in _names)
+            {
+                AnimationState state = _animation[name];
+                if (state != null) state.speed = (_speeds.TryGetValue(name, out float speed) ? speed : 1f) * tempo;
+            }
         }
 
         public void SetLoop(string name, bool loop)
@@ -192,6 +209,12 @@ namespace EdS.Game
             int i = _index[name];
             _playables[i].SetSpeed(speed);
             if (speed < 0f) KeepInLoop(i);
+        }
+
+        /// <summary>V3.27.0 : la vitesse du mélangeur multiplie celle de toutes ses entrées ; les fondus, eux, continuent.</summary>
+        public void SetTempo(float tempo)
+        {
+            if (_graph.IsValid()) _mixer.SetSpeed(tempo);
         }
 
         /// <summary>

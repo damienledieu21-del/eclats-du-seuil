@@ -100,6 +100,7 @@ namespace EdS.Game
             foreach (StyleSound sound in System.Enum.GetValues(typeof(StyleSound)))
                 if (SoundSynth.HasCue(sound))
                     for (int v = 0; v < Variants; v++) Synth(sound, v);
+            ImpactAudio.Prewarm();   // V3.27.0
         }
 
         /// <summary>Un pas de plus ou de moins sur le canal montré : sauvegardé, entendu tout de suite.</summary>

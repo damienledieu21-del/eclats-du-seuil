@@ -26,6 +26,12 @@ namespace EdS.Game
         private float _time;
         private float _speed;
         private float _stride;
+        private float _fall = -1f;
+
+        /// <summary>V3.27.0 : le modèle, que <see cref="HitReactions"/> penche et recule ; son allure ; le flanc où il tombe.</summary>
+        internal Transform Root => _root;
+        internal float Tempo { get; set; } = 1f;
+        internal float FallSide { get; set; } = 1f;
 
         public WildlifeLook(GameObject body, WildlifeKind kind)
         {
@@ -104,7 +110,9 @@ namespace EdS.Game
             if (_root == null) return;
             if (dead)
             {
-                _root.localRotation = Quaternion.Euler(0f, 0f, 80f);
+                float over = (float)HitTrial.Table[ImpactValue.FallSeconds];
+                _fall = _fall < 0f ? (_seen ? 0f : over * 2f) : _fall + deltaTime * Tempo;   // V3.27.0 : il s'abat au lieu d'être couché d'une image à l'autre
+                _root.localRotation = Quaternion.Euler(0f, 0f, FallSide * (float)ImpactRules.FallDegrees(_fall, over) * 80f / 90f);
                 return;
             }
             if (_seen && deltaTime > 0f)
@@ -117,10 +125,11 @@ namespace EdS.Game
             }
             _last = position;
             _seen = true;
-            _time += deltaTime;
+            _fall = -1f;
+            _time += deltaTime * Tempo;
             // Sous-lot V2.15 : l'horloge des foulées avance avec la vitesse (cadence de la course à pleine vitesse, plus lente en dessous) :
             // les pattes ne battent plus l'air au même rythme quand la bête ralentit.
-            _stride += deltaTime * (float)Locomotion.PlaybackRate(_speed, _kind == WildlifeKind.Deer ? 6.0 : 7.0, 0.35, 1.3);
+            _stride += deltaTime * Tempo * (float)Locomotion.PlaybackRate(_speed, _kind == WildlifeKind.Deer ? 6.0 : 7.0, 0.35, 1.3);
             (double bob, double[] legs) = Wildlife.Gait(_kind, _speed, _stride);
             // Sous-lot V2.4.1 : posture lissée (la tête descend vers l'herbe, se relève pour guetter).
             (double pitch, double crouch) = Wildlife.Pose(_kind, wander, _time);

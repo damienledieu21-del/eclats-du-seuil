@@ -333,6 +333,9 @@ namespace EdS.Net
 
         public IReadOnlyList<CombatFeedback> DrainFeedback() => _feedback.Drain();
 
+        /// <summary>V3.27.0 : coups portés depuis le dernier appel (affichage).</summary>
+        public void DrainImpacts(List<Impact> into) => _feedback.DrainImpacts(into);
+
         internal void AddFeedback(CombatFeedback feedback) => _feedback.Add(feedback);
 
         public PlayerState Player() => CombatDisplay.Player(_engine, Setup.Combat, PlayerId, TargetId);

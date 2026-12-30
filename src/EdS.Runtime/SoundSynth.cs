@@ -8,7 +8,7 @@ namespace EdS.Runtime
     /// (<see cref="Cue"/> : pas selon le sol, coups, parade, mort, sorts, butin, coffre, porte, plongée…). Tout est tiré d'un générateur à
     /// congruence et d'une graine : le même son à chaque fois, sans horloge ni hasard ; valeurs dans [-1, 1]. Aucun fichier son.
     /// </summary>
-    public static class SoundSynth
+    public static partial class SoundSynth
     {
         /// <summary>Durée (s) d'une boucle de nappe.</summary>
         public const int BedSeconds = 8;

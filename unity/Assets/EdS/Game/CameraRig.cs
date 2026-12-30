@@ -35,6 +35,10 @@ namespace EdS.Game
         // Essai réaliste 7 : choc des coups (0 à 1), ajouté à la pose sans s'y accumuler.
         private double _shock;
 
+        // V3.27.0 : poussée dans le sens d'un coup et champ qui se resserre.
+        private readonly CameraKick _kick = new CameraKick();
+        private bool _tightened;
+
         public Camera Camera => _camera;
 
         private bool _covered;
@@ -425,13 +429,17 @@ namespace EdS.Game
             _shock = GameFeel.Settle(_shock, deltaTime);
             (double right, double up, double roll) = GameFeel.Offset(_shock, Time.time);
             Transform t = _camera.transform;
-            Eye = position + rotation * new Vector3((float)right, (float)up, 0f);
+            _kick.Advance(deltaTime);
+            (double kickX, double kickZ) = _kick.Offset();
+            Eye = position + rotation * new Vector3((float)right, (float)up, 0f) + new Vector3((float)kickX, 0f, (float)kickZ);
             Quaternion own = rotation * Quaternion.Euler(0f, 0f, (float)roll);
             bool film = Filming;
             t.position = film ? Vector3.Lerp(Eye, _filmAt, _filmWeight) : Eye;
             t.rotation = film ? Quaternion.Slerp(own, _filmTurn, _filmWeight) : own;
-            if (film || _filmed) _camera.fieldOfView = Mathf.Lerp(GameFov, _filmFov, film ? _filmWeight : 0f);
+            float fov = GameFov - (float)_kick.Fov();
+            if (film || _filmed || _tightened || fov != GameFov) _camera.fieldOfView = Mathf.Lerp(fov, _filmFov, film ? _filmWeight : 0f);
             _filmed = film;
+            _tightened = fov != GameFov;
         }
 
         /// <summary>V3.10 : ce que <see cref="Follow"/> lit du joueur (molette, touches de rotation, glisser, souris), à part.</summary>
@@ -474,7 +482,18 @@ namespace EdS.Game
         /// Essai réaliste 7 (demande de Damien du 28 octobre 2026 : une caméra qui réagit aux coups) : ajoute un choc (0 à 1) ; la caméra
         /// tremble un instant, d'autant plus que le choc est fort, puis se calme toute seule.
         /// </summary>
-        public void Shake(double shock) => _shock = GameFeel.Add(_shock, shock);
+        /// <remarks>V3.27.0 : selon le réglage « Force des impacts » (aucune : la caméra ne tremble plus du tout, scènes comprises).</remarks>
+        public void Shake(double shock) => _shock = GameFeel.Add(_shock, shock * ImpactRules.Scale(ImpactSetting.Strength));
+
+        /// <summary>
+        /// V3.27.0 : pousse la vue de <paramref name="metres"/> dans la direction du coup (au sol), puis la ramène ; <paramref name="degrees"/> :
+        /// resserrement bref du champ. Les forces reçues tiennent déjà compte du réglage du joueur.
+        /// </summary>
+        public void Kick(Vector3 direction, double metres, double seconds, double degrees)
+        {
+            _kick.Push(direction.x, direction.z, metres, seconds);
+            _kick.Tighten(degrees);
+        }
 
         /// <summary>Texte de l'aide : la distance de la caméra et la façon de la tourner.</summary>
         public string Describe() =>

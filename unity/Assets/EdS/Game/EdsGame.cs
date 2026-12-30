@@ -60,6 +60,9 @@ namespace EdS.Game
 
             /// <summary>Essai du 22 décembre 2026 : un grand écrit, gardé sous la boussole et les annonces.</summary>
             public bool News;
+
+            /// <summary>V3.27.0 : taille du nombre d'un coup.</summary>
+            public float Size = 1f;
         }
 
         private string _repoRoot;
@@ -1360,6 +1363,7 @@ namespace EdS.Game
             _moodAge = 99f;
             _paused = _creator != null && _creator.Open;   // V2.16 : jamais de reprise du jeu sous le créateur de personnage
             _floating.Clear();
+            ClearImpacts();   // V3.27.0
             _playerYaw = 0f;
             // V3.23.11 (sauvegarde v40) : une partie reprise à la place exacte d'une sauvegarde d'essai montre le héros face à ce qu'il y a à
             // essayer, la caméra derrière lui ; une seule fois, à la première session de la partie chargée.
@@ -1920,6 +1924,7 @@ namespace EdS.Game
                 // Sous-lot V2.28b (3) : un passage fait à cette image est suivi avant l'affichage de cette image (sinon une image montrait
                 // le nouveau moteur avec les corps de l'ancien : personnage caché, créatures figées).
                 if (a.Opened == _shownSession) FollowRebind(a);
+                TakeImpacts();   // V3.27.0
                 foreach (CombatFeedback feedback in _combat.DrainFeedback()) Show(feedback);
             }
             foreach (string message in a.DrainMessages())
@@ -2100,6 +2105,7 @@ namespace EdS.Game
             _arena.Night(_camera.Camera.transform.position, a.IsNight, Time.deltaTime);   // sous-lot V2.1 : lanternes, fenêtres, feux follets
             UpdateWeatherFx(_paused);   // sous-lot V2.2 : pluie, éclairs, tonnerre
             SyncGestures();
+            SettleImpacts();   // V3.27.0
             FrameProbe.Lap("météo et nuit");
             // Sous-lot V2.9 : voix des bêtes (hurlements la nuit et par brume, brame à l'aube et au crépuscule, sanglier, lièvre), muettes en
             // pause, pendant une scène et dans une maison.
@@ -2241,6 +2247,7 @@ namespace EdS.Game
             _scenario = scenario;
             _error = null;
             _floating.Clear();
+            ClearImpacts();   // V3.27.0
             try
             {
                 string data = Path.Combine(_repoRoot, "data", "v0");
@@ -2668,6 +2675,7 @@ namespace EdS.Game
             if (!_paused)
             {
                 _combat.Advance(Time.deltaTime);
+                TakeImpacts();   // V3.27.0
                 foreach (CombatFeedback feedback in _combat.DrainFeedback()) Show(feedback);
                 if (_combat.IsFinished && !_paused)
                 {
@@ -2675,6 +2683,7 @@ namespace EdS.Game
                     _paused = true;
                 }
             }
+            else if (_combat.IsFinished) TakeImpacts();   // revue Codex de la PR #445 : le coup de grâce attend encore son contact
 
             player = _combat.Player();
             _arena.Sync(_combat, player, null);
@@ -2683,6 +2692,7 @@ namespace EdS.Game
             _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
             _arena.SyncSpace(_combat, _camera.Camera.transform.position, Time.deltaTime);
             SyncGestures();
+            SettleImpacts();   // V3.27.0
         }
 
         /// <summary>
@@ -2836,7 +2846,8 @@ namespace EdS.Game
             }
             _arena.Strike(skill.SkillId, skill.IsUltimate);
             bool spell = StyleRules.SkillAnimation(skill.SkillId, skill.IsUltimate).Motion == StyleMotion.Cast;
-            StyleLook.Play(Audio, spell ? StyleSound.Cast : StyleSound.Swing, spell ? 0.7f : 0.55f);
+            if (spell) StyleLook.Play(Audio, StyleSound.Cast, 0.7f);
+            else SwingWeapon(skill.SkillId, skill.IsUltimate);   // V3.27.0 : souffle et traînée de l'arme
             if (_effects == null || !(_arena.Feet(_combat.PlayerId) is Vector3 feet)) return;
             if (spell) _effects.Cast(feet, skill.IsUltimate ? Effects.Gold : Effects.Teal);
             else _effects.Slash(feet, _arena.Height(_combat.PlayerId), _playerYaw, Effects.Hot);
@@ -2854,6 +2865,7 @@ namespace EdS.Game
             {
                 StyleSlot slot = StyleRules.ForCombatant(actor, false);
                 bool boss = _adventure != null && _adventure.IsBoss(actor);
+                HearSwing(actor, attackId);   // V3.27.0
                 if (slot == StyleSlot.Wolf && StyleRules.Voiced(actor)) StyleLook.Play(Audio, StyleSound.Growl, 0.6f);   // V2.49.2 : pas les rats
                 else if (slot == StyleSlot.Boar) StyleLook.Play(Audio, StyleSound.Grunt, 0.6f);
                 else if (slot == StyleSlot.Aurochs)
@@ -3054,6 +3066,7 @@ namespace EdS.Game
                 _arena.Populate(combat);
                 _playerYaw = 0f;
                 _floating.Clear();
+                ClearImpacts();   // V3.27.0
                 Say($"Combat en coopération : tu joues {client.SeatId}.");
             }
             else if (combat != null && combat.RosterVersion != _shownRoster)
@@ -3088,6 +3101,7 @@ namespace EdS.Game
             // Sous-lot 11.7 : dans un combat positionné, la marche n'est lue qu'en jouant (menu, talents, coupure : arrêt demandé).
             if (_arena.Spatial && !(input && fighting)) _combat.SetMove(0f, 0f);
             else Move(player);
+            TakeImpacts();   // V3.27.0
             foreach (CombatFeedback feedback in _combat.DrainFeedback()) Show(feedback);
             if (combat != null && combat.IsFinished && _lastCombat == null)
             {
@@ -3104,6 +3118,7 @@ namespace EdS.Game
             _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
             _arena.SyncSpace(_combat, _camera.Camera.transform.position, Time.deltaTime);
             SyncGestures();
+            SettleImpacts();   // V3.27.0
         }
 
         /// <summary>
@@ -3182,40 +3197,24 @@ namespace EdS.Game
 
         /// <summary>
         /// Essai réaliste 7 (demande de Damien du 28 octobre 2026 : impacts, étincelles, caméra qui réagit) : ce qu'un retour de combat
-        /// fait sentir. Coup reçu : étincelles et éclair (plus forts selon la part de vie perdue), le modèle accuse le coup ; coup gardé :
-        /// étincelles froides, le bouclier encaisse ; parade parfaite : éclair d'or, emblème, onde ; garde brisée : éclats rouges ; mort :
-        /// poussière. La caméra tremble pour les coups que le joueur reçoit ou pare (<see cref="GameFeel.Shock"/>).
+        /// fait sentir en dehors des coups eux-mêmes (V3.27.0 : <see cref="ShowImpact"/>, qui en connaît l'auteur et la direction) : la garde
+        /// brisée et la mort font trembler la caméra, la mort soulève la poussière, un dégât qui dure ne laisse que deux gouttes.
         /// </summary>
-        private void Feel(CombatFeedback feedback)
+        private void Feel(CombatFeedback feedback, bool struck)
         {
             string id = feedback.CombatantId;
             bool mine = id == _combat.PlayerId;
-            bool boss = _adventure != null && _adventure.IsBoss(id);
-            long maxHealth = 0;
-            if (mine) maxHealth = _combat.Player().View.MaxHealth ?? 0;
-            double shock = GameFeel.Shock(feedback.Kind, mine, feedback.Amount, maxHealth, boss);
-            if (shock > 0) _camera.Shake(shock);
-            if (feedback.Kind == FeedbackKind.DamageTaken) _arena.Hurt(id, false);
-            else if (feedback.Kind == FeedbackKind.Blocked) _arena.Hurt(id, true);
-            // Relecture de l'essai 7 : un coup critique du joueur éclate en or sur sa cible (le retour est celui du joueur, pas de la cible).
-            if (feedback.Kind == FeedbackKind.CriticalHit && mine && _effects != null && _combat.TargetId is string target
-                && _arena.Feet(target) is Vector3 struck)
-                _effects.Hit(struck, _arena.Height(target), 0.5f, true);
-            if (_effects == null || !(_arena.Feet(id) is Vector3 feet)) return;
-            float height = _arena.Height(id);
-            switch (feedback.Kind)
+            if (feedback.Kind == FeedbackKind.GuardBroken || feedback.Kind == FeedbackKind.Died)
             {
-                case FeedbackKind.DamageTaken:
-                    float part = mine && maxHealth > 0 ? feedback.Amount / (float)maxHealth : Mathf.Clamp01(feedback.Amount / 120f);
-                    _effects.Hit(feet, height, Mathf.Clamp01(part * 3f), false);
-                    break;
-                case FeedbackKind.Blocked: _effects.Blocked(feet, height); break;
-                case FeedbackKind.PerfectParry: _effects.Parry(feet, height); break;
-                case FeedbackKind.GuardBroken: _effects.GuardBroken(feet, height); break;
-                case FeedbackKind.Died:
-                    if (!_arena.IsGhost(id)) _effects.Death(feet);   // sous-lot V2.9.1 : un écho se défait en braises (EchoGhosts)
-                    break;
+                double shock = GameFeel.Shock(feedback.Kind, mine, feedback.Amount, 0, _adventure != null && _adventure.IsBoss(id));
+                if (shock > 0) _camera.Shake(shock);
             }
+            if (feedback.Kind == FeedbackKind.Died && !FelledNow(id)) _arena.Slay(id, Vector3.zero);   // mort d'un dégât qui dure : il tombe sans être poussé
+            if (_effects == null || !(_arena.Feet(id) is Vector3 feet)) return;
+            if (feedback.Kind == FeedbackKind.DamageTaken && !struck) _effects.Bleed(feet, _arena.Height(id));
+            // Une garde qui cède faute d'endurance n'a pas de coup pour la montrer (relecture indépendante de la PR #445).
+            else if (feedback.Kind == FeedbackKind.GuardBroken && !struck) _effects.GuardBroken(feet, _arena.Height(id), (float)ImpactRules.Scale(ImpactSetting.Strength));
+            else if (feedback.Kind == FeedbackKind.Died && !_arena.IsGhost(id)) _effects.Death(feet);   // sous-lot V2.9.1 : un écho se défait en braises (EchoGhosts)
         }
 
         /// <summary>Essai de style : source des sons, sur la caméra (créée au premier son).</summary>
@@ -3248,16 +3247,10 @@ namespace EdS.Game
 
         private void Show(CombatFeedback feedback)
         {
-            // Essai de style : un son par retour de combat (rien sans catalogue).
-            if (feedback.Kind == FeedbackKind.DamageTaken)
-            {
-                StyleLook.Play(Audio, StyleSound.Hit, 0.6f);
-                if (_combat != null && feedback.CombatantId == _combat.PlayerId) StyleLook.Play(Audio, StyleSound.Hurt, 0.45f);   // V2.54 : le héros encaisse
-            }
-            else if (feedback.Kind == FeedbackKind.Blocked) StyleLook.Play(Audio, StyleSound.Block);
-            else if (feedback.Kind == FeedbackKind.PerfectParry) StyleLook.Play(Audio, StyleSound.Parry, 1f);
-            else if (feedback.Kind == FeedbackKind.Died) StyleLook.Play(Audio, StyleSound.Death);
-            Feel(feedback);
+            // Essai de style : un son par retour de combat. V3.27.0 : ceux d'un coup sont joués avec lui (ShowImpact).
+            bool struck = StruckNow(feedback.CombatantId, out float delay, out ImpactForce force);
+            if (feedback.Kind == FeedbackKind.Died) StyleLook.Play(Audio, StyleSound.Death);
+            Feel(feedback, struck);
             if (feedback.Kind == FeedbackKind.Unavailable || feedback.Kind == FeedbackKind.Rejected)
             {
                 if (feedback.Kind == FeedbackKind.Rejected) UiSounds.Play(UiCue.Error);
@@ -3277,7 +3270,8 @@ namespace EdS.Game
                 World = head.Value + Vector3.up * offset,
                 Text = text,
                 Color = Labels.ColorOf(feedback, feedback.CombatantId == _combat.PlayerId),
-                Born = Time.time,
+                Born = Time.time + delay,   // V3.27.0 : le nombre paraît avec le coup, plus gros quand il est lourd
+                Size = feedback.Kind == FeedbackKind.DamageTaken && struck ? (float)ImpactRules.NumberSize(force) : 1f,
             });
         }
 
@@ -3536,7 +3530,8 @@ namespace EdS.Game
             foreach (Floating f in _floating)
             {
                 float age = Time.time - f.Born;
-                _hud.Floating(camera.WorldToScreenPoint(f.World + Vector3.up * age * 0.9f * FloatingSeconds / f.Seconds), f.Text, f.Color, age / f.Seconds, f.News);
+                if (age < 0f) continue;   // V3.27.0 : l'arme n'a pas encore touché
+                _hud.Floating(camera.WorldToScreenPoint(f.World + Vector3.up * age * 0.9f * FloatingSeconds / f.Seconds), f.Text, f.Color, age / f.Seconds, f.News, f.Size);
             }
             if (_adventure != null && _arena.Player != null) _markers?.Labels(camera, _arena.Player.position, _hud);
             if (_adventure != null && _arena.Player != null) _figures?.Labels(camera, _arena.Player.position, _hud);   // V3.23.10
