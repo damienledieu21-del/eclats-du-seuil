@@ -31,6 +31,7 @@ namespace EdS.Runtime
         {
             ("Universal Render Pipeline/Lit", "ForwardLit"), ("Universal Render Pipeline/Terrain/Lit", "ForwardLit"), ("EdS/Neige", "Neige"), ("EdS/Herbe", "Herbe"),
             ("EdS/Facade", "Forward"), ("EdS/Sol", "Sol"),
+            ("EdS/Objet", "Forward"), ("EdS/EauDessous", "Forward"),   // V3.28.1 : les dessous
         };
 
         /// <summary>La passe <paramref name="pass"/> de <paramref name="shader"/> doit-elle garder la brume ?</summary>
