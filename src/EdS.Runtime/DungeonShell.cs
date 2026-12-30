@@ -70,7 +70,7 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Une place d'où l'on voit <paramref name="place"/> : son milieu, ou le point praticable le plus proche s'il tombe dans une paroi (les photos de
-        /// contrôle prises au milieu d'un lieu sont dans la roche pour cinq lieux).
+        /// contrôle prises au milieu d'un lieu sont dans la roche pour quatre lieux).
         /// </summary>
         public (double X, double Z) Lookout(MapPlace place)
         {

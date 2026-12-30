@@ -116,9 +116,6 @@ namespace EdS.Game
         private DungeonRoom _room;
         private float _roomDistance = (float)CameraRules.DungeonDistance;
 
-        /// <summary>La molette est bornée comme dans une pièce : dans un intérieur, et dans un dessous qui a son enveloppe.</summary>
-        private bool Close => _indoors || _room != null;
-
         /// <summary>
         /// V2.90 (essai joué du 1er décembre 2026, défaut 5 : dans le créateur, le personnage n'était pas visible, caméra derrière lui) :
         /// pendant le créateur, la caméra se place devant le héros, près, à hauteur de visage ; elle reprend ensuite son angle et sa
@@ -342,7 +339,7 @@ namespace EdS.Game
                 _unsaved = true;
             }
             if (settingDelta == 0f) return;
-            Zoom(CameraRules.Pinch(Wanted, settingDelta, Close));
+            Zoom(CameraRules.Pinch(Wanted, settingDelta, _indoors));
         }
 
         private int _turnedAt = -1;
@@ -380,7 +377,7 @@ namespace EdS.Game
         /// <summary>Nouvelle distance, là où l'on est : celle de dehors est gardée d'une partie à l'autre.</summary>
         private void Zoom(double distance)
         {
-            if (_room != null) _roomDistance = (float)distance;
+            if (_room != null) _roomDistance = Mathf.Min((float)distance, (float)CameraRules.IndoorMaxDistance);   // V3.28.0 : bornée comme dans une pièce
             else if (_indoors) _indoorDistance = (float)distance;
             else _distance = (float)distance;
             _unsaved = true;
@@ -471,7 +468,7 @@ namespace EdS.Game
             // V2.90 : la molette ne touche pas la distance pendant le portrait. V2.99 (relecture indépendante de la PR #316) : ni quand un écran
             // est ouvert (la molette y fait autre chose : le zoom de la grande carte, une liste).
             float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;
-            if (scroll != 0f) Zoom(CameraRules.Zoom(Wanted, scroll, Close));
+            if (scroll != 0f) Zoom(CameraRules.Zoom(Wanted, scroll, _indoors));
             // Par position : A / E en AZERTY, Q / E en QWERTY (voir Keys) ; tenues, elles tournent en douceur.
             float turn = (float)CameraRules.TurnSpeed * deltaTime, before = _yaw, leaning = _pitch;
             if (!_portrait && Input.GetKey(Keys.TurnLeft)) _yaw -= turn;

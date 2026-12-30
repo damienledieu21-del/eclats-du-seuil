@@ -36,7 +36,7 @@ DessousMatiere DessousRoche(TEXTURE2D_PARAM(image, prise), float3 lieu, half3 n,
     float3 q = lieu * pas;
     half4 a = SAMPLE_TEXTURE2D(image, prise, q.zy), b = SAMPLE_TEXTURE2D(image, prise, q.xz + 0.37), c = SAMPLE_TEXTURE2D(image, prise, q.xy + 0.71);
     half4 t = a * p.x + b * p.y + c * p.z;
-    half2 sa = (a.ba - 0.5h).yx * p.x, sb = (b.ba - 0.5h).yx * p.y, sc = (c.ba - 0.5h).yx * p.z;
+    half2 sa = (a.ba - 0.5h) * p.x, sb = (b.ba - 0.5h) * p.y, sc = (c.ba - 0.5h) * p.z;
     // Pentes en u et v de chaque projection, portées sur les axes du monde.
     half3 pente = half3(sb.x + sc.x, sa.y + sc.y, sa.x + sb.y) * (2.0h * DESSOUS_PENTE * relief);
     DessousMatiere m;
@@ -50,7 +50,7 @@ DessousMatiere DessousRoche(TEXTURE2D_PARAM(image, prise), float3 lieu, half3 n,
 DessousMatiere DessousPosee(TEXTURE2D_PARAM(image, prise), float2 uv, half3 n, half3 le, half3 vers, half relief)
 {
     half4 t = SAMPLE_TEXTURE2D(image, prise, uv);
-    half2 pente = (t.ba - 0.5h).yx * (2.0h * DESSOUS_PENTE * relief);
+    half2 pente = (t.ba - 0.5h) * (2.0h * DESSOUS_PENTE * relief);
     DessousMatiere m;
     m.ton = t.r;
     m.marque = t.g;
