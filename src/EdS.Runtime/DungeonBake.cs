@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using static EdS.Runtime.DungeonNoise;
 
@@ -24,10 +25,12 @@ namespace EdS.Runtime
             _plan = plan;
             _form = form;
             _style = style;
-            _lamps = new (DungeonLamp, double, double, double)[lamps.Count];
-            for (int i = 0; i < lamps.Count; i++)
+            // La lueur d'un passage de marée s'éteint avec l'eau qui se retire : elle reste une lumière du jeu, jamais cuite (relecture indépendante de la PR #448).
+            List<DungeonLamp> still = lamps.Where(l => !l.Tide).ToList();
+            _lamps = new (DungeonLamp, double, double, double)[still.Count];
+            for (int i = 0; i < still.Count; i++)
             {
-                DungeonLamp l = lamps[i];
+                DungeonLamp l = still[i];
                 bool day = l.Kind == DungeonLampKind.Day;
                 _lamps[i] = (l, day ? 1 : LinearColor.ToLinear(l.Color.R), day ? 1 : LinearColor.ToLinear(l.Color.G), day ? 1 : LinearColor.ToLinear(l.Color.B));
             }

@@ -141,7 +141,11 @@ namespace EdS.Game
             if (door.Water.Tide)
             {
                 _tidePools.Add(water);
-                if (light != null) _tidePools.Add(light.gameObject);
+                if (light != null)
+                {
+                    light.cullingMask = ~0;   // V3.28.0 : elle va et vient avec la marée : jamais cuite dans l'enveloppe, elle l'éclaire
+                    _tidePools.Add(light.gameObject);
+                }
             }
             if (FitSewerModel(CryptModel(DrownedLooks.Folder, DrownedLooks.PassageModel), "Passage noyé (" + door.Id + ")", px0, pz0, px1, pz1,
                     (float)DrownedLooks.PassageHeight, occludes: true))
