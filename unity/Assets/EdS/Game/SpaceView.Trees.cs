@@ -21,6 +21,7 @@ namespace EdS.Game
 
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         private static readonly int BaseMapStId = Shader.PropertyToID("_BaseMap_ST");
+        private static readonly int ImpostorId = Shader.PropertyToID("_Imposteur");
 
         /// <summary>Un imposteur posé : son rendu, son quad, l'arbre (lacet seul), sa rotation de repos, sa texture, la cellule montrée.</summary>
         private sealed class TreeBoard
@@ -30,6 +31,7 @@ namespace EdS.Game
             public Transform Tree;
             public Quaternion Rest;
             public Texture2D Texture;
+            public TreeEssence Essence;
             public int Column = -1;
             public int Season = -1;
         }
@@ -114,6 +116,7 @@ namespace EdS.Game
                     Tree = holder.transform,
                     Rest = Quaternion.Inverse(holder.transform.rotation) * board.transform.rotation,
                     Texture = look.Impostors != null && index < look.Impostors.Length ? look.Impostors[index] : null,
+                    Essence = spot.Essence,
                 });
             }
             if (occludes) AddModelOccluders(tree, plant: true);   // V3.23.25 : feuillage bien plus effacé qu'un mur
@@ -182,6 +185,10 @@ namespace EdS.Game
             Texture2D before = previous >= 0 && look.Leaves != null && previous < look.Leaves.Length ? look.Leaves[previous] : null;
             if (before != null && color != null) m.SetTexture("_PrevMap", before);
             m.SetFloat("_HasPrev", before != null && color != null ? 1f : 0f);
+            // V3.29.2 : les feuillages peints trop pâles (saules…) reprennent un vert (AtelierLeaves) ; une couleur d'écran pour l'inspecteur de Unity.
+            TreeEssence? essence = AtelierTrees.EssenceOf(look.Essence);
+            StyleTint tint = essence is TreeEssence known ? AtelierLeaves.LeafTint(known, season) : StyleTint.White;
+            m.SetColor("_BaseColor", new Color((float)LinearColor.ToScreen(tint.R), (float)LinearColor.ToScreen(tint.G), (float)LinearColor.ToScreen(tint.B), 1f));
         }
 
         /// <summary>
@@ -215,6 +222,9 @@ namespace EdS.Game
                 _boardBlock.Clear();
                 if (b.Texture != null) _boardBlock.SetTexture(BaseMapId, b.Texture);
                 _boardBlock.SetVector(BaseMapStId, new Vector4(1f, 1f, (float)u, (float)v));
+                // V3.29.2 : l'imposteur prend la couleur de l'arbre qu'il remplace (silhouettes bleu-noir des photos du 30 décembre 2026).
+                (double gr, double gg, double gb, double reach) = AtelierLeaves.ImpostorGain(b.Essence, season);
+                _boardBlock.SetVector(ImpostorId, new Vector4((float)gr, (float)gg, (float)gb, (float)reach));
                 b.Renderer.SetPropertyBlock(_boardBlock);
             }
         }
