@@ -60,8 +60,25 @@ namespace EdS.Runtime
         {
             if (map is null) throw new ArgumentNullException(nameof(map));
             AdventureMap whole = map.Whole;
-            Lazy<PathLooks> looks = Known.GetValue(whole.Roads, roads => new Lazy<PathLooks>(() => new PathLooks(roads, whole.Doors.Select(d => (d.X, d.Z)).ToList())));
+            Lazy<PathLooks> looks = Known.GetValue(whole.Roads, _ => Shared(whole));
             return ReferenceEquals(map.Roads, whole.Roads) ? looks : Known.GetValue(map.Roads, _ => looks);
+        }
+
+        private static readonly List<(string Key, Lazy<PathLooks> Looks)> Recent = new List<(string, Lazy<PathLooks>)>();
+
+        /// <summary>Ceux d'une carte de même relief et de mêmes portes (<see cref="GroundPlan.KeyOf"/>), refaite parce que l'heure a tourné : pas recalculés.</summary>
+        private static Lazy<PathLooks> Shared(AdventureMap whole)
+        {
+            string key = GroundPlan.KeyOf(whole);
+            lock (Recent)
+            {
+                int at = Recent.FindIndex(r => r.Key == key);
+                var found = at >= 0 ? Recent[at] : (key, new Lazy<PathLooks>(() => new PathLooks(whole.Roads, whole.Doors.Select(d => (d.X, d.Z)).ToList())));
+                if (at >= 0) Recent.RemoveAt(at);
+                else if (Recent.Count >= 3) Recent.RemoveAt(0);
+                Recent.Add(found);
+                return found.Item2;
+            }
         }
 
         /// <summary>Les chemins de la liste <paramref name="roads"/> ; ceux de sa carte si elle a déjà été vue (<see cref="Of(AdventureMap)"/>).</summary>
@@ -297,12 +314,14 @@ namespace EdS.Runtime
         }
 
         /// <summary>
-        /// Les touffes des chemins de terre : au milieu de ceux où l'on passe peu, et sur leurs bords, où l'herbe mord (x, z, tour en degrés, taille).
+        /// Les touffes des chemins de terre : au milieu de ceux où l'on passe peu, et sur leurs bords, où l'herbe mord (x, z, tour en degrés, taille) ; rien
+        /// dans un obstacle de <paramref name="map"/> (mur, éboulement, pont effondré). <paramref name="window"/> : celles de ce rectangle seulement.
         /// </summary>
-        public IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Tufts()
+        public IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Tufts(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window = null)
         {
+            Func<double, double, bool> free = Free(map, window);
             var tufts = new List<(double X, double Z, double Yaw, double Scale)>();
-            Walk(0.9, (x, z, nx, nz, half, along, use, seed) =>
+            Walk(0.9, window, (x, z, nx, nz, half, along, use, seed) =>
             {
                 double strip = (1 - use) * Smooth((FloodCourse.Wander(along / 12, 3.7) - 0.22) / 0.3);
                 for (int k = 0; k < 2; k++)
@@ -324,20 +343,21 @@ namespace EdS.Runtime
 
             void Put(double x, double z, double scale, int seed)
             {
-                if (_paved.Count > 0 && TownRules.RoadAt(x, z, _paved).Edge < 0.8) return;
+                if (!free(x, z) || _paved.Count > 0 && TownRules.RoadAt(x, z, _paved).Edge < 0.8) return;
                 tufts.Add((x, z, 360 * Part(seed, 70), scale));
             }
         }
 
-        /// <summary>Les cailloux des chemins, poussés sur les bords par les roues ; à ras (12 cm au plus) : rien où buter.</summary>
-        public IReadOnlyList<RiverStone> Stones()
+        /// <summary>Les cailloux des chemins, poussés sur les bords par les roues ; à ras (12 cm au plus) : rien où buter ; ni dans un obstacle (<see cref="Tufts"/>).</summary>
+        public IReadOnlyList<RiverStone> Stones(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window = null)
         {
+            Func<double, double, bool> free = Free(map, window);
             var stones = new List<RiverStone>();
-            Walk(2.4, (x, z, nx, nz, half, along, use, seed) =>
+            Walk(2.4, window, (x, z, nx, nz, half, along, use, seed) =>
             {
                 if (use >= 1 || Part(seed, 1) > 0.15 + 0.9 * Smooth((FloodCourse.Wander(x / 14 + 3, z / 14 - 60) - 0.45) / 0.3)) return;
                 double side = Part(seed, 2) < 0.5 ? -1 : 1, a = side * (half - 0.35 + 0.6 * Part(seed, 3)), radius = 0.07 + 0.13 * Part(seed, 4) * Part(seed, 5);
-                if (Nearest(x + nx * a, z + nz * a).Edge < -0.6) return;
+                if (Nearest(x + nx * a, z + nz * a).Edge < -0.6 || !free(x + nx * a, z + nz * a)) return;
                 stones.Add(new RiverStone(x + nx * a, z + nz * a, radius, radius * 0.6, 360 * Part(seed, 6), seed));
             });
             return stones;
@@ -345,8 +365,32 @@ namespace EdS.Runtime
 
         private delegate void Spot(double x, double z, double nx, double nz, double half, double along, double use, int seed);
 
-        private void Walk(double step, Spot spot)
+        /// <summary>Le point est-il dans la fenêtre et hors de tout obstacle de la carte, passages fermés compris, à 20 cm près ?</summary>
+        private static Func<double, double, bool> Free(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window)
         {
+            if (map is null) throw new ArgumentNullException(nameof(map));
+            const double Gap = 0.2;
+            var solids = new List<(IReadOnlyList<(double X, double Z)> P, double X0, double Z0, double X1, double Z1)>();
+            foreach (EdS.Domain.Space.SpaceObstacle o in map.Obstacles)
+            {
+                var p = ShoreLooks.Points(o);
+                double x0 = p.Min(q => q.X) - Gap, z0 = p.Min(q => q.Z) - Gap, x1 = p.Max(q => q.X) + Gap, z1 = p.Max(q => q.Z) + Gap;
+                if (window is (double wx0, double wz0, double wx1, double wz1) && (x1 < wx0 || x0 > wx1 || z1 < wz0 || z0 > wz1)) continue;
+                solids.Add((p, x0, z0, x1, z1));
+            }
+            return (x, z) =>
+            {
+                if (window is (double wx0, double wz0, double wx1, double wz1) && (x < wx0 || x > wx1 || z < wz0 || z > wz1)) return false;
+                foreach (var s in solids)
+                    if (x >= s.X0 && x <= s.X1 && z >= s.Z0 && z <= s.Z1 && StyleRules.InsideDistance(x, z, s.P) > -Gap) return false;
+                return true;
+            };
+        }
+
+        private void Walk(double step, (double MinX, double MinZ, double MaxX, double MaxZ)? window, Spot spot)
+        {
+            var w = window is (double x0, double z0, double x1, double z1) ? (MinX: x0 - 5, MinZ: z0 - 5, MaxX: x1 + 5, MaxZ: z1 + 5)
+                : (MinX: double.NegativeInfinity, MinZ: double.NegativeInfinity, MaxX: double.PositiveInfinity, MaxZ: double.PositiveInfinity);
             foreach (var pair in _axes.OrderBy(p => p.Key, StringComparer.Ordinal))
             {
                 int name = StyleRules.Variant(pair.Key, 9973), rank = 0;
@@ -361,6 +405,7 @@ namespace EdS.Runtime
                     {
                         double t = (next - walked) / length, x = a.X + (b.X - a.X) * t, z = a.Z + (b.Z - a.Z) * t;
                         if (use < 0) use = Nearest(x, z).Use;
+                        if (x < w.MinX || x > w.MaxX || z < w.MinZ || z > w.MaxZ) continue;
                         int seed = unchecked((int)(FloodCourse.Dice(name * 100003L + rank, 77) * int.MaxValue));
                         spot(x, z, nx, nz, a.Half + (b.Half - a.Half) * t, next + name * 13, use, seed);
                     }
@@ -374,8 +419,25 @@ namespace EdS.Runtime
         private static readonly (double R, double G, double B) Dirt = (0.150, 0.108, 0.070), Rut = (0.122, 0.087, 0.056), Verge = (0.110, 0.104, 0.048);
 
         /// <summary>
+        /// Les chemins de terre des cases lointaines, dans le rectangle donné et hors de <paramref name="hole"/> (la fenêtre peinte) : l'axe dessiné, pas la ligne
+        /// brisée des données, comme sous la fenêtre (<see cref="Ribbon"/>).
+        /// </summary>
+        public ShoreMesh Far((double MinX, double MinZ, double MaxX, double MaxZ) rect, (double MinX, double MinZ, double MaxX, double MaxZ)? hole, Func<double, double, double> ground)
+        {
+            var mesh = new ShoreMesh();
+            foreach (var axis in _axes.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Value))
+            {
+                if (axis.Max(p => p.X) < rect.MinX || axis.Min(p => p.X) > rect.MaxX || axis.Max(p => p.Z) < rect.MinZ || axis.Min(p => p.Z) > rect.MaxZ) continue;
+                var line = axis.Select(p => (p.X, p.Z)).ToList();
+                foreach (var part in CellDecor.Outside(rect, hole))
+                    foreach (var piece in CellDecor.ClipPolyline(line, part)) Ribbon(piece, ground, mesh);
+            }
+            return mesh;
+        }
+
+        /// <summary>
         /// Un morceau de chemin des cases lointaines : un ruban de sept points en travers qui suit <paramref name="ground"/> et se perd dans l'herbe des deux
-        /// côtés ; ornières et herbe du milieu par la couleur. <paramref name="axis"/> : l'axe dessiné, coupé à la case (<see cref="CellDecor"/>).
+        /// côtés ; ornières et herbe du milieu par la couleur. <paramref name="axis"/> : l'axe dessiné, coupé à la case (<see cref="Far"/>).
         /// </summary>
         public ShoreMesh Ribbon(IReadOnlyList<(double X, double Z)> axis, Func<double, double, double> ground, ShoreMesh? into = null)
         {

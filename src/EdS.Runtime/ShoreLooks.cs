@@ -149,6 +149,7 @@ namespace EdS.Runtime
         private readonly IReadOnlyList<IReadOnlyList<(double X, double Z)>> _waters;
         private readonly (double X0, double Z0, double X1, double Z1)[] _boxes;
         private readonly Edge[] _edges;
+        private readonly Joint?[] _joints;   // début et fin de chaque bord
         private readonly Dictionary<(int, int), int[]> _near = new Dictionary<(int, int), int[]>();
         private readonly ShoreCalm _calm;
 
@@ -176,6 +177,7 @@ namespace EdS.Runtime
                 if (own >= 0) edges.Add(new Edge(b.X0, b.Z0, b.X1, b.Z1, nx, nz, kinds[own]));
             }
             _edges = edges.ToArray();
+            _joints = Enumerable.Range(0, 2 * _edges.Length).Select(i => JointOf(i / 2, i % 2 == 1)).ToArray();
             var near = new Dictionary<(int, int), List<int>>();
             for (int i = 0; i < _edges.Length; i++)
                 foreach ((int c, int r) in Along(_edges[i], IndexCell, Reach + 2 + IndexCell))
@@ -533,41 +535,81 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// Hauteurs (m) entre lesquelles la neige gagne la rive et sous lesquelles rien ne suit la saison (<c>_Sec</c> de Berge.shader) : au-dessus de l'eau du
+        /// lit creusé, et de celle des cases lointaines (<see cref="Far"/>, eau à <paramref name="water"/>).
+        /// </summary>
+        public static readonly (double From, double To) Dry = (StyleRules.WaterLevel + 0.06, StyleRules.WaterLevel + 0.22);
+
+        /// <inheritdoc cref="Dry"/>
+        public static (double From, double To) FarDry(double water) => (water + 0.018, water + 0.028);
+
+        /// <summary>De combien (m) la terre et les roselières lointaines dépassent de l'eau.</summary>
+        private const double FarLand = 0.03, FarReeds = 0.015;
+
+        /// <summary>Le raccord de deux bords : leur bissectrice, telle qu'avancer de a m sur elle éloigne de a m de chacun, et la plus petite de leurs deux eaux.</summary>
+        private readonly struct Joint
+        {
+            public Joint(double x, double z, ShoreKind kind)
+            {
+                X = x;
+                Z = z;
+                Kind = kind;
+            }
+
+            public readonly double X, Z;
+            public readonly ShoreKind Kind;
+        }
+
+        private Joint? JointOf(int edge, bool end)
+        {
+            Edge e = _edges[edge];
+            double x = end ? e.X1 : e.X0, z = end ? e.Z1 : e.Z0, best = 0.05;
+            int other = -1;
+            for (int i = 0; i < _edges.Length; i++)
+            {
+                if (i == edge) continue;
+                Edge o = _edges[i];
+                double d = Math.Min(Math.Sqrt((o.X0 - x) * (o.X0 - x) + (o.Z0 - z) * (o.Z0 - z)), Math.Sqrt((o.X1 - x) * (o.X1 - x) + (o.Z1 - z) * (o.Z1 - z)));
+                if (d >= best) continue;
+                best = d;
+                other = i;
+            }
+            if (other < 0) return null;
+            Edge n = _edges[other];
+            double k = 1 / Math.Max(0.35, 1 + e.Nx * n.Nx + e.Nz * n.Nz);
+            return new Joint((e.Nx + n.Nx) * k, (e.Nz + n.Nz) * k, (ShoreKind)Math.Min((int)e.Kind, (int)n.Kind));
+        }
+
+        /// <summary>
         /// La rive des cases lointaines (l'eau y est à plat, <paramref name="water"/> m au-dessus d'un sol non creusé) : un ruban le long des bords,
-        /// coupé au rectangle, hors de <paramref name="hole"/> (la fenêtre peinte) : la même ligne d'eau que de près, et les roselières du lac.
+        /// coupé au rectangle, hors de <paramref name="hole"/> (la fenêtre peinte) : la même ligne d'eau que de près, et les roselières du lac. Deux
+        /// bords qui se touchent partagent la bissectrice de leur coin : ni trou côté terre, ni bandes l'une sur l'autre côté eau.
         /// </summary>
         public ShoreMesh Far((double MinX, double MinZ, double MaxX, double MaxZ) rect, (double MinX, double MinZ, double MaxX, double MaxZ)? hole, double water)
         {
             var mesh = new ShoreMesh();
-            foreach (Edge e in _edges)
+            for (int n = 0; n < _edges.Length; n++)
             {
-                double step = e.Kind == ShoreKind.Lake ? 4 : 2.5;
+                Edge e = _edges[n];
+                if (Math.Max(e.X0, e.X1) < rect.MinX || Math.Min(e.X0, e.X1) > rect.MaxX || Math.Max(e.Z0, e.Z1) < rect.MinZ || Math.Min(e.Z0, e.Z1) > rect.MaxZ) continue;
+                Joint? start = _joints[2 * n], end = _joints[2 * n + 1];
+                double ux = (e.X1 - e.X0) / e.Length, uz = (e.Z1 - e.Z0) / e.Length, step = e.Kind == ShoreKind.Lake ? 4 : 2.5;
                 foreach (var part in CellDecor.Outside(rect, hole))
                     foreach (var piece in CellDecor.ClipPolyline(new[] { (e.X0, e.Z0), (e.X1, e.Z1) }, part))
                     {
-                        var a = piece[0];
-                        var b = piece[piece.Count - 1];
-                        double length = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Z - a.Z) * (b.Z - a.Z));
-                        int rows = Math.Max(1, (int)Math.Ceiling(length / step)), before = -1;
+                        double from = (piece[0].X - e.X0) * ux + (piece[0].Z - e.Z0) * uz, to = (piece[piece.Count - 1].X - e.X0) * ux + (piece[piece.Count - 1].Z - e.Z0) * uz;
+                        int rows = Math.Max(1, (int)Math.Ceiling((to - from) / step)), before = -1;
                         for (int i = 0; i <= rows; i++)
                         {
-                            double t = (double)i / rows, x = a.X + (b.X - a.X) * t, z = a.Z + (b.Z - a.Z) * t;
-                            ShorePoint p = At(x + e.Nx * 0.8, z + e.Nz * 0.8), land = At(x - e.Nx * 0.6, z - e.Nz * 0.6);
-                            double bed = _calm.Busy(x + e.Nx * 2, z + e.Nz * 2) > 0.1 || _calm.Frozen(x + e.Nx * 2, z + e.Nz * 2) ? 0 : ReedWidth(e.Kind, x + e.Nx * 2, z + e.Nz * 2), beach = Smooth((p.Line - 0.4) / 0.8);
-                            double cove = e.Kind == ShoreKind.Lake ? Cove(x, z) : 0, back = 0.8 + 1.4 * beach + 4 * cove;
-                            var shore = Mix(Turf, land.Color, 0.35 + 0.65 * Math.Max(beach, cove));
+                            double s = from + (to - from) * i / rows;
+                            Joint? here = s < 1e-6 ? start : s > e.Length - 1e-6 ? end : null;
                             int at = mesh.Vertices.Count;
-                            void Put(double across, double y, (double R, double G, double B) color, double alpha) => mesh.Add(x + e.Nx * across, y, z + e.Nz * across, color, alpha);
-                            Put(-back, water + 0.03, shore, 0);
-                            Put(-0.35, water + 0.03, shore, 0.85);
-                            Put(p.Line, water + (bed > 0.3 ? 0.015 : 0), Mix(p.Color, ReedBed, bed > 0.3 ? 0.7 : 0), 1);
-                            Put(p.Line + Math.Max(0.5, bed), water - (bed > 0.3 ? 0.002 : 0.05), bed > 0.3 ? ReedBed : Mud, 1);
-                            Put(p.Line + Math.Max(0.5, bed) + 0.4, water - 0.08, bed > 0.3 ? ReedBed : Mud, 1);
+                            FarRow(mesh, e, ux, uz, s, here, start, end, water);
                             if (before >= 0)
-                                for (int k = 0; k < 4; k++)
+                                for (int k = 0; k + 1 < at - before; k++)
                                 {
-                                    mesh.Triangle(before + k, at + k, before + k + 1);
-                                    mesh.Triangle(before + k + 1, at + k, at + k + 1);
+                                    FarTriangle(mesh, before + k, at + k, before + k + 1);
+                                    FarTriangle(mesh, before + k + 1, at + k, at + k + 1);
                                 }
                             before = at;
                         }
@@ -576,21 +618,68 @@ namespace EdS.Runtime
             return mesh;
         }
 
+        /// <summary>Une rangée du ruban, à <paramref name="s"/> m du début du bord ; sur un coin (<paramref name="here"/>), la même pour ses deux bords.</summary>
+        private void FarRow(ShoreMesh mesh, Edge e, double ux, double uz, double s, Joint? here, Joint? start, Joint? end, double water)
+        {
+            double x = e.X0 + ux * s, z = e.Z0 + uz * s, nx = here?.X ?? e.Nx, nz = here?.Z ?? e.Nz;
+            ShoreKind kind = here?.Kind ?? e.Kind;
+            ShorePoint p = At(x + nx * 0.8, z + nz * 0.8), land = At(x - nx * 0.6, z - nz * 0.6);
+            double fx = x + nx * 2, fz = z + nz * 2, bed = _calm.Busy(fx, fz) > 0.1 || _calm.Frozen(fx, fz) ? 0 : ReedWidth(kind, fx, fz), beach = Smooth((p.Line - 0.4) / 0.8);
+            double cove = kind == ShoreKind.Lake ? Cove(x, z) : 0, back = 0.8 + 1.4 * beach + 4 * cove;
+            var shore = Mix(Turf, land.Color, 0.35 + 0.65 * Math.Max(beach, cove));
+            bool reeds = bed > 0.3;
+            // Un bras de 3 m : les fonds de ses deux rives ne se croisent pas au milieu.
+            double most = kind == ShoreKind.River ? 1.45 : double.PositiveInfinity, line = Math.Min(p.Line, most - 0.25), deep = line + Math.Max(0.5, bed);
+            Put(-back, water + FarLand, shore, 0);
+            Put(-0.35, water + FarLand, shore, 0.85);
+            Put(line, water + (reeds ? FarReeds : 0), Mix(p.Color, ReedBed, reeds ? 0.7 : 0), 1);
+            Put(Math.Min(most - 0.1, deep), water - (reeds ? 0.002 : 0.05), reeds ? ReedBed : Mud, 1);
+            Put(Math.Min(most, deep + 0.4), water - 0.08, reeds ? ReedBed : Mud, 1);
+
+            void Put(double across, double y, (double R, double G, double B) color, double alpha)
+            {
+                double along = s, off = across;
+                if (here is Joint j)
+                {
+                    along += (j.X * ux + j.Z * uz) * across;
+                    off = (j.X * e.Nx + j.Z * e.Nz) * across;
+                }
+                else
+                {
+                    // Près d'un coin, une rangée s'arrête à la bissectrice.
+                    double low = start is Joint a ? (a.X * ux + a.Z * uz) * across : double.NegativeInfinity, high = end is Joint b ? e.Length + (b.X * ux + b.Z * uz) * across : double.PositiveInfinity;
+                    along = low > high ? (low + high) / 2 : Math.Max(low, Math.Min(high, along));
+                }
+                mesh.Add(e.X0 + ux * along + e.Nx * off, y, e.Z0 + uz * along + e.Nz * off, color, alpha);
+            }
+        }
+
+        private static void FarTriangle(ShoreMesh mesh, int a, int b, int c)
+        {
+            var (ax, _, az) = mesh.Vertices[a];
+            var (bx, _, bz) = mesh.Vertices[b];
+            var (cx, _, cz) = mesh.Vertices[c];
+            if (Math.Abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax)) > 1e-6) mesh.Triangle(a, b, c);   // les rangées arrêtées à la bissectrice se confondent
+        }
+
         // --- Ce qui pousse et ce qui traîne au bord -------------------------------------------------------------------------------------------
 
         private delegate void Spot(double x, double z, double nx, double nz, ShoreKind kind, int seed);
 
         /// <summary>Un point tous les <paramref name="step"/> m du bord, à <paramref name="clear"/> m des chemins ; ni près d'un ouvrage, ni sur la glace.</summary>
-        private void Walk(double step, double clear, IReadOnlyList<StyleRoad> roads, Func<ShoreKind, bool> kinds, Spot spot)
+        /// <remarks><paramref name="window"/> : seuls les points à moins de <see cref="Reach"/> m de ce rectangle (les mêmes que sans lui) ; null : partout.</remarks>
+        private void Walk(double step, double clear, IReadOnlyList<StyleRoad> roads, (double MinX, double MinZ, double MaxX, double MaxZ)? window, Spot spot)
         {
+            var w = window ?? (double.NegativeInfinity, double.NegativeInfinity, double.PositiveInfinity, double.PositiveInfinity);
             foreach (Edge e in _edges)
             {
-                if (!kinds(e.Kind)) continue;
+                if (Math.Max(e.X0, e.X1) < w.MinX - Reach || Math.Min(e.X0, e.X1) > w.MaxX + Reach || Math.Max(e.Z0, e.Z1) < w.MinZ - Reach || Math.Min(e.Z0, e.Z1) > w.MaxZ + Reach) continue;
                 double ux = (e.X1 - e.X0) / e.Length, uz = (e.Z1 - e.Z0) / e.Length;
                 for (int i = 0; (i + 0.5) * step < e.Length; i++)
                 {
                     int seed = unchecked((int)(FloodCourse.Dice((long)Math.Round(e.X0 * 10) + i * 7919L, (long)Math.Round(e.Z0 * 10) + 31L * (e.Nx >= 0 ? 1 : 2)) * int.MaxValue));
                     double t = (i + 0.5 + 0.7 * (Part(seed, 0) - 0.5)) * step, x = e.X0 + ux * t, z = e.Z0 + uz * t;
+                    if (x < w.MinX - Reach || x > w.MaxX + Reach || z < w.MinZ - Reach || z > w.MaxZ + Reach) continue;
                     if (_calm.At(x, z) > 0.4 || _calm.Frozen(x + e.Nx * 2, z + e.Nz * 2)) continue;
                     if (TownRules.RoadAt(x, z, roads).Edge < clear) continue;
                     spot(x, z, e.Nx, e.Nz, e.Kind, seed);
@@ -609,12 +698,12 @@ namespace EdS.Runtime
         /// Pierres et galets : par poignées le long des plages ; sur le lac, des rochers à fleur d'eau devant la rive. Sur la berge, rien que des
         /// galets (on n'y bute pas) ; ce qui dépasse est dans l'eau, où l'on ne marche pas.
         /// </summary>
-        public IReadOnlyList<RiverStone> Stones(AdventureMap map)
+        public IReadOnlyList<RiverStone> Stones(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window = null)
         {
             if (map is null) throw new ArgumentNullException(nameof(map));
             var mine = Mine(map);
             var stones = new List<RiverStone>();
-            Walk(1.5, 1.6, map.Roads, _ => true, (x, z, nx, nz, kind, seed) =>
+            Walk(1.5, 1.6, map.Roads, window, (x, z, nx, nz, kind, seed) =>
             {
                 if (!mine(kind, x, z)) return;
                 double heap = FloodCourse.Wander(x / 11 - 70, z / 11 + 14);
@@ -633,12 +722,12 @@ namespace EdS.Runtime
         }
 
         /// <summary>Les roseaux : en touffes au bord et dans l'eau, dans toute l'épaisseur des roselières du lac (x, z, tour en degrés, taille).</summary>
-        public IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Reeds(AdventureMap map)
+        public IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Reeds(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window = null)
         {
             if (map is null) throw new ArgumentNullException(nameof(map));
             var mine = Mine(map);
             var reeds = new List<(double X, double Z, double Yaw, double Scale)>();
-            Walk(0.75, 2.2, map.Roads, _ => true, (x, z, nx, nz, kind, seed) =>
+            Walk(0.75, 2.2, map.Roads, window, (x, z, nx, nz, kind, seed) =>
             {
                 if (!mine(kind, x, z)) return;
                 double line = At(x + nx * 0.6, z + nz * 0.6).Line, depth = kind == ShoreKind.Lake ? 11.2 : kind == ShoreKind.Pond ? 2.4 : 0.7;
@@ -661,12 +750,12 @@ namespace EdS.Runtime
         }
 
         /// <summary>L'herbe qui retombe sur la berge abrupte : de petites touffes à la lèvre, rares derrière une plage (comme <see cref="Reeds"/>).</summary>
-        public IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Tufts(AdventureMap map)
+        public IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Tufts(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window = null)
         {
             if (map is null) throw new ArgumentNullException(nameof(map));
             var mine = Mine(map);
             var tufts = new List<(double X, double Z, double Yaw, double Scale)>();
-            Walk(0.45, 0.5, map.Roads, _ => true, (x, z, nx, nz, kind, seed) =>
+            Walk(0.45, 0.5, map.Roads, window, (x, z, nx, nz, kind, seed) =>
             {
                 if (!mine(kind, x, z)) return;
                 double beach = Smooth((At(x + nx * 0.4, z + nz * 0.4).Line - 0.4) / 0.8);
@@ -678,11 +767,11 @@ namespace EdS.Runtime
         }
 
         /// <summary>Des racines qui sortent de la berge abrupte et plongent dans l'eau, par deux ou trois, de loin en loin.</summary>
-        public IReadOnlyList<ShoreRoot> Roots(AdventureMap map)
+        public IReadOnlyList<ShoreRoot> Roots(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window = null)
         {
             if (map is null) throw new ArgumentNullException(nameof(map));
             var roots = new List<ShoreRoot>();
-            Walk(9, 2.5, map.Roads, _ => true, (x, z, nx, nz, kind, seed) =>
+            Walk(9, 2.5, map.Roads, window, (x, z, nx, nz, kind, seed) =>
             {
                 double line = At(x + nx * 0.4, z + nz * 0.4).Line;
                 if (line > 0.75 || Part(seed, 1) > 0.6) return;

@@ -24,16 +24,17 @@ namespace EdS.Game
         private void ShoreBegin(AdventureMap map, GroundRelief relief, float minX, float minZ, float maxX, float maxZ)
         {
             StyleWorld.RiverBank();
+            relief = relief ?? GroundRelief.Flat;
             if (map != null)
             {
-                System.Lazy<PathLooks> paths = PathLooks.Prepare(map);   // les chemins, portes comprises, avant que le sol ne les demande
-                Task.Run(() => paths.Value);
+                PathLooks.Prepare(map);   // le sol et l'herbe demanderont les mêmes chemins, portes comprises
+                EdgesOf(map.Whole);       // en route : les cases lointaines les liront
+                if (!_envers) GarnishBegin(map.Whole, relief, (minX, minZ, maxX, maxZ));
             }
             if (_rivers.Count == 0 || !StyleWorld.SoftBank) return;
             var waters = _rivers.Select(r => (IReadOnlyList<(double X, double Z)>)r.Select(p => ((double)p.x, (double)p.z)).ToList()).ToList();
             float margin = StyleCatalog.Loaded != null ? StyleCatalog.Loaded.ForestMargin : 0f;
             var rect = ((double)(minX - margin), (double)(minZ - margin), (double)(maxX + margin), (double)(maxZ + margin));
-            relief = relief ?? GroundRelief.Flat;
             // Les gués ouverts (absents des obstacles de la session) de cette fenêtre : un lit de galets d'un bout de rivière à l'autre.
             var fords = (map != null && !_envers ? map.Whole.Obstacles : Enumerable.Empty<SpaceObstacle>()).Where(o => ShoreLooks.IsFord(o.Id) && !_space.Obstacles.Any(s => s.Id == o.Id))
                 .Select(o => (IReadOnlyList<(double X, double Z)>)o.Points.Select(p => ((double)Raw(p.X.Raw), (double)Raw(p.Z.Raw))).ToList())
@@ -100,75 +101,125 @@ namespace EdS.Game
             return mesh;
         }
 
-        /// <summary>Ce qui garnit les rives et les chemins de toute la carte (une fois par carte : <see cref="SidesOf"/>).</summary>
-        internal sealed class RiverSet
+        /// <summary>Les rives et les chemins de l'aire entière, sans rien de ce qui y pousse.</summary>
+        internal sealed class Edges
         {
-            /// <summary>Pierres du bord de l'eau (la crue y prend celles qu'elle frappe) ; cailloux des chemins.</summary>
-            public IReadOnlyList<RiverStone> Stones, Pebbles;
-            public IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Reeds, Tufts;
-
-            /// <summary>De combien (m) descend le pied de chaque plante des mêmes rangs : sur la berge, ou sous l'eau.</summary>
-            public IReadOnlyList<float> ReedFeet, TuftFeet;
-            public IReadOnlyList<ShoreRoot> Roots;
             public ShoreLooks Shore;
+            public PathLooks Paths;
         }
 
-        private static string _sidesKey;
-        private static Task<RiverSet> _sides;
+        private static readonly List<(string Key, Task<Edges> Edges)> _edges = new List<(string, Task<Edges>)>();
 
         /// <summary>
-        /// Les bords de la carte <paramref name="whole"/> (l'aire entière), calculés une fois sur un fil de calcul et gardés d'une fenêtre à l'autre ; la
-        /// crue y prend les pierres que l'eau frappe (<see cref="MeteoView"/>).
+        /// Les bords de la carte <paramref name="whole"/> (l'aire entière), calculés sur un fil et gardés d'une fenêtre à l'autre. Les ouvrages et les chemins
+        /// dépendent des portes : elles sont dans la clé, avec le relief. Le fil du jeu n'attend jamais cette tâche : il la lit une fois finie.
         /// </summary>
-        internal static Task<RiverSet> SidesOf(AdventureMap whole)
+        internal static Task<Edges> EdgesOf(AdventureMap whole)
         {
-            if (_sides != null && _sidesKey == whole.ReliefSignature) return _sides;
-            _sidesKey = whole.ReliefSignature;
-            return _sides = Task.Run(() =>
+            string key = GroundPlan.KeyOf(whole) + (whole.Envers ? "|envers" : "");
+            int known = _edges.FindIndex(e => e.Key == key);
+            if (known >= 0) return _edges[known].Edges;
+            System.Lazy<PathLooks> paths = PathLooks.Prepare(whole);
+            Task<Edges> edges = Task.Run(() => new Edges { Shore = ShoreLooks.Of(whole), Paths = paths.Value });
+            if (_edges.Count >= 3) _edges.RemoveAt(0);
+            _edges.Add((key, edges));
+            return edges;
+        }
+
+        private static string _stonesKey;
+        private static Task<IReadOnlyList<RiverStone>> _riverStones;
+
+        /// <summary>
+        /// Les pierres de la rivière en rase campagne, que la crue frappe (<see cref="MeteoView"/>) : à part du reste, sur un fil ; à lire une fois la tâche
+        /// finie, jamais à attendre. Elles ne dépendent que des obstacles et des routes (<see cref="AdventureMap.ReliefSignature"/>).
+        /// </summary>
+        internal static Task<IReadOnlyList<RiverStone>> RiverStonesOf(AdventureMap whole)
+        {
+            if (_riverStones != null && _stonesKey == whole.ReliefSignature) return _riverStones;
+            _stonesKey = whole.ReliefSignature;
+            return _riverStones = Task.Run(() => RiverDecor.Stones(whole));
+        }
+
+        /// <summary>Un maillage prêt pour Unity : plusieurs formes posées à leur place, en un seul dessin.</summary>
+        private sealed class Merged
+        {
+            public Vector3[] Vertices;
+            public Vector2[] Uvs;
+            public int[] Triangles;
+        }
+
+        /// <summary>Ce qui garnit les bords de cette fenêtre, prêt à poser.</summary>
+        private sealed class Garnish
+        {
+            public Merged Stones, Roots;
+            public EdgeGarnish Plants;
+        }
+
+        private Task<Garnish> _garnish;
+        private int _garnishNext;
+
+        /// <summary>Lance le calcul des pierres, des racines et des plantes de cette fenêtre seule, une fois ses bords connus.</summary>
+        private void GarnishBegin(AdventureMap whole, GroundRelief relief, (double, double, double, double) window)
+        {
+            StyleWorld.Rock(out float rockTile);
+            StyleWorld.Surface(StyleSurface.Bark, out float barkTile);
+            DeviceTier tier = DeviceQuality.Tier;
+            _garnish = EdgesOf(whole).ContinueWith(edges =>
             {
-                ShoreLooks shore = ShoreLooks.Of(whole);
-                PathLooks paths = PathLooks.Of(whole);
-                var reeds = RiverDecor.Reeds(whole).Concat(shore.Reeds(whole)).ToList();
-                var tufts = RiverDecor.Tufts(whole).Concat(shore.Tufts(whole)).Concat(paths.Tufts()).ToList();
-                return new RiverSet
+                EdgeGarnish plants = EdgeGarnish.For(whole, edges.Result.Shore, edges.Result.Paths, window, tier);
+                float Ground(double x, double z) => relief.IsFlat ? 0f : (float)relief.Height(x, z);
+                return new Garnish
                 {
-                    Shore = shore, Stones = RiverDecor.Stones(whole).Concat(shore.Stones(whole)).ToList(), Pebbles = paths.Stones(), Roots = shore.Roots(whole),
-                    Reeds = reeds, ReedFeet = reeds.Select(p => shore.Foot(p.X, p.Z)).ToList(), Tufts = tufts, TuftFeet = tufts.Select(p => shore.Foot(p.X, p.Z)).ToList(),
+                    Plants = plants,
+                    Stones = Merge(plants.Stones.Select(s => (RiverDecor.Shape(s), new Vector3((float)s.X, Ground(s.X, s.Z), (float)s.Z))), rockTile),
+                    Roots = Merge(plants.Roots.Select(r => (edges.Result.Shore.RootShape(r), new Vector3(0f, Ground(r.X, r.Z), 0f))), barkTile),
                 };
-            });
+            }, System.Threading.CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
         }
 
         /// <summary>
-        /// Au bord de l'eau et des chemins, dans l'aire montrée : pierres et cailloux (roche brute du catalogue, un seul maillage), racines (écorce, un
-        /// seul maillage), touffes d'herbe et roseaux, dessinés comme les cultures. Rien n'arrête la marche.
+        /// Pose un morceau de ce qui garnit les bords, dès que le calcul est fini : pierres et cailloux (roche brute du catalogue), racines (écorce), touffes,
+        /// roseaux (dessinés comme les cultures). Rien n'arrête la marche. Faux : rien à poser maintenant ; le fil du jeu n'attend jamais, la suite vient d'une
+        /// image à l'autre.
         /// </summary>
-        private void RiverSides(RiverSet sides)
+        private bool GarnishStep()
         {
-            float minX = Raw(_space.Min.X.Raw), minZ = Raw(_space.Min.Z.Raw), maxX = Raw(_space.Max.X.Raw), maxZ = Raw(_space.Max.Z.Raw);
-            bool Here(double x, double z) => x > minX && x < maxX && z > minZ && z < maxZ;
-            Material rock = StyleWorld.Rock(out float tile);
-            bool phone = DeviceQuality.Tier == DeviceTier.Phone;
-            if (rock != null)
-                Merge("Pierres de la rivière", rock, tile, (phone ? sides.Stones : sides.Stones.Concat(sides.Pebbles)).Where(s => Here(s.X, s.Z))
-                    .Select(s => (RiverDecor.Shape(s), new Vector3((float)s.X, StyleWorld.GroundHeight((float)s.X, (float)s.Z), (float)s.Z))));
-            if (phone) return;   // téléphone : ni racines, ni touffes, ni roseaux de plus
-            Material bark = StyleWorld.Surface(StyleSurface.Bark, out float barkTile);
-            if (bark != null && _rivers.Count > 0)
-                Merge("Racines de la rive", bark, barkTile, sides.Roots.Where(r => Here(r.X, r.Z)).Select(r => (sides.Shore.RootShape(r), new Vector3(0f, StyleWorld.GroundHeight((float)r.X, (float)r.Z), 0f))));
-            Grow(sides.Tufts, sides.TuftFeet, new Color(0.13f, 0.2f, 0.05f), new Color(0.33f, 0.43f, 0.15f));
-            Grow(sides.Reeds, sides.ReedFeet, new Color(0.2f, 0.24f, 0.08f), new Color(0.5f, 0.46f, 0.24f));
-
-            // Des cases de 24 m : ces plantes sont en lignes le long des bords, un dessin de 8 m n'en aurait que quelques-unes.
-            void Grow(IReadOnlyList<(double X, double Z, double Yaw, double Scale)> spots, IReadOnlyList<float> feet, Color root, Color tip)
+            if (_garnish == null || !_garnish.IsCompleted) return false;
+            if (_garnish.Status != TaskStatus.RanToCompletion || _terrain == null)
             {
-                var here = Enumerable.Range(0, spots.Count).Where(i => Here(spots[i].X, spots[i].Z)).ToList();
-                StyleGrass crop = StyleGrass.CreateCrop(here.Select(i => spots[i]).ToList(), root, tip, here.Select(i => feet[i]).ToList(), 24f);
-                if (crop != null) _crops.Add(crop);
+                if (_garnish.Exception != null) Debug.LogWarning("Bords de l'eau et des chemins : échec (" + _garnish.Exception.GetBaseException().Message + ")");
+                _garnish = null;
+                return false;
             }
+            Garnish garnish = _garnish.Result;
+            switch (_garnishNext++)
+            {
+                case 0:
+                    MergedObject("Pierres de la rivière", StyleWorld.Rock(out _), garnish.Stones);
+                    break;
+                case 1:
+                    MergedObject("Racines de la rive", StyleWorld.Surface(StyleSurface.Bark, out _), garnish.Roots);
+                    break;
+                case 2:
+                    Grow(garnish.Plants.Tufts, garnish.Plants.TuftFeet, new Color(0.13f, 0.2f, 0.05f), new Color(0.33f, 0.43f, 0.15f));
+                    break;
+                default:
+                    Grow(garnish.Plants.Reeds, garnish.Plants.ReedFeet, new Color(0.2f, 0.24f, 0.08f), new Color(0.5f, 0.46f, 0.24f));
+                    _garnish = null;
+                    break;
+            }
+            return true;
         }
 
-        /// <summary>Un seul maillage, un seul dessin, de toutes les formes de <paramref name="shapes"/> posées à leur place.</summary>
-        private void Merge(string name, Material material, float tile, IEnumerable<(StyleMesh Shape, Vector3 At)> shapes)
+        /// <summary>Des cases de 24 m : ces plantes sont en lignes le long des bords, un dessin de 8 m n'en aurait que quelques-unes.</summary>
+        private void Grow(IReadOnlyList<(double X, double Z, double Yaw, double Scale)> spots, IReadOnlyList<float> feet, Color root, Color tip)
+        {
+            StyleGrass crop = StyleGrass.CreateCrop(spots, root, tip, feet, 24f);
+            if (crop != null) _crops.Add(crop);
+        }
+
+        /// <summary>Un seul maillage de toutes les formes de <paramref name="shapes"/> posées à leur place (sur n'importe quel fil).</summary>
+        private static Merged Merge(IEnumerable<(StyleMesh Shape, Vector3 At)> shapes, float tile)
         {
             var vertices = new List<Vector3>();
             var uvs = new List<Vector2>();
@@ -180,13 +231,18 @@ namespace EdS.Game
                 foreach ((double u, double v) in shape.Uvs) uvs.Add(new Vector2((float)u, (float)v) / Mathf.Max(0.1f, tile));
                 foreach (int t in shape.Triangles) triangles.Add(start + t);
             }
-            if (triangles.Count == 0) return;
+            return new Merged { Vertices = vertices.ToArray(), Uvs = uvs.ToArray(), Triangles = triangles.ToArray() };
+        }
+
+        private void MergedObject(string name, Material material, Merged shape)
+        {
+            if (material == null || shape.Triangles.Length == 0) return;
             var mesh = new Mesh { name = name };
             _meshes.Add(mesh);
-            if (vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            mesh.vertices = vertices.ToArray();
-            mesh.uv = uvs.ToArray();
-            mesh.triangles = triangles.ToArray();
+            if (shape.Vertices.Length > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = shape.Vertices;
+            mesh.uv = shape.Uvs;
+            mesh.triangles = shape.Triangles;
             mesh.RecalculateNormals();
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();

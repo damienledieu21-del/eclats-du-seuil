@@ -40,7 +40,13 @@ couvre aussi les hauts-fonds. Les pieds des roseaux descendent maintenant dans l
   **une fois** par endroit (`StyleWorld.GroundVersion`) : la première visite de chaque coin est aussi longue qu'une première fois.
 - `Berge.shader` prend sa couleur dans le maillage ; la photo de terre n'en donne plus que le grain. La même matière sert au voile des hauts-fonds (juste
   après l'eau, avant la crue) et aux chemins lointains.
+- L'hiver, la neige s'arrête au ras de l'eau, dans le lit creusé comme dans les cases lointaines, où l'eau est plus haute (`ShoreLooks.Dry`, `FarDry`) ; la
+  saison ne teinte que le gazon de la berge, ni les hauts-fonds, ni les roselières.
 - `unity/Assets/EdS/Game/SpaceView.Rives.cs` : tout se calcule sur un fil, en route pendant que le reste du décor se pose. Rien n'est alloué par image.
+  Trois calculs séparés : les bords de l'aire entière (gardés, avec les portes dans leur clé), la rive de la fenêtre, et ce qui la garnit
+  (`EdgeGarnish` : pierres, racines, plantes de cette fenêtre seule). Les bords et la garniture ne sont **jamais attendus** par le fil du jeu : pas prêts, ils se
+  posent plus tard, un morceau par image. La rive de la fenêtre, elle, est attendue quand un décor se pose d'un coup, comme le sol qu'elle couvre. Sur un
+  téléphone, seules les pierres du bord de l'eau sont calculées.
 
 ## Coût
 
@@ -48,14 +54,14 @@ Par fenêtre de 474 m, sur un PC modeste :
 
 | | Étang et village | Grand lac | Vallée |
 |---|---|---|---|
-| Rive (un dessin, comme avant) | 25 600 triangles | 40 900 | 29 700 |
+| Rive (un dessin, comme avant) | 26 300 triangles | 41 600 | 29 700 |
 | Voile des hauts-fonds (un dessin de plus) | 600 | 3 000 | aucun |
 | Pierres et cailloux (un dessin, comme avant) | 18 300 | 14 100 | 20 000 |
 | Racines (un dessin de plus) | 5 400 | 4 100 | 5 800 |
 
 Touffes et roseaux se dessinent par cases de 24 m au lieu de 8 : une quarantaine de cases au village tout autour du héros, dont la caméra voit le quart
-environ. Cases lointaines : un dessin de plus là où il y a de l'eau, au plus 1 500 triangles. Calculs, sur la machine de l'atelier : 0,1 à 0,7 s par
-fenêtre sur un fil à part. **Le coût réel sur le PC de Damien n'est pas mesuré.**
+environ. Cases lointaines : un dessin de plus là où il y a de l'eau, au plus 1 500 triangles. Calculs, sur la machine de l'atelier : 0,1 à 0,7 s pour
+la rive d'une fenêtre, 0,1 s pour ce qui la garnit, sur un fil à part. **Le coût réel sur le PC de Damien n'est pas mesuré.**
 
 ## Quoi regarder dans Unity
 

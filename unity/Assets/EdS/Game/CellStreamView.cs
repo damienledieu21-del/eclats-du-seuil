@@ -69,6 +69,7 @@ namespace EdS.Game
             (double, double, double, double)? hole = null;
             if (covered.width > 0f && covered.height > 0f) hole = (covered.x, covered.y, covered.x + covered.width, covered.y + covered.height);
             _whole = whole;
+            _edges = SpaceView.EdgesOf(whole);
             _grid = grid;
             _relief = relief;
             _hole = hole;
@@ -334,6 +335,7 @@ namespace EdS.Game
             }
             var clock = Stopwatch.StartNew();
             view._terrain.Work(() => clock.Elapsed.TotalMilliseconds >= budgetMs, view);
+            view.LateStep();
             // V3.05 (8e partie) (essai du 7 décembre 2026 : 0,8 s d'une image en montrant les cases du village préparées racine inactive) :
             // racine active, rien de montré (Concealment) ; ce qui vient d'être fait est caché aussitôt.
             view._concealment.Hide(view._root);
@@ -378,6 +380,7 @@ namespace EdS.Game
             view._watch.Start();
             Stopwatch watch = view._watch;
             view._terrain.Work(() => watch.Elapsed.TotalMilliseconds >= budget, view);
+            view.LateStep();
             view._watch.Stop();
             view._lastMs = (float)view._watch.Elapsed.TotalMilliseconds;
             // Pire image des 300 dernières (environ 10 s), pour la ligne de mesure.
@@ -556,6 +559,9 @@ namespace EdS.Game
             // V3.15.5 : les pièces du kit des coteaux et des collines dont le centre est dans la case, hors de la fenêtre de la zone (château,
             // bergerie, enclos, cairns, cuves, charrettes, bêtes) ; rien dans l'Envers. Une case peut n'avoir qu'elles.
             List<CoteauxProp> coteaux = CoteauxProps(set);
+            // V3.29.1 : la rive qui serpente et les chemins usés, avec la matière de la berge ; sans elle, l'eau nue et les rubans droits d'avant.
+            bool soft = StyleWorld.RiverBank() != null && StyleWorld.SoftBank;
+            if (soft) Soft(root, set);
             if (set.IsEmpty && valley.Count == 0 && fortMine.Count == 0 && coteaux.Count == 0) return root;
             var flat = new List<Vector3>();
             var flatTris = new List<int>();
@@ -575,11 +581,8 @@ namespace EdS.Game
             var road = new List<Vector3>();
             var roadTris = new List<int>();
             var roadUv = new List<Vector2>();
-            // V3.29.1 : la rive qui serpente et les chemins usés, avec la matière de la berge ; sans elle, l'eau nue et les rubans droits d'avant.
-            bool soft = !_envers && StyleWorld.RiverBank() != null && StyleWorld.SoftBank;
             foreach (CellRoad r in set.Roads)
                 if (!soft || r.Paved) Ribbon(r, road, roadTris, roadUv);
-            if (soft) Soft(root, set);
             AddMesh(root, "Routes", road, roadTris, _road, false, roadUv);
             var trunks = new List<Vector3>();
             var trunkTris = new List<int>();
@@ -664,26 +667,28 @@ namespace EdS.Game
             return root;
         }
 
-        private ShoreLooks _shore;
+        /// <summary>V3.29.1 : rives et chemins de l'aire entière, en calcul ou prêts ; décors de cases posés avant eux, à compléter.</summary>
+        private readonly System.Threading.Tasks.Task<SpaceView.Edges> _edges;
+        private readonly List<(GameObject Root, CellDecorSet Set)> _late = new List<(GameObject, CellDecorSet)>();
 
         /// <summary>
         /// V3.29.1 : la rive de l'eau de la case et ses chemins de terre, un seul maillage chacun : la même ligne d'eau et le même tracé que de près
-        /// (<see cref="ShoreLooks.Far"/>, <see cref="PathLooks.Ribbon"/>), fondus dans l'herbe.
+        /// (<see cref="ShoreLooks.Far"/>, <see cref="PathLooks.Far"/>), fondus dans l'herbe. Pas encore calculés : la case les reçoit plus tard
+        /// (<see cref="LateStep"/>), le fil du jeu ne les attend pas.
         /// </summary>
         private void Soft(GameObject root, CellDecorSet set)
         {
-            if (set.Water.Count > 0)
+            if (!_edges.IsCompleted)
             {
-                if (_shore == null) _shore = SpaceView.SidesOf(_whole).Result.Shore;   // en calcul depuis le début du décor
-                Place("Rives", _shore.Far((set.MinX, set.MinZ, set.MaxX, set.MaxZ), _hole, WaterfallLooks.CellWater));
+                _late.Add((root, set));
+                return;
             }
-            PathLooks paths = null;
-            var ribbons = new ShoreMesh();
-            foreach (CellRoad r in set.Roads)
-                if (!r.Paved) (paths = paths ?? PathLooks.Of(_whole)).Ribbon(r.Points, (x, z) => _relief.Height(x, z), ribbons);
-            Place("Chemins", ribbons);
+            if (_edges.Status != System.Threading.Tasks.TaskStatus.RanToCompletion) return;
+            var rect = (set.MinX, set.MinZ, set.MaxX, set.MaxZ);
+            Place("Rives", _edges.Result.Shore.Far(rect, _hole, WaterfallLooks.CellWater), StyleWorld.FarBank());
+            Place("Chemins", _edges.Result.Paths.Far(rect, _hole, (x, z) => _relief.Height(x, z)), StyleWorld.RiverBank());
 
-            void Place(string name, ShoreMesh shape)
+            void Place(string name, ShoreMesh shape, Material material)
             {
                 if (shape.Triangles.Count == 0) return;
                 Mesh mesh = SpaceView.MeshOf(root.name + " " + name, shape);
@@ -692,9 +697,18 @@ namespace EdS.Game
                 go.transform.SetParent(root.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 MeshRenderer renderer = go.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = StyleWorld.RiverBank();
+                renderer.sharedMaterial = material;
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
             }
+        }
+
+        /// <summary>V3.29.1 : une case par image reçoit la rive et les chemins qui n'étaient pas prêts avec elle.</summary>
+        private void LateStep()
+        {
+            if (_late.Count == 0 || !_edges.IsCompleted) return;
+            (GameObject root, CellDecorSet set) = _late[_late.Count - 1];
+            _late.RemoveAt(_late.Count - 1);
+            if (root != null) Soft(root, set);   // nulle : la case a été quittée entre-temps
         }
 
         /// <summary>V3.15.5 : les pièces du kit des coteaux et des collines de la case (<see cref="CoteauxLooks.ForCell"/>) dont le modèle est là ; aucune dans l'Envers.</summary>

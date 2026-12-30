@@ -1417,7 +1417,22 @@ namespace EdS.Game
             return _shallows;
         }
 
-        private static Material _shallows;
+        private static Material _shallows, _farBank;
+
+        /// <summary>
+        /// V3.29.1 : la berge des cases lointaines, dont l'eau est à <see cref="WaterfallLooks.CellWater"/> et non dans un lit : la neige s'arrête à cette eau-là, et
+        /// la saison n'y teinte pas les roselières. Nulle sans « EdS/Berge ».
+        /// </summary>
+        public static Material FarBank()
+        {
+            if (_farBank != null) return _farBank;
+            Material bank = RiverBank();
+            if (!SoftBank) return null;
+            (double from, double to) = ShoreLooks.FarDry(WaterfallLooks.CellWater);
+            _farBank = new Material(bank) { name = "Berge lointaine" };
+            _farBank.SetVector("_Sec", new Vector4((float)from, (float)to, 0f, 0f));
+            return _farBank;
+        }
 
         /// <summary>V3.01 : la bande unie qui remplace la rive sans « EdS/Berge » : largeur (m) vers la terre, ce qu'elle mord sur l'eau, pas (m), pas de sa texture.</summary>
         public const float BankWidth = 1.1f, BankOverlap = 0.2f, BankStep = 2f;

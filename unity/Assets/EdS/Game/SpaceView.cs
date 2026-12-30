@@ -258,7 +258,6 @@ namespace EdS.Game
             // Essai réaliste : un terrain peint (terre, roche, herbe) à la place du sol simple, s'il y a des textures de sol. Essai du 27 octobre
             // 2026 : avec la vraie eau, le lit de la rivière y est creusé (sous ses bras et sous le pont), l'eau coule sous le sol.
             _rivers = StyleWorld.RealWater ? Rivers(space, map) : new List<List<Vector3>>();
-            if (map != null && !_envers) SidesOf(map.Whole);   // en route pendant que le reste se construit
             ShoreBegin(map, StyleWorld.ReliefState.Relief, minX, minZ, maxX, maxZ);   // V3.29.1 : la rive, avant le sol qui se creuse sous elle
             FrameProbe.Lap("zone : rivières");   // V3.03 (9/n)
             // V3.04 : un sol à calculer l'est sur un fil de calcul ; le premier morceau du décor (Dress) l'attend et le pose.
@@ -601,13 +600,11 @@ namespace EdS.Game
             Roof(space);
             while (_shore != null && !_shore.IsCompleted && !_finishing) yield return false;   // V3.29.1 : la rive finit de se calculer
             RiverBanks(space);   // V3.01 (défaut 18) : des berges de terre mouillée le long de la rivière
-            // Essai du 22 décembre 2026 : pierres, herbe et roseaux au bord de l'eau, calculés sur un fil depuis le début du décor.
-            if (terrain && _treeMap != null && !_envers)   // V3.29.1 : aussi sans eau, pour les bords des chemins
-            {
-                System.Threading.Tasks.Task<RiverSet> sides = SidesOf(_treeMap.Whole);
-                while (!sides.IsCompleted && !_finishing) yield return false;
-                RiverSides(sides.Result);
-            }
+            // Essai du 22 décembre 2026 : pierres, herbe et roseaux au bord de l'eau, calculés sur un fil depuis le début du décor. V3.29.1 : et au bord des
+            // chemins ; un décor posé d'un coup (Finish) ne les attend pas : ils viennent ensuite, une image par morceau (GarnishStep).
+            while (_garnish != null && !_garnish.IsCompleted && !_finishing) yield return false;
+            while (GarnishStep())
+                if (!_finishing) yield return true;
             FrameProbe.Lap("zone : pont, toits, berges");   // V2.90 : relevé des chargements de zone
             // V3.04 : l'herbe se calcule sur un fil de calcul (la place pavée et le tablier du pont sont posés : relecture indépendante de la
             // PR #321, la hauteur du sol est figée au départ) ; attendue à l'image suivante.
@@ -2897,6 +2894,7 @@ namespace EdS.Game
             FrameProbe.Lap("décor : passants et habitants");
             if (_indoor) Flicker();
             if (_cave) CaveDaylight(1f - StyleWorld.NightShare);   // V2.46 : le jour du rideau d'eau suit l'heure   // intérieurs : le feu, les bougies et les lanternes vacillent
+            if (!Concealed) GarnishStep();   // V3.29.1 : ce qui n'était pas prêt quand le décor s'est posé
             foreach (StyleGrass crop in _crops) crop.Draw(camera);   // Vallons agrandis : le blé des champs
             StyleWorld.AnimateWater(Time.time);   // essai réaliste : les vagues de la rivière glissent
             bool underRoof = _hasRoof && player.x >= _roofMin.x && player.x <= _roofMax.x && player.z >= _roofMin.z && player.z <= _roofMax.z;

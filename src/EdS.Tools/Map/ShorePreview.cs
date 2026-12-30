@@ -115,8 +115,7 @@ namespace EdS.Tools.Map
             if (far)
             {
                 bank = shore.Far(rect, null, water);
-                foreach (StyleRoad road in map.Roads.Where(r => !r.Paved))
-                    foreach (var piece in CellDecor.ClipPolyline(paths.Axis(road.Id).Select(p => (p.X, p.Z)).ToList(), rect)) paths.Ribbon(piece, (x, z) => relief.Height(x, z), ribbon);
+                ribbon = paths.Far(rect, null, (x, z) => relief.Height(x, z));
                 meshMs = clock.ElapsedMilliseconds;
             }
             else
@@ -125,20 +124,18 @@ namespace EdS.Tools.Map
                 ShoreLooks.Fords(map.Obstacles.Where(o => ShoreLooks.IsFord(o.Id)).Select(o => (IReadOnlyList<(double X, double Z)>)o.Points.Select(p => (M(p.X), M(p.Z))).ToList()), (x, z) => relief.Height(x, z), bank);
                 shoals = shore.Shoals(rect);
                 meshMs = clock.ElapsedMilliseconds;
-                void Plants(IEnumerable<(double X, double Z, double Yaw, double Scale)> spots, float kind)
-                {
-                    foreach (var s in spots.Where(s => Here(s.X, s.Z)))
-                        tufts.AddRange(new[] { (float)s.X, (float)relief.Height(s.X, s.Z) + whole.Foot(s.X, s.Z), (float)s.Z, (float)s.Yaw, (float)(2 * s.Scale), kind });
-                }
-                Plants(RiverDecor.Reeds(map).Concat(whole.Reeds(map)), 1);
-                Plants(RiverDecor.Tufts(map).Concat(whole.Tufts(map)), 0);
-                Plants(paths.Tufts(), 0);
+                clock.Restart();
+                EdgeGarnish garnish = EdgeGarnish.For(map, whole, paths, rect, DeviceTier.Modest);
+                counts.Add($"garniture en {clock.ElapsedMilliseconds} ms");
+                foreach (var (spots, feet, kind) in new[] { (garnish.Reeds, garnish.ReedFeet, 1f), (garnish.Tufts, garnish.TuftFeet, 0f) })
+                    for (int i = 0; i < spots.Count; i++)
+                        tufts.AddRange(new[] { (float)spots[i].X, (float)relief.Height(spots[i].X, spots[i].Z) + feet[i], (float)spots[i].Z, (float)spots[i].Yaw, (float)(2 * spots[i].Scale), kind });
                 foreach (StyleRules.GrassSpot s in StyleRules.GrassSpots(at[0] - 60, at[1] - 60, at[0] + 60, at[1] + 60, 1.2))
                     if (shore.Grass(s.X, s.Z) && paths.Mix(grid.Mix(s.X, s.Z), s.X, s.Z).Grass >= 0.5)
                         tufts.AddRange(new[] { (float)s.X, (float)relief.Height(s.X, s.Z), (float)s.Z, (float)s.Yaw, (float)s.Scale, 0f });
-                foreach (RiverStone s in RiverDecor.Stones(map).Concat(whole.Stones(map)).Concat(paths.Stones()).Where(s => Here(s.X, s.Z))) Solid(RiverDecor.Shape(s), s.X, relief.Height(s.X, s.Z), s.Z, 0);
+                foreach (RiverStone s in garnish.Stones) Solid(RiverDecor.Shape(s), s.X, relief.Height(s.X, s.Z), s.Z, 0);
                 counts.Add($"pierres {solidTriangles.Count / 3} triangles");
-                foreach (ShoreRoot s in whole.Roots(map).Where(s => Here(s.X, s.Z))) Solid(whole.RootShape(s), 0, relief.Height(s.X, s.Z), 0, 1);
+                foreach (ShoreRoot s in garnish.Roots) Solid(whole.RootShape(s), 0, relief.Height(s.X, s.Z), 0, 1);
                 counts.Add($"pierres et racines {solidTriangles.Count / 3} triangles, plantes {tufts.Count / 6}");
             }
             Sheet("rive", bank);

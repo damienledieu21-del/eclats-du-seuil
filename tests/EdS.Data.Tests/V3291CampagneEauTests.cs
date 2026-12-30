@@ -456,31 +456,177 @@ public sealed class V3291CampagneEauTests
         foreach ((double x, double z) in new[] { (-1090.0, -35.0), (-1090.0, -29.3), (-1085.0, -41.2) })
             Assert.Equal(TownRules.RoadWeight(x, z, TownRules.RoadAt(x, z, Whole.Value.Roads.Where(r => r.Paved).ToList())), new PathLooks(Whole.Value.Roads.Where(r => r.Paved).ToList(), Array.Empty<(double, double)>()).Weight(x, z), 12);
         // Touffes et cailloux : au bord et au milieu, jamais gênants ; une seule fois par carte, partagés avec ses fenêtres.
-        Assert.InRange(paths.Tufts().Count, 5000, 40000);
-        Assert.InRange(paths.Stones().Count, 500, 5000);
-        Assert.All(paths.Stones(), s => Assert.True(s.Top <= 0.125));
+        Assert.InRange(paths.Tufts(Whole.Value).Count, 5000, 40000);
+        Assert.InRange(paths.Stones(Whole.Value).Count, 500, 5000);
+        Assert.All(paths.Stones(Whole.Value), s => Assert.True(s.Top <= 0.125));
         Assert.Same(paths, PathLooks.Of(Whole.Value.Roads));
     }
 
     [Fact]
     public void Le_ruban_lointain_suit_l_axe_dessine()
     {
-        RegionGrid grid = Whole.Value.Region!;
-        CellDecorSet set = CellDecor.For(Whole.Value, grid, new RegionCell((int)((1000 - grid.OriginX) / 128), (int)((145 - grid.OriginZ) / 128)));
-        CellRoad piece = Assert.Single(set.Roads, r => r.Id == "route_d_ambre_est");
-        var axis = Paths.Value.Axis(piece.Id);
-        Assert.All(piece.Points, p => Assert.True(Paths.Value.Nearest(p.X, p.Z).Across < 0.3));
-        ShoreMesh ribbon = Paths.Value.Ribbon(piece.Points, (x, z) => Relief.Value.Height(x, z));
+        // La case du virage de la mine : une seule route, la même ligne qu'au plus près.
+        var rect = (960.0, 100.0, 1088.0, 228.0);
+        ShoreMesh ribbon = Paths.Value.Far(rect, null, (x, z) => Relief.Value.Height(x, z));
         Assert.Equal(0, ribbon.Vertices.Count % 7);
         Assert.InRange(ribbon.Triangles.Count / 3, 300, 1500);
         for (int i = 0; i < ribbon.Vertices.Count; i += 7)
         {
+            Assert.True(Paths.Value.Nearest(ribbon.Vertices[i + 3].X, ribbon.Vertices[i + 3].Z).Across < 0.3);
             Assert.Equal(0, ribbon.Colors[i].A);
             Assert.Equal(0, ribbon.Colors[i + 6].A);
             Assert.True(ribbon.Colors[i + 2].A > 0.99);
             Assert.Equal(Relief.Value.Height(ribbon.Vertices[i + 3].X, ribbon.Vertices[i + 3].Z) + 0.06, ribbon.Vertices[i + 3].Y, 6);
         }
-        Assert.NotEmpty(axis);
+        // Rien sous la fenêtre peinte.
+        Assert.Empty(Paths.Value.Far(rect, (900, 50, 1100, 250), (_, _) => 0).Vertices);
+    }
+
+    // --- Relecture indépendante de la PR #450 -------------------------------------------------------------------------------------------
+
+    private static double Share((double From, double To) dry, double y)
+    {
+        double t = Math.Max(0, Math.Min(1, (y - dry.From) / (dry.To - dry.From)));   // smoothstep de Berge.shader
+        return t * t * (3 - 2 * t);
+    }
+
+    [Fact]
+    public void La_neige_et_la_saison_s_arretent_au_ras_de_l_eau_de_pres_comme_au_loin()
+    {
+        (double From, double To) near = ShoreLooks.Dry, far = ShoreLooks.FarDry(WaterfallLooks.CellWater);
+        ShoreMesh ribbon = Shore.Value.Far((-500, -1400, 1200, 1200), null, WaterfallLooks.CellWater);
+        int land = 0, reeds = 0;
+        Assert.Equal(0, ribbon.Vertices.Count % 5);
+        for (int i = 0; i < ribbon.Vertices.Count; i += 5)
+        {
+            // Deux points sur la terre, enneigés ; la ligne d'eau et tout ce qui est au-delà, roselières comprises, jamais.
+            for (int k = 0; k < 2; k++) Assert.Equal(1, Share(far, ribbon.Vertices[i + k].Y), 6);
+            for (int k = 2; k < 5; k++) Assert.Equal(0, Share(far, ribbon.Vertices[i + k].Y));
+            Assert.All(Enumerable.Range(i + 2, 3), k => Assert.True(ribbon.Vertices[k].Y < far.From, "sous le ras de l'eau : ni neige, ni teinte"));
+            land++;
+            if (ribbon.Vertices[i + 2].Y > WaterfallLooks.CellWater + 0.01) reeds++;
+        }
+        Assert.True(land > 1500 && reeds > 100, $"{land} rangées, {reeds} roselières");
+        // Avec les hauteurs de près, l'ancien réglage, cette eau-là serait toute blanche.
+        Assert.Equal(1, Share(near, WaterfallLooks.CellWater - 0.08), 6);
+        // De près : le voile des hauts-fonds et des roselières est sous le ras de l'eau ; le gazon de la berge, au-dessus.
+        ShoreMesh veil = Shore.Value.Shoals((-250, -1100, 250, 100));
+        Assert.Contains(veil.Colors, c => c.G > c.R && c.A > 0.3);   // plus vert que rouge : la saison l'aurait teint
+        Assert.All(veil.Vertices, v => Assert.True(v.Y < near.From));
+        ShoreMesh bank = Shore.Value.Bank((-60, -100, 60, 60), (_, _) => 0);
+        Assert.All(Enumerable.Range(0, bank.Vertices.Count).Where(i => bank.Colors[i].G > bank.Colors[i].R * 1.05 && bank.Colors[i].A > 0.5), i => Assert.True(bank.Vertices[i].Y > near.From));
+
+        string shader = Script("Game", "Berge.shader"), world = Script("Game", "StyleWorld.cs"), cells = Script("Game", "CellStreamView.cs");
+        Assert.Contains(FormattableString.Invariant($"_Sec (\"Ras de l'eau, sec (m)\", Vector) = ({near.From:0.00}, {near.To:0.00}, 0, 0)"), shader, StringComparison.Ordinal);
+        Assert.Contains("smoothstep(_Sec.x, _Sec.y, input.positionWS.y));", shader, StringComparison.Ordinal);
+        Assert.Contains("* _EdsSeasonTint.a * (half)step(_Sec.x, input.positionWS.y);", shader, StringComparison.Ordinal);
+        Assert.Equal(2, shader.Split("float4 _Sec;").Length - 1);   // la même matière dans les deux passes
+        Assert.Contains("ShoreLooks.FarDry(WaterfallLooks.CellWater)", world, StringComparison.Ordinal);
+        Assert.Contains("StyleWorld.FarBank()", cells, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Une_fenetre_garnit_ses_bords_comme_la_carte_entiere_et_le_telephone_ne_calcule_que_les_pierres()
+    {
+        AdventureMap map = Whole.Value;
+        foreach ((double x, double z) in new[] { (5.5, -54.0), (40.0, -880.0), (340.0, 650.0) })
+        {
+            var window = (MinX: x - 192, MinZ: z - 192, MaxX: x + 192, MaxZ: z + 192);
+            bool Here(double px, double pz) => px > window.MinX && px < window.MaxX && pz > window.MinZ && pz < window.MaxZ;
+            EdgeGarnish g = EdgeGarnish.For(map, Shore.Value, Paths.Value, window, DeviceTier.Modest);
+            Assert.Equal(RiverDecor.Reeds(map).Concat(Shore.Value.Reeds(map)).Where(p => Here(p.X, p.Z)), g.Reeds);
+            Assert.Equal(RiverDecor.Tufts(map).Concat(Shore.Value.Tufts(map)).Concat(Paths.Value.Tufts(map)).Where(p => Here(p.X, p.Z)), g.Tufts);
+            Assert.Equal(RiverDecor.Stones(map).Concat(Shore.Value.Stones(map)).Concat(Paths.Value.Stones(map)).Where(p => Here(p.X, p.Z)).Select(s => (s.X, s.Z, s.Seed)), g.Stones.Select(s => (s.X, s.Z, s.Seed)));
+            Assert.Equal(Shore.Value.Roots(map).Where(p => Here(p.X, p.Z)).Select(r => (r.X, r.Z)), g.Roots.Select(r => (r.X, r.Z)));
+            Assert.Equal(g.Reeds.Count, g.ReedFeet.Count);
+            Assert.Equal(g.Tufts.Count, g.TuftFeet.Count);
+            Assert.NotEmpty(g.Tufts);
+            EdgeGarnish phone = EdgeGarnish.For(map, Shore.Value, Paths.Value, window, DeviceTier.Phone);
+            Assert.True(phone.Reeds.Count == 0 && phone.Tufts.Count == 0 && phone.Roots.Count == 0);
+            Assert.NotEmpty(phone.Stones);
+            Assert.True(phone.Stones.Count < g.Stones.Count);
+        }
+        // Le fil du jeu lit des tâches finies ; il n'en attend aucune.
+        string shores = Script("Game", "SpaceView.Rives.cs"), cells = Script("Game", "CellStreamView.cs"), flood = Script("Game", "MeteoView.Flood.cs"), view = Script("Game", "SpaceView.cs");
+        Assert.Contains("if (_garnish == null || !_garnish.IsCompleted) return false;", shores, StringComparison.Ordinal);
+        Assert.Contains("if (!_edges.IsCompleted)\n            {\n                _late.Add((root, set));", cells, StringComparison.Ordinal);
+        Assert.Contains("if (!ready.IsCompleted) return;", flood, StringComparison.Ordinal);
+        Assert.Contains("if (!Concealed) GarnishStep();", view, StringComparison.Ordinal);
+        foreach (string script in new[] { cells, flood, view }) Assert.DoesNotContain("SidesOf(", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Les_bords_suivent_les_portes_et_ne_se_recalculent_pas_pour_l_heure()
+    {
+        // La clé des bords est celle du plan de la place : le relief et chaque porte (les ouvrages et les évasements des chemins s'en servent).
+        string key = GroundPlan.KeyOf(Whole.Value);
+        Assert.StartsWith(Whole.Value.ReliefSignature, key, StringComparison.Ordinal);
+        Assert.NotEmpty(Whole.Value.Doors);
+        Assert.All(Whole.Value.Doors, d => Assert.Contains(FormattableString.Invariant($"+{d.X},{d.Z}"), key, StringComparison.Ordinal));
+        Assert.Contains("string key = GroundPlan.KeyOf(whole) +", Script("Game", "SpaceView.Rives.cs"), StringComparison.Ordinal);
+        var roads = Whole.Value.Roads;
+        MapDoor barn = Whole.Value.Doors.Single(d => d.Id == "porte_tour");
+        Assert.NotEqual(new PathLooks(roads, Array.Empty<(double, double)>()).Weight(barn.X, barn.Z), new PathLooks(roads, new[] { (barn.X, barn.Z) }).Weight(barn.X, barn.Z));
+        // Une carte refaite à l'identique (l'heure a tourné) garde les mêmes chemins.
+        AdventureMap again = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"),
+            Path.Combine(Path.GetTempPath(), "eds_v3291_" + Guid.NewGuid().ToString("N"), "sauvegarde.json")).Map.Whole;
+        Assert.NotSame(Whole.Value.Roads, again.Roads);
+        Assert.Same(Paths.Value, PathLooks.Of(again));
+    }
+
+    [Fact]
+    public void Touffes_et_cailloux_des_chemins_hors_de_tout_obstacle()
+    {
+        var solids = Whole.Value.Obstacles.Select(o => (o.Id, Points: Water(o.Id))).Select(o => (o.Id, o.Points, X0: o.Points.Min(p => p.X), X1: o.Points.Max(p => p.X), Z0: o.Points.Min(p => p.Z), Z1: o.Points.Max(p => p.Z))).ToList();
+        Assert.Contains(solids, o => o.Id == "ravin_pont_effondre_passage");
+        Assert.Contains(solids, o => o.Id == "eboulement_col_passage");
+        foreach ((double x, double z) in Paths.Value.Tufts(Whole.Value).Select(t => (t.X, t.Z)).Concat(Paths.Value.Stones(Whole.Value).Select(s => (s.X, s.Z))))
+            foreach (var o in solids)
+                if (x > o.X0 - 0.15 && x < o.X1 + 0.15 && z > o.Z0 - 0.15 && z < o.Z1 + 0.15) Assert.True(StyleRules.InsideDistance(x, z, o.Points) < -0.15, $"{o.Id} en {x:0.0}, {z:0.0}");
+    }
+
+    [Fact]
+    public void Au_loin_les_coins_de_la_rive_sont_pleins_et_sans_bandes_superposees()
+    {
+        ShoreMesh far = Shore.Value.Far((-40, -90, 50, -20), null, WaterfallLooks.CellWater);
+        int Cover(double x, double z)
+        {
+            int n = 0;
+            for (int t = 0; t < far.Triangles.Count; t += 3)
+            {
+                var (ax, _, az) = far.Vertices[far.Triangles[t]];
+                var (bx, _, bz) = far.Vertices[far.Triangles[t + 1]];
+                var (cx, _, cz) = far.Vertices[far.Triangles[t + 2]];
+                double p = (bx - ax) * (z - az) - (bz - az) * (x - ax), q = (cx - bx) * (z - bz) - (cz - bz) * (x - bx), r = (ax - cx) * (z - cz) - (az - cz) * (x - cx);
+                if (p < -1e-9 && q < -1e-9 && r < -1e-9 || p > 1e-9 && q > 1e-9 && r > 1e-9) n++;
+            }
+            return n;
+        }
+        // Les quatre coins de l'étang loin des deux bouches de la rivière.
+        var pond = Water("riviere_lac");
+        double cx0 = pond.Average(p => p.X), cz0 = pond.Average(p => p.Z);
+        int corners = 0;
+        foreach (var c in pond.Where(p => Math.Abs(p.X - cx0) > 6))
+        {
+            corners++;
+            double l = Math.Sqrt((c.X - cx0) * (c.X - cx0) + (c.Z - cz0) * (c.Z - cz0)), ux = (c.X - cx0) / l, uz = (c.Z - cz0) / l;
+            foreach (double turn in new[] { -0.35, -0.2, -0.05, 0.05, 0.2, 0.35 })
+            {
+                double vx = ux * Math.Cos(turn) - uz * Math.Sin(turn), vz = ux * Math.Sin(turn) + uz * Math.Cos(turn);
+                foreach (double land in new[] { 0.2, 0.45, 0.7 }) Assert.Equal(1, Cover(c.X + vx * land, c.Z + vz * land));    // côté terre : ni trou, ni double
+                foreach (double wet in new[] { 0.4, 0.9, 1.3 }) Assert.True(Cover(c.X - vx * wet, c.Z - vz * wet) <= 1, "deux bandes l'une sur l'autre");
+            }
+        }
+        Assert.Equal(4, corners);
+        // Partout : les deux bords d'un coin partagent ses sommets, et aucune face n'est tournée vers le bas.
+        ShoreMesh all = Shore.Value.Far((-500, -1400, 1200, 1200), null, WaterfallLooks.CellWater);
+        for (int t = 0; t < all.Triangles.Count; t += 3)
+        {
+            var (ax, _, az) = all.Vertices[all.Triangles[t]];
+            var (bx, _, bz) = all.Vertices[all.Triangles[t + 1]];
+            var (cx, _, cz) = all.Vertices[all.Triangles[t + 2]];
+            Assert.True((bz - az) * (cx - ax) - (bx - ax) * (cz - az) > 0);
+        }
     }
 
     // --- Branchements -------------------------------------------------------------------------------------------------------------------
@@ -498,7 +644,7 @@ public sealed class V3291CampagneEauTests
         // Le voile se dessine après l'eau (3000) et avant la crue (3020), qui le couvre.
         Assert.Contains("renderQueue = 3005", world, StringComparison.Ordinal);
         Assert.Contains("\"Queue\" = \"Transparent+20\"", Script("Game", "Crue.shader"), StringComparison.Ordinal);
-        Assert.Contains("_shore.Far(", cells, StringComparison.Ordinal);
+        Assert.Contains("_edges.Result.Shore.Far(", cells, StringComparison.Ordinal);
         Assert.Contains("#include \"Berge.hlsl\"", berge, StringComparison.Ordinal);
         Assert.Contains("input.color.rgb * input.color.rgb", berge, StringComparison.Ordinal);
         Assert.Contains("Mathf.Sqrt((float)r)", shores, StringComparison.Ordinal);

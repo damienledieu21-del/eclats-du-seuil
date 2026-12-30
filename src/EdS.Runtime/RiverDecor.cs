@@ -59,10 +59,10 @@ namespace EdS.Runtime
         /// Les pierres des bras ouverts de la rivière (vallée et champs) : une place tous les <see cref="StoneStep"/> m, une sur deux gardée, au bord
         /// de l'eau ; plus rarement un rocher dans le lit. Ni sur un chemin (gués et ponts compris), ni contre un autre obstacle.
         /// </summary>
-        public static IReadOnlyList<RiverStone> Stones(AdventureMap map)
+        public static IReadOnlyList<RiverStone> Stones(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window = null)
         {
             var stones = new List<RiverStone>();
-            Along(map, StoneStep, 3.2, (x, z, fx, fz, half, roll, seed) =>
+            Along(map, window, StoneStep, 3.2, (x, z, fx, fz, half, roll, seed) =>
             {
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -85,10 +85,10 @@ namespace EdS.Runtime
         /// <summary>
         /// Les roseaux des mêmes bras : des touffes serrées par bouquets, les pieds au bord de l'eau (x, z, tour en degrés, taille), comme les cultures.
         /// </summary>
-        public static IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Reeds(AdventureMap map)
+        public static IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Reeds(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window = null)
         {
             var reeds = new List<(double X, double Z, double Yaw, double Scale)>();
-            Along(map, 0.42, 3.5, (x, z, fx, fz, half, roll, seed) =>
+            Along(map, window, 0.42, 3.5, (x, z, fx, fz, half, roll, seed) =>
             {
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -103,10 +103,10 @@ namespace EdS.Runtime
         }
 
         /// <summary>L'herbe de la berge : de petites touffes sur la lèvre du lit, qui cassent la ligne entre la terre et le pré (comme <see cref="Reeds"/>).</summary>
-        public static IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Tufts(AdventureMap map)
+        public static IReadOnlyList<(double X, double Z, double Yaw, double Scale)> Tufts(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window = null)
         {
             var tufts = new List<(double X, double Z, double Yaw, double Scale)>();
-            Along(map, 0.3, 0.4, (x, z, fx, fz, half, roll, seed) =>
+            Along(map, window, 0.3, 0.4, (x, z, fx, fz, half, roll, seed) =>
             {
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -121,9 +121,12 @@ namespace EdS.Runtime
         private delegate void Spot(double x, double z, double flowX, double flowZ, double half, double roll, int seed);
 
         /// <summary>Parcourt les bras ouverts, un point tous les <paramref name="step"/> m, à <paramref name="clear"/> m des chemins et des obstacles.</summary>
-        private static void Along(AdventureMap map, double step, double clear, Spot spot)
+        private static void Along(AdventureMap map, (double MinX, double MinZ, double MaxX, double MaxZ)? window, double step, double clear, Spot spot)
         {
             if (map is null) throw new ArgumentNullException(nameof(map));
+            // Une fenêtre : les points à moins de 4 m d'elle, les mêmes que sans elle.
+            var w = window is (double x0, double z0, double x1, double z1) ? (MinX: x0 - 4, MinZ: z0 - 4, MaxX: x1 + 4, MaxZ: z1 + 4)
+                : (MinX: double.NegativeInfinity, MinZ: double.NegativeInfinity, MaxX: double.PositiveInfinity, MaxZ: double.PositiveInfinity);
             var solids = new List<IReadOnlyList<(double X, double Z)>>();
             foreach (SpaceObstacle o in map.Obstacles)
                 if (!o.Low) solids.Add(o.Points.Select(p => (p.X.Raw / 10000.0, p.Z.Raw / 10000.0)).ToList());
@@ -133,6 +136,7 @@ namespace EdS.Runtime
                 var p = o.Points.Select(q => (X: q.X.Raw / 10000.0, Z: q.Z.Raw / 10000.0)).ToList();
                 double a = Gap(p[0], p[1]), b = Gap(p[1], p[2]);
                 if (Math.Max(a, b) < 4 * Math.Min(a, b)) continue;   // un gué (7 m) : rien dans le passage
+                if (p.Max(q => q.X) < w.MinX || p.Min(q => q.X) > w.MaxX || p.Max(q => q.Z) < w.MinZ || p.Min(q => q.Z) > w.MaxZ) continue;
                 int k = a < b ? 0 : 1;
                 (double X, double Z) from = ((p[k].X + p[k + 1].X) / 2, (p[k].Z + p[k + 1].Z) / 2);
                 (double X, double Z) to = ((p[(k + 2) % 4].X + p[(k + 3) % 4].X) / 2, (p[(k + 2) % 4].Z + p[(k + 3) % 4].Z) / 2);
@@ -142,6 +146,7 @@ namespace EdS.Runtime
                 {
                     int seed = unchecked((int)(FloodCourse.Dice((long)Math.Round(from.X * 10) + i * 7919L, (long)Math.Round(from.Z * 10)) * int.MaxValue));
                     double t = (i + 0.7 * (Part(seed, 0) - 0.5)) * step, x = from.X + fx * t, z = from.Z + fz * t;
+                    if (x < w.MinX || x > w.MaxX || z < w.MinZ || z > w.MaxZ) continue;
                     if (TownRules.RoadAt(x, z, map.Roads).Edge < clear + half) continue;
                     if (near.Any(s => StyleRules.InsideDistance(x, z, s) > -clear)) continue;
                     spot(x, z, fx, fz, half, Part(seed, 1), seed);
