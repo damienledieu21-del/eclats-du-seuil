@@ -215,3 +215,13 @@ v/bin/python -I facades/boucher_trous.py $B                    # ajoute les face
 `ajouts.py` dit combien de faces l'atelier avait livrées (`LIVRES`), quel bois déjà cuit reprennent les faces ajoutées et où sont les cases de la vitrine ;
 `maillages.py` et `masques.py` s'en servent : les masques ne dépendent pas des faces ajoutées. Ensuite, relancer `maillages.py` et `masques.py`. Dans `trous.py`, un
 objet mince aux deux faces confondues (les ciseaux de l'enseigne) peut rester un peu rouge sans être un trou.
+
+## Rives et chemins de la campagne (V3.29.1)
+
+`rives/apercu.py` dessine hors de Unity un coin de campagne que le jeu calcule, avec les formules de `Sol.hlsl` et `Berge.hlsl`. L'eau imite celle du jeu ; pontons, murs et
+maisons sont des blocs ; il n'y a pas d'arbres. Une vue se donne comme les photos du jeu : œil (x, z, hauteur), cible (x, z, hauteur), champ facultatif.
+
+```bash
+dotnet run --project src/EdS.Cli -c Release -- apercu-rives <scène> 5.5 -54       # une fenêtre de 474 m centrée là ; --loin : ses cases lointaines
+python3 rives/apercu.py <scène> <sortie> vil_lac_est:26,-44,2.6,-5,-56,0          # moderngl, numpy, Pillow
+```

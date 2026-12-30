@@ -56,6 +56,8 @@ switch (args[0])
         return EdS.Tools.Map.SnowPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "apercu-sol":   // V3.26.5 : le sol de la place du Bourg, pour le voir hors de Unity (scripts/atelier/sol/apercu.py)
         return EdS.Tools.Map.GroundPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
+    case "apercu-rives":   // V3.29.1 : les rives et les chemins de la campagne, pour les voir hors de Unity (scripts/atelier/rives/apercu.py)
+        return EdS.Tools.Map.ShorePreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "mesures" when args.Length > 1 && args[1] == "cases":   // sous-lot V2.27 : chargement par cases du terrain de la région
         return EdS.Tools.Measures.CellMeasures.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "mesures":   // sous-lot V2.26 : coût d'un secteur de simulation par tick
@@ -577,6 +579,7 @@ static void PrintHelp()
     Console.WriteLine("  eds apercu-crue <dossier> [--data D] [--scenarios S]");
     Console.WriteLine("  eds apercu-neige <dossier> [--data D] [--scenarios S]");
     Console.WriteLine("  eds apercu-sol <dossier> [--data D] [--scenarios S]");
+    Console.WriteLine("  eds apercu-rives <dossier> <x> <z> [--loin] [--data D] [--scenarios S]");
     Console.WriteLine("                                                 La vallée en crue, à dessiner hors de Unity par scripts/apercu_rendu.py");
     Console.WriteLine("  eds carte cases|densite|image [--zone Z] [--data D] [--scenarios S] [--ids] [--vides]");
     Console.WriteLine("            [--out F.png] [--pixels-par-case N] [--cadre c14_r12:c15_r13]");

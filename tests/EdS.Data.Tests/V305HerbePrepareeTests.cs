@@ -15,11 +15,11 @@ public sealed class V305HerbePrepareeTests
     {
         string view = Game("SpaceView.cs");
         // Un seul filtre pour le décor et pour la préparation.
-        Assert.Contains("StyleGrass.Begin(minX, minZ, maxX, maxZ, GrassFilter(_shapes, _fields, square, sq, rivers, banks, _spots, _roads),", view, StringComparison.Ordinal);
-        Assert.Contains("StyleGrass.Prepare(minX, minZ, maxX, maxZ, GrassFilter(shapes, fields, square, sq, rivers, banks, new SpotGrid(Spots(space)), roads),", view, StringComparison.Ordinal);
+        Assert.Contains("StyleGrass.Begin(minX, minZ, maxX, maxZ, GrassFilter(_shapes, _fields, square, sq, rivers, banks, _spots, _roads, _treeMap),", view, StringComparison.Ordinal);
+        Assert.Contains("StyleGrass.Prepare(minX, minZ, maxX, maxZ, GrassFilter(shapes, fields, square, sq, rivers, banks, new SpotGrid(Spots(space)), roads, map),", view, StringComparison.Ordinal);
         // Même clé : signature de la carte, nombre de champs et de rivières.
-        Assert.Contains("_treeMap.Signature + \"|\" + _fields.Count + \"|\" + _rivers.Count", view, StringComparison.Ordinal);
-        Assert.Contains("map.Signature + \"|\" + fields.Count + \"|\" + riverPoints.Count", view, StringComparison.Ordinal);
+        Assert.Contains("_treeMap.Signature + \"|\" + _fields.Count + \"|\" + _rivers.Count + \"|\" + StyleWorld.GroundVersion", view, StringComparison.Ordinal);
+        Assert.Contains("map.Signature + \"|\" + fields.Count + \"|\" + riverPoints.Count + \"|\" + StyleWorld.GroundVersion", view, StringComparison.Ordinal);
         Assert.Contains("_treeMap = map;", view, StringComparison.Ordinal);
         // Même tablier du pont que celui posé par le décor, même place pavée.
         Assert.Contains("(float x0, float z0, float x1, float z1, float rise) = DeckOf(space);", view, StringComparison.Ordinal);

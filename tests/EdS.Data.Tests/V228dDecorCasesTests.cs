@@ -71,7 +71,9 @@ public sealed class V228dDecorCasesTests : IDisposable
             .Sum(o => Area(CellDecor.ClipPolygon(o.Points.Select(p => (p.X.Raw / 1e4, p.Z.Raw / 1e4)).ToList(), bounds)));
         Assert.Equal(water, sets.Sum(s => s.Water.Sum(Area) + s.Ice.Sum(Area)), 3);   // V2.44.3 : la bande du lac gelé à part
         Assert.True(sets.Sum(s => s.Ice.Sum(Area)) > 20 * 300);   // V2.44.3 : la bande de 20 m du lac gelé, seule eau qui gèle
-        Assert.Equal(whole.Roads.Sum(r => Length(r.Points)), sets.Sum(s => s.Roads.Sum(r => Length(r.Points))), 3);
+        // V3.29.1 : un chemin de terre suit son axe dessiné (PathLooks), pas la ligne brisée des données.
+        PathLooks paths = PathLooks.Of(whole);
+        Assert.Equal(whole.Roads.Sum(r => Length(r.Paved ? r.Points : paths.Axis(r.Id).Select(p => (p.X, p.Z)).ToList())), sets.Sum(s => s.Roads.Sum(r => Length(r.Points))), 3);
         var rocks = sets.SelectMany(s => s.Rocks).Select(r => r.Id).ToList();
         Assert.Equal(rocks.Count, rocks.Distinct().Count());
         int expected = whole.Obstacles.Where(o => StyleRules.RockFace(o.Id))
