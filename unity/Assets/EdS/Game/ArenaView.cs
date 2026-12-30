@@ -1307,6 +1307,7 @@ namespace EdS.Game
             _space.Trees(camera);   // V2.25.4 : saison, veines du corrompu, imposteurs tournés vers la caméra
             FrameProbe.Lap("décor : arbres");   // V2.96 (défaut 35) : relevé détaillé
             CellStreamView.Frame(camera);   // V2.27 : au plus 2 ms de construction par image
+            CountryView.Frame(camera, _player.transform.position);   // V3.29.2 : la rase campagne
         }
 
         /// <summary>V2.25.4 : saison du monde (0 printemps à 3 hiver) pour le feuillage des arbres de l'atelier.</summary>
