@@ -57,7 +57,7 @@ namespace EdS.Game
             _mood.Sync(a, camera, deltaTime);
             Watch(a, camera, deltaTime);
             foreach (Shown s in _shown.Values)
-                if (s.Moving != null && s.Root != null) Move(s, deltaTime);
+                if (s.Root != null) Move(s, deltaTime);
             _sinceSync += deltaTime;
             if (_sinceSync < 0.25f && _shown.Count > 0) return;
             _sinceSync = 0f;
@@ -127,6 +127,7 @@ namespace EdS.Game
         private void Move(Shown s, float deltaTime)
         {
             s.Pose = Mathf.MoveTowards(s.Pose, s.Wanted, deltaTime / 0.45f);
+            if (s.Moving == null) return;   // piège pas remarqué, gaz, sceau éteint : rien ne bouge (revue Codex de la PR #447)
             float eased = s.Pose * s.Pose * (3f - 2f * s.Pose), alive = 1f - eased;
             for (int i = 0; i < s.Moving.Count; i++)
             {

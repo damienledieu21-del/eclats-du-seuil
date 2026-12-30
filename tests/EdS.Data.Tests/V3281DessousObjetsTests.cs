@@ -116,6 +116,11 @@ public sealed class V3281DessousObjetsTests
         string view = Game("DungeonView.cs");
         foreach (string motion in new[] { "Lever", "Spikes", "Blades", "Cog", "Float" }) Assert.Contains("case DungeonMotion." + motion, view);
         Assert.DoesNotContain("CreatePrimitive", view);
+        // Revue Codex de la PR #447 : des marques n'ont aucune pièce mobile (piège pas remarqué, gaz, sceau éteint) ; Move s'arrête avant de les lire.
+        Assert.DoesNotContain(DungeonShapes.Mark(DungeonMarkKind.Trap, "pointes", true, false, 1), p => p.Motion != DungeonMotion.None);
+        Assert.Empty(Of(DungeonMarkKind.Trap, "gaz"));
+        string move = view.Substring(view.IndexOf("private void Move(", System.StringComparison.Ordinal));
+        Assert.InRange(move.IndexOf("if (s.Moving == null) return;", System.StringComparison.Ordinal), 0, move.IndexOf("s.Moving.Count", System.StringComparison.Ordinal));
         Assert.Contains("combat.Announced()", view);   // les pointes jaillissent à l'impact annoncé par le moteur, jamais à un autre moment
     }
 
