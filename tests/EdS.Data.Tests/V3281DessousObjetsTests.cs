@@ -369,7 +369,8 @@ public sealed class V3281DessousObjetsTests
             }
         }
         Assert.True(tides > 0);
-        Assert.Contains("!_tidePools.Contains(light.gameObject)) light.enabled = false;", Game("SpaceView.Kit.cs"));
+        Assert.Contains("light.gameObject.SetActive(false);", Game("SpaceView.Kit.cs"));   // l'objet : un décor construit caché rallume ses lumières en se montrant
+        Assert.Contains("?? GroundRing.Plain(\"danger\"", Game("DungeonView.cs"));   // la portée d'un piège se voit même sans le shader des anneaux
     }
 
     [Fact]

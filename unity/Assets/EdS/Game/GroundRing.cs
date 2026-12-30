@@ -39,6 +39,21 @@ namespace EdS.Game
             return ring.gameObject;
         }
 
+        /// <summary>Le disque uni d'avant, de rayon <paramref name="radius"/> (m), quand le shader des anneaux manque.</summary>
+        public static GameObject Plain(string name, Transform parent, float radius, Color color)
+        {
+            GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            disc.name = name;
+            Object.Destroy(disc.GetComponent<Collider>());
+            disc.transform.SetParent(parent, false);
+            disc.transform.localScale = new Vector3(radius * 2f, 0.005f, radius * 2f);
+            if (_plain == null) _plain = ArenaView.MakeMaterial(color);
+            disc.GetComponent<Renderer>().sharedMaterial = _plain;
+            return disc;
+        }
+
+        private static Material _plain;
+
         private static Material Shared()
         {
             if (_material != null) return _material;

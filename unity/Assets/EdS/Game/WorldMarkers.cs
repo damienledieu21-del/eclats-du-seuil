@@ -291,7 +291,7 @@ namespace EdS.Game
             // Intérieurs : chaque porte, un seuil doré au sol et le nom de ce qu'il y a derrière (« Auberge de l'Aube », « Bourg d'Aube »).
             foreach (WorldMarker door in adventure.Doors())
             {
-                Marker m = Add(door, PrimitiveType.Cylinder, new Vector3(1.3f, 0.015f, 1.3f), 0.015f, new Color(0.95f, 0.72f, 0.32f), 2.6f, DoorLabelRange);
+                Marker m = Add(door, PrimitiveType.Cylinder, new Vector3(1.3f, 0.015f, 1.3f), 0.045f, new Color(0.95f, 0.72f, 0.32f), 2.6f, DoorLabelRange);
                 m.Rank = 2;
                 Material sill = Faint(Made(new Color(0.35f, 0.22f, 0.08f)), 0.35f);   // V2.86 : seuil translucide, moins vif
                 sill.EnableKeyword("_EMISSION");

@@ -116,7 +116,8 @@ namespace EdS.Game
             SettleWaters();
             if (DungeonPlan.ThemeOf(space.Obstacles) == DungeonTheme.None) return;
             foreach (Light light in _root.GetComponentsInChildren<Light>(true))
-                if (light.type == LightType.Point && light.name.StartsWith("Lumière ", System.StringComparison.Ordinal) && !_tidePools.Contains(light.gameObject)) light.enabled = false;
+                if (light.type == LightType.Point && light.name.StartsWith("Lumière ", System.StringComparison.Ordinal) && !_tidePools.Contains(light.gameObject))
+                    light.gameObject.SetActive(false);   // l'objet, pas la lumière : un décor construit caché rallume les siennes en se montrant (Concealment.Show)
             DressedSpaces.Add((_root, space, _shell != null ? new System.WeakReference<DungeonShell>(_shell) : null));
         }
 

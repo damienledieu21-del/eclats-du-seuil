@@ -196,8 +196,10 @@ namespace EdS.Game
             {
                 if (m.Radius > 0.2)
                 {
-                    GameObject danger = GroundRing.Make("danger", holder.transform, (float)m.Radius, RingKind.Danger);
-                    if (danger != null) danger.transform.localPosition = new Vector3(0f, 0.045f, 0f);
+                    // La portée d'un piège remarqué se voit toujours : sans le shader des anneaux, un disque uni, comme avant.
+                    GameObject danger = GroundRing.Make("danger", holder.transform, (float)m.Radius, RingKind.Danger)
+                        ?? GroundRing.Plain("danger", holder.transform, (float)m.Radius, new Color(0.55f, 0.18f, 0.15f));
+                    danger.transform.localPosition = new Vector3(0f, 0.045f, 0f);
                 }
                 if (m.Look == "gaz") DungeonMood.Puff("vapeur", DungeonGlow.Vapor, holder.transform);
                 else if (m.Look == "pierres") DungeonMood.Puff("voûte qui s'effrite", () => DungeonGlow.Trickle(DungeonLooks.Size(m.Kind, m.Look).Length), holder.transform);

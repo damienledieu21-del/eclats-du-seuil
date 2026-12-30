@@ -48,8 +48,30 @@ namespace EdS.Game
             _running._pass = pass;
             _running._zone = zone;
             DontDestroyOnLoad(_running.gameObject);
-            _running.StartCoroutine(_running.Walk(folder));
+            _running.StartCoroutine(_running.Guard(_running.Walk(folder)));
             return "Photos en cours (environ 7 minutes) : " + folder;
+        }
+
+        /// <summary>Suit <paramref name="walk"/> ; une erreur l'arrête, est écrite, et la tournée peut repartir (relecture indépendante de la PR #447).</summary>
+        private IEnumerator Guard(IEnumerator walk)
+        {
+            while (true)
+            {
+                object next;
+                try
+                {
+                    if (!walk.MoveNext()) yield break;
+                    next = walk.Current;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                    DungeonMood.Eye = null;
+                    Destroy(gameObject);
+                    yield break;
+                }
+                yield return next;
+            }
         }
 
         private IEnumerator Walk(string folder)
