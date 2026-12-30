@@ -2839,6 +2839,28 @@ toutes pareilles sur la neige. Sous la neige, sept touffes sur dix sont maintena
 **Limites** : les sons n'ont pas été écoutés, et le réseau, la garde et la traînée n'ont pas été regardés de près. Le contact du geste est une estimation, la même que l'avance des adversaires, pas une mesure de chaque animation. Une forme simple sans modèle (mannequin) ne se penche
 pas ; le modèle du Grand Solitaire se penche mais ne se fige pas. Un coup donné au tick même d'un changement de secteur n'est pas montré ; son nombre, si.
 
+## L'enveloppe des dessous (V3.28.0)
+
+« Go » de Damien du 29 décembre 2026. Affichage seulement. Règles, thèmes, coûts comptés et liste de ce qu'il faut regarder : [DESSOUS.md](DESSOUS.md). Rien à préparer,
+rien à importer, aucun achat ; aucun réglage d'import n'est touché.
+
+- **Où** : `SpaceView.Shell.cs` (appelé par `Cave`) calcule `DungeonShell` et les images du thème sur un fil de calcul, puis pose les morceaux par tranches (`SliceMs`).
+  Il remplace le sol, les quatre murs, les parois, les piliers et le gouffre des kits, et les voûtes des passages maçonnés. Les objets, les portes et l'eau restent ceux
+  des kits. Sans le shader, ou si le calcul échoue, l'ancienne boîte est construite.
+- **Matière** : « EdS/Dessous », une par dessous, emportée par la construction (`EdsBuildShaders.DessousName`). Trois images de 1 024 ou 512 points, calculées au
+  chargement (`DungeonImages`), jamais réduites par le réglage des textures ; celles des deux derniers dessous sont gardées.
+- **Préchauffage** : le relevé des variantes (`ShaderWarmup`, menu « Shaders ») se fait en jouant sur le PC ; il ne contient « EdS/Dessous » qu'une fois refait en
+  passant par un dessous. D'ici là, la première entrée peut marquer un temps.
+- **Lumière** : cuite dans les couleurs de sommets, avec le sens d'où elle vient. L'enveloppe est sur la couche 30 ; les lumières fixes (`CaveGlow`) l'excluent
+  (`cullingMask`) et n'éclairent que les objets et les personnages. La lanterne du héros, elle, l'éclaire. L'enveloppe ne porte pas d'ombre, elle en reçoit.
+- **Le jour** des portes suit l'heure (`DungeonSkin.Show`, appelé par `CaveDaylight`). Le « Noir complet » garde 12 % de la lumière cuite.
+- **Caméra** : `CameraRig.Room` (`DungeonRoom`) raccourcit le bras devant la roche, la voûte et ce qui y pend ; 5,5 m au départ, 8 m au plus. Un pilier mince qui
+  cache le héros s'efface ; un mur, jamais : la caméra ne passe pas derrière lui.
+- **Réglage en direct** (éditeur) : `DessousTuning.Names()`, `Set("lumiere", 1.3)`, `Reset("lumiere")`, `ResetAll()`. Noms : lumiere, relief, humidite, jour, lueurs, ambiance,
+  fond, ombre, vacillement.
+- **Aperçu hors de Unity** : `dotnet run --project src/EdS.Cli -c Release -- apercu-dessous <scène>` (écrit aussi les coûts), puis
+  `python3 -I scripts/atelier/dessous/apercu.py <scène> <sortie>`. Les objets du kit y sont si `scripts/atelier/dessous/maillages.py` (Blender) a été lancé avant.
+
 ## Le sol de la place et l'herbe (V3.26.5)
 
 Accord de Damien du 29 décembre 2026 (« place vitrine ») : prés d'un vert uni, touffes d'une autre couleur que leur sol, bord des pavés tiré à la règle, flaques

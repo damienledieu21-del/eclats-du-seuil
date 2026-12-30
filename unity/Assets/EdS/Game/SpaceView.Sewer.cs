@@ -164,6 +164,7 @@ namespace EdS.Game
                 Box("Passerelle (garde-corps ouest)", new Vector3(x0 + 0.08f, 0.6f, cz), new Vector3(0.12f, 0.08f, length), wood, woodTile);
                 Box("Passerelle (garde-corps est)", new Vector3(x1 - 0.08f, 0.6f, cz), new Vector3(0.12f, 0.08f, length), wood, woodTile);
             }
+            if (_shell != null) return;   // V3.28.0 : les voûtes des passages sont dans l'enveloppe
             foreach (var span in SewerLooks.Arches(space.Obstacles))
             {
                 float x0 = (float)span.MinX, x1 = (float)span.MaxX, z0 = (float)span.MinZ, z1 = (float)span.MaxZ;

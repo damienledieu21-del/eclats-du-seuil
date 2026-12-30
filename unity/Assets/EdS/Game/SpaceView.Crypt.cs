@@ -133,6 +133,8 @@ namespace EdS.Game
             // sortir de l'aire (dans le mur) ; le modèle est posé sur la même emprise.
             var steps = CryptLooks.StairSteps(door.X, door.Z, minX, minZ, maxX, maxZ);
             if (steps.Count == 0) return;
+            // V3.28.0 : une porte percée dans un mur du plan (le reliquaire secret) : sa volée serait dans la pierre ; l'enveloppe y ouvre un passage voûté.
+            if (_shell != null && _shell.Plan.Rock((steps[0].MinX + steps[steps.Count - 1].MaxX) / 2, (steps[0].MinZ + steps[steps.Count - 1].MaxZ) / 2) > 0) return;
             float sx0 = (float)steps.Min(s => s.MinX), sz0 = (float)steps.Min(s => s.MinZ), sx1 = (float)steps.Max(s => s.MaxX), sz1 = (float)steps.Max(s => s.MaxZ);
             if (FitMineModel(CryptModel(CryptLooks.Folder, name), "Escalier de crypte (" + door.Id + ")", sx0, sz0, sx1, sz1, (float)CryptLooks.StairsHeight, false)) return;
             // Escalier de remplacement : cinq marches qui montent le long du bord.

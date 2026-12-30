@@ -435,7 +435,7 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
             readers.Add(Path.GetFileNameWithoutExtension(file));
             Assert.True(text.IndexOf("Lighting.hlsl", StringComparison.Ordinal) is int light and >= 0 && light < text.IndexOf("#include \"SoleilOmbre.hlsl\"", StringComparison.Ordinal), name);
         }
-        Assert.Equal(new[] { "Berge", "Campagne", "Crue", "Feuillage", "Herbe", "Neige", "Sol" }, readers.OrderBy(n => n, StringComparer.Ordinal));
+        Assert.Equal(new[] { "Berge", "Campagne", "Crue", "Dessous", "Feuillage", "Herbe", "Neige", "Sol" }, readers.OrderBy(n => n, StringComparer.Ordinal));
         Assert.Equal(2, Regex.Matches(Source("Feuillage.shader"), @"EdsSoleil\(").Count);   // V3.29.2 : l'ombre, et l'ombre un peu plus près du soleil
     }
 
