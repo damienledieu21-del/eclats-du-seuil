@@ -575,7 +575,11 @@ namespace EdS.Game
             var road = new List<Vector3>();
             var roadTris = new List<int>();
             var roadUv = new List<Vector2>();
-            foreach (CellRoad r in set.Roads) Ribbon(r, road, roadTris, roadUv);
+            // V3.29.1 : la rive qui serpente et les chemins usés, avec la matière de la berge ; sans elle, l'eau nue et les rubans droits d'avant.
+            bool soft = !_envers && StyleWorld.RiverBank() != null && StyleWorld.SoftBank;
+            foreach (CellRoad r in set.Roads)
+                if (!soft || r.Paved) Ribbon(r, road, roadTris, roadUv);
+            if (soft) Soft(root, set);
             AddMesh(root, "Routes", road, roadTris, _road, false, roadUv);
             var trunks = new List<Vector3>();
             var trunkTris = new List<int>();
@@ -658,6 +662,39 @@ namespace EdS.Game
                 }
             }
             return root;
+        }
+
+        private ShoreLooks _shore;
+
+        /// <summary>
+        /// V3.29.1 : la rive de l'eau de la case et ses chemins de terre, un seul maillage chacun : la même ligne d'eau et le même tracé que de près
+        /// (<see cref="ShoreLooks.Far"/>, <see cref="PathLooks.Ribbon"/>), fondus dans l'herbe.
+        /// </summary>
+        private void Soft(GameObject root, CellDecorSet set)
+        {
+            if (set.Water.Count > 0)
+            {
+                if (_shore == null) _shore = SpaceView.SidesOf(_whole).Result.Shore;   // en calcul depuis le début du décor
+                Place("Rives", _shore.Far((set.MinX, set.MinZ, set.MaxX, set.MaxZ), _hole, WaterfallLooks.CellWater));
+            }
+            PathLooks paths = null;
+            var ribbons = new ShoreMesh();
+            foreach (CellRoad r in set.Roads)
+                if (!r.Paved) (paths = paths ?? PathLooks.Of(_whole)).Ribbon(r.Points, (x, z) => _relief.Height(x, z), ribbons);
+            Place("Chemins", ribbons);
+
+            void Place(string name, ShoreMesh shape)
+            {
+                if (shape.Triangles.Count == 0) return;
+                Mesh mesh = SpaceView.MeshOf(root.name + " " + name, shape);
+                _meshes.Add(mesh);
+                var go = new GameObject(name);
+                go.transform.SetParent(root.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                MeshRenderer renderer = go.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = StyleWorld.RiverBank();
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+            }
         }
 
         /// <summary>V3.15.5 : les pièces du kit des coteaux et des collines de la case (<see cref="CoteauxLooks.ForCell"/>) dont le modèle est là ; aucune dans l'Envers.</summary>
