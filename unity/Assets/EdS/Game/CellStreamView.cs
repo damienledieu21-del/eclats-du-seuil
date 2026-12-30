@@ -201,11 +201,13 @@ namespace EdS.Game
             if (map == null || map.Indoor || map.Region == null)
             {
                 if (_current != null) _current._root.SetActive(false);
+                CountryView.Hide();   // V3.29.2
                 StyleWorld.ViewDistance = 0f;
                 yield break;
             }
             StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
             GroundRelief relief = StyleWorld.Relief;
+            CountryView.Prepare(map.Whole, relief);   // V3.29.2 : son calcul avance pendant que les cases se font
             string key = KeyOf(decorKey ?? map.Signature, map.Envers, covered, zoneForest, profile, relief);
             // V3.05 (7e partie) : les cases de la fenêtre voisine, préparées en marchant (StepNext) ; V3.05 (8e partie) (portes sans écran) :
             // ou celles d'une zone du dehors gardées de côté en passant une porte (une seule vue) : reprises.
@@ -284,6 +286,7 @@ namespace EdS.Game
                 }
             }
             _current._root.SetActive(true);
+            CountryView.Use(_current._whole, _current._relief, _current._hole, zoneForest);   // V3.29.2 : la rase campagne, et les forêts des cases
             FrameProbe.Lap("zone : cases du sol montrées");   // V3.05 (8e partie) : relevé à part
             StyleWorld.ViewDistance = (float)profile.ViewMeters;
         }
@@ -586,6 +589,7 @@ namespace EdS.Game
             foreach (CellTree t in set.Trees)
             {
                 if (_envers) break;   // V2.94 : pas d'arbres simplifiés dans l'Envers (défaut 28)
+                if (CountryView.Draws(_envers)) break;   // V3.29.2 : la campagne dessine les forêts, de près et de loin (sans elle, ces arbres simples restent)
                 // V3.00 (défaut 17) : sous la fenêtre de la zone, près de son centre, les arbres des grandes forêts sont ceux, détaillés, de la
                 // vue de la zone (SpaceView.RegionForest).
                 if (CellDecor.ZoneOwns(t.X, t.Z, _hole, _zoneForest)) continue;

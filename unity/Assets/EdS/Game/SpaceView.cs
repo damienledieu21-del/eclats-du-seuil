@@ -3122,7 +3122,7 @@ namespace EdS.Game
         }
 
         private const string FadeId = "_Fade", BaseColorId = "_BaseColor", BaseMapName = "_BaseMap", BumpMapId = "_BumpMap", PrevMapId = "_PrevMap",
-            HasPrevId = "_HasPrev", GlowColorId = "_GlowColor";
+            HasPrevId = "_HasPrev", PrevColorId = "_PrevColor", GlowColorId = "_GlowColor";
 
         /// <summary>
         /// V3.23.25 (relecture indépendante de la PR #397 : les arbres de l'atelier, au shader découpé « EdS/Feuillage » sans « _Surface »,
@@ -3155,6 +3155,11 @@ namespace EdS.Game
             if (solid.HasProperty(BumpMapId)) copy.SetTexture(BumpMapId, solid.GetTexture(BumpMapId));
             if (solid.HasProperty(PrevMapId)) copy.SetTexture(PrevMapId, solid.GetTexture(PrevMapId));
             if (solid.HasProperty(HasPrevId)) copy.SetFloat(HasPrevId, solid.GetFloat(HasPrevId));
+            if (solid.HasProperty(PrevColorId))   // V3.29.2 : la teinte des feuilles suit la saison
+            {
+                copy.SetColor(PrevColorId, solid.GetColor(PrevColorId));
+                copy.SetColor(BaseColorId, solid.GetColor(BaseColorId));
+            }
             if (solid.HasProperty(GlowColorId)) copy.SetColor(GlowColorId, solid.GetColor(GlowColorId));
         }
 

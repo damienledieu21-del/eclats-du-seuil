@@ -33,6 +33,9 @@ Shader "EdS/Feuillage"
         [HideInInspector] _FadeSrc ("__fadesrc", Float) = 1
         [HideInInspector] _FadeDst ("__fadedst", Float) = 0
         [HideInInspector] _FadeZWrite ("__fadezwrite", Float) = 1
+        // V3.29.2 : imposteur (posé par SpaceView.Trees) : correction de la couleur peinte vers celle de l'arbre proche (rgb), 1 ou 2 dans a (FeuilleImposteur) ; 0 : un arbre.
+        [HideInInspector] _Imposteur ("Imposteur", Vector) = (1, 1, 1, 0)
+        [HideInInspector] _PrevColor ("Teinte de la saison d'avant", Color) = (1, 1, 1, 1)
     }
 
     SubShader
@@ -66,6 +69,8 @@ Shader "EdS/Feuillage"
             half4 _GlowColor;
             half _HasPrev;
             half _Fade;
+            half4 _Imposteur;
+            half4 _PrevColor;
         CBUFFER_END
 
         // V2.44.3 : progression de la transition (y de _EdsSeason, adoucie, 0 à 1), posée par SeasonView.
@@ -75,9 +80,9 @@ Shader "EdS/Feuillage"
         // puis tombent une à une : l'alpha suit le mélange, le seuil découpe). Sans saison d'avant posée : la texture seule, comme avant.
         half4 Leaf(float2 uv)
         {
-            half4 now = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
+            half4 now = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv) * _BaseColor;
             if (_HasPrev < 0.5h) return now;
-            half4 before = SAMPLE_TEXTURE2D(_PrevMap, sampler_BaseMap, uv);
+            half4 before = SAMPLE_TEXTURE2D(_PrevMap, sampler_BaseMap, uv) * _PrevColor;   // V3.29.2 : chaque saison a sa teinte, fondue avec son image
             return lerp(before, now, (half)saturate(_EdsSeason.y));
         }
 
@@ -144,9 +149,11 @@ Shader "EdS/Feuillage"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
 
+            #define _SPECULAR_SETUP 1   // V3.29.2 : l'éclat se règle à part (SurfaceData.specular) : celui de l'écorce, presque rien pour les feuilles
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "SoleilOmbre.hlsl"
             #include "NeigeRouge.hlsl"
+            #include "FeuilleLumiere.hlsl"
 
             struct Attributes
             {
@@ -190,7 +197,7 @@ Shader "EdS/Feuillage"
             half4 Frag(Varyings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                half4 albedo = Leaf(input.uv) * _BaseColor;
+                half4 albedo = Leaf(input.uv);
                 clip(albedo.a - _Cutoff);
                 albedo.rgb *= input.tint;
 
@@ -198,9 +205,22 @@ Shader "EdS/Feuillage"
                 half3 normalWS = normalize(input.normalWS);
                 half3 tangentWS = normalize(input.tangentWS.xyz);
                 half3 bitangentWS = input.tangentWS.w * cross(normalWS, tangentWS);
+                half3 houppier = normalWS;
                 normalWS = normalize(TransformTangentToWorld(normalTS, half3x3(tangentWS, bitangentWS, normalWS)));
-                // Vue de dos (feuille, brin) : la normale se retourne.
-                normalWS = IS_FRONT_VFACE(facing, true, false) ? normalWS : -normalWS;
+                // V3.29.2 : les cartes des arbres de l'atelier portent la normale de leur houppier (vers le dehors), et montrent presque toutes leur dos : retournée, elle
+                // regardait le cœur de l'arbre : feuilles sans soleil, et tout le reflet rasant du ciel par-dessus, d'où leur gris-bleu. Une feuille garde sa normale.
+                half feuille = step(0.01h, _Translucency);
+                normalWS = feuille > 0.5h || IS_FRONT_VFACE(facing, true, false) ? normalWS : -normalWS;
+                // L'imposteur, un simple panneau : le volume de l'arbre, retrouvé dans sa cellule (8 angles × 4 saisons).
+                if (_Imposteur.a > 0.5h)
+                {
+                    float2 cellule = frac(input.uv * float2(8.0, 4.0)) * 2.0 - 1.0;
+                    half3 vers = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                    half3 cote = normalize(cross(half3(0.0h, 1.0h, 0.0h), vers));
+                    cote *= dot(cote, tangentWS) < 0.0h ? -1.0h : 1.0h;
+                    normalWS = normalize(cote * half(cellule.x) * 1.3h + half3(0.0h, 1.0h, 0.0h) * half(cellule.y * 1.1 + 0.25) + vers * 0.55h);
+                    albedo.rgb = FeuilleImposteur(albedo.rgb, _Imposteur);
+                }
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = input.positionWS;
@@ -209,6 +229,7 @@ Shader "EdS/Feuillage"
                 inputData.shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 inputData.fogCoord = input.fogFactor;
                 inputData.bakedGI = SampleSH(normalWS);
+                inputData.bakedGI = lerp(inputData.bakedGI, FeuilleCiel(inputData.bakedGI), feuille);   // V3.29.2 : à l'ombre, un vert, pas un turquoise
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);
 
@@ -216,16 +237,19 @@ Shader "EdS/Feuillage"
                 surface.albedo = EdsSeason(albedo.rgb, normalWS.y, input.positionWS.y);   // saisons : teinte et neige sur le dessus
                 surface.alpha = 1.0h;
                 surface.metallic = 0.0h;
-                surface.smoothness = _Smoothness;
+                surface.smoothness = _Smoothness * (1.0h - feuille);   // V3.29.2 : plus de reflet du ciel sur les feuilles
+                surface.specular = lerp(half3(0.04h, 0.04h, 0.04h), half3(0.012h, 0.012h, 0.012h), feuille);
                 surface.normalTS = normalTS;
                 surface.occlusion = 1.0h;
 
                 half4 color = UniversalFragmentPBR(inputData, surface);
 
-                // Contre-jour : la lumière du soleil traverse les feuilles vues face au soleil.
+                // Contre-jour : la lumière du soleil traverse les feuilles vues face au soleil. V3.29.2 : et celles qu'une ou deux autres cachent (l'ombre est lue
+                // un peu plus près du soleil) ; d'un vert jaune, comme une vraie feuille (FeuilleLumiere.hlsl).
                 Light sun = EdsSoleil(input.positionWS);
                 half back = saturate(dot(-inputData.viewDirectionWS, sun.direction));
-                color.rgb += albedo.rgb * sun.color * pow(back, 4.0h) * _Translucency * sun.shadowAttenuation;
+                half through = max(sun.shadowAttenuation, 0.6h * EdsSoleil(input.positionWS + sun.direction * 1.1).shadowAttenuation);
+                color.rgb += FeuilleTraverse(surface.albedo, back, dot(houppier, sun.direction)) * sun.color * (_Translucency * 1.3h * through);
                 // Essai du 21 décembre 2026 (« de grandes taches vert pâle presque blanches » sur les arbres d'été) : le revers clair des feuilles,
                 // peint dans les textures d'été, montait au blanc au soleil de midi. Une feuille verte très éclairée est adoucie sans changer de
                 // teinte, en été seulement (MeteoLooks.LeafRolloff et LeafSummer, mêmes nombres) ; ni l'ombre, ni l'écorce, ni la neige ne changent.
@@ -306,7 +330,7 @@ Shader "EdS/Feuillage"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                clip(Leaf(input.uv).a * _BaseColor.a - _Cutoff);
+                clip(Leaf(input.uv).a - _Cutoff);
                 return 0;
             }
             ENDHLSL
@@ -349,7 +373,7 @@ Shader "EdS/Feuillage"
 
             half Frag(Varyings input) : SV_Target
             {
-                clip(Leaf(input.uv).a * _BaseColor.a - _Cutoff);
+                clip(Leaf(input.uv).a - _Cutoff);
                 return input.positionCS.z;
             }
             ENDHLSL
@@ -395,7 +419,7 @@ Shader "EdS/Feuillage"
 
             half4 Frag(Varyings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
             {
-                clip(Leaf(input.uv).a * _BaseColor.a - _Cutoff);
+                clip(Leaf(input.uv).a - _Cutoff);
                 float3 normalWS = normalize(IS_FRONT_VFACE(facing, true, false) ? input.normalWS : -input.normalWS);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 octNormalWS = PackNormalOctQuadEncode(normalWS);
