@@ -176,7 +176,8 @@ namespace EdS.Game
             if (_crypt && _shell == null) CryptArches(space, rock, rockTile);   // V2.48.2 : voûtes des passages entre deux grilles
             if (_sewer) SewerBridgesAndArches(space, rock, rockTile, wood, woodTile);   // V2.49.2 : passerelles du canal, voûtes
             if (_gallery) GalleryBridges(space, rock, rockTile);   // V2.50b : ponts de pierre sur le gouffre
-            if (_drowned && _shell == null) DrownedStalactites(space, rock, rockTile);   // V2.50.1b : stalactites au plafond des grottes noyées
+            if (_shell == null)
+                if (_drowned) DrownedStalactites(space, rock, rockTile);   // V2.50.1b : stalactites au plafond des grottes noyées
             FrameProbe.Lap("zone : grotte, pièces");
             yield return true;
 

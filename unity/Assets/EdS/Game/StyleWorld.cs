@@ -864,8 +864,13 @@ namespace EdS.Game
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = fog;
-            RenderSettings.fogStartDistance = (float)(CaveTone != null ? CaveTone.FogStart : CaveLooks.FogStart);
-            RenderSettings.fogEndDistance = (float)(CaveTone != null ? CaveTone.FogEnd : CaveLooks.FogEnd);
+            RenderSettings.fogStartDistance = (float)CaveLooks.FogStart;
+            RenderSettings.fogEndDistance = (float)CaveLooks.FogEnd;
+            if (CaveTone != null)
+            {
+                RenderSettings.fogStartDistance = (float)CaveTone.FogStart;
+                RenderSettings.fogEndDistance = (float)CaveTone.FogEnd;
+            }
             if (HeroicDark)   // V3.24.4 : « Noir complet » : la brume plus proche
             {
                 RenderSettings.fogStartDistance *= (float)HeroicLooks.DarkFog;
