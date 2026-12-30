@@ -113,6 +113,9 @@ public class V3280DessousTests
                 if (plan.Pillars.Any(b => b.Distance(x, z) < 0.02) || plan.Waters.Any(b => b.Distance(x, z) < 0.02) || plan.Chasms.Any(b => b.Distance(x, z) < 0.02)) continue;
                 Assert.True(y <= 0.08, $"{p.Name} : un sommet à {y:0.00} m du sol en ({x:0.00}, {z:0.00}), dans l'aire");
                 Assert.True(y >= -0.6);
+                // Loin des murs, rien ne couvre les marques des pièges, à 1 cm (relectures de la PR #448) : sols de roche, dallages et prismes.
+                if (plan.Rock(x, z) < -0.6 && !plan.Boxes.Any(b => b.Kind != DungeonSolid.Wall && b.Distance(x, z) < 0.6))
+                    Assert.True(y <= 0.0065, $"{p.Name} : le sol monte à {y * 1000:0.0} mm en ({x:0.00}, {z:0.00})");
             }
     }
 
