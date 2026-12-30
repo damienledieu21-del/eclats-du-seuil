@@ -29,7 +29,6 @@ namespace EdS.Game
         /// </summary>
         public void Tide(bool high)
         {
-            TideShown = _drowned && high;   // V3.28.1 : la lueur d'un passage de marée suit son eau
             if (!_drowned) return;
             foreach (GameObject pool in _tidePools)
                 if (pool != null && pool.activeSelf != DrownedLooks.PoolShown(true, true, high)) pool.SetActive(DrownedLooks.PoolShown(true, true, high));

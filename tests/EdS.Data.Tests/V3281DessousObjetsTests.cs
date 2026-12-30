@@ -349,6 +349,29 @@ public sealed class V3281DessousObjetsTests
         Assert.Contains("StyleWorld.SetCaveFill(", mood);
     }
 
+    /// <summary>La lueur d'un passage de marée n'est pas cuite : c'est la lumière du décor, qui s'éteint avec l'eau, et elle seule.</summary>
+    [Fact]
+    public void Une_lueur_de_maree_n_est_jamais_une_lampe_de_l_ambiance()
+    {
+        int tides = 0;
+        foreach (DungeonPlan plan in Plans.Value.Values)
+        {
+            IReadOnlyList<DungeonLamp> lamps = DungeonLamps.For(plan);
+            for (int i = 0; i < lamps.Count; i++)
+            {
+                if (!lamps[i].Tide) continue;
+                tides++;
+                var rig = new DungeonLampRig(plan, lamps, 5);
+                rig.Choose(lamps[i].X, lamps[i].Z);
+                rig.Step(10);
+                Assert.Equal(0, rig.ShareOf(i));
+                Assert.DoesNotContain(i, Enumerable.Range(0, rig.Slots).Select(rig.LampOf));
+            }
+        }
+        Assert.True(tides > 0);
+        Assert.Contains("!_tidePools.Contains(light.gameObject)) light.enabled = false;", Game("SpaceView.Props.cs"));
+    }
+
     [Fact]
     public void Une_flamme_vacille_sans_jamais_s_eteindre()
     {

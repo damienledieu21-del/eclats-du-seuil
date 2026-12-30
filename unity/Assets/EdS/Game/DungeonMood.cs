@@ -244,12 +244,11 @@ namespace EdS.Game
             StyleWorld.SetCaveFill(_fill.x, _fill.y, _fill.z);
         }
 
-        /// <summary>Ce qu'une lampe donne maintenant : une flamme vacille, le jour suit l'heure, une lueur de marée suit la marée.</summary>
+        /// <summary>Ce qu'une lampe donne maintenant : une flamme vacille, le jour suit l'heure.</summary>
         private float Breath(int lamp, float day, float time)
         {
             DungeonLamp l = _lamps[lamp];
             if (l.Kind == DungeonLampKind.Day) return day;
-            if (l.Tide) return SpaceView.TideShown ? 1f : 0f;
             if (l.Flame) return (float)DungeonGlow.Flicker(_seeds[lamp], time);
             return 0.94f + 0.06f * Mathf.Sin(time * 0.9f + lamp);
         }

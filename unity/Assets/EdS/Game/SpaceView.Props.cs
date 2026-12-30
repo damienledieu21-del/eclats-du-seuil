@@ -41,9 +41,6 @@ namespace EdS.Game
             return false;
         }
 
-        /// <summary>L'eau d'un passage de marée est-elle montrée ? Sa lueur la suit (<see cref="DungeonMood"/>).</summary>
-        internal static bool TideShown { get; private set; }
-
         /// <summary>Donne aux matières d'une copie du modèle <paramref name="model"/> le shader des objets des dessous ; dehors et dans une maison, rien.</summary>
         private void KitLook(GameObject look, string model)
         {
@@ -111,14 +108,15 @@ namespace EdS.Game
 
         /// <summary>
         /// Tout le décor posé : chaque eau remplit le creux de l'enveloppe, ou prend le contour de sa margelle, d'après les bornes vraies du modèle ; sans modèle, un
-        /// bord doux dans sa boîte. Et les anciennes lumières ponctuelles des pièces s'éteignent : les lampes du lieu (<see cref="DungeonLamps"/>) les remplacent toutes.
+        /// bord doux dans sa boîte. Et les anciennes lumières ponctuelles des pièces s'éteignent : les lampes du lieu (<see cref="DungeonLamps"/>) les remplacent,
+        /// sauf la lueur d'un passage de marée, qui va et vient avec son eau et que l'enveloppe ne cuit pas.
         /// </summary>
         private void DungeonDress(CombatSpace space)
         {
             SettleWaters();
             if (DungeonPlan.ThemeOf(space.Obstacles) == DungeonTheme.None) return;
             foreach (Light light in _root.GetComponentsInChildren<Light>(true))
-                if (light.type == LightType.Point && light.name.StartsWith("Lumière ", System.StringComparison.Ordinal)) light.enabled = false;
+                if (light.type == LightType.Point && light.name.StartsWith("Lumière ", System.StringComparison.Ordinal) && !_tidePools.Contains(light.gameObject)) light.enabled = false;
             DressedSpaces.Add((_root, space, _shell != null ? new System.WeakReference<DungeonShell>(_shell) : null));
         }
 

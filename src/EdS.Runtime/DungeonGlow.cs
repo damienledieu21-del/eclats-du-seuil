@@ -327,7 +327,7 @@ namespace EdS.Runtime
             {
                 DungeonLamp l = _lamps[i];
                 double d2 = (l.X - x) * (l.X - x) + (l.Z - z) * (l.Z - z);
-                _wanted[i] = d2 < 9 || _plan.Sees(x, z, l.X + l.Nx * 0.4, l.Z + l.Nz * 0.4, 0.15) ? 1 : 0;
+                _wanted[i] = !l.Tide && (d2 < 9 || _plan.Sees(x, z, l.X + l.Nx * 0.4, l.Z + l.Nz * 0.4, 0.15)) ? 1 : 0;   // une lueur de marée : la vraie lumière du décor, qui va et vient avec l'eau
             }
             for (int s = 0; s < _slots.Length; s++)
                 if (_slots[s] >= 0) _leaving[s] = _wanted[_slots[s]] <= 0 || Far(_slots[s], x, z) > Reach + 1;

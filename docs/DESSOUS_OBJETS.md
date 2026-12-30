@@ -29,7 +29,8 @@ préparer, rien à réimporter. **Rien n'a encore été vu dans Unity** : les im
   contour intérieur de la margelle, relevé sur les modèles.
 - **Lumières** : une flamme, un halo, des braises et une fumée fine à chaque lampe de `DungeonLamps` ; le support d'une lampe de mur est celui de l'enveloppe. Toutes les
   lampes vues du héros éclairent les objets par le shader ; les 3 plus proches (5 sur un PC complet, 1 au téléphone) sont de vraies lumières, pour les personnages : leur
-  part au shader baisse d'autant, jamais deux fois la même lumière. Elles excluent la couche des murs (30, `DungeonSkin.Layer`), où la leur est cuite.
+  part au shader baisse d'autant, jamais deux fois la même lumière. Elles excluent la couche des murs (30, `DungeonSkin.Layer`), où la leur est cuite ;
+  seule la lueur d'un passage de marée, qui va et vient avec l'eau, reste la lumière du décor et éclaire aussi les murs.
 - **Lumière sans source** (`DungeonGlow.Ambience`, `StyleWorld.SetCaveFill`) : les personnages et les objets n'ont pas la lumière cuite des murs ; avec le même remplissage froid
   partout, ils étaient blêmes dans le noir et gris près d'une torche. Il baisse de moitié loin des lampes et prend leur couleur auprès d'elles, en fondu, à la place du
   héros (pas à celle de chaque personnage). Avec l'ancienne boîte, rien ne change.
@@ -71,8 +72,7 @@ personnage gris moyen, avec la caméra et la courbe d'image de l'aperçu de l'en
 - Les trois shaders ont été compilés avec DXC et les fichiers d'URP 6000.3 (Direct3D et Vulkan), **pas avec FXC**, celui de Unity pour Direct3D 11.
 - Les lampes d'une autre pièce ne comptent que si le héros peut les voir : derrière lui, un objet peut s'éteindre en 0,6 s quand il passe un angle.
 - La lumière sans source suit le héros : un ennemi au loin, près d'une torche, a celle du héros (plus sa vraie lumière si c'est une des 3 plus proches).
-- Le sol de l'enveloppe bouge de −5 à +2,6 cm : un piège ou une dalle, posés à zéro, peuvent laisser un jour de 2 à 3 cm sous un bord. Les anneaux (4,5 et 7 cm) passent
-  au-dessus de toutes les bosses.
+- Le sol de l'enveloppe bouge de −4,5 à +0,6 cm : un piège ou une dalle, posés à zéro, restent entiers mais peuvent laisser un jour de 2 à 4 cm sous un bord.
 - Le passage noyé d'une porte d'eau n'est pas creusé par l'enveloppe : son eau reste une flaque aux bords ronds, devant la porte.
 - Les modèles des portes (échelles, ascenseur, passages, passerelles) ne sont pas dans les images de contrôle.
 - Le coffre, l'urne et les énigmes gardent dehors la matière ordinaire des étals : `EdS/Objet` n'est réglé que pour la pénombre.
