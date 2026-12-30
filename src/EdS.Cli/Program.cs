@@ -50,6 +50,8 @@ switch (args[0])
         return EdS.Tools.Map.RegionMap.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "etals":   // essai du 22 décembre 2026 : maillages des étals d'artisan, pour leur planche de contrôle hors Unity
         return EdS.Tools.Stalls.StallSheet.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
+    case "dessous-objets":   // V3.28.1 : maillages des objets des dessous, pour leur planche de contrôle hors de Unity (scripts/atelier/dessous_objets/apercu.py)
+        return EdS.Tools.Dungeons.DungeonSheet.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "apercu-crue":   // essai du 22 décembre 2026 : la vallée en crue, pour la voir hors de Unity (scripts/apercu_rendu.py)
         return EdS.Tools.Map.FloodPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "apercu-neige":   // essai du 23 décembre 2026 : la neige de la place du Bourg, pour la voir hors de Unity (scripts/apercu_rendu.py)
@@ -579,6 +581,7 @@ static void PrintHelp()
     Console.WriteLine("                                                 guilde, chenil, machefer, glace, concours, ponton, forge, runes, piege, enigme, photo, etal, lettre, noces-voeux, noces-lendemain ; donjons : cascade, mine, abbaye,");
     Console.WriteLine("                                                 galeries, noyees (devant l'entrée), egouts (levier du piège) (liste détaillée : eds essai-sauvegarde sans argument) ;");
     Console.WriteLine("                                                 --solitaire [--depuis AAAA-MM-JJTHH:MM] : prochaines apparitions du Grand Solitaire");
+    Console.WriteLine("  eds dessous-objets sortie.json [zone.crypte_tombeau]");
     Console.WriteLine("  eds etals sortie.json [--data D] [--classe complet|modeste|telephone]");
     Console.WriteLine("  eds apercu-crue <dossier> [--data D] [--scenarios S]");
     Console.WriteLine("  eds apercu-neige <dossier> [--data D] [--scenarios S]");

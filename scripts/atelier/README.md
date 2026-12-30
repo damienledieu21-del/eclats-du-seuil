@@ -216,6 +216,8 @@ v/bin/python -I facades/boucher_trous.py $B                    # ajoute les face
 `maillages.py` et `masques.py` s'en servent : les masques ne dépendent pas des faces ajoutées. Ensuite, relancer `maillages.py` et `masques.py`. Dans `trous.py`, un
 objet mince aux deux faces confondues (les ciseaux de l'enseigne) peut rester un peu rouge sans être un trou.
 
+Le dossier `dessous_objets/` (V3.28.1) montre hors de Unity les objets et l'ambiance des dessous, avec les formules mêmes des shaders : voir l'en-tête de `apercu.py`.
+
 ## Rives et chemins de la campagne (V3.29.1)
 
 `rives/apercu.py` dessine hors de Unity un coin de campagne que le jeu calcule, avec les formules de `Sol.hlsl` et `Berge.hlsl`. L'eau imite celle du jeu ; pontons, murs et

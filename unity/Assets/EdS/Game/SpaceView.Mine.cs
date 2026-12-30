@@ -44,9 +44,9 @@ namespace EdS.Game
             float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f, height = (float)MineLooks.HeightOf(piece);
             if (piece == MinePiece.River)
             {
-                // L'eau de la rivière souterraine, et son lit sombre dessous.
-                Prism(o.Id + " lit", points.Select(p => new Vector3(p.x, -0.3f, p.z)).ToList(), 0.3f, Tinted(rock, new Color(0.35f, 0.35f, 0.4f), "lit de la rivière souterraine"), false, rockTile);
-                _waters.Add(Prism(o.Id + " eau", points.Select(p => new Vector3(p.x, 0.04f, p.z)).ToList(), 0.04f, _water, false));
+                // L'eau de la rivière souterraine, et son lit sombre dessous (V3.28.1 : sauf dans le creux de l'enveloppe).
+                if (!Bedded(o.Id)) Prism(o.Id + " lit", points.Select(p => new Vector3(p.x, -0.3f, p.z)).ToList(), 0.3f, Tinted(rock, new Color(0.35f, 0.35f, 0.4f), "lit de la rivière souterraine"), false, rockTile);
+                _waters.Add(DungeonWater(o.Id, null, points, true));   // V3.28.1
                 return true;
             }
             Color seuil = new Color((float)MineLooks.SeuilCrystal.R, (float)MineLooks.SeuilCrystal.G, (float)MineLooks.SeuilCrystal.B);
@@ -94,6 +94,7 @@ namespace EdS.Game
             copy.name = id + " (" + model.name + ")";
             foreach (Collider c in copy.GetComponentsInChildren<Collider>()) Object.Destroy(c);
             copy.transform.position = new Vector3(x, 2.4f, z);
+            KitLook(copy, model.name);   // V3.28.1
         }
 
         /// <summary>
@@ -116,6 +117,7 @@ namespace EdS.Game
                 StyleLook.VisibleBounds(look, out b);
                 look.transform.position += new Vector3((x0 + x1) / 2f - b.center.x, -b.min.y, (z0 + z1) / 2f - b.center.z);
             }
+            KitLook(look, model.name);   // V3.28.1
             if (occludes) AddModelOccluders(look);
             return true;
         }
@@ -162,6 +164,7 @@ namespace EdS.Game
                 foreach (Collider c in copy.GetComponentsInChildren<Collider>()) Object.Destroy(c);
                 copy.transform.rotation = turn;
                 copy.transform.position = center;
+                KitLook(copy, model.name);   // V3.28.1
                 return;
             }
             if (door.Kind == DoorKind.Shaft)

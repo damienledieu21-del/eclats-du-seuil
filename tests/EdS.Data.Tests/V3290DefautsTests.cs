@@ -382,7 +382,8 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
         Assert.DoesNotContain("AnimateSmoke", events);
         Assert.Contains("SoftSmoke.Pillage(", events);
         Assert.Contains("SoftSmoke.Mist(", scars);
-        Assert.Contains("SoftSmoke.Mist(", dungeon);
+        Assert.Contains("DungeonMood.Puff(\"vapeur\"", dungeon);   // V3.28.1 : la vapeur d'un piège à gaz a ses propres bouffées
+        Assert.DoesNotContain("PrimitiveType", dungeon);
         Assert.Contains("Effects.SmokeMaterial", smoke);
         Assert.DoesNotContain("PrimitiveType", smoke);
         Assert.Contains("OnDestroy", smoke);   // ses maillages et matières sont rendus
@@ -394,11 +395,10 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
     public void Les_fumees_suivent_la_nuit_et_le_brouillard()
     {
         string smoke = Source("SoftSmoke.cs"), shader = Source("Particule.shader");
-        // La brume des cicatrices, dehors, s'assombrit la nuit comme la fumée du pillage ; la vapeur d'un donjon garde sa couleur.
+        // La brume des cicatrices, dehors, s'assombrit la nuit comme la fumée du pillage.
         Assert.Contains("if (outside) system.gameObject.AddComponent<SoftSmoke>().Follow(new[] { system }, color, thin);", smoke);
         Assert.Contains("StyleWorld.NightShare", smoke);
         Assert.Matches(@"SoftSmoke\.Mist\([^;]*0\.16f, true\)", Source("ScarsView.cs"));
-        Assert.Matches(@"SoftSmoke\.Mist\([^;]*0\.3f, false\)", Source("DungeonView.cs"));
         // Le brouillard les efface au loin ; neutre pour tout autre usage du même shader (étincelles, pluie, embruns, nappes à la couleur du brouillard).
         Assert.Contains("_Brume (\"Effacée par le brouillard\", Range(0, 1)) = 0", shader);
         Assert.Contains("#pragma multi_compile_fog", shader);
@@ -435,7 +435,7 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
             readers.Add(Path.GetFileNameWithoutExtension(file));
             Assert.True(text.IndexOf("Lighting.hlsl", StringComparison.Ordinal) is int light and >= 0 && light < text.IndexOf("#include \"SoleilOmbre.hlsl\"", StringComparison.Ordinal), name);
         }
-        Assert.Equal(new[] { "Berge", "Campagne", "Crue", "Dessous", "Feuillage", "Herbe", "Neige", "Sol" }, readers.OrderBy(n => n, StringComparer.Ordinal));
+        Assert.Equal(new[] { "Berge", "Campagne", "Crue", "Dessous", "Feuillage", "Herbe", "Neige", "Objet", "Sol" }, readers.OrderBy(n => n, StringComparer.Ordinal));
         Assert.Equal(2, Regex.Matches(Source("Feuillage.shader"), @"EdsSoleil\(").Count);   // V3.29.2 : l'ombre, et l'ombre un peu plus près du soleil
     }
 

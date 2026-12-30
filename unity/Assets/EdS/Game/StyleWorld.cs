@@ -453,6 +453,9 @@ namespace EdS.Game
             else Refresh();
         }
 
+        /// <summary>V3.28.1 : où est le personnage dans un dessous (sa lanterne le suit), ou null ailleurs : les lampes proches de lui (<see cref="DungeonMood"/>).</summary>
+        public static Vector3? CaveHero { get; private set; }
+
         /// <summary>V3.28.0 : le thème du dessous montré : sa brume a sa couleur et sa portée ; null : celles de <see cref="CaveLooks"/>.</summary>
         public static DungeonStyle CaveTone { get; private set; }
 
@@ -571,6 +574,7 @@ namespace EdS.Game
         public static void FollowCaveLamp(Transform hero)
         {
             bool on = Cave && !Memory && hero != null;
+            CaveHero = on ? hero.position : (Vector3?)null;
             if (!on)
             {
                 if (_caveLamp != null) _caveLamp.enabled = false;
@@ -587,6 +591,18 @@ namespace EdS.Game
             }
             _caveLamp.enabled = true;
             _caveLamp.transform.position = hero.position + Vector3.up * (float)CaveLooks.LampHeight;
+        }
+
+        /// <summary>
+        /// V3.28.1 : la lumière sans source d'un dessous à l'endroit où l'on est (<see cref="DungeonGlow.Ambience"/>, linéaire) : elle porte sur les personnages et les
+        /// objets, presque pas sur l'enveloppe, qui a la sienne. Rien ailleurs ; <see cref="Refresh"/> rend celle de <see cref="CaveLooks"/>.
+        /// </summary>
+        public static void SetCaveFill(float r, float g, float b)
+        {
+            if (!Cave || Memory || _sun == null) return;
+            float most = Mathf.Max(1e-4f, Mathf.Max(r, Mathf.Max(g, b)));
+            _sun.intensity = most * (HeroicDark ? (float)HeroicLooks.DarkFill : 1f);
+            _sun.color = new Color((float)LinearColor.ToScreen(r / most), (float)LinearColor.ToScreen(g / most), (float)LinearColor.ToScreen(b / most));
         }
 
         /// <summary>Portée et force de la lanterne du héros : plus courte et un peu plus vive dans le « Noir complet ».</summary>

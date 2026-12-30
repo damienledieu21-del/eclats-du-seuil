@@ -55,6 +55,13 @@ namespace EdS.Runtime
         private readonly List<P> _points = new List<P>(), _normals = new List<P>();
         private readonly List<(double U, double V)> _uvs = new List<(double, double)>();
         private readonly List<int> _triangles = new List<int>();
+        private readonly List<double> _shines = new List<double>();
+
+        /// <summary>V3.28.1 : lueur (0 à 1) des surfaces dessinées à partir d'ici (champignons, cristaux, braises) ; 0 : aucune, comme les étals.</summary>
+        public double Shine { get; set; }
+
+        /// <summary>V3.28.1 : lueur de chaque point (<see cref="Shine"/>).</summary>
+        public IReadOnlyList<double> Shines => _shines;
 
         public IReadOnlyList<P> Points => _points;
         public IReadOnlyList<P> Normals => _normals;
@@ -99,6 +106,7 @@ namespace EdS.Runtime
             _points.Add(world);
             _normals.Add(normal.Unit);
             _uvs.Add(uv);
+            _shines.Add(Shine);
             return _points.Count - 1;
         }
 
@@ -376,6 +384,84 @@ namespace EdS.Runtime
                 double inside = layer == 0 || layer == 3 ? 0 : 1;
                 return (0.5 + 0.49 * outline[k].X / w * inside, 0.5 + 0.49 * outline[k].Y / w * inside);
             });
+        }
+
+        // --- V3.28.1 : pièces à arêtes abattues (objets des dessous) ----------------------------------------------------------------------------
+
+        /// <summary>
+        /// V3.28.1 : facette plate à 3 sommets ou plus, tournée vers le dehors (à l'opposé de <paramref name="inside"/>). Une matière qui a un fil le garde à
+        /// l'échelle, le long du plus grand côté ; les autres montrent un morceau de leur case à la mesure de la facette, jamais étiré.
+        /// </summary>
+        public void Facet(string cell, P inside, params P[] corners)
+        {
+            StallCell c = StallAtlas.Cell(cell);
+            P n = P.Cross(corners[1] - corners[0], corners[2] - corners[0]);
+            if (n.Length < 1e-12) return;
+            n = n.Unit;
+            bool flip = P.Dot(n, corners[0] - inside) < 0;
+            if (flip) n = n * -1;
+            P along = corners[1] - corners[0], other = corners[corners.Length - 1] - corners[0];
+            P right = (other.Length > along.Length ? other : along).Unit, up = P.Cross(n, right).Unit;
+            double u0 = double.MaxValue, v0 = double.MaxValue, u1 = double.MinValue, v1 = double.MinValue;
+            foreach (P p in corners)
+            {
+                double u = P.Dot(p, right), v = P.Dot(p, up);
+                u0 = Math.Min(u0, u);
+                u1 = Math.Max(u1, u);
+                v0 = Math.Min(v0, v);
+                v1 = Math.Max(v1, v);
+            }
+            double wideU = c.MetersU > 0 ? c.MetersU : 0.5, wideV = c.MetersV > 0 ? c.MetersV : 0.5;
+            double lu = Math.Min(1, (u1 - u0) / wideU), lv = Math.Min(1, (v1 - v0) / wideV);
+            double shift = Hash(corners[0].X * 7.3 + corners[0].Y * 3.1 + corners[0].Z * 5.7 + n.X * 2.3 + n.Y);
+            double su = (1 - lu) * shift, sv = (1 - lv) * Hash(shift * 13.7);
+            P normal = _frame.Turn(n);
+            int first = _points.Count;
+            foreach (P p in corners)
+                Add(_frame.At(p), normal, StallAtlas.Uv(c, su + lu * (P.Dot(p, right) - u0) / Math.Max(1e-9, u1 - u0), sv + lv * (P.Dot(p, up) - v0) / Math.Max(1e-9, v1 - v0)));
+            for (int i = 1; i + 1 < corners.Length; i++) _triangles.AddRange(flip ? new[] { first, first + i + 1, first + i } : new[] { first, first + i, first + i + 1 });
+        }
+
+        /// <summary>
+        /// V3.28.1 : boîte aux arêtes abattues de <paramref name="bevel"/> m, posée sur (cx, cz), de <paramref name="y0"/> à <paramref name="y0"/> +
+        /// <paramref name="sy"/> ; <paramref name="top"/> : largeur du dessus en part de celle du bas (fruit d'une pierre taillée). Le dessous n'est pas dessiné.
+        /// </summary>
+        public void Beveled(string cell, double cx, double y0, double cz, double sx, double sy, double sz, double bevel, double top = 1, string? edge = null)
+        {
+            double b = Math.Max(1e-4, Math.Min(bevel, 0.49 * Math.Min(sx, Math.Min(sy, sz)))), hx = sx / 2, hz = sz / 2;
+            P o = new P(cx, y0 + sy / 2, cz);
+            // Quatre coins par étage : bas, haut du flanc, bord du dessus ; chaque coin du flanc est coupé en deux points.
+            P[] Ring(double y, double k, double cut, double shrink)
+            {
+                double x = hx * k - shrink, z = hz * k - shrink;
+                return new[]
+                {
+                    new P(cx - x + cut, y, cz - z), new P(cx + x - cut, y, cz - z), new P(cx + x, y, cz - z + cut), new P(cx + x, y, cz + z - cut),
+                    new P(cx + x - cut, y, cz + z), new P(cx - x + cut, y, cz + z), new P(cx - x, y, cz + z - cut), new P(cx - x, y, cz - z + cut),
+                };
+            }
+            P[] low = Ring(y0, 1, b, 0), side = Ring(y0 + sy - b, top, b, 0), lid = Ring(y0 + sy, top, b * 0.4, b);
+            for (int i = 0; i < 8; i++)
+            {
+                int j = (i + 1) % 8;
+                bool corner = i % 2 == 1;
+                Facet(corner && edge != null ? edge : cell, o, low[i], low[j], side[j], side[i]);
+                Facet(edge ?? cell, o, side[i], side[j], lid[j], lid[i]);
+            }
+            Facet(cell, o, lid);
+        }
+
+        /// <summary>V3.28.1 : caillou à facettes : une boule cabossée par <paramref name="seed"/>, demi-axes (rx, ry, rz), coupée au sol y = <paramref name="ground"/>.</summary>
+        public void Rock(string cell, double cx, double cy, double cz, double rx, double ry, double rz, double seed, double rough = 0.22, int sides = 8, double ground = double.MinValue)
+        {
+            Surface(cell, sides, Math.Max(3, sides / 2), (u, v) =>
+            {
+                int i = (int)Math.Round(u * sides) % sides, j = (int)Math.Round(v * Math.Max(3, sides / 2));
+                bool pole = j == 0 || j == Math.Max(3, sides / 2);
+                double a = i * 2 * Math.PI / sides, b = (v - 0.5) * Math.PI, r = pole ? 0 : Math.Cos(b);
+                double k = 1 + rough * (2 * Hash(seed * 17.3 + (pole ? 0 : i) * 3.7 + j * 11.9) - 1);
+                return new P(cx + rx * r * k * Math.Sin(a), Math.Max(ground, cy + ry * k * Math.Sin(b)), cz + rz * r * k * Math.Cos(a));
+            }, true, true);
         }
 
         private static double Sq(double a) => a * a;
