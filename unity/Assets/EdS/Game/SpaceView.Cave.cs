@@ -150,6 +150,7 @@ namespace EdS.Game
                 float x0 = points.Min(p => p.x), x1 = points.Max(p => p.x), z0 = points.Min(p => p.z), z1 = points.Max(p => p.z);
                 // Le bassin garde son eau, avec ou sans le modèle de sa margelle.
                 if (piece == CavePiece.Pool) _waters.Add(DungeonWater(o.Id, CaveLooks.ModelFor(piece), points, false));   // V3.28.1
+                if (Bedded(o.Id)) continue;   // V3.28.1 : dans le creux de l'enveloppe, sans margelle
                 if (CaveProp(piece, o.Id, x0, z0, x1, z1)) continue;
                 // Formes de remplacement (repli sans le modèle du kit).
                 switch (piece)

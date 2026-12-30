@@ -100,6 +100,7 @@ namespace EdS.Game
             }
             // L'eau du canal et du bassin, au ras du sol, avec ou sans le modèle de sa margelle.
             if (SewerLooks.IsWater(piece)) _waters.Add(DungeonWater(o.Id, SewerLooks.ModelFor(piece), points, piece == SewerPiece.Canal));   // V3.28.1
+            if (Bedded(o.Id)) return true;   // V3.28.1 : dans le creux de l'enveloppe, qui a sa margelle
             GameObject model = CryptModel(SewerLooks.Folder, SewerLooks.ModelFor(piece));
             if (model != null && SewerLooks.TileOf(piece).HasValue && Footprint(model, out float modelLong, out float modelShort))
             {

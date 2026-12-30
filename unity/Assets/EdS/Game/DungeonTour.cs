@@ -79,13 +79,19 @@ namespace EdS.Game
                 Shoot(camera, camera.transform.position, camera.transform.rotation, Path.Combine(folder, DungeonTourPlan.GameShot(step, zone) + ".jpg"));
                 foreach (MapPlace place in _adventure.Map.Places)
                 {
-                    var eye = new Vector3((float)place.CenterX, (float)DungeonTourPlan.Eye, (float)place.CenterZ);
-                    DungeonMood.Eye = eye;   // les lampes que l'on voit d'ici, pas celles que voit le héros resté à la porte
-                    yield return new WaitForSecondsRealtime(1.5f);
-                    for (int yaw = 0; yaw < DungeonTourPlan.Yaws.Count; yaw++)
+                    DungeonPlan plan = _adventure.DungeonDecor;
+                    DungeonShell shell = null;
+                    if (plan != null) SpaceView.Dressed(plan, out shell);
+                    foreach ((double x, double z, string suffix) in DungeonTourPlan.Views(place, shell))
                     {
-                        yield return new WaitForEndOfFrame();
-                        Shoot(camera, eye, Quaternion.Euler((float)DungeonTourPlan.Pitch, (float)DungeonTourPlan.Yaws[yaw], 0f), Path.Combine(folder, DungeonTourPlan.PlaceShot(step, zone, place.Id, yaw) + ".jpg"));
+                        var eye = new Vector3((float)x, (float)DungeonTourPlan.Eye, (float)z);
+                        DungeonMood.Eye = eye;   // les lampes que l'on voit d'ici, pas celles que voit le héros resté à la porte
+                        yield return new WaitForSecondsRealtime(1.5f);
+                        for (int yaw = 0; yaw < DungeonTourPlan.Yaws.Count; yaw++)
+                        {
+                            yield return new WaitForEndOfFrame();
+                            Shoot(camera, eye, Quaternion.Euler((float)DungeonTourPlan.Pitch, (float)DungeonTourPlan.Yaws[yaw], 0f), Path.Combine(folder, DungeonTourPlan.PlaceShot(step, zone, place.Id, yaw) + suffix + ".jpg"));
+                        }
                     }
                 }
                 DungeonMood.Eye = null;

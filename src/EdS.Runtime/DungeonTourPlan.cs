@@ -40,5 +40,19 @@ namespace EdS.Runtime
 
         /// <summary>« 01_mine_galeries_b_galerie_d_entree_0 » : le lieu <paramref name="place"/>, lacet <paramref name="yaw"/> (0 ou 1).</summary>
         public static string PlaceShot(int step, string zone, string place, int yaw) => Zone(step, zone) + "_b_" + place + "_" + yaw;
+
+        /// <summary>
+        /// Les places d'où photographier un lieu : son centre, comme le 29 décembre 2026 ; et, quand ce centre est dans une paroi (ou contre elle), la place
+        /// praticable la plus proche (<see cref="DungeonShell.Lookout"/>), sous le même nom suivi de « _place ».
+        /// </summary>
+        public static IReadOnlyList<(double X, double Z, string Suffix)> Views(MapPlace place, DungeonShell? shell)
+        {
+            if (place == null) throw new System.ArgumentNullException(nameof(place));
+            var views = new List<(double, double, string)> { (place.CenterX, place.CenterZ, "") };
+            if (shell == null || shell.Plan.Rock(place.CenterX, place.CenterZ) < -0.4) return views;
+            (double x, double z) = shell.Lookout(place);
+            if (x != place.CenterX || z != place.CenterZ) views.Add((x, z, "_place"));
+            return views;
+        }
     }
 }

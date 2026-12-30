@@ -4,7 +4,7 @@
 #define EDS_OBJET_INCLUDED
 
 #define OBJET_LAMPES 40
-#define OBJET_PRES 0.6   // m² : l'objet qui porte sa lampe (cierges, cristaux) ne brûle pas à son contact
+#define OBJET_PRES 1.5   // m² : l'objet qui porte sa lampe (cierges, cristaux) ne brûle pas à son contact
 
 // Posées par le jeu (DungeonMood), les mêmes pour tous les objets ; jamais posées, elles valent 0 : ni grain, ni crasse, ni lampe.
 float4 _EdsObjet;       // force du grain (0 : aucun, téléphone), distances où il commence à s'effacer et où il n'y en a plus (m), force de la crasse

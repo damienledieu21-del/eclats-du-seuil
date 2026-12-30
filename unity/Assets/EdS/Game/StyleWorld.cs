@@ -593,6 +593,18 @@ namespace EdS.Game
             _caveLamp.transform.position = hero.position + Vector3.up * (float)CaveLooks.LampHeight;
         }
 
+        /// <summary>
+        /// V3.28.1 : la lumière sans source d'un dessous à l'endroit où l'on est (<see cref="DungeonGlow.Ambience"/>, linéaire) : elle porte sur les personnages et les
+        /// objets, presque pas sur l'enveloppe, qui a la sienne. Rien ailleurs ; <see cref="Refresh"/> rend celle de <see cref="CaveLooks"/>.
+        /// </summary>
+        public static void SetCaveFill(float r, float g, float b)
+        {
+            if (!Cave || Memory || _sun == null) return;
+            float most = Mathf.Max(1e-4f, Mathf.Max(r, Mathf.Max(g, b)));
+            _sun.intensity = most * (HeroicDark ? (float)HeroicLooks.DarkFill : 1f);
+            _sun.color = new Color((float)LinearColor.ToScreen(r / most), (float)LinearColor.ToScreen(g / most), (float)LinearColor.ToScreen(b / most));
+        }
+
         /// <summary>Portée et force de la lanterne du héros : plus courte et un peu plus vive dans le « Noir complet ».</summary>
         private static void LampLight()
         {

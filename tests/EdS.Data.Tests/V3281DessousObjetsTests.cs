@@ -221,6 +221,47 @@ public sealed class V3281DessousObjetsTests
         Assert.True(batches.Sum(b => b.Mesh.TriangleCount) < 110000);
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DungeonShell> Shells = new();
+
+    private static DungeonShell Shell(string id) => Shells.GetOrAdd(id, k => DungeonShell.Build(Plans.Value[k]));
+
+    [Theory]
+    [MemberData(nameof(Zones))]
+    public void Avec_l_enveloppe_les_details_sont_contre_le_mur_qu_on_voit_et_sur_son_sol(string id)
+    {
+        DungeonPlan plan = Plans.Value[id];
+        DungeonShell shell = Shell(id);
+        var foot = new DungeonFoot(shell);
+        var keep = plan.Places.Select(p => (p.CenterX, p.CenterZ)).ToList();
+        IReadOnlyList<PlacedDetail> placed = DungeonDetails.Place(plan, keep, 1, foot);
+        Assert.InRange(placed.Count, 18, DungeonDetails.MaxDetails + 4);
+        Assert.Equal(placed, DungeonDetails.Place(plan, keep, 1, new DungeonFoot(shell)));   // toujours les mêmes
+        double radius = ZoneValidator.CharacterRadius.Raw / 10000.0;
+        int moved = 0;
+        foreach (PlacedDetail d in placed)
+        {
+            Assert.All(plan.Doors, door => Assert.True(Far(door.X, door.Z, d.X, d.Z) >= DungeonDetails.DoorClear - DungeonDetails.MostBack));
+            if (d.Kind == DungeonDetail.Cobweb) continue;
+            double nx = Math.Round(Math.Sin(d.Yaw * Math.PI / 180)), nz = Math.Round(Math.Cos(d.Yaw * Math.PI / 180));
+            (double half, double depth, double height) = DungeonDetails.Size(d.Kind);
+            // Le mur est juste derrière : ni dedans (un centimètre de jeu), ni à distance.
+            double back = foot.Behind(d.X, d.Z, nx, nz, half, 0, Math.Max(0.1, height)).Least;
+            Assert.InRange(back, -0.3, 0.05);
+            Assert.True(plan.Rock(d.X, d.Z) >= -0.01, $"{id} : {d.Kind} avancé dans l'aire");
+            if (plan.Rock(d.X, d.Z) > 0.1) moved++;
+            // Sur le sol qu'on voit, à quelques centimètres près.
+            double floor = foot.Floor(d.X + nx * depth * 0.5, d.Z + nz * depth * 0.5);
+            Assert.True(Math.Abs(floor - d.Y) < 0.16, $"{id} : {d.Kind} à {d.Y:0.00} m, sol à {floor:0.00} m");
+            var m = new StallMesh();
+            m.Push(d.X, d.Y, d.Z, d.Yaw);
+            DungeonDetails.Draw(m, d.Kind, d.Variant);
+            m.Pop();
+            foreach (StallMesh.P p in m.Points)
+                if (p.Y - d.Y > DungeonDetails.Ankle) Assert.True(plan.Rock(p.X, p.Z) >= -radius, $"{id} : {d.Kind} barre le passage");
+        }
+        if (plan.Theme is DungeonTheme.Mine or DungeonTheme.Cave or DungeonTheme.Drowned) Assert.True(moved > 3, id + " : rien n'a suivi le recul des murs");
+    }
+
     private static double Far(double ax, double az, double bx, double bz) => Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
 
     // --- Lampes et lueurs ------------------------------------------------------------------------------------------------------------------------
@@ -281,6 +322,33 @@ public sealed class V3281DessousObjetsTests
         Assert.True(DungeonGlow.Lights(DeviceTier.Full) + 1 <= 8 && DungeonGlow.Lights(DeviceTier.Modest) == 3);
     }
 
+    /// <summary>L'enveloppe a déjà la lumière de ses lampes ; les personnages, non : la lumière sans source suit l'endroit.</summary>
+    [Theory]
+    [MemberData(nameof(Zones))]
+    public void Un_personnage_n_est_ni_bleme_loin_des_lampes_ni_gris_aupres_d_elles(string id)
+    {
+        DungeonPlan plan = Plans.Value[id];
+        IReadOnlyList<DungeonLamp> lamps = DungeonLamps.For(plan);
+        (double R, double G, double B) old = (DungeonGlow.Linear(CaveLooks.FillColor.R) * CaveLooks.FillIntensity, DungeonGlow.Linear(CaveLooks.FillColor.G) * CaveLooks.FillIntensity, DungeonGlow.Linear(CaveLooks.FillColor.B) * CaveLooks.FillIntensity);
+        for (double x = plan.X0 + 1; x < plan.X1; x += 2)
+            for (double z = plan.Z0 + 1; z < plan.Z1; z += 2)
+            {
+                (double r, double g, double b) = DungeonGlow.Ambience(plan, lamps, x, z, 1);
+                Assert.True(r >= old.R * DungeonGlow.FillFar - 1e-9 && g >= old.G * DungeonGlow.FillFar - 1e-9 && b >= old.B * DungeonGlow.FillFar - 1e-9, "trop noir");
+                Assert.True(Math.Max(r, Math.Max(g, b)) <= old.B * DungeonGlow.FillFar + DungeonGlow.FillMost + 1e-9, "brûlé");
+                (double nr, double ng, double nb) = DungeonGlow.Ambience(plan, lamps, x, z, 0);
+                Assert.True(nr <= r && ng <= g && nb <= b);
+            }
+        foreach (DungeonLamp l in lamps.Where(l => l.Mounted && l.Flame))
+        {
+            (double r, double g, double b) = DungeonGlow.Ambience(plan, lamps, l.X + l.Nx * 1.5, l.Z + l.Nz * 1.5, 0);
+            Assert.True(r > g && r > b, id + " : près de " + l.Id + ", la lumière n'est pas chaude");
+        }
+        string mood = Game("DungeonMood.cs");
+        Assert.Contains("light.cullingMask = ~(1 << DungeonSkin.Layer);", mood);   // les murs ont déjà cette lampe
+        Assert.Contains("StyleWorld.SetCaveFill(", mood);
+    }
+
     [Fact]
     public void Une_flamme_vacille_sans_jamais_s_eteindre()
     {
@@ -331,6 +399,52 @@ public sealed class V3281DessousObjetsTests
         WaterSheet puddle = DungeonWaters.Puddle(0, 0, 4, 3, 0.03);
         Upward(puddle);
         Assert.All(puddle.Points, p => Assert.True(p.X >= 0 && p.X <= 4 && p.Z >= 0 && p.Z <= 3));
+    }
+
+    [Theory]
+    [MemberData(nameof(Zones))]
+    public void L_eau_remplit_le_creux_de_l_enveloppe_et_rien_ne_depasse(string id)
+    {
+        DungeonPlan plan = Plans.Value[id];
+        bool sewer = plan.Theme == DungeonTheme.Sewer;
+        IReadOnlyList<(double X, double Z, double Radius)> shore = DungeonDetails.Shore(plan, 1);
+        if (plan.Waters.Count == 0 || sewer) Assert.Empty(shore);   // aux égouts, la margelle est celle de l'enveloppe
+        if (plan.Waters.Count == 0) return;
+        var foot = new DungeonFoot(Shell(id));
+        foreach (DungeonBox b in plan.Waters)
+        {
+            WaterSheet w = DungeonWaters.Bed(b.X0, b.Z0, b.X1, b.Z1, sewer);
+            Upward(w);
+            Assert.True(w.Triangles.Count / 3 < 700, b.Id);
+            Assert.All(w.Points, p => Assert.True(p.X >= b.X0 && p.X <= b.X1 && p.Z >= b.Z0 && p.Z <= b.Z1 && p.Y == DungeonWaters.BedLevel && p.Depth is >= 0 and <= 1));
+            Assert.Contains(w.Points, p => p.Depth == 1);
+            // Tout autour, le sol cache le bord de la surface ; dessous, un vrai fond.
+            for (double t = 0.25; t < 1; t += 0.25)
+                foreach ((double x, double z, double nx, double nz) in new[]
+                         {
+                             (b.X0 + b.Width * t, b.Z0, 0.0, 1.0), (b.X0 + b.Width * t, b.Z1, 0.0, -1.0), (b.X0, b.Z0 + b.Depth * t, 1.0, 0.0), (b.X1, b.Z0 + b.Depth * t, -1.0, 0.0),
+                         })
+                {
+                    double dry = foot.Floor(x - nx * 0.3, z - nz * 0.3), wet = foot.Floor(x + nx * 0.75, z + nz * 0.75);
+                    if (!double.IsNaN(dry)) Assert.True(dry > DungeonWaters.BedLevel + 0.005, $"{id}, {b.Id} : la rive ({dry:0.000} m) est sous l'eau");
+                    Assert.True(wet < DungeonWaters.BedLevel - 0.3, $"{id}, {b.Id} : pas de creux ({wet:0.000} m)");
+                }
+        }
+        if (sewer) return;
+        Assert.True(shore.Count >= 12, id + " : " + shore.Count + " pierres");
+        Assert.All(shore, s => Assert.Contains(plan.Waters, b => b.Distance(s.X, s.Z) <= -s.Radius));   // jamais sur la rive où l'on marche
+        // Et sans dessin de plus : dans les maillages des détails.
+        IReadOnlyList<(int X, int Z, StallMesh Mesh)> batches = DungeonDetails.Batches(DungeonDetails.Place(plan, Array.Empty<(double, double)>(), 1), 24, shore);
+        Assert.InRange(batches.Count, 2, 12);
+        Assert.True(batches.Sum(b => b.Mesh.TriangleCount) < 110000);
+    }
+
+    [Fact]
+    public void Le_kit_ne_pose_plus_de_margelle_sur_le_creux_de_l_enveloppe()
+    {
+        Assert.Contains("if (Bedded(o.Id)) continue;", Game("SpaceView.Cave.cs"));
+        foreach (string file in new[] { "SpaceView.Sewer.cs", "SpaceView.Drowned.cs" }) Assert.Contains("if (Bedded(o.Id)) return true;", Game(file));
+        Assert.Contains("if (!Bedded(o.Id)) Prism(o.Id + \" lit\"", Game("SpaceView.Mine.cs"));
     }
 
     private static void Upward(WaterSheet w)
@@ -451,6 +565,27 @@ public sealed class V3281DessousObjetsTests
                  })
             Assert.Contains(shot, names);
         Assert.Contains("Essais → Dessous → Photos", File.ReadAllText(Root("docs", "UNITY.md")));
+    }
+
+    [Fact]
+    public void Un_lieu_dont_le_centre_est_dans_la_roche_a_une_photo_de_plus()
+    {
+        var moved = new List<string>();
+        foreach ((string id, DungeonPlan plan) in Plans.Value)
+            foreach (MapPlace place in plan.Places)
+            {
+                IReadOnlyList<(double X, double Z, string Suffix)> views = DungeonTourPlan.Views(place, Shell(id));
+                Assert.Equal((place.CenterX, place.CenterZ, ""), views[0]);   // celle du 29 décembre d'abord, au même nom
+                Assert.Single(DungeonTourPlan.Views(place, null));
+                if (views.Count == 1) continue;
+                Assert.Equal(2, views.Count);
+                Assert.Equal("_place", views[1].Suffix);
+                Assert.True(plan.Rock(views[1].X, views[1].Z) < -1, place.Id);
+                moved.Add(place.Id);
+            }
+        foreach (string place in new[] { "salle_des_pilleurs", "galerie_des_filons", "chambre_des_eboulis", "galerie_du_collecteur" }) Assert.Contains(place, moved);
+        Assert.InRange(moved.Count, 4, 8);
+        Assert.Contains("DungeonTourPlan.Views(place, shell)", Game("DungeonTour.cs"));
     }
 
     private static readonly Lazy<ZoneDefinition> WorldVallons = new(() =>

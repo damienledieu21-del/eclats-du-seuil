@@ -8,13 +8,38 @@ namespace EdS.Game
     /// <summary>
     /// V3.28.1 : les objets du kit des dessous et leur eau. <see cref="KitLook"/> : la matière livrée (« Lit », image réduite au quart sur le PC de Damien) laisse la
     /// place à « EdS/Objet » (grain, usure, crasse, humidité, cristaux qui luisent), faite en jouant à partir d'elle : rien à préparer, rien à réimporter, et sans
-    /// le shader rien ne change. <see cref="DungeonWater"/> : l'eau suit la margelle de son bassin (<see cref="DungeonWaters"/>).
+    /// le shader rien ne change. <see cref="DungeonWater"/> : l'eau remplit le creux de l'enveloppe, ou suit la margelle de son bassin (<see cref="DungeonWaters"/>).
     /// </summary>
     public sealed partial class SpaceView
     {
         private readonly Dictionary<Material, Material> _kitMaterials = new Dictionary<Material, Material>();
         private readonly List<(GameObject Water, string Id, string Model, Vector4 Area, bool Flows)> _basins = new List<(GameObject, string, string, Vector4, bool)>();
         private Material _caveWater;
+
+        /// <summary>Les dessous posés et leur enveloppe (null : l'ancienne boîte), pour l'ambiance, qui n'a pas de lien avec le décor. Le décor seul retient l'enveloppe.</summary>
+        private static readonly List<(GameObject Root, CombatSpace Space, System.WeakReference<DungeonShell> Shell)> DressedSpaces =
+            new List<(GameObject, CombatSpace, System.WeakReference<DungeonShell>)>();
+
+        /// <summary>Le décor du dessous <paramref name="plan"/> est-il entièrement posé ? Rend son enveloppe, ou null s'il a gardé l'ancienne boîte.</summary>
+        internal static bool Dressed(DungeonPlan plan, out DungeonShell shell)
+        {
+            shell = null;
+            for (int i = DressedSpaces.Count - 1; i >= 0; i--)
+            {
+                (GameObject root, CombatSpace space, System.WeakReference<DungeonShell> held) = DressedSpaces[i];
+                DungeonShell built = null;
+                if (root == null || (held != null && !held.TryGetTarget(out built)))
+                {
+                    DressedSpaces.RemoveAt(i);   // décor détruit
+                    continue;
+                }
+                if (Mathf.Abs(Raw(space.Min.X.Raw) - (float)plan.X0) > 0.01f || Mathf.Abs(Raw(space.Min.Z.Raw) - (float)plan.Z0) > 0.01f || Mathf.Abs(Raw(space.Max.X.Raw) - (float)plan.X1) > 0.01f
+                    || Mathf.Abs(Raw(space.Max.Z.Raw) - (float)plan.Z1) > 0.01f || DungeonPlan.ThemeOf(space.Obstacles) != plan.Theme || (built != null && built.Plan.Boxes.Count != plan.Boxes.Count)) continue;
+                shell = built;
+                return true;
+            }
+            return false;
+        }
 
         /// <summary>L'eau d'un passage de marée est-elle montrée ? Sa lueur la suit (<see cref="DungeonMood"/>).</summary>
         internal static bool TideShown { get; private set; }
@@ -85,8 +110,8 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// Tout le décor posé : chaque eau prend le contour de sa margelle, d'après les bornes vraies du modèle ; sans modèle, un bord doux dans sa boîte. Et les
-        /// anciennes lumières ponctuelles des pièces s'éteignent : les lampes du lieu (<see cref="DungeonLamps"/>) les remplacent toutes.
+        /// Tout le décor posé : chaque eau remplit le creux de l'enveloppe, ou prend le contour de sa margelle, d'après les bornes vraies du modèle ; sans modèle, un
+        /// bord doux dans sa boîte. Et les anciennes lumières ponctuelles des pièces s'éteignent : les lampes du lieu (<see cref="DungeonLamps"/>) les remplacent toutes.
         /// </summary>
         private void DungeonDress(CombatSpace space)
         {
@@ -94,9 +119,16 @@ namespace EdS.Game
             if (DungeonPlan.ThemeOf(space.Obstacles) == DungeonTheme.None) return;
             foreach (Light light in _root.GetComponentsInChildren<Light>(true))
                 if (light.type == LightType.Point && light.name.StartsWith("Lumière ", System.StringComparison.Ordinal)) light.enabled = false;
-            // L'enveloppe (V3.28.0) a déjà ses lampes dans ses couleurs : les vraies lumières proches du héros ne la touchent pas.
-            foreach (Renderer shell in _root.GetComponentsInChildren<Renderer>(true))
-                if (shell.sharedMaterial != null && shell.sharedMaterial.shader != null && shell.sharedMaterial.shader.name == "EdS/Dessous") shell.gameObject.layer = DungeonMood.ShellLayer;
+            DressedSpaces.Add((_root, space, _shell != null ? new System.WeakReference<DungeonShell>(_shell) : null));
+        }
+
+        /// <summary>L'enveloppe a-t-elle creusé le lit de l'eau <paramref name="id"/> ? Elle remplit alors ce creux jusqu'à la rive, et la margelle du kit n'est pas posée.</summary>
+        private bool Bedded(string id)
+        {
+            if (_shell == null) return false;
+            foreach (DungeonBox w in _shell.Plan.Waters)
+                if (w.Id == id) return true;
+            return false;
         }
 
         private void SettleWaters()
@@ -104,6 +136,11 @@ namespace EdS.Game
             foreach ((GameObject water, string id, string model, Vector4 area, bool flows) in _basins)
             {
                 if (water == null) continue;
+                if (Bedded(id))
+                {
+                    Fill(water.GetComponent<MeshFilter>().sharedMesh, DungeonWaters.Bed(area.x, area.y, area.z, area.w, _sewer));
+                    continue;
+                }
                 // Les copies du modèle portent le nom de l'obstacle : « bassin_… (bassin_egout) », « canal_… (tuile 2) (canal_egout) ».
                 bool found = false;
                 Bounds all = default;

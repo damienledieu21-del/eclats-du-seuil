@@ -41,28 +41,29 @@ namespace EdS.Tools.Dungeons
                 return 1;
             }
             IReadOnlyList<DungeonLamp> lamps = DungeonLamps.For(plan);
-            IReadOnlyList<PlacedDetail> details = DungeonDetails.Place(plan, Array.Empty<(double, double)>(), 0.75);
-            IReadOnlyList<(int X, int Z, StallMesh Mesh)> batches = DungeonDetails.Batches(details, 24);
+            DungeonShell shell = DungeonShell.Build(plan);
+            var foot = new DungeonFoot(shell);
+            IReadOnlyList<PlacedDetail> details = DungeonDetails.Place(plan, Array.Empty<(double, double)>(), 0.75, foot);
+            IReadOnlyList<(double X, double Z, double Radius)> shore = DungeonDetails.Shore(plan, 0.75);
+            IReadOnlyList<(int X, int Z, StallMesh Mesh)> batches = DungeonDetails.Batches(details, 24, shore);
             IReadOnlyList<GlintQuad> glints = DungeonGlow.Quads(plan, lamps, 0.6);
             var sb = new StringBuilder("{\"aire\":[").Append(string.Join(",", new[] { plan.X0, plan.Z0, plan.X1, plan.Z1 }.Select(N))).Append("],\"theme\":\"").Append(plan.Theme).Append("\",\"murs\":[");
             sb.Append(string.Join(",", plan.Walls.Concat(plan.Pillars).Select(b => "[" + N(b.X0) + "," + N(b.Z0) + "," + N(b.X1) + "," + N(b.Z1) + "]"))).Append("],\"lampes\":[");
             sb.Append(string.Join(",", lamps.Select(l => "{\"ou\":[" + N(l.X) + "," + N(l.Height) + "," + N(l.Z) + "],\"couleur\":[" + N(l.Color.R) + "," + N(l.Color.G) + "," + N(l.Color.B) + "],\"force\":" + N(l.Power) + ",\"portee\":" + N(l.Range) + "}")));
             sb.Append("],\"lueurs\":[").Append(string.Join(",", glints.Select(q => "[" + string.Join(",", new[] { (double)(int)q.Kind, q.X, q.Y, q.Z, q.Seed, q.Width, q.Height, q.Rise, q.Axis.X, q.Axis.Y, q.Axis.Z, q.Color.R, q.Color.G, q.Color.B }.Select(N)) + "]")));
-            sb.Append("],\"kit\":[").Append(string.Join(",", plan.Boxes.Select(b => (Box: b, Model: ModelOf(b.Id))).Where(b => b.Model != null).Select(b => "{\"modele\":\"" + b.Model + "\",\"boite\":[" + N(b.Box.X0) + "," + N(b.Box.Z0) + "," + N(b.Box.X1) + "," + N(b.Box.Z1) + "]}")));
-            // L'eau d'un bassin dans la boîte unité de son modèle (l'aperçu la pose avec lui) ; celle qui court, à sa place.
+            sb.Append("],\"kit\":[").Append(string.Join(",", plan.Boxes.Where(b => !shell.Draws(b.Id) && b.Kind != DungeonSolid.Water).Select(b => (Box: b, Model: ModelOf(b.Id))).Where(b => b.Model != null).Select(b => "{\"modele\":\"" + b.Model + "\",\"boite\":[" + N(b.Box.X0) + "," + N(b.Box.Z0) + "," + N(b.Box.X1) + "," + N(b.Box.Z1) + "],\"hauteur\":" + N(CaveLooks.PieceFor(b.Box.Id) == CavePiece.None ? DungeonPlan.HeightOf(b.Box.Id) : 0) + "}")));
+            int wide = (int)(plan.X1 - plan.X0) + 1, deep = (int)(plan.Z1 - plan.Z0) + 1;
+            sb.Append("],\"fond\":{\"large\":").Append(wide).Append(",\"v\":[").Append(string.Join(",", Enumerable.Range(0, wide * deep).Select(i => "[" + Rgb(DungeonGlow.Ambience(plan, lamps, plan.X0 + i % wide, plan.Z0 + i / wide, 1)) + "]"))).Append("]}");
             var look = DungeonWaters.Of(plan.Theme);
-            sb.Append("],\"eau\":{\"bord\":[").Append(Rgb(look.Edge)).Append("],\"large\":[").Append(Rgb(look.Deep)).Append("],\"ecume\":[").Append(Rgb(look.Scum)).Append(',').Append(N(look.ScumShare)).Append("],\"courant\":").Append(N(look.Flow)).Append("},\"eaux\":[");
+            sb.Append(",\"eau\":{\"bord\":[").Append(Rgb(look.Edge)).Append("],\"large\":[").Append(Rgb(look.Deep)).Append("],\"ecume\":[").Append(Rgb(look.Scum)).Append(',').Append(N(look.ScumShare)).Append("],\"courant\":").Append(N(look.Flow)).Append("},\"eaux\":[");
             sb.Append(string.Join(",", plan.Waters.Select(b =>
             {
-                string? model = ModelOf(b.Id);
-                bool basin = DungeonWaters.Has(model), canal = SewerLooks.PieceFor(b.Id) == SewerPiece.Canal;
-                WaterSheet w = basin ? DungeonWaters.Basin(model!, -1, -1, 1, 1, 0, 1, false)
-                    : DungeonWaters.Strip(b.X0, b.Z0, b.X1, b.Z1, canal ? SewerLooks.HeightOf(SewerPiece.Canal) * DungeonWaters.CanalLevel : DungeonWaters.OpenLevel, canal ? DungeonWaters.CanalFrom : 0, canal ? DungeonWaters.CanalTo : 1);
-                return "{\"modele\":" + (basin ? "\"" + model + "\"" : "null") + ",\"boite\":[" + N(b.X0) + "," + N(b.Z0) + "," + N(b.X1) + "," + N(b.Z1) + "],\"p\":[" + string.Join(",", w.Points.Select(q => N(q.X) + "," + N(q.Y) + "," + N(q.Z) + "," + N(q.Depth))) + "],\"t\":[" + string.Join(",", w.Triangles) + "]}";
+                WaterSheet w = DungeonWaters.Bed(b.X0, b.Z0, b.X1, b.Z1, plan.Theme == DungeonTheme.Sewer);
+                return "{\"p\":[" + string.Join(",", w.Points.Select(q => N(q.X) + "," + N(q.Y) + "," + N(q.Z) + "," + N(q.Depth))) + "],\"t\":[" + string.Join(",", w.Triangles) + "]}";
             })));
             sb.Append("],\"details\":[").Append(string.Join(",", batches.Select(b => MeshJson(b.Mesh)))).Append("]}\n");
             File.WriteAllText(path, sb.ToString());
-            output.WriteLine(zone + " : " + details.Count + " détails en " + batches.Count + " maillages (" + batches.Sum(b => b.Mesh.TriangleCount) + " triangles), " + glints.Count + " lueurs, " + lamps.Count + " lampes");
+            output.WriteLine(zone + " : " + details.Count + " détails et " + shore.Count + " pierres de rive en " + batches.Count + " maillages (" + batches.Sum(b => b.Mesh.TriangleCount) + " triangles), " + glints.Count + " lueurs, " + lamps.Count + " lampes");
             return 0;
         }
 

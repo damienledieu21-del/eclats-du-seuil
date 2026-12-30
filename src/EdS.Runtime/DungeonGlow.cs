@@ -80,6 +80,33 @@ namespace EdS.Runtime
         /// <summary>Couleur d'écran (<c>Light.color</c>) vers couleur linéaire.</summary>
         public static double Linear(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
 
+        /// <summary>Part du remplissage froid de <see cref="CaveLooks"/> qui reste loin de toute lampe ; part de la lumière des lampes proches qui s'y ajoute, et son plafond.</summary>
+        public const double FillFar = 0.5, FillNear = 0.4, FillMost = 0.55;
+
+        /// <summary>
+        /// La lumière sans source autour du point (<paramref name="x"/>, <paramref name="z"/>), linéaire. L'enveloppe porte la lumière cuite de ses lampes, les personnages
+        /// non : avec le même remplissage froid partout, ils étaient blêmes dans le noir et gris près d'une torche. Il baisse donc loin des lampes et prend leur
+        /// couleur auprès d'elles. <paramref name="day"/> : la part du jour (0 à 1).
+        /// </summary>
+        public static (double R, double G, double B) Ambience(DungeonPlan plan, IReadOnlyList<DungeonLamp> lamps, double x, double z, double day)
+        {
+            if (plan == null) throw new ArgumentNullException(nameof(plan));
+            double r = 0, g = 0, b = 0;
+            for (int i = 0; i < lamps.Count; i++)
+            {
+                DungeonLamp l = lamps[i];
+                if (l.Tide) continue;
+                double dx = l.X - x, dy = l.Height - 1.2, dz = l.Z - z, d2 = dx * dx + dy * dy + dz * dz, range = l.Range * l.Range;
+                if (d2 >= range || !plan.Sees(l.X + l.Nx * 0.4, l.Z + l.Nz * 0.4, x, z)) continue;
+                double left = 1 - d2 * d2 / (range * range), force = l.Power * left * left / (d2 + 1.5) * (l.Kind == DungeonLampKind.Day ? day : 1);
+                r += Linear(l.Color.R) * force;
+                g += Linear(l.Color.G) * force;
+                b += Linear(l.Color.B) * force;
+            }
+            double most = Math.Max(r, Math.Max(g, b)) * FillNear, keep = most > FillMost ? FillNear * FillMost / most : FillNear, far = CaveLooks.FillIntensity * FillFar;
+            return (Linear(CaveLooks.FillColor.R) * far + r * keep, Linear(CaveLooks.FillColor.G) * far + g * keep, Linear(CaveLooks.FillColor.B) * far + b * keep);
+        }
+
         private static (double R, double G, double B) Lit(in DungeonLamp lamp, double k) => (Linear(lamp.Color.R) * k, Linear(lamp.Color.G) * k, Linear(lamp.Color.B) * k);
 
         /// <summary>

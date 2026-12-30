@@ -36,13 +36,14 @@ namespace EdS.Runtime
         Cobweb,
     }
 
-    /// <summary>V3.28.1 : un détail posé : sa place (au pied du mur), son lacet (degrés : +z s'éloigne du mur) et sa variante.</summary>
+    /// <summary>V3.28.1 : un détail posé : sa place (au pied du mur, sur le sol qu'on voit), son lacet (degrés : +z s'éloigne du mur) et sa variante.</summary>
     public readonly struct PlacedDetail
     {
-        public PlacedDetail(DungeonDetail kind, double x, double z, double yaw, int variant)
+        public PlacedDetail(DungeonDetail kind, double x, double y, double z, double yaw, int variant)
         {
             Kind = kind;
             X = x;
+            Y = y;
             Z = z;
             Yaw = yaw;
             Variant = variant;
@@ -50,6 +51,7 @@ namespace EdS.Runtime
 
         public DungeonDetail Kind { get; }
         public double X { get; }
+        public double Y { get; }
         public double Z { get; }
         public double Yaw { get; }
         public int Variant { get; }
@@ -59,12 +61,16 @@ namespace EdS.Runtime
     /// V3.28.1 : petits détails de vie des dessous (outils, cordes, os, cierges, champignons luisants, filets, toiles d'araignée…), dessinés par le code et posés
     /// le long des murs, toujours aux mêmes places. Le cœur ne les connaît pas : rien ne bloque. Règle tenue par les tests : au-dessus de la cheville
     /// (<see cref="Ankle"/>), un détail reste dans la bande du mur où le centre d'un personnage ne peut pas aller (son rayon, 0,5 m) ; jamais devant une porte,
-    /// un piège, un levier, un trésor ni un personnage.
+    /// un piège, un levier, un trésor ni un personnage. Avec l'enveloppe (<see cref="DungeonFoot"/>), un détail recule jusqu'au mur qu'on voit : il ne fait que
+    /// s'éloigner de ce qui se marche.
     /// </summary>
     public static class DungeonDetails
     {
         /// <summary>Hauteur de la cheville (m), profondeur de la bande inaccessible (m, sous le rayon d'un personnage), dégagement d'une porte et du reste (m).</summary>
         public const double Ankle = 0.12, Band = 0.48, DoorClear = 2.8, OtherClear = 1.7;
+
+        /// <summary>Recul (m) du mur au-delà duquel rien ne se pose : une galerie bouchée, que l'enveloppe habille déjà de gravats et de planches.</summary>
+        public const double MostBack = 1.3;
 
         /// <summary>Détails au plus dans un dessous, à quantité pleine (le PC cible est limité par le nombre de dessins, pas par celui des triangles).</summary>
         public const int MaxDetails = 130;
@@ -118,9 +124,9 @@ namespace EdS.Runtime
         /// <summary>
         /// Les détails du dessous <paramref name="plan"/>, toujours les mêmes, le long de ses pans de mur (<see cref="DungeonPlan.Edges"/>).
         /// <paramref name="keep"/> : places à laisser libres (pièges, leviers, trésors, personnages, points sûrs) ; <paramref name="share"/> : part de la
-        /// quantité pleine (machine modeste : moins).
+        /// quantité pleine (machine modeste : moins) ; <paramref name="foot"/> : le vrai pied des murs, null pour des murs droits au bord de l'aire.
         /// </summary>
-        public static IReadOnlyList<PlacedDetail> Place(DungeonPlan plan, IEnumerable<(double X, double Z)> keep, double share)
+        public static IReadOnlyList<PlacedDetail> Place(DungeonPlan plan, IEnumerable<(double X, double Z)> keep, double share, DungeonFoot? foot = null)
         {
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             var placed = new List<PlacedDetail>();
@@ -133,7 +139,8 @@ namespace EdS.Runtime
             // Toiles d'araignée dans les coins de l'aire (sauf sous l'eau et dans le cristal).
             if (plan.Theme != DungeonTheme.Drowned && plan.Theme != DungeonTheme.Gallery)
                 foreach ((double x, double z, double yaw) in new[] { (plan.X0, plan.Z0, 45.0), (plan.X1, plan.Z0, -45.0), (plan.X1, plan.Z1, -135.0), (plan.X0, plan.Z1, 135.0) })
-                    if (Clear(x, z, 0.3) && plan.Boxes.All(b => b.Distance(x, z) > 1.1)) placed.Add(new PlacedDetail(DungeonDetail.Cobweb, x, z, yaw, serial++));
+                    if (Clear(x, z, 0.3) && plan.Boxes.All(b => b.Distance(x, z) > 1.1) && Corner(x, z, x == plan.X0 ? 1 : -1, z == plan.Z0 ? 1 : -1) is (double bx, double bz))
+                        placed.Add(new PlacedDetail(DungeonDetail.Cobweb, x + bx, 0, z + bz, yaw, serial++));
 
             // Le long d'un mur : une place tous les 1,7 à 4 m, parfois deux objets voisins ; un mur après l'autre, chacun à son tour, pour ne rien
             // laisser nu quand la quantité est comptée.
@@ -168,9 +175,43 @@ namespace EdS.Runtime
             bool Try(DungeonDetail wanted, DungeonEdge e, double x, double z)
             {
                 (double half, double depth, _) = Size(wanted);
-                if (!Fits(e, x, z, half, depth) || !Clear(x, z, half)) return false;
-                placed.Add(new PlacedDetail(wanted, x, z, Math.Atan2(e.Nx, e.Nz) * 180 / Math.PI, serial++));
+                if (!Fits(e, x, z, half, depth) || !Clear(x, z, half) || !Settle(wanted, e, ref x, out double y, ref z)) return false;
+                placed.Add(new PlacedDetail(wanted, x, y, z, Math.Atan2(e.Nx, e.Nz) * 180 / Math.PI, serial++));
                 return true;
+            }
+
+            // Contre le mur qu'on voit, sur le sol qu'on voit ; faux : une galerie bouchée, un outil sans rien où s'appuyer, un sol trop bosselé.
+            bool Settle(DungeonDetail wanted, DungeonEdge e, ref double x, out double y, ref double z)
+            {
+                y = 0;
+                if (foot == null) return true;
+                (double half, double depth, double height) = Size(wanted);
+                double back = foot.Behind(x, z, e.Nx, e.Nz, half, 0, Math.Max(0.1, height)).Least;
+                if (back > MostBack) return false;
+                if (height >= 0.7 && foot.Behind(x, z, e.Nx, e.Nz, 0.12, height * 0.6, height).Least - back > 0.22) return false;
+                back = Math.Max(0, back - 0.01);
+                x -= e.Nx * back;
+                z -= e.Nz * back;
+                double least = 1e9, most = -1e9, sum = 0;
+                for (int i = 0; i < 6; i++)
+                {
+                    double side = (i % 3 - 1) * half * 0.75, off = depth * (i < 3 ? 0.35 : 0.75), at = foot.Floor(x + e.Nx * off + Math.Abs(e.Nz) * side, z + e.Nz * off + Math.Abs(e.Nx) * side);
+                    if (double.IsNaN(at)) return false;
+                    least = Math.Min(least, at);
+                    most = Math.Max(most, at);
+                    sum += at / 6;
+                }
+                y = Flat(wanted) ? sum : least + 0.3 * (most - least);
+                return most - least < (Flat(wanted) ? 0.05 : 0.11) && Math.Abs(y) < 0.4;
+            }
+
+            // Le coin de deux murs, à la hauteur d'une toile ; null s'ils sont trop loin ou trop creusés pour qu'elle y tienne.
+            (double X, double Z)? Corner(double x, double z, double sx, double sz)
+            {
+                if (foot == null) return (0, 0);
+                (double Least, double Most) a = foot.Behind(x, z + sz * 0.45, sx, 0, 0.3, 1.1, 1.9), b = foot.Behind(x + sx * 0.45, z, 0, sz, 0.3, 1.1, 1.9);
+                if (Math.Max(a.Most, b.Most) > 1.0 || Math.Max(a.Most - a.Least, b.Most - b.Least) > 0.3) return null;
+                return (-sx * Math.Max(0, (a.Least + a.Most) / 2), -sz * Math.Max(0, (b.Least + b.Most) / 2));
             }
 
             bool Clear(double x, double z, double half)
@@ -204,23 +245,76 @@ namespace EdS.Runtime
 
         private static double Sq(double a) => a * a;
 
-        /// <summary>Les détails <paramref name="placed"/> réunis par carrés de <paramref name="cell"/> m : un seul maillage, donc un seul dessin, par carré.</summary>
-        public static IReadOnlyList<(int X, int Z, StallMesh Mesh)> Batches(IReadOnlyList<PlacedDetail> placed, double cell)
+        /// <summary>
+        /// Les pierres de la rive d'une eau creusée dans la roche (V3.28.0 : un creux au bord droit, sans margelle) : (x, z) et rayon (m), toujours dans l'emprise
+        /// de l'eau, où personne ne marche. Rien aux égouts, que l'enveloppe borde de pierre.
+        /// </summary>
+        public static IReadOnlyList<(double X, double Z, double Radius)> Shore(DungeonPlan plan, double share)
+        {
+            if (plan == null) throw new ArgumentNullException(nameof(plan));
+            var stones = new List<(double X, double Z, double Radius)>();
+            if (plan.Theme == DungeonTheme.Sewer) return stones;
+            foreach (DungeonBox w in plan.Waters)
+            {
+                // Les coins d'abord : de grosses pierres y cassent l'angle droit.
+                foreach ((double cx, double cz, double sx, double sz) in new[] { (w.X0, w.Z0, 1.0, 1.0), (w.X1, w.Z0, -1.0, 1.0), (w.X0, w.Z1, 1.0, -1.0), (w.X1, w.Z1, -1.0, -1.0) })
+                {
+                    if (plan.Rock(cx - sx * 0.2, cz - sz * 0.2) > 0) continue;
+                    double r = 0.36 + 0.14 * DungeonLamps.Hash(cx, cz, 74), k = 0.24 + 0.08 * DungeonLamps.Hash(cx, cz, 75), turn = DungeonLamps.Hash(cx, cz, 76);
+                    stones.Add((cx + sx * r * 1.25, cz + sz * r * 1.25, r));
+                    stones.Add((cx + sx * (r * 2.3 + k * 0.9), cz + sz * k * (1.25 + 0.5 * turn), k));
+                    stones.Add((cx + sx * k * (1.75 - 0.5 * turn), cz + sz * (r * 2.3 + k * 0.7), k * 0.9));
+                }
+                foreach ((double ax, double az, double ux, double uz, double nx, double nz, double length) in new[]
+                         {
+                             (w.X0, w.Z0, 1.0, 0.0, 0.0, 1.0, w.Width), (w.X0, w.Z1, 1.0, 0.0, 0.0, -1.0, w.Width), (w.X0, w.Z0, 0.0, 1.0, 1.0, 0.0, w.Depth), (w.X1, w.Z0, 0.0, 1.0, -1.0, 0.0, w.Depth),
+                         })
+                {
+                    if (plan.Rock(ax + ux * length / 2 - nx * 0.2, az + uz * length / 2 - nz * 0.2) > 0) continue;   // contre la paroi
+                    for (double at = 0.1; at < length - 0.1;)
+                    {
+                        double x = ax + ux * at, z = az + uz * at, roll = DungeonLamps.Hash(x + nx, z + nz, 71), r = 0.10 + 0.33 * Math.Pow(DungeonLamps.Hash(x + nx, z + nz, 72), 1.7);
+                        at += r * (1.3 + 2.4 * roll) / Math.Max(0.5, share);
+                        double along = ux * x + uz * z, most = ux != 0 ? w.X1 : w.Z1, least = ux != 0 ? w.X0 : w.Z0, into = r * 1.25 + 0.12 * DungeonLamps.Hash(x + nx, z + nz, 73);
+                        if (along - r * 1.25 < least || along + r * 1.25 > most) continue;
+                        (double X, double Z, double R) stone = (x + nx * into, z + nz * into, r);
+                        if (stones.TrueForAll(o => Sq(o.X - stone.X) + Sq(o.Z - stone.Z) > Sq((o.Radius + r) * 0.75))) stones.Add(stone);
+                    }
+                }
+            }
+            return stones;
+        }
+
+        /// <summary>
+        /// Les détails <paramref name="placed"/> et les pierres <paramref name="shore"/> réunis par carrés de <paramref name="cell"/> m : un seul maillage, donc un seul
+        /// dessin, par carré.
+        /// </summary>
+        public static IReadOnlyList<(int X, int Z, StallMesh Mesh)> Batches(IReadOnlyList<PlacedDetail> placed, double cell, IReadOnlyList<(double X, double Z, double Radius)>? shore = null)
         {
             var meshes = new Dictionary<(int, int), StallMesh>();
             var order = new List<(int X, int Z, StallMesh Mesh)>();
+            StallMesh At(double x, double z)
+            {
+                (int, int) key = ((int)Math.Floor(x / cell), (int)Math.Floor(z / cell));
+                if (meshes.TryGetValue(key, out StallMesh? known)) return known;
+                var made = new StallMesh();
+                meshes[key] = made;
+                order.Add((key.Item1, key.Item2, made));
+                return made;
+            }
             foreach (PlacedDetail p in placed)
             {
-                (int, int) key = ((int)Math.Floor(p.X / cell), (int)Math.Floor(p.Z / cell));
-                if (!meshes.TryGetValue(key, out StallMesh? m))
-                {
-                    m = new StallMesh();
-                    meshes[key] = m;
-                    order.Add((key.Item1, key.Item2, m));
-                }
-                m.Push(p.X, 0, p.Z, p.Yaw);
+                StallMesh m = At(p.X, p.Z);
+                m.Push(p.X, p.Y, p.Z, p.Yaw);
                 Draw(m, p.Kind, p.Variant);
                 m.Pop();
+            }
+            if (shore == null) return order;
+            for (int i = 0; i < shore.Count; i++)
+            {
+                (double x, double z, double r) = shore[i];
+                double flat = r * (0.62 + 0.3 * StallMesh.Hash(i * 1.7));
+                At(x, z).Rock(i % 4 == 0 && r < 0.3 ? "pierre" : "pierre_sombre", x, DungeonWaters.BedLevel + flat * 0.15, z, r, flat, r, x * 3.1 + z * 1.7, 0.2, 9);
             }
             return order;
         }
@@ -271,14 +365,14 @@ namespace EdS.Runtime
                     {
                         double x = i == 2 ? 0.02 : (i - 0.5) * 0.38, y = i == 2 ? 0.26 : 0, s = 0.9 + 0.2 * H(i);
                         m.Push(i == 2 ? -0.2 : x, i == 2 ? 0.36 : y, 0.23, i == 2 ? 86 : H(i + 3) * 40, i == 2 ? 78 : -4, 0, s);
-                        m.Surface("lin", 12, 7, (u, v) =>
+                        m.Surface("cuir", 12, 7, (u, v) =>
                         {
                             double a = (u >= 1 ? 0 : u) * 2 * Math.PI, swell = Math.Pow(Math.Sin(Math.PI * Math.Min(1, 0.12 + v * 0.8)), 0.6);
                             double r = v <= 0 || v >= 1 ? 0 : 0.185 * swell * (1 + 0.05 * Math.Sin(a * 3 + variant) + 0.03 * Math.Sin(a * 7 + v * 9));
                             return new P(r * Math.Sin(a), 0.42 * v - 0.02 * Math.Sin(v * Math.PI), r * 0.82 * Math.Cos(a));
                         }, true);
                         m.Ring("corde", 0, 0.375, 0, 0.055, 0.012, 9, 4);
-                        m.Lathe("lin", 9, false, (0.045, 0.375), (0.085, 0.45), (0.03, 0.43), (0, 0.41));
+                        m.Lathe("cuir", 9, false, (0.045, 0.375), (0.085, 0.45), (0.03, 0.43), (0, 0.41));
                         m.Pop();
                     }
                     break;
@@ -445,7 +539,7 @@ namespace EdS.Runtime
                         double a = (i - 2.5) * 22 + 10 * (H(i) - 0.5), h = (i % 2 == 0 ? 0.34 : 0.2) * (0.75 + 0.6 * H(i + 4)), r = 0.028 + 0.026 * H(i + 7);
                         m.Push((i - 2.5) * 0.085, -0.02, 0.13 + 0.09 * (i % 2), H(i) * 60, 12 + 14 * H(i + 2), -a * 0.55);
                         m.Shine = 0.1;
-                        m.Lathe(i % 3 == 0 ? "cristal" : "fleur", 6, true, (r * 0.75, 0), (r, h * 0.35), (r * 0.9, h * 0.72), (0, h));
+                        m.Lathe("fleur", 6, true, (r * 0.75, 0), (r, h * 0.35), (r * 0.9, h * 0.72), (0, h));
                         m.Shine = 0;
                         m.Pop();
                     }

@@ -44,8 +44,8 @@ namespace EdS.Game
             float cx = (x0 + x1) / 2f, cz = (z0 + z1) / 2f, height = (float)MineLooks.HeightOf(piece);
             if (piece == MinePiece.River)
             {
-                // L'eau de la rivière souterraine, et son lit sombre dessous.
-                Prism(o.Id + " lit", points.Select(p => new Vector3(p.x, -0.3f, p.z)).ToList(), 0.3f, Tinted(rock, new Color(0.35f, 0.35f, 0.4f), "lit de la rivière souterraine"), false, rockTile);
+                // L'eau de la rivière souterraine, et son lit sombre dessous (V3.28.1 : sauf dans le creux de l'enveloppe).
+                if (!Bedded(o.Id)) Prism(o.Id + " lit", points.Select(p => new Vector3(p.x, -0.3f, p.z)).ToList(), 0.3f, Tinted(rock, new Color(0.35f, 0.35f, 0.4f), "lit de la rivière souterraine"), false, rockTile);
                 _waters.Add(DungeonWater(o.Id, null, points, true));   // V3.28.1
                 return true;
             }

@@ -9,7 +9,7 @@ namespace EdS.Game
     /// V3.28.1 : l'ambiance des dessous (« les donjons », accord de Damien du 29 décembre 2026). Tout vient des mêmes lampes que la lumière cuite de l'enveloppe
     /// (<see cref="DungeonLamps"/>) : flammes, halos, braises, fumée fine, poussière, rais du jour, gouttes et brume basse en un seul maillage et un seul dessin
     /// (« EdS/Lueurs », rien à calculer à chaque image) ; la lumière de toutes les lampes sur les objets par le shader, celle des quelques plus proches par de
-    /// vraies lumières qui vacillent avec leur flamme (<see cref="DungeonLampRig"/>) ; petits détails au pied des murs, réunis par carrés de 24 m et calculés
+    /// vraies lumières qui vacillent avec leur flamme (<see cref="DungeonLampRig"/>), et une lumière sans source à la couleur de l'endroit ; petits détails au pied des murs, réunis par carrés de 24 m et calculés
     /// à côté (<see cref="DungeonDetails"/>) ; bruits du lieu, de loin en loin (<see cref="DungeonSounds"/>). Affichage seulement : le cœur ne connaît rien de
     /// tout cela. Aucune allocation par image une fois le lieu posé.
     /// </summary>
@@ -18,11 +18,8 @@ namespace EdS.Game
         /// <summary>Côté (m) d'un carré de détails : un dessin par carré visible.</summary>
         private const double Cell = 24;
 
-        /// <summary>
-        /// Couche (« Water », fournie par Unity, que le jeu n'emploie pas) des murs, du sol et des voûtes de l'enveloppe : la lumière des lampes y est déjà cuite, les
-        /// vraies lumières d'ici ne les éclairent pas une seconde fois ; la lanterne du héros et les sorts, si.
-        /// </summary>
-        internal const int ShellLayer = 4;
+        /// <summary>Attente (s) du décor avant de poser les détails contre des murs droits.</summary>
+        private const float Patience = 15f;
 
         private static readonly int GrainId = Shader.PropertyToID("_EdsObjet"), DirtId = Shader.PropertyToID("_EdsObjetSale"), FillId = Shader.PropertyToID("_EdsObjetFond"),
             LampsId = Shader.PropertyToID("_EdsLampes"), TintsId = Shader.PropertyToID("_EdsLampesTeinte"), CountId = Shader.PropertyToID("_EdsLampesNombre"), GlintsId = Shader.PropertyToID("_EdsLueurs");
@@ -47,6 +44,11 @@ namespace EdS.Game
         private Task<IReadOnlyList<(int X, int Z, StallMesh Mesh)>> _details;
         private Task<Dictionary<int, float[]>> _cues;
         private int _detailsShown;
+        private IReadOnlyList<(double X, double Z)> _keep;
+        private double _share;
+        private float _waited;
+        private bool _shelled, _filled;
+        private Vector3 _fill, _fillWanted;
         private AudioSource _voice, _fire;
         private float _sinceChoice, _sinceSound, _wait = 5f, _dark = 1f;
         private int _sounds, _salt, _fireLamp = -1;
@@ -66,8 +68,9 @@ namespace EdS.Game
             }
             if (_plan == null) return;
             Vector3 hero = Eye ?? StyleWorld.CaveHero ?? camera;
-            Details();
+            Details(deltaTime);
             Lamps(hero, deltaTime);
+            Fill(hero, deltaTime);
             Sounds(hero, deltaTime);
         }
 
@@ -94,7 +97,7 @@ namespace EdS.Game
                 go.transform.SetParent(_root.transform, false);
                 Light light = go.AddComponent<Light>();
                 light.type = LightType.Point;
-                light.cullingMask = ~(1 << ShellLayer);
+                light.cullingMask = ~(1 << DungeonSkin.Layer);   // déjà cuite dans l'enveloppe ; la lanterne du héros et les sorts l'éclairent, eux
                 light.shadows = LightShadows.None;   // une ombre de lampe, ce sont six vues de plus par image : non
                 light.enabled = false;
                 _lights[i] = light;
@@ -115,9 +118,11 @@ namespace EdS.Game
                 Glints(all, "lueurs", _root.transform, material);
             }
 
-            // Les petits détails se calculent à côté ; leurs maillages arrivent un par image.
-            double share = tier == DeviceTier.Phone ? 0.3 : tier == DeviceTier.Modest ? 0.75 : 1;
-            _details = Task.Run(() => DungeonDetails.Batches(DungeonDetails.Place(plan, keep, share), Cell));
+            // Les petits détails attendent le décor : ils se posent contre les murs de son enveloppe (Details).
+            _share = tier == DeviceTier.Phone ? 0.3 : tier == DeviceTier.Modest ? 0.75 : 1;
+            _keep = keep;
+            _waited = 0f;
+            _shelled = false;
             _cues = Task.Run(() => Cues(plan.Theme));
             _detailsShown = 0;
             _salt = (int)System.Math.Abs(plan.X0 * 7 + plan.Z1 * 13 + plan.Boxes.Count) % 997;
@@ -125,12 +130,14 @@ namespace EdS.Game
             _wait = 5f;
             _sinceSound = 0f;
             _sinceChoice = 1f;
+            _filled = false;
         }
 
         private void Leave()
         {
             _plan = null;
             _details = null;
+            _keep = null;
             _cues = null;
             _rig = null;
             _fireLamp = -1;
@@ -142,8 +149,24 @@ namespace EdS.Game
             Shader.SetGlobalFloat(CountId, 0f);
         }
 
-        private void Details()
+        /// <summary>
+        /// Le décor posé, les détails se calculent à côté, contre les murs qu'on voit (<see cref="DungeonFoot"/>) ; leurs maillages arrivent un par image. Sans
+        /// décor connu au bout de <see cref="Patience"/> secondes : des murs droits, au bord de l'aire.
+        /// </summary>
+        private void Details(float deltaTime)
         {
+            if (_keep != null)
+            {
+                _waited += deltaTime;
+                bool dressed = SpaceView.Dressed(_plan, out DungeonShell shell);
+                if (!dressed && _waited < Patience) return;
+                _shelled = shell != null;
+                DungeonPlan plan = _plan;
+                IReadOnlyList<(double X, double Z)> keep = _keep;
+                double share = _share;
+                _keep = null;
+                _details = Task.Run(() => DungeonDetails.Batches(DungeonDetails.Place(plan, keep, share, shell != null ? new DungeonFoot(shell) : null), Cell, shell != null ? DungeonDetails.Shore(plan, share) : null));
+            }
             if (_details == null || !_details.IsCompleted) return;
             if (_details.IsFaulted)
             {
@@ -195,13 +218,30 @@ namespace EdS.Game
                 if (light.enabled != on) light.enabled = on;
                 if (!on) continue;
                 DungeonLamp l = _lamps[lamp];
-                light.transform.position = new Vector3((float)(l.X + l.Nx * 0.15), (float)l.Height, (float)(l.Z + l.Nz * 0.15));
+                light.transform.position = new Vector3((float)(l.X + l.Nx * 0.35), (float)l.Height, (float)(l.Z + l.Nz * 0.35));
                 light.color = new Color((float)l.Color.R, (float)l.Color.G, (float)l.Color.B);
                 light.range = (float)l.Range;
                 light.intensity = (float)(l.Power * _rig.ForceOf(s)) * _dark * Breath(lamp, day, time);
             }
             Shader.SetGlobalVector(FillId, new Vector4(DungeonTuning.Under, DungeonTuning.Over, 0.35f, DungeonTuning.Fill));
             Shader.SetGlobalVector(GlintsId, new Vector4(1f, day, 1f, _dark * DungeonTuning.Glints));
+        }
+
+        /// <summary>
+        /// La lumière sans source de l'endroit : basse et froide loin des lampes, à leur couleur auprès d'elles, pour des personnages ni blêmes ni noirs contre une
+        /// enveloppe à la lumière cuite. Avec l'ancienne boîte, celle de <see cref="CaveLooks"/> reste.
+        /// </summary>
+        private void Fill(Vector3 hero, float deltaTime)
+        {
+            if (!_shelled) return;
+            if (_sinceChoice == 0f || !_filled)
+            {
+                (double r, double g, double b) = DungeonGlow.Ambience(_plan, _lamps, hero.x, hero.z, 1f - StyleWorld.NightShare);
+                _fillWanted = new Vector3((float)r, (float)g, (float)b);
+            }
+            _fill = _filled ? Vector3.Lerp(_fill, _fillWanted, 1f - Mathf.Exp(-2.5f * deltaTime)) : _fillWanted;
+            _filled = true;
+            StyleWorld.SetCaveFill(_fill.x, _fill.y, _fill.z);
         }
 
         /// <summary>Ce qu'une lampe donne maintenant : une flamme vacille, le jour suit l'heure, une lueur de marée suit la marée.</summary>

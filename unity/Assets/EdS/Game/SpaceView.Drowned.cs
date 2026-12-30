@@ -51,6 +51,7 @@ namespace EdS.Game
                 CaveGlow(o.Id, cx, cz, new Color((float)lantern.R, (float)lantern.G, (float)lantern.B), (float)DrownedLooks.LanternIntensity, (float)DrownedLooks.LanternRange);
             }
             if (DrownedLooks.IsWater(piece)) _waters.Add(DungeonWater(o.Id, DrownedLooks.ModelFor(piece), points, false));   // V3.28.1
+            if (Bedded(o.Id)) return true;   // V3.28.1 : dans le creux de l'enveloppe, sans margelle
             GameObject model = CryptModel(DrownedLooks.Folder, DrownedLooks.ModelFor(piece));
             if (model != null && DrownedLooks.Tiled(piece) && Footprint(model, out float modelLong, out float modelShort))
             {

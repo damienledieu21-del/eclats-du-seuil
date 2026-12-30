@@ -19,8 +19,8 @@ namespace EdS.Runtime
     /// <summary>
     /// V3.28.1 (photos du 29 décembre 2026 : « un carré bleu vif qui déborde de la margelle ») : l'eau des dessous. L'ancienne eau était l'emprise de l'obstacle,
     /// posée au ras du sol, au shader de la rivière (reflet d'un ciel de jour) : le modèle du bassin, plus petit ou rond, la laissait dépasser. Ici, elle suit le
-    /// contour intérieur de sa margelle, à son niveau ; la rivière et les passages, qui n'en ont pas, s'éteignent sur leur bord. Couleurs par thème. Affichage
-    /// seulement : l'obstacle ne change pas.
+    /// contour intérieur de sa margelle, à son niveau ; la rivière et les passages, qui n'en ont pas, s'éteignent sur leur bord. Avec l'enveloppe (V3.28.0), qui creuse
+    /// le sol, elle remplit ce creux jusqu'à la rive (<see cref="Bed"/>), sans la margelle du kit. Couleurs par thème. Affichage seulement : l'obstacle ne change pas.
     /// </summary>
     public static class DungeonWaters
     {
@@ -35,8 +35,14 @@ namespace EdS.Runtime
         /// <summary>Le canal des égouts : niveau (part de la hauteur) et bande d'eau entre ses deux bords (parts de la largeur).</summary>
         public const double CanalLevel = 0.62, CanalFrom = 0.21, CanalTo = 0.74;
 
-        /// <summary>Hauteur (m) de l'eau sans margelle : la rivière de la mine, un passage noyé.</summary>
-        public const double OpenLevel = 0.03;
+        /// <summary>Hauteur (m) de l'eau sans margelle ni creux : la rivière de la mine sans l'enveloppe, un passage noyé.</summary>
+        public const double OpenLevel = 0.045;
+
+        /// <summary>
+        /// Hauteur (m) de l'eau dans le creux que l'enveloppe (V3.28.0) fait sous un bassin, un canal ou une rivière : sous le point le plus bas du sol autour
+        /// (−6,5 cm), la rive cache donc toujours le bord de la surface, et rien ne dépasse.
+        /// </summary>
+        public const double BedLevel = -0.09;
 
         /// <summary>Les modèles de bassin dont le contour est connu.</summary>
         public static IEnumerable<string> Known => Basins.Keys;
@@ -133,6 +139,58 @@ namespace EdS.Runtime
             return new WaterSheet(points, triangles);
         }
 
+        /// <summary>
+        /// L'eau qui remplit le creux de l'enveloppe, sur toute l'emprise [x0, x1] × [z0, z1] de l'obstacle, à <see cref="BedLevel"/> : la profondeur suit la pente du
+        /// lit (50 cm de large). <paramref name="curbed"/> : une margelle de pierre de 34 cm tient dans l'emprise (égouts), l'eau est déjà profonde à son pied.
+        /// </summary>
+        public static WaterSheet Bed(double x0, double z0, double x1, double z1, bool curbed)
+        {
+            double[] back = curbed ? new[] { 0.26, 0.36, 0.7, 1.5 } : new[] { 0, 0.09, 0.32, 0.6, 1.5 }, depth = curbed ? new[] { 0.35, 0.5, 0.85, 1 } : new[] { 0, 0, 0.5, 0.8, 1 };
+            List<double> xs = Lines(x0, x1, back), zs = Lines(z0, z1, back);
+            var points = new List<(double, double, double, double)>();
+            var triangles = new List<int>();
+            foreach (double z in zs)
+                foreach (double x in xs)
+                {
+                    double d = Math.Min(Math.Min(x - x0, x1 - x), Math.Min(z - z0, z1 - z));
+                    int k = 1;
+                    while (k < back.Length - 1 && d > back[k]) k++;
+                    double t = Math.Max(0, Math.Min(1, (d - back[k - 1]) / (back[k] - back[k - 1])));
+                    points.Add((x, BedLevel, z, depth[k - 1] + (depth[k] - depth[k - 1]) * t));
+                }
+            for (int j = 0; j + 1 < zs.Count; j++)
+                for (int i = 0; i + 1 < xs.Count; i++)
+                {
+                    int a = j * xs.Count + i, b = a + 1, c = a + xs.Count, d = c + 1;
+                    // La diagonale suit le coin : la pente y reste régulière.
+                    if ((i < xs.Count / 2) == (j < zs.Count / 2))
+                    {
+                        Up(points, triangles, a, b, d);
+                        Up(points, triangles, a, d, c);
+                    }
+                    else
+                    {
+                        Up(points, triangles, a, b, c);
+                        Up(points, triangles, b, d, c);
+                    }
+                }
+            return new WaterSheet(points, triangles);
+        }
+
+        /// <summary>Les lignes d'une grille entre deux rives : serrées au bord (<paramref name="back"/>), puis tous les deux mètres au plus.</summary>
+        private static List<double> Lines(double a, double b, double[] back)
+        {
+            var lines = new List<double>();
+            double half = (b - a) / 2;
+            foreach (double d in back) if (d < half - 0.05) lines.Add(d);
+            double from = lines[lines.Count - 1], width = b - a - 2 * from;
+            int inner = Math.Max(2, (int)Math.Ceiling(width / 2)), n = lines.Count;
+            for (int i = 0; i < n; i++) lines[i] += a;
+            for (int i = 1; i < inner; i++) lines.Add(a + from + width * i / inner);
+            for (int i = n - 1; i >= 0; i--) lines.Add(b - (lines[i] - a));
+            return lines;
+        }
+
         /// <summary>Un triangle tourné vers le haut (repère de Unity).</summary>
         private static void Up(List<(double X, double Y, double Z, double Depth)> p, List<int> triangles, int a, int b, int c)
         {
@@ -147,10 +205,10 @@ namespace EdS.Runtime
         public static ((double R, double G, double B) Edge, (double R, double G, double B) Deep, (double R, double G, double B) Scum, double ScumShare, double Flow) Of(DungeonTheme theme) => theme switch
         {
             DungeonTheme.Sewer => ((0.060, 0.066, 0.026), (0.010, 0.014, 0.006), (0.075, 0.085, 0.035), 0.55, 0.10),
-            DungeonTheme.Drowned => ((0.030, 0.100, 0.098), (0.003, 0.026, 0.032), (0.10, 0.17, 0.15), 0.18, 0.02),
+            DungeonTheme.Drowned => ((0.026, 0.084, 0.080), (0.003, 0.017, 0.019), (0.10, 0.17, 0.15), 0.18, 0.02),
             DungeonTheme.Crypt => ((0.045, 0.045, 0.040), (0.006, 0.007, 0.008), (0.07, 0.07, 0.06), 0.15, 0.0),
             DungeonTheme.Mine => ((0.048, 0.050, 0.046), (0.005, 0.009, 0.012), (0.08, 0.08, 0.075), 0.15, 0.35),
-            _ => ((0.040, 0.068, 0.072), (0.004, 0.014, 0.020), (0.11, 0.14, 0.14), 0.12, 0.25),
+            _ => ((0.034, 0.045, 0.040), (0.004, 0.008, 0.009), (0.11, 0.13, 0.12), 0.12, 0.25),
         };
     }
 }
