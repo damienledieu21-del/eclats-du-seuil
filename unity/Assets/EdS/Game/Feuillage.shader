@@ -145,6 +145,7 @@ Shader "EdS/Feuillage"
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SoleilOmbre.hlsl"
             #include "NeigeRouge.hlsl"
 
             struct Attributes
@@ -222,7 +223,7 @@ Shader "EdS/Feuillage"
                 half4 color = UniversalFragmentPBR(inputData, surface);
 
                 // Contre-jour : la lumière du soleil traverse les feuilles vues face au soleil.
-                Light sun = GetMainLight(inputData.shadowCoord);
+                Light sun = EdsSoleil(input.positionWS);
                 half back = saturate(dot(-inputData.viewDirectionWS, sun.direction));
                 color.rgb += albedo.rgb * sun.color * pow(back, 4.0h) * _Translucency * sun.shadowAttenuation;
                 // Essai du 21 décembre 2026 (« de grandes taches vert pâle presque blanches » sur les arbres d'été) : le revers clair des feuilles,

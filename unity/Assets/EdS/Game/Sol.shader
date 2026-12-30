@@ -61,6 +61,7 @@ Shader "EdS/Sol"
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SoleilOmbre.hlsl"
             #include "NeigeRouge.hlsl"
 
             // Saisons (SeasonView) ; jamais posées, elles valent 0.
@@ -167,7 +168,7 @@ Shader "EdS/Sol"
                     normale = normalize(half3(sol.x * (1.0h - s.eau), 1.0h, sol.z * (1.0h - s.eau)) + half3(rides.x, 0.0h, rides.y) + (normale - sol) * (1.0h - s.eau));
                 }
 
-                Light soleil = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light soleil = EdsSoleil(input.positionWS);
                 half directe = 1.0h, abri = 1.0h;
                 float2 ecran = GetNormalizedScreenSpaceUV(input.positionCS);
                 #if defined(_SCREEN_SPACE_OCCLUSION)

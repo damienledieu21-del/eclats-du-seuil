@@ -30,6 +30,7 @@ Shader "EdS/Berge"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SoleilOmbre.hlsl"
             #include "NeigeRouge.hlsl"
             #include "NeigeLumiere.hlsl"
 
@@ -95,7 +96,7 @@ Shader "EdS/Berge"
                 half gravier = smoothstep(0.7h, 0.86h, (half)Noise(p * 17.0)) * smoothstep(0.45h, 0.7h, (half)Noise(p * 0.8 + 31.0));
                 albedo = lerp(albedo, half3(0.095h, 0.084h, 0.064h) * (0.75h + 0.5h * grain), gravier * 0.7h);
                 half3 normal = normalize(input.normalWS);
-                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light sun = EdsSoleil(input.positionWS);
                 half3 light = SampleSH(normal) + sun.color * saturate(dot(normal, sun.direction)) * sun.shadowAttenuation;
                 half3 color = albedo * light;
                 // L'hiver, la neige de la plaine (ou du col) la couvre, sauf au ras de l'eau.

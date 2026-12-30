@@ -123,6 +123,7 @@ Shader "EdS/Herbe"
             #pragma instancing_options assumeuniformscaling
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SoleilOmbre.hlsl"
             #include "NeigeRouge.hlsl"
             #include "NeigeLumiere.hlsl"
 
@@ -196,7 +197,7 @@ Shader "EdS/Herbe"
                 // V3.26.5 : vers celle du sol, pas vers le ciel : sur une pente, la touffe a la lumière du pré. Un caillou garde la sienne.
                 half caillou = step(input.height, -0.5h), haut = lerp(input.height, 1.0h, caillou);
                 normalWS = normalize(lerp(normalWS.y < 0.0h && caillou > 0.5h ? -normalWS : normalWS, input.sol, lerp(0.6h, 0.72h, _SolPart) * (1.0h - caillou)));
-                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light sun = EdsSoleil(input.positionWS);
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half diffuse = saturate(dot(normalWS, sun.direction)) * lerp(0.8h, 0.9h, _SolPart) + lerp(0.2h, 0.1h, _SolPart) * (1.0h - caillou);
                 half back = pow(saturate(dot(-view, sun.direction)), 3.0h) * _Translucency * haut * (1.0h - caillou);
