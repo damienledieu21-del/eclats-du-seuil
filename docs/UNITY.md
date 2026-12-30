@@ -2849,6 +2849,8 @@ rien à importer, aucun achat ; aucun réglage d'import n'est touché.
   des kits. Sans le shader, ou si le calcul échoue, l'ancienne boîte est construite.
 - **Matière** : « EdS/Dessous », une par dessous, emportée par la construction (`EdsBuildShaders.DessousName`). Trois images de 1 024 ou 512 points, calculées au
   chargement (`DungeonImages`), jamais réduites par le réglage des textures ; celles des deux derniers dessous sont gardées.
+- **Préchauffage** : le relevé des variantes (`ShaderWarmup`, menu « Shaders ») se fait en jouant sur le PC ; il ne contient « EdS/Dessous » qu'une fois refait en
+  passant par un dessous. D'ici là, la première entrée peut marquer un temps.
 - **Lumière** : cuite dans les couleurs de sommets, avec le sens d'où elle vient. L'enveloppe est sur la couche 30 ; les lumières fixes (`CaveGlow`) l'excluent
   (`cullingMask`) et n'éclairent que les objets et les personnages. La lanterne du héros, elle, l'éclaire. L'enveloppe ne porte pas d'ombre, elle en reçoit.
 - **Le jour** des portes suit l'heure (`DungeonSkin.Show`, appelé par `CaveDaylight`). Le « Noir complet » garde 12 % de la lumière cuite.
