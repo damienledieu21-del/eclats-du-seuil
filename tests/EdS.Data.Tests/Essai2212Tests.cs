@@ -146,73 +146,7 @@ public sealed class Essai2212Tests
 
     // --- 2. Les berges -----------------------------------------------------------------------------------------------------------------
 
-    /// <summary>Largeur d'eau visible (m) entre le bord du lit et la rive <paramref name="side"/> : où la berge passe sous l'eau.</summary>
-    private static double Dry(double x, double z, int side)
-    {
-        for (double land = 0; land > -RiverDecor.BankOverlap; land -= 0.01)
-            if (RiverDecor.BankLift(land, x, z, side) < StyleRules.WaterLevel) return -land;
-        return RiverDecor.BankOverlap;
-    }
-
-    [Fact]
-    public void Les_berges_se_perdent_dans_l_herbe_et_le_filet_d_eau_serpente()
-    {
-        var alphas = new HashSet<int>();
-        var widths = new List<double>();
-        var middles = new List<double>();
-        // Le long de la rivière de la vallée, au-dessus du gué sud : le lit a 3 m, ses deux rives sont à 1,5 m de l'axe.
-        for (double t = 0; t < 140; t += 0.5)
-        {
-            double x = 338 + 0.493 * t, z = 655 + 0.87 * t;
-            Assert.True(RiverDecor.BankAlpha(-0.4, x, z) > 0.99, "de la terre au bord de l'eau");
-            Assert.True(RiverDecor.BankAlpha(RiverDecor.BankWidth, x, z) <= 0, "rien au bord de la bande");
-            alphas.Add((int)(Math.Max(0, RiverDecor.BankAlpha(0.5, x, z)) * 10));
-            foreach (int side in new[] { -1, 1 })
-            {
-                Assert.True(RiverDecor.BankLift(-RiverDecor.BankOverlap, x, z, side) < -StyleRules.ChannelDepth(RiverDecor.BankOverlap), "la tranche est sous le lit");
-                for (double land = -RiverDecor.BankOverlap; land <= 0; land += 0.05) Assert.True(RiverDecor.BankLift(land, x, z, side) <= 0.1, "jamais plus haut que le pré");
-            }
-            double left = Dry(x + 0.87 * 1.5, z - 0.493 * 1.5, 1), right = Dry(x - 0.87 * 1.5, z + 0.493 * 1.5, -1);
-            widths.Add(3 - left - right);
-            middles.Add((right - left) / 2);
-        }
-        Assert.True(alphas.Count >= 6, "largeur de terre variable");
-        Assert.True(widths.Min() > 0.7, $"l'eau ne se ferme jamais : {widths.Min():0.00} m");
-        Assert.InRange(widths.Average(), 1.3, 2.4);
-        Assert.True(middles.Max() - middles.Min() > 0.6, $"le filet d'eau va d'une rive à l'autre : {middles.Min():0.00} à {middles.Max():0.00} m");
-    }
-
-    [Fact]
-    public void La_riviere_du_village_et_les_lacs_gardent_leur_largeur()
-    {
-        var all = Whole.Value.Obstacles.Where(o => o.Low && o.Id.StartsWith("riviere", StringComparison.Ordinal)).ToList();
-        IReadOnlyList<(double X, double Z)> Of(EdS.Domain.Space.SpaceObstacle o) => o.Points.Select(p => (p.X.Raw / 10000.0, p.Z.Raw / 10000.0)).ToList();
-        var open = FloodCourse.Waters(Whole.Value.Obstacles);
-        var sides = new HashSet<int>();
-        foreach (string id in new[] { "riviere_nord", "riviere_lac", "riviere_vallee5" })
-        {
-            var water = Of(all.Single(o => o.Id == id));
-            foreach (var strip in StyleRules.RiverBanks(new[] { water }, RiverDecor.BankWidth, RiverDecor.BankOverlap, 2))
-            {
-                if (strip.Count <= 3) continue;   // le bout d'un bras, là où le suivant commence : pas une rive (RiverBanks l'ôte de la réunion)
-                int side = RiverDecor.SideOf(strip, open);
-                if (id != "riviere_vallee5")
-                {
-                    Assert.Equal(0, side);
-                    // Elle ne descend pas à plus de 0,2 m dans l'eau (comme avant l'essai), et reste au ras du lit creusé.
-                    foreach (var v in RiverDecor.Bank(strip, (_, _) => 0, side))
-                    {
-                        double inside = StyleRules.InsideDistance(v.X, v.Z, water);
-                        Assert.True(inside < RiverDecor.NarrowOverlap + 1e-6);
-                        Assert.InRange(v.Y, 0.04 - StyleRules.ChannelDepth(RiverDecor.NarrowOverlap) - 1e-6, 0.04 + 1e-6);
-                    }
-                    continue;
-                }
-                if (strip.Count > 5) sides.Add(side);
-            }
-        }
-        Assert.Equal(new[] { -1, 1 }, sides.OrderBy(v => v));   // les deux longues rives de la vallée, une de chaque côté
-    }
+    // La forme des berges, et celles du village et des lacs : V3291CampagneEauTests (ShoreLooks, V3.29.1).
 
     [Fact]
     public void Pierres_et_roseaux_laissent_les_passages_libres()

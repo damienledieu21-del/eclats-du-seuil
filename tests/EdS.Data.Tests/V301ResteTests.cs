@@ -57,6 +57,8 @@ public sealed class V301ResteTests
         Assert.True(view.IndexOf("rivers.Add(new List<(double X, double Z)>", StringComparison.Ordinal) < view.IndexOf("var banks = StyleRules.RiverBanks(", StringComparison.Ordinal));
         Assert.Contains("StyleWorld.GroundHeight(lx, lz) + lift", view, StringComparison.Ordinal);
         Assert.DoesNotContain("StyleWorld.StandHeight(lx, lz) + lift", view, StringComparison.Ordinal);
+        // V3.29.1 : cette bande unie ne sert plus que sans la matière « EdS/Berge » ; la rive de ShoreLooks la remplace.
+        Assert.Contains("if (rivers.Count == 0 || ShoreBanks()) return;", view, StringComparison.Ordinal);
         // Le raccord sous le pont : deux bras et la coupure entre eux, une seule rive de chaque côté, aucune en travers.
         var arms = new List<IReadOnlyList<(double X, double Z)>>
         {

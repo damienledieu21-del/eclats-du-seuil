@@ -63,6 +63,7 @@ namespace EdS.Game
                     _arena.SyncCrowd(a.World, _sectorCrowd, _combat, 0f);
                     pending = _arena.Settle(_combat, eye) | _wedding.Pending | _stall.Pending;
                 }
+                pending |= CountryView.Settle(eye, Math.Max(5.0, ArrivalSettle.SliceMs - slice.Elapsed.TotalMilliseconds));   // V3.29.2 : les collines
                 if (_snowCover != null) _snowCover.Sync(seconds, a.Sheltered, _arena.DecorRoot, CellStreamView.CurrentRoot, _stall.SnowRoot, _wedding.SnowRoot);
                 FrameProbe.Lap("démarrage : fin de la pose");
                 return pending;

@@ -45,9 +45,10 @@ namespace EdS.Runtime
     public readonly struct ValleyProp
     {
         public ValleyProp(string id, string? obstacle, ValleyPiece piece, string model, double x, double z, double along, double across, double height,
-            double yaw, double sink)
+            double yaw, double sink, double? lean = null)
         {
             Id = id;
+            Lean = lean;
             Obstacle = obstacle;
             Piece = piece;
             Model = model;
@@ -62,6 +63,12 @@ namespace EdS.Runtime
 
         /// <summary>Nom unique de la pièce (l'identifiant de son obstacle, suivi du rang pour un pan de falaise ; un nom de décor sinon).</summary>
         public string Id { get; }
+
+        /// <summary>
+        /// V3.29.0 (<see cref="CragLooks"/>) : le pan se couche sur la pente le long de son grand côté (<see cref="CragLooks.Slant"/>), penché en plus de tant
+        /// de degrés ; null : debout, comme toute autre pièce.
+        /// </summary>
+        public double? Lean { get; }
 
         /// <summary>L'obstacle habillé ; null pour un décor sans obstacle (souche, tronc couché).</summary>
         public string? Obstacle { get; }
@@ -248,6 +255,7 @@ namespace EdS.Runtime
         /// toute l'épaisseur), sans trou ni débord, chacun pénétrant ses voisins (<see cref="CliffOverlap"/>) ; seuls les deux pans de bout d'une bande
         /// taillée en biais (la crête, un parallélogramme) dépassent d'un coin, de moins de 1,6 m. Variante (<see cref="CliffVariant"/> : jamais trois pans pareils
         /// de suite), sens (un demi-tour sur deux, tiré du rang) et hauteur de chaque pan sont tirés de l'identifiant et du rang.
+        /// V3.29.0 : les longues bandes étroites (collines, crête) suivent <see cref="CragLooks"/> : pans inégaux, tournés, trouées et éboulis.
         /// </summary>
         public static IReadOnlyList<ValleyProp> CliffModules(string id, IReadOnlyList<(double X, double Z)> points, DeviceTier tier = DeviceTier.Full)
         {
@@ -255,6 +263,7 @@ namespace EdS.Runtime
             if (PieceFor(id) != ValleyPiece.Cliff || points is null || points.Count < 3) return result;
             var f = FrameOf(points);
             if (!(f.Length > 0) || !(f.Depth > 0)) return result;
+            if (CragLooks.Covers(id, points)) return CragLooks.Pans(id, points, tier);   // V3.29.0 : une ligne de rochers, plus une dalle répétée
             double great = f.Depth >= GreatCliffDepth ? GreatCliffScale : 1.0;
             double step = SizeOf(CliffModel).Long * great * Pitch(tier);
             int n = (int)Math.Max(1, Math.Min(MaxCliffModules, Math.Round(f.Length / step, MidpointRounding.AwayFromZero)));
