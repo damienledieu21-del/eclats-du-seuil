@@ -74,6 +74,7 @@ Shader "EdS/Dessous"
             TEXTURE2D(_Sol); SAMPLER(sampler_Sol);
             TEXTURE2D(_Bois); SAMPLER(sampler_Bois);
 
+            #include "SoleilOmbre.hlsl"
             #include "Dessous.hlsl"
 
             struct Attributes
@@ -129,7 +130,7 @@ Shader "EdS/Dessous"
                 AmbientOcclusionFactor cran = GetScreenSpaceAmbientOcclusion(ecran);
 
                 // Lumière principale : une lueur de fond (CaveLooks) ; son ombre dit surtout où les pieds se posent.
-                Light soleil = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light soleil = EdsSoleil(input.positionWS);
                 half ombre = lerp(1.0h, soleil.shadowAttenuation, (half)_EdsDessousFond.z * saturate(geo.y));
                 half3 couleur = DessousCuite(p, geo, vue, input.color.rgb, (half)input.uv.z, input.sens.xyz, input.normalWS.w, ombre) * cran.directAmbientOcclusion;
                 couleur += SampleSH(p.normale) * p.couleur * (contact * p.creux * cran.indirectAmbientOcclusion * (half)_EdsDessousFond.x);

@@ -107,6 +107,7 @@ public sealed class V3154ValleeForetTests : IDisposable
     public void Les_pans_couvrent_chaque_falaise_sans_trou_ni_debord()
     {
         AdventureMap whole = Whole();
+        GroundRelief relief = GroundRelief.For(whole);
         var counts = new Dictionary<string, int>();
         foreach (SpaceObstacle o in whole.Obstacles.Where(o => ValleyLooks.PieceFor(o.Id) == ValleyPiece.Cliff))
         {
@@ -116,6 +117,29 @@ public sealed class V3154ValleeForetTests : IDisposable
             counts[o.Id] = modules.Count;
             Assert.Equal(Enumerable.Range(0, modules.Count).Select(i => o.Id + "/" + i), modules.Select(m => m.Id));
             Assert.All(modules, m => Assert.Equal(o.Id, m.Obstacle));
+            Assert.All(modules, m => Assert.True(ValleyLooks.Occludes(m)));
+            if (CragLooks.Covers(o.Id, points))
+            {
+                // V3.29.0 : une longue bande est une ligne de rochers (CragLooks) : pans et rochers ensemble, sur le relief, la couvrent d'un bout à l'autre et
+                // de chaque côté, sans débord, sur chaque machine (V3290DefautsTests mesure en plus les vraies formes).
+                foreach (DeviceTier tier in new[] { DeviceTier.Full, DeviceTier.Modest, DeviceTier.Phone })
+                {
+                    var pans = ValleyLooks.CliffModules(o.Id, points, tier);
+                    (double From, double To) Span(ValleyProp m)
+                    {
+                        (double ax, double az) = ValleyLooks.AxisOf(m.Yaw);
+                        double middle = m.X * f.DirX + m.Z * f.DirZ, half = (m.Along * Math.Abs(ax * f.DirX + az * f.DirZ) + m.Across * Math.Abs(ax * f.NormalX + az * f.NormalZ)) / 2;
+                        return (middle - half - f.A0, middle + half - f.A0);
+                    }
+                    Assert.InRange(pans.Min(m => Span(m).From), -1e-3, 0.1);
+                    Assert.InRange(pans.Max(m => Span(m).To), f.Length - 0.1, f.Length + 1e-3);
+                    Assert.All(pans, m => Assert.All(Corners(m), c => Assert.InRange(c.X * f.NormalX + c.Z * f.NormalZ - f.Mid, -f.Depth / 2 - 1e-3, f.Depth / 2 + 1e-3)));
+                    var stops = CragLooks.Stops(points, pans, CragLooks.Stones(o.Id, points, tier, (x, z) => relief.Height(x, z)), (x, z) => relief.Height(x, z));
+                    Assert.Equal((int)(f.Length / 0.5) * 2 + 2, stops.Count);
+                    Assert.All(stops, q => Assert.True(q.High >= CragLooks.LowestStop, FormattableString.Invariant($"{o.Id} ({tier}) à {q.U:0.0} m, côté {q.Side} : {q.High:0.00} m de roche")));
+                }
+                continue;
+            }
             // Le long de la falaise : le premier pan part du bout de l'emprise, le dernier finit à l'autre bout, chacun pénètre le suivant.
             var along = modules.Select(m => m.X * f.DirX + m.Z * f.DirZ).ToList();
             Assert.Equal(f.A0, along[0] - modules[0].Along / 2, 6);
@@ -150,18 +174,16 @@ public sealed class V3154ValleeForetTests : IDisposable
             }
             Assert.Contains(modules, m => m.Yaw != modules[0].Yaw);
         }
-        // 1 302 m de collines, 786 m de crête en biais, 60 m de grande paroi à la cascade (pans plus longs et plus hauts).
-        Assert.Equal(108, counts["falaise_collines"]);
-        Assert.Equal(65, counts["falaise_crete"]);
+        // 1 302 m de collines, 786 m de crête en biais (V3.29.0 : pans inégaux et trouées, au lieu de 108 et 65 dalles), 60 m de grande paroi à la
+        // cascade (pans plus longs et plus hauts).
+        Assert.Equal(79, counts["falaise_collines"]);
+        Assert.Equal(46, counts["falaise_crete"]);
         Assert.Equal(3, counts["falaise_cascade"]);
         var cascade = ValleyLooks.CliffModules("falaise_cascade", Points(whole.Obstacles.First(o => o.Id == "falaise_cascade")));
         var hills = ValleyLooks.CliffModules("falaise_collines", Points(whole.Obstacles.First(o => o.Id == "falaise_collines")));
         Assert.True(cascade.Min(m => m.Height) > hills.Max(m => m.Height), "la paroi de la cascade domine les autres falaises");
-        // Sur un téléphone, moins de pans, qui couvrent toujours tout.
-        var phone = ValleyLooks.CliffModules("falaise_collines", Points(whole.Obstacles.First(o => o.Id == "falaise_collines")), DeviceTier.Phone);
-        Assert.Equal(77, phone.Count);
-        Assert.Equal(hills[0].X - hills[0].Along / 2, phone[0].X - phone[0].Along / 2, 6);
-        Assert.Equal(hills[^1].X + hills[^1].Along / 2, phone[^1].X + phone[^1].Along / 2, 6);
+        // Sur un téléphone, moins de pans (la bande reste couverte : plus haut).
+        Assert.Equal(58, ValleyLooks.CliffModules("falaise_collines", Points(whole.Obstacles.First(o => o.Id == "falaise_collines")), DeviceTier.Phone).Count);
     }
 
     [Fact]
@@ -206,7 +228,7 @@ public sealed class V3154ValleeForetTests : IDisposable
         Assert.All(a, p => Assert.True(p.Along > 0 && p.Across > 0 && p.Height > 0 && p.Sink >= 0 && p.Yaw >= 0 && p.Yaw < 360, p.Id));
         Assert.DoesNotContain(a, p => p.Piece == ValleyPiece.Bridge);   // le pont dépend de son passage
         var count = a.GroupBy(p => p.Model).ToDictionary(g => g.Key, g => g.Count());
-        Assert.Equal(176, count[ValleyLooks.CliffModel] + count[ValleyLooks.ScreeCliffModel]);
+        Assert.Equal(128, count[ValleyLooks.CliffModel] + count[ValleyLooks.ScreeCliffModel]);
         Assert.Equal(1, count[ValleyLooks.FisherHutModel]);
         Assert.Equal(1, count[ValleyLooks.WoodcutterHutModel]);
         Assert.Equal(1, count[ValleyLooks.DenModel]);
@@ -218,7 +240,7 @@ public sealed class V3154ValleeForetTests : IDisposable
     }
 
     private static string Text(ValleyProp p) => FormattableString.Invariant(
-        $"{p.Id}|{p.Obstacle}|{p.Piece}|{p.Model}|{p.X:R}|{p.Z:R}|{p.Along:R}|{p.Across:R}|{p.Height:R}|{p.Yaw:R}|{p.Sink:R}");
+        $"{p.Id}|{p.Obstacle}|{p.Piece}|{p.Model}|{p.X:R}|{p.Z:R}|{p.Along:R}|{p.Across:R}|{p.Height:R}|{p.Yaw:R}|{p.Sink:R}|{p.Lean:R}");
 
     [Fact]
     public void Cabanes_dans_leur_emprise_la_porte_vers_le_sentier()
@@ -615,6 +637,16 @@ public sealed class V3154ValleeForetTests : IDisposable
                 Assert.InRange(pieces[i].GetProperty("lacet").GetDouble(), inside[i].Yaw - 0.002, inside[i].Yaw + 0.002);
                 Assert.InRange(pieces[i].GetProperty("enfonce").GetDouble(), inside[i].Sink - 0.002, inside[i].Sink + 0.002);
             }
+            // Les éboulis des crêtes du lieu, s'il en a.
+            var scree = Scree(whole, r[0], r[1], r[2], r[3]);
+            Assert.Equal(scree.Count > 0, scene.TryGetProperty("eboulis", out JsonElement eboulis));
+            if (scree.Count > 0)
+            {
+                var rows = eboulis.EnumerateArray().Select(v => v.EnumerateArray().Select(c => c.GetDouble()).ToArray()).ToList();
+                Assert.Equal(scree.Count, rows.Count);
+                for (int i = 0; i < rows.Count; i++)
+                    for (int c = 0; c < 7; c++) Assert.InRange(rows[i][c], scree[i][c] - 0.002, scree[i][c] + 0.002);
+            }
             // La nappe de la chute d'eau du lieu (sommets x, y, z), s'il en a une.
             var falls = WaterfallLooks.Falls(whole.Obstacles, all).Where(f => f.FootX >= r[0] && f.FootX <= r[2] && f.FootZ >= r[1] && f.FootZ <= r[3]).ToList();
             Assert.Equal(falls.Count > 0, scene.TryGetProperty("nappe", out JsonElement nappe));
@@ -780,6 +812,10 @@ public sealed class V3154ValleeForetTests : IDisposable
         ("falaise_des_collines", -700, 1262, -600, 1290),
     };
 
+    /// <summary>V3.29.0 : les rochers d'éboulis des crêtes (<see cref="CragLooks"/>) dans le rectangle d'un lieu : x, z, demi-tailles, hauteur, lacet, enfoncement.</summary>
+    private static List<double[]> Scree(AdventureMap whole, double x0, double z0, double x1, double z1) =>
+        CragLooks.ForZone(CragLooks.Layout(whole), (x0, z0, x1, z1)).Select(s => new[] { s.X, s.Z, s.Rx, s.Rz, s.Height, s.Yaw, s.Sink }).ToList();
+
     private static string PosesJson(AdventureMap whole, List<ValleyProp> all)
     {
         static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
@@ -790,6 +826,8 @@ public sealed class V3154ValleeForetTests : IDisposable
             json.Append("  {\"nom\": \"" + sc.Nom + "\", \"rect\": [" + F(sc.X0) + ", " + F(sc.Z0) + ", " + F(sc.X1) + ", " + F(sc.Z1) + "],");
             foreach (Waterfall f in WaterfallLooks.Falls(whole.Obstacles, all).Where(f => f.FootX >= sc.X0 && f.FootX <= sc.X1 && f.FootZ >= sc.Z0 && f.FootZ <= sc.Z1))
                 json.Append(" \"nappe\": [" + string.Join(", ", WaterfallLooks.Sheet(f, WaterfallLooks.Segments(DeviceTier.Full)).Select(v => "[" + F(v.X) + ", " + F(v.Y) + ", " + F(v.Z) + "]")) + "],");
+            var scree = Scree(whole, sc.X0, sc.Z0, sc.X1, sc.Z1);
+            if (scree.Count > 0) json.Append(" \"eboulis\": [" + string.Join(", ", scree.Select(r => "[" + string.Join(", ", r.Select(F)) + "]")) + "],");
             json.Append(" \"pieces\": [\n");
             var inside = all.Where(p => p.X >= sc.X0 && p.X <= sc.X1 && p.Z >= sc.Z0 && p.Z <= sc.Z1).ToList();
             for (int k = 0; k < inside.Count; k++)

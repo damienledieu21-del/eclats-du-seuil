@@ -78,6 +78,7 @@ Shader "EdS/Objet"
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
             TEXTURE2D(_Detail); SAMPLER(sampler_Detail);
 
+            #include "SoleilOmbre.hlsl"
             #include "Objet.hlsl"
 
             struct Attributes
@@ -153,7 +154,7 @@ Shader "EdS/Objet"
                 AmbientOcclusionFactor ecran = GetScreenSpaceAmbientOcclusion(inputData.normalizedScreenSpaceUV);
                 half creux = min(p.creux, ecran.indirectAmbientOcclusion);
 
-                Light fond = GetMainLight(inputData.shadowCoord);
+                Light fond = EdsSoleil(input.positionWS);
                 half3 douce = ObjetFond(p.normale, fond.color, fond.shadowAttenuation) + max(SampleSH(p.normale), 0.0h);
                 douce = (douce + ObjetLampesFin(input.lampes.rgb, input.venue, geometrie, p.normale)) * creux;
                 half3 couleur = douce * brdf.diffuse;

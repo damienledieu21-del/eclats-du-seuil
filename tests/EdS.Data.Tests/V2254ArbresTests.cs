@@ -247,8 +247,9 @@ public class V2254ArbresTests : IDisposable
         Assert.True(sum > 0);
         // Vue : la boucle de chaque image ne crée rien (seul un Vector4, une structure) ; bloc de propriétés réutilisé.
         string frame = Body(Path.Combine(Game, "SpaceView.Trees.cs"), "public void Trees(Vector3 camera)", "private void TreeSeason(int season)");
-        Assert.Equal(1, frame.Split("new ").Length - 1);
-        Assert.Contains("new Vector4(", frame, StringComparison.Ordinal);
+        // V3.29.2 : la place de la cellule et la couleur de l'imposteur : deux Vector4, des structures ; rien d'autre n'est créé.
+        Assert.Equal(2, frame.Split("new Vector4(").Length - 1);
+        Assert.Equal(2, frame.Split("new ").Length - 1);
         Assert.DoesNotContain("foreach", frame, StringComparison.Ordinal);
         Assert.DoesNotContain("=>", frame, StringComparison.Ordinal);
         Assert.Contains("if (column == b.Column && season == b.Season) continue;", frame, StringComparison.Ordinal);

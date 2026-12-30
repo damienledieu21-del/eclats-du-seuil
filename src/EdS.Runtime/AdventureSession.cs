@@ -2944,6 +2944,7 @@ namespace EdS.Runtime
             if (_regionMap is null || _regionSession != Opened || !CombatDisplay.SameSpace(_regionSpace, space))
             {
                 _regionMap = BuildMap(space);
+                _regionMap.KeepClear = CountrysideClear();   // V3.29.2 : ce dont la rase campagne s'écarte
                 _regionSession = Opened;
                 _regionSpace = space;
             }

@@ -44,6 +44,7 @@ Shader "EdS/Herbe"
         CBUFFER_END
 
         #include "SolTeinte.hlsl"   // V3.26.5 : la couleur du pré, la même que sous la touffe
+        #include "CampagneSol.hlsl"   // V3.29.2 : et celle de la parcelle
 
         // Saisons : teinte de saison et neige posées par SeasonView (globales ; jamais posées, elles valent 0 et rien ne change).
         half4 _EdsSeasonTint;
@@ -123,6 +124,7 @@ Shader "EdS/Herbe"
             #pragma instancing_options assumeuniformscaling
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SoleilOmbre.hlsl"
             #include "NeigeRouge.hlsl"
             #include "NeigeLumiere.hlsl"
 
@@ -168,6 +170,7 @@ Shader "EdS/Herbe"
                 {
                     half4 grand = SAMPLE_TEXTURE2D_LOD(_EdsSolBruit, sampler_EdsSolBruit, pivot.xz / SOL_GRAND, 0.0), moyen = SAMPLE_TEXTURE2D_LOD(_EdsSolBruit, sampler_EdsSolBruit, pivot.xz / SOL_MOYEN, 0.0);
                     half3 pre = SolHerbe(grand, moyen, 0.0h) * lerp(0.80, 1.45, h) * (0.88 + 0.24 * tint);
+                    pre *= CampagneSol(pivot.xz).rgb;
                     half jauni = step(0.86, Hash(pivot.xz + input.uv.x * 17.0));
                     output.color = lerp(pre, dot(pre, half3(0.3h, 0.59h, 0.11h)) * half3(1.55h, 1.25h, 0.62h) * lerp(0.8, 1.25, h), jauni);
                 }
@@ -196,7 +199,7 @@ Shader "EdS/Herbe"
                 // V3.26.5 : vers celle du sol, pas vers le ciel : sur une pente, la touffe a la lumière du pré. Un caillou garde la sienne.
                 half caillou = step(input.height, -0.5h), haut = lerp(input.height, 1.0h, caillou);
                 normalWS = normalize(lerp(normalWS.y < 0.0h && caillou > 0.5h ? -normalWS : normalWS, input.sol, lerp(0.6h, 0.72h, _SolPart) * (1.0h - caillou)));
-                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light sun = EdsSoleil(input.positionWS);
                 half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half diffuse = saturate(dot(normalWS, sun.direction)) * lerp(0.8h, 0.9h, _SolPart) + lerp(0.2h, 0.1h, _SolPart) * (1.0h - caillou);
                 half back = pow(saturate(dot(-view, sun.direction)), 3.0h) * _Translucency * haut * (1.0h - caillou);

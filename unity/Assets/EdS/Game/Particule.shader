@@ -13,6 +13,9 @@ Shader "EdS/Particule"
         // V3.15.7 (chute gelée) : teinte (rgb) qui remplace celle des sommets selon a (0 : aucune, neutre) et multiple d'opacité (1 : neutre).
         _Tint ("Teinte de remplacement (a : part)", Color) = (1, 1, 1, 0)
         _Opacity ("Multiple d'opacité", Float) = 1
+        // V3.29.0 : part du brouillard qui efface la particule (0 : aucune, neutre). L'opacité baisse, la couleur reste : derrière, le décor est déjà à la couleur du
+        // brouillard ; juste aussi pour une lueur additive. Seules les fumées de SoftSmoke la demandent.
+        _Brume ("Effacée par le brouillard", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Source", Float) = 5
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Destination", Float) = 1
     }
@@ -32,6 +35,7 @@ Shader "EdS/Particule"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
@@ -43,6 +47,7 @@ Shader "EdS/Particule"
                 float _Intensity;
                 float _White;
                 float4 _Tint;
+                float _Brume;
                 float _Opacity;
             CBUFFER_END
 
@@ -58,6 +63,7 @@ Shader "EdS/Particule"
                 float4 positionCS : SV_POSITION;
                 float4 color : COLOR;
                 float2 uv : TEXCOORD0;
+                float brouillard : TEXCOORD1;
             };
 
             Varyings Vert(Attributes input)
@@ -66,6 +72,7 @@ Shader "EdS/Particule"
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
                 output.color = input.color;
                 output.uv = TRANSFORM_TEX(input.uv, _MainTex);
+                output.brouillard = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
 
@@ -76,7 +83,8 @@ Shader "EdS/Particule"
                 // poussière), seule la transparence compte, sinon les bords sont sombres.
                 float3 rgb = lerp(t.rgb, float3(1, 1, 1), _White);
                 float3 tinted = lerp(rgb * input.color.rgb, _Tint.rgb, _Tint.a);
-                return float4(tinted * _Intensity, saturate(t.a * input.color.a * _Opacity));
+                float clair = MixFogColor(float3(1, 1, 1), float3(0, 0, 0), input.brouillard).r;   // ce que le brouillard laisse voir ; 1 sans brouillard
+                return float4(tinted * _Intensity, saturate(t.a * input.color.a * _Opacity) * lerp(1.0, saturate(clair), _Brume));
             }
             ENDHLSL
         }

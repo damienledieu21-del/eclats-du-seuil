@@ -41,6 +41,7 @@ Shader "EdS/Neige"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "SoleilOmbre.hlsl"
             #include "NeigeRouge.hlsl"
             #include "NeigeLumiere.hlsl"
             #include "NeigeSol.hlsl"
@@ -123,7 +124,7 @@ Shader "EdS/Neige"
                 }
                 clip(alpha - 0.01h);
 
-                Light sun = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
+                Light sun = EdsSoleil(input.positionWS);
                 // V3.16 (défaut 6 de l'essai complet du 10 décembre 2026 : « neige des hauteurs : sol blanc uniforme, surexposé, sans relief ») :
                 // moins de lumière renvoyée (la neige était plus claire que le blanc de l'écran au soleil), des ombres bleutées, le relief
                 // marqué par la pente (plus sombre sur les faces moins à plat) et un grain doux (congères, traces du vent).
