@@ -312,7 +312,7 @@ namespace EdS.Simulation.Engine
     /// <summary>V3.27.0 : ce qu'une cible a opposé à un impact (<see cref="CombatEngine.ImpactsLastTick"/>).</summary>
     public enum ImpactDefense
     {
-        /// <summary>Rien, ou rien de permis (imparable, de dos).</summary>
+        /// <summary>Rien, ou une défense que l'attaque n'admet pas (imparable, zone non gardable).</summary>
         None = 0,
         Guard = 1,
 
@@ -321,18 +321,24 @@ namespace EdS.Simulation.Engine
 
         /// <summary>La garde a cédé sous cet impact.</summary>
         GuardBroken = 3,
+
+        /// <summary>Une garde ou une parade admise par l'attaque, mais tenue de l'autre côté : le coup venait de derrière.</summary>
+        Behind = 4,
     }
 
     /// <summary>V3.27.0 : un impact direct (coup, compétence, frappe de réaction) du dernier tick joué, blessant ou non.</summary>
     public readonly struct ImpactNote
     {
-        public ImpactNote(string source, string target, long amount, ImpactDefense defense, bool critical)
+        public ImpactNote(string source, string target, long amount, ImpactDefense defense, bool critical, bool lethal, long? fromX, long? fromZ)
         {
             Source = source;
             Target = target;
             Amount = amount;
             Defense = defense;
             Critical = critical;
+            Lethal = lethal;
+            FromX = fromX;
+            FromZ = fromZ;
         }
 
         public string Source { get; }
@@ -342,6 +348,13 @@ namespace EdS.Simulation.Engine
         public long Amount { get; }
         public ImpactDefense Defense { get; }
         public bool Critical { get; }
+
+        /// <summary>Le premier effet qui amène la cible à zéro (cause mortelle du moteur) : ni un coup d'avant, ni un coup porté à un corps déjà tombé.</summary>
+        public bool Lethal { get; }
+
+        /// <summary>D'où vient le coup, au sol (valeurs brutes) : l'origine de la zone annoncée, sinon la place de l'auteur ; null sans espace.</summary>
+        public long? FromX { get; }
+        public long? FromZ { get; }
     }
 
     public sealed class CombatantCounters
@@ -394,7 +407,7 @@ namespace EdS.Simulation.Engine
         private readonly List<ImpactNote> _impactsThisTick = new List<ImpactNote>();
 
         /// <summary>
-        /// V3.27.0 (revue Codex de la PR #445) : impacts directs du dernier tick joué, dans l'ordre, chacun avec sa défense et son critique : les
+        /// V3.27.0 (revue Codex de la PR #445) : impacts directs du dernier tick joué, dans l'ordre, chacun avec sa défense, son critique, son origine et s'il tue : les
         /// compteurs n'en donnent pas le détail (une parade réussie n'est comptée qu'une fois, pour tous les impacts de sa fenêtre). Ni les
         /// esquives, ni les dégâts qui durent. Relevé d'observation, comme <see cref="DealtLastTick"/> : ni journal, ni instantané.
         /// </summary>

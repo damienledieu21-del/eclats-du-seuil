@@ -74,7 +74,7 @@ public sealed class V3270CoupsTests
                 if (hit.Lethal) Assert.Contains(feedback, f => f.CombatantId == hit.Target && f.Kind == FeedbackKind.Died);
             }
             foreach (CombatFeedback dead in feedback.Where(f => f.Kind == FeedbackKind.Died))
-                Assert.True(impacts.Count(h => h.Target == dead.CombatantId && h.Lethal) == (impacts.Any(h => h.Target == dead.CombatantId) ? 1 : 0));
+                Assert.True(impacts.Count(h => h.Target == dead.CombatantId && h.Lethal) <= 1);   // lequel : le journal le dit, plus bas
         });
         Assert.True(total >= 5, scenario + " : " + total);
         Assert.Equal((counted.GetValueOrDefault(FeedbackKind.CriticalHit), counted.GetValueOrDefault(FeedbackKind.Blocked)), (criticals, blocks));
@@ -83,13 +83,14 @@ public sealed class V3270CoupsTests
 
     /// <summary>
     /// Revue Codex de la PR #445 : deux coups dans la même fenêtre sont parés tous les deux, même si une seule parade est comptée. Le journal du moteur
-    /// dit la défense et le critique de chaque impact : le relevé montre les mêmes, dans le même ordre, coups sans dégâts compris.
+    /// dit la défense et le critique de chaque impact, et lequel a tué (la cause de la mort) : le relevé montre les mêmes, dans le même ordre, coups sans dégâts compris.
     /// </summary>
     [Theory]
     [InlineData("espace_meute")]
     [InlineData("espace_solitaire")]
     [InlineData("entrainement_garde_parade")]
     [InlineData("meute_a_vaincre")]
+    [InlineData("espace_compagnon")]
     public void Chaque_coup_a_la_defense_que_dit_le_journal(string scenario)
     {
         var shown = new List<string>();
@@ -98,18 +99,24 @@ public sealed class V3270CoupsTests
         Play(combat, 20000, (feedback, impacts) =>
         {
             counted += feedback.Where(f => f.Kind == FeedbackKind.PerfectParry).Sum(f => f.Amount);
-            shown.AddRange(impacts.Select(h => $"{h.Source}>{h.Target} {h.Amount} {h.Guard} {h.Critical}"));
+            shown.AddRange(impacts.Select(h => $"{h.Source}>{h.Target} {h.Amount} {h.Guard} {h.Critical} {h.Lethal} {h.Behind}"));
         });
         var log = new MemoryCombatLog();
         combat.WriteLog(log);
         var written = new List<string>();
+        var causes = new HashSet<long>();
+        foreach (string line in log.Lines)
+        {
+            using JsonDocument json = JsonDocument.Parse(line);
+            if (json.RootElement.TryGetProperty("event", out JsonElement kind) && kind.GetString() == "died") causes.Add(json.RootElement.GetProperty("cause").GetInt64());
+        }
         foreach (string line in log.Lines)
         {
             using JsonDocument json = JsonDocument.Parse(line);
             JsonElement e = json.RootElement;
             if (!e.TryGetProperty("event", out JsonElement kind) || kind.GetString() != "damage" || !e.TryGetProperty("defense", out JsonElement defense)) continue;
             ImpactGuard guard = defense.GetString() switch { "parry" => ImpactGuard.Parried, "guard" => ImpactGuard.Blocked, "guardBroken" => ImpactGuard.Broken, _ => ImpactGuard.None };
-            written.Add($"{e.GetProperty("source").GetString()}>{e.GetProperty("target").GetString()} {e.GetProperty("amount").GetInt64()} {guard} {e.GetProperty("critical").GetBoolean()}");
+            written.Add($"{e.GetProperty("source").GetString()}>{e.GetProperty("target").GetString()} {e.GetProperty("amount").GetInt64()} {guard} {e.GetProperty("critical").GetBoolean()} {causes.Contains(e.GetProperty("eid").GetInt64())} {defense.GetString() == "behind"}");
         }
         Assert.True(written.Count >= 5);
         Assert.Equal(written, shown);
