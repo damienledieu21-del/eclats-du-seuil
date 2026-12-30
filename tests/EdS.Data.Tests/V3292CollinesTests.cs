@@ -513,4 +513,27 @@ public class V3292CollinesTests
         foreach (string light in new[] { "UniversalForward", "ShadowCaster", "DepthOnly", "DepthNormals" }) Assert.Contains("\"LightMode\" = \"" + light + "\"", shader, StringComparison.Ordinal);
         Assert.Contains("#include \"NeigeRouge.hlsl\"", shader, StringComparison.Ordinal);
     }
+
+    /// <summary>Relecture indépendante de la PR #449.</summary>
+    [Fact]
+    public void Rien_a_l_abri_ni_apres_coup_et_les_teintes_se_fondent()
+    {
+        string view = Script("CountryView.cs"), cells = Script("CellStreamView.cs"), leaves = Script("Feuillage.shader"), spaces = Script("SpaceView.cs");
+        string Part(string from, string to) => view[view.IndexOf(from, StringComparison.Ordinal)..view.IndexOf(to, StringComparison.Ordinal)];
+        // Une porte passée avant la fin du calcul : la racine n'existe pas encore, l'abri est retenu quand même.
+        Assert.Contains("_hidden = true;", Part("internal static void Hide()", "private static void Drop()"), StringComparison.Ordinal);
+        Assert.Contains("if (_hidden) return;", Part("internal static void Frame(", "private static bool Begun()"), StringComparison.Ordinal);
+        Assert.Contains("_hidden) return false;", Part("internal static bool Settle(", "private static void Recount()"), StringComparison.Ordinal);
+        // Un morceau vide d'après une fenêtre quittée n'est pas tenu pour fini.
+        string built = Part("private static void Built()", "private static Shown Make()");
+        Assert.InRange(built.IndexOf("if (!full && _pieceForest != null && _pieceForest != _window) return;", StringComparison.Ordinal), 0, built.IndexOf("_stream.Complete(_piece);", StringComparison.Ordinal));
+        // Le calcul part avant les cases ; les collines se posent derrière l'écran titre ; un échec rend leurs arbres simples aux cases.
+        Assert.InRange(cells.IndexOf("CountryView.Prepare(map.Whole, relief);", StringComparison.Ordinal), 0, cells.IndexOf("CountryView.Use(", StringComparison.Ordinal));
+        Assert.Contains("pending |= CountryView.Settle(eye,", Script("EdsGame.Arrival.cs"), StringComparison.Ordinal);
+        Assert.Contains("_ready = false;", Part("private static bool Begun()", "// --- Morceaux -"), StringComparison.Ordinal);
+        // Chaque saison garde sa teinte pendant le fondu, sur la copie transparente aussi.
+        Assert.Contains("SAMPLE_TEXTURE2D(_PrevMap, sampler_BaseMap, uv) * _PrevColor;", leaves, StringComparison.Ordinal);
+        Assert.DoesNotContain("Leaf(input.uv) * _BaseColor", leaves, StringComparison.Ordinal);
+        Assert.Contains("copy.SetColor(PrevColorId, solid.GetColor(PrevColorId));", spaces, StringComparison.Ordinal);
+    }
 }

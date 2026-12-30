@@ -109,12 +109,8 @@ Shader "EdS/Campagne"
                 half traverse = 0.0h, feuille = 1.0h;
                 half4 image = SAMPLE_TEXTURE2D(_EdsCampagneFeuilles, sampler_EdsCampagneFeuilles, input.uv);
                 float matiere = input.genre - CAMPAGNE_PLEIN;
-                // Le fil de l'écorce et celui du foin.
-                float2 fil = matiere < 0.5 ? float2(2.4, 0.55) : matiere > 2.5 ? float2(0.8, 3.0) : float2(1.0, 1.0);
-                half4 grain = SAMPLE_TEXTURE2D(_EdsSolBruit, sampler_EdsSolBruit, input.uv * fil / 0.9);
-                half4 gros = SAMPLE_TEXTURE2D(_EdsSolBruit, sampler_EdsSolBruit, input.uv * fil / 4.3 + 0.2);
-                half4 pave = SAMPLE_TEXTURE2D(_EdsSolPaves, sampler_EdsSolBruit, input.uv / 3.0);
-                if (matiere < -0.5)
+                float2 dx = ddx(input.uv), dy = ddy(input.uv);   // les images de matière ne se lisent que pour les pièces pleines : pas pour les cartes, qui se recouvrent
+                [branch] if (matiere < -0.5)
                 {
                     clip(image.a - 0.5h);
                     int essence = int(input.genre - 16.0 * floor(input.genre / 16.0 + 0.001) + 0.5);
@@ -123,6 +119,11 @@ Shader "EdS/Campagne"
                 }
                 else
                 {
+                    // Le fil de l'écorce et celui du foin.
+                    float2 fil = matiere < 0.5 ? float2(2.4, 0.55) : matiere > 2.5 ? float2(0.8, 3.0) : float2(1.0, 1.0), fin = fil / 0.9, large = fil / 4.3;
+                    half4 grain = SAMPLE_TEXTURE2D_GRAD(_EdsSolBruit, sampler_EdsSolBruit, input.uv * fin, dx * fin, dy * fin);
+                    half4 gros = SAMPLE_TEXTURE2D_GRAD(_EdsSolBruit, sampler_EdsSolBruit, input.uv * large + 0.2, dx * large, dy * large);
+                    half4 pave = SAMPLE_TEXTURE2D_GRAD(_EdsSolPaves, sampler_EdsSolBruit, input.uv / 3.0, dx / 3.0, dy / 3.0);
                     teinte = CampagnePlein(input.teinte.rgb, matiere, grain, gros, pave, normale.y);
                     feuille = 0.0h;
                 }

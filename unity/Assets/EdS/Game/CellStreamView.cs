@@ -207,6 +207,7 @@ namespace EdS.Game
             }
             StreamingProfile profile = StreamingProfile.For(DeviceQuality.Tier);
             GroundRelief relief = StyleWorld.Relief;
+            CountryView.Prepare(map.Whole, relief);   // V3.29.2 : son calcul avance pendant que les cases se font
             string key = KeyOf(decorKey ?? map.Signature, map.Envers, covered, zoneForest, profile, relief);
             // V3.05 (7e partie) : les cases de la fenêtre voisine, préparées en marchant (StepNext) ; V3.05 (8e partie) (portes sans écran) :
             // ou celles d'une zone du dehors gardées de côté en passant une porte (une seule vue) : reprises.

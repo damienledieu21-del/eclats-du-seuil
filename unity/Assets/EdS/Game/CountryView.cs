@@ -40,6 +40,7 @@ namespace EdS.Game
         }
 
         private static bool _known, _ready;
+        private static bool _hidden = true;   // à l'abri, dans l'Envers : vrai même avant que la racine existe
         private static Material _near, _far;
         private static CountryProfile _profile;
 
@@ -107,13 +108,8 @@ namespace EdS.Game
                 Hide();
                 return;
             }
-            string key = Countryside.KeyOf(whole);
-            if (key != _key)
-            {
-                Drop();
-                _key = key;
-                _planning = Task.Run(() => Countryside.For(whole, relief));
-            }
+            Plan(whole, relief);
+            _hidden = false;
             _hole = hole;
             _zoneForest = zoneForest;
             string window = hole is (double x0, double z0, double x1, double z1) ? System.FormattableString.Invariant($"{x0:R}/{z0:R}/{x1:R}/{z1:R}/{zoneForest:R}") : "sans";
@@ -122,9 +118,51 @@ namespace EdS.Game
                 _window = window;
                 Recount();
             }
-            if (_leaves == null) _leaves = Task.Run(CountryImages.Leaves);
             if (_root != null) _root.SetActive(true);
             Ground();
+        }
+
+        /// <summary>
+        /// Relecture indépendante de la PR #449 : le calcul part dès que l'on sait quel monde se charge, avant ses cases : il est fini quand elles le sont. Rien ne se
+        /// montre avant <see cref="Use"/>.
+        /// </summary>
+        internal static void Prepare(AdventureMap whole, GroundRelief relief)
+        {
+            if (whole != null && relief != null && !whole.Envers && whole.Region != null && Ready) Plan(whole, relief);
+        }
+
+        private static void Plan(AdventureMap whole, GroundRelief relief)
+        {
+            string key = Countryside.KeyOf(whole);
+            if (key != _key)
+            {
+                Drop();
+                _key = key;
+                _planning = Task.Run(() => Countryside.For(whole, relief));
+            }
+            if (_leaves == null) _leaves = Task.Run(CountryImages.Leaves);
+        }
+
+        /// <summary>
+        /// Derrière l'écran titre (<see cref="ArrivalSettle"/>) : pose les morceaux autour de <paramref name="camera"/> pendant <paramref name="budgetMs"/> ms au plus ; vrai
+        /// tant qu'il en manque. Les collines ne se garnissent pas sous les yeux du joueur.
+        /// </summary>
+        internal static bool Settle(Vector3 camera, double budgetMs)
+        {
+            if (_key == null || !_ready || _hidden) return false;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Seasons();
+            while (true)
+            {
+                Task wait = _leafPicture == null ? _leaves : _country == null ? _planning : _building;
+                int left = (int)(budgetMs - clock.Elapsed.TotalMilliseconds);
+                if (wait != null && !wait.IsCompleted && (left <= 0 || Task.WaitAny(new[] { wait }, left) < 0)) return true;
+                if (!Begun()) return _key != null;
+                Built();
+                if (_building == null && _stream.Next(camera.x, camera.z) is CountryStream.Piece next) Launch(next);
+                if (_building == null) return false;
+                if (clock.Elapsed.TotalMilliseconds >= budgetMs) return true;
+            }
         }
 
         /// <summary>
@@ -142,6 +180,7 @@ namespace EdS.Game
         /// <summary>Une pièce, un dessous, l'Envers : rien ne se dessine ; tout est gardé pour le retour.</summary>
         internal static void Hide()
         {
+            _hidden = true;   // le calcul en cours peut finir après : il attend le retour dehors
             if (_root != null) _root.SetActive(false);
             Shader.SetGlobalVector(PlaceId, Vector4.zero);
         }
@@ -192,24 +231,9 @@ namespace EdS.Game
                 _key = null;
                 return;
             }
-            if (_root != null && !_root.activeSelf) return;
+            if (_hidden) return;
             Seasons();
-            if (!Pictures()) return;
-            if (_country == null)
-            {
-                if (_planning == null || !_planning.IsCompleted) return;
-                if (_planning.Status != TaskStatus.RanToCompletion || _planning.Result == null)
-                {
-                    if (_planning.Exception != null) Debug.LogException(_planning.Exception);
-                    _planning = null;
-                    _key = null;   // pas de campagne dans ce monde
-                    return;
-                }
-                _country = _planning.Result;
-                _planning = null;
-                _stream = new CountryStream(_country.OriginX, _country.OriginZ, _country.Columns, _country.Rows, _profile);
-                _root = new GameObject("Campagne (V3.29.2)");
-            }
+            if (!Begun()) return;
             Built();
             Return(camera);
             Start(camera);
@@ -220,6 +244,27 @@ namespace EdS.Game
             Shader.SetGlobalVector(HeroId, new Vector4(hero.x, hero.y, hero.z, apart > 0.5f && apart < 30f ? ClearRadius : 0f));
             Shadows(camera);
             Ground();
+        }
+
+        /// <summary>Les images et le plan sont là ; faux tant qu'ils manquent. Un échec éteint la campagne : les cases faites ensuite reprennent leurs arbres simples.</summary>
+        private static bool Begun()
+        {
+            if (!Pictures()) return false;
+            if (_country != null) return true;
+            if (_planning == null || !_planning.IsCompleted) return false;
+            if (_planning.Status != TaskStatus.RanToCompletion || _planning.Result == null)
+            {
+                if (_planning.Exception != null) Debug.LogException(_planning.Exception);
+                _planning = null;
+                _key = null;
+                _ready = false;
+                return false;
+            }
+            _country = _planning.Result;
+            _planning = null;
+            _stream = new CountryStream(_country.OriginX, _country.OriginZ, _country.Columns, _country.Rows, _profile);
+            _root = new GameObject("Campagne (V3.29.2)");
+            return true;
         }
 
         // --- Morceaux ------------------------------------------------------------------------------------------------------------------------------
@@ -284,6 +329,8 @@ namespace EdS.Game
             bool full = false;
             if (done.Status == TaskStatus.RanToCompletion) full = done.Result;
             else Debug.LogException(done.Exception);   // jamais vu : le morceau reste vide, le jeu continue
+            // Vide d'après une fenêtre quittée entre-temps : pas fini, il est redemandé avec la nouvelle (relecture indépendante de la PR #449).
+            if (!full && _pieceForest != null && _pieceForest != _window) return;
             Pieces.TryGetValue(_piece, out Shown before);
             Shown shown = null;
             if (full)
@@ -374,6 +421,7 @@ namespace EdS.Game
             {
                 Debug.LogException(_leaves.Exception);
                 _key = null;
+                _ready = false;
                 return false;
             }
             if (_leaves.Result.Length == 0)

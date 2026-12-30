@@ -187,8 +187,14 @@ namespace EdS.Game
             m.SetFloat("_HasPrev", before != null && color != null ? 1f : 0f);
             // V3.29.2 : les feuillages peints trop pâles (saules…) reprennent un vert (AtelierLeaves) ; une couleur d'écran pour l'inspecteur de Unity.
             TreeEssence? essence = AtelierTrees.EssenceOf(look.Essence);
+            m.SetColor("_BaseColor", LeafColor(essence, season));
+            m.SetColor("_PrevColor", LeafColor(essence, previous >= 0 ? previous : season));   // la teinte d'avant se fond avec le feuillage d'avant
+        }
+
+        private static Color LeafColor(TreeEssence? essence, int season)
+        {
             StyleTint tint = essence is TreeEssence known ? AtelierLeaves.LeafTint(known, season) : StyleTint.White;
-            m.SetColor("_BaseColor", new Color((float)LinearColor.ToScreen(tint.R), (float)LinearColor.ToScreen(tint.G), (float)LinearColor.ToScreen(tint.B), 1f));
+            return new Color((float)LinearColor.ToScreen(tint.R), (float)LinearColor.ToScreen(tint.G), (float)LinearColor.ToScreen(tint.B), 1f);
         }
 
         /// <summary>

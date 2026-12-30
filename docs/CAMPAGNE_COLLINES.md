@@ -43,7 +43,7 @@ s'effacent au loin (`CampagneSol.hlsl`).
 - **17 à 28 dessins**, ombres comprises (budget : une cinquantaine) ; 45 000 à 205 000 triangles envoyés. En forêt, trois dessins par case disparaissent (les cônes d'avant).
 - Un morceau posé par image au plus ; tout le calcul sur un fil à part ; rien d'alloué par image tant qu'on reste dans les mêmes carreaux.
 - Mémoire : images de 5,6 Mo (feuillages) et 7,1 Mo (teinte), maillages de 1 à 2 Mo par carreau proche.
-- Au chargement, sur un fil à part : 2 à 3 s de calcul avant le premier morceau, puis la teinte du sol, qui vient en fondu (mesuré sur la machine de l'atelier, pas sur l'i5-760).
+- Au chargement, sur un fil à part : 2 à 3 s de calcul avant le premier morceau, puis la teinte du sol, qui vient en fondu (mesuré sur la machine de l'atelier, pas sur l'i5-760). Le calcul part avant les cases du sol (`CountryView.Prepare`), et les morceaux autour de l'arrivée se posent derrière l'écran titre (`CountryView.Settle`), quatre secondes au plus avec le reste (`ArrivalSettle`). Un calcul qui échoue éteint la campagne : les cases faites ensuite reprennent leurs arbres simples.
 
 ## Voir et régler
 

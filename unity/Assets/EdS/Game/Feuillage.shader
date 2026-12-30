@@ -35,6 +35,7 @@ Shader "EdS/Feuillage"
         [HideInInspector] _FadeZWrite ("__fadezwrite", Float) = 1
         // V3.29.2 : imposteur (posé par SpaceView.Trees) : correction de la couleur peinte vers celle de l'arbre proche (rgb), 1 ou 2 dans a (FeuilleImposteur) ; 0 : un arbre.
         [HideInInspector] _Imposteur ("Imposteur", Vector) = (1, 1, 1, 0)
+        [HideInInspector] _PrevColor ("Teinte de la saison d'avant", Color) = (1, 1, 1, 1)
     }
 
     SubShader
@@ -69,6 +70,7 @@ Shader "EdS/Feuillage"
             half _HasPrev;
             half _Fade;
             half4 _Imposteur;
+            half4 _PrevColor;
         CBUFFER_END
 
         // V2.44.3 : progression de la transition (y de _EdsSeason, adoucie, 0 à 1), posée par SeasonView.
@@ -78,9 +80,9 @@ Shader "EdS/Feuillage"
         // puis tombent une à une : l'alpha suit le mélange, le seuil découpe). Sans saison d'avant posée : la texture seule, comme avant.
         half4 Leaf(float2 uv)
         {
-            half4 now = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
+            half4 now = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv) * _BaseColor;
             if (_HasPrev < 0.5h) return now;
-            half4 before = SAMPLE_TEXTURE2D(_PrevMap, sampler_BaseMap, uv);
+            half4 before = SAMPLE_TEXTURE2D(_PrevMap, sampler_BaseMap, uv) * _PrevColor;   // V3.29.2 : chaque saison a sa teinte, fondue avec son image
             return lerp(before, now, (half)saturate(_EdsSeason.y));
         }
 
@@ -194,7 +196,7 @@ Shader "EdS/Feuillage"
             half4 Frag(Varyings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
-                half4 albedo = Leaf(input.uv) * _BaseColor;
+                half4 albedo = Leaf(input.uv);
                 clip(albedo.a - _Cutoff);
                 albedo.rgb *= input.tint;
 
@@ -327,7 +329,7 @@ Shader "EdS/Feuillage"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                clip(Leaf(input.uv).a * _BaseColor.a - _Cutoff);
+                clip(Leaf(input.uv).a - _Cutoff);
                 return 0;
             }
             ENDHLSL
@@ -370,7 +372,7 @@ Shader "EdS/Feuillage"
 
             half Frag(Varyings input) : SV_Target
             {
-                clip(Leaf(input.uv).a * _BaseColor.a - _Cutoff);
+                clip(Leaf(input.uv).a - _Cutoff);
                 return input.positionCS.z;
             }
             ENDHLSL
@@ -416,7 +418,7 @@ Shader "EdS/Feuillage"
 
             half4 Frag(Varyings input, FRONT_FACE_TYPE facing : FRONT_FACE_SEMANTIC) : SV_Target
             {
-                clip(Leaf(input.uv).a * _BaseColor.a - _Cutoff);
+                clip(Leaf(input.uv).a - _Cutoff);
                 float3 normalWS = normalize(IS_FRONT_VFACE(facing, true, false) ? input.normalWS : -input.normalWS);
                 #if defined(_GBUFFER_NORMALS_OCT)
                     float2 octNormalWS = PackNormalOctQuadEncode(normalWS);
