@@ -230,9 +230,16 @@ public class V3264PlaceTests
             sum += b.Opacity(0);
         }
         for (int f = 0; f < 800; f++) Image(f);
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int f = 0; f < 800; f++) Image(f);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        // Un ramassage pendant la mesure (d'autres tests tournent à côté) compte le reste du bloc du fil, environ 8 Ko : vu une fois en CI le 30 décembre 2026.
+        // Ce que l'image allouerait vraiment se verrait à chaque essai.
+        long least = long.MaxValue;
+        for (int attempt = 0; attempt < 5 && least != 0; attempt++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int f = 0; f < 800; f++) Image(f);
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        Assert.Equal(0, least);
         Assert.True(sum > 0);
     }
 
