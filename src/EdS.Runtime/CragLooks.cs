@@ -8,9 +8,10 @@ namespace EdS.Runtime
     /// <summary>Un rocher d'éboulis d'une crête : sa place au sol, ses demi-tailles, sa hauteur, son lacet, son enfoncement (m, degrés).</summary>
     public readonly struct CragStone
     {
-        public CragStone(string id, double x, double z, double rx, double rz, double height, double yaw, double sink)
+        public CragStone(string id, double x, double z, double rx, double rz, double height, double yaw, double sink, int stretch = 0)
         {
             Id = id;
+            Stretch = stretch;
             X = x;
             Z = z;
             Rx = rx;
@@ -22,6 +23,9 @@ namespace EdS.Runtime
 
         /// <summary>Nom stable (« falaise/r12 ») : sa forme en est tirée, la même dans la zone et dans une case.</summary>
         public string Id { get; }
+
+        /// <summary>Le tronçon de la bande où il se trouve (<see cref="CragLooks.StretchMeters"/>) : les grands rochers d'un tronçon s'effacent ensemble devant la caméra.</summary>
+        public int Stretch { get; }
         public double X { get; }
         public double Z { get; }
         public double Rx { get; }
@@ -37,10 +41,10 @@ namespace EdS.Runtime
     /// 12 m, ± 10 % de hauteur). Maintenant : de grands pans, des pans moyens et des trouées, de longueurs, hauteurs, sens et enfoncements tirés au sort ;
     /// dans chaque trouée, un éboulis de gros rochers à hauteur d'homme ; une épaule de roche au bout des pans ; des pierrailles au pied, des deux
     /// côtés. L'obstacle du moteur ne change pas : tout ce qui dépasse le genou reste dans sa bande, et la bande n'est nulle part vide
-    /// (<see cref="Shown"/>, <see cref="LowestStop"/>) : on voit la roche là où l'on est arrêté. Les pans sont les deux modèles du kit de la vallée ;
+    /// (<see cref="Stops"/>, <see cref="LowestStop"/>) : on voit la roche là où l'on est arrêté. Les pans sont les deux modèles du kit de la vallée ;
     /// les rochers, des formes faites par le code (<see cref="StoneShapes.Boulder"/>) réunies en un dessin par vue ou par case. Pur, sans Unity.
     /// </summary>
-    public static class CragLooks
+    public static partial class CragLooks
     {
         /// <summary>Longueurs (m) de falaise concernées : plus courte, un seul tenant se tient ; plus longue, trop de pans.</summary>
         public const double Shortest = 40, Longest = 1800;
@@ -48,24 +52,31 @@ namespace EdS.Runtime
         /// <summary>Hauteur (m) au-dessous de laquelle une pierre s'enjambe : seules celles-là sortent de la bande de l'obstacle, d'au plus <see cref="Spill"/> m.</summary>
         public const double StepOver = 0.3, Spill = 1.6;
 
-        /// <summary>Hauteur (m) que la roche atteint au moins partout le long de la bande.</summary>
+        /// <summary>Hauteur (m) que la roche atteint au moins, tout le long de la bande et de chaque côté, au-dessus du sol où l'on s'arrête (<see cref="Stops"/>).</summary>
         public const double LowestStop = 0.9;
 
-        /// <summary>Part de la longueur d'un pan, du rayon et de la hauteur d'un rocher, où la roche atteint vraiment sa hauteur (les bords s'arrondissent).</summary>
-        private const double PanSeen = 0.46, StoneSeen = 0.85, StoneTop = 0.86;
+        /// <summary>Longueur (m) d'un tronçon de grands rochers, et hauteur (m) à partir de laquelle un rocher en est un : il peut cacher le héros.</summary>
+        public const double StretchMeters = 16, TallStone = 1.3;
 
         /// <summary>Hauteur montrée (m) de la crête : la plus basse et la plus haute d'un pan.</summary>
         public const double RidgeLow = 2.4, RidgeHigh = 10.5;
 
-        /// <summary>Un pan suit la pente sous lui de cette part, d'au plus <see cref="SlantMost"/> degrés.</summary>
-        public const double SlantShare = 0.75, SlantMost = 18;
+        /// <summary>
+        /// Un pan suit la pente sous lui de cette part, d'au plus <see cref="SlantMost"/> degrés ; mais d'un bout à l'autre, il ne s'écarte pas de la pente de plus de
+        /// <see cref="SlantGap"/> m : sur un versant raide, un long pan presque droit sortait du sol d'un côté et disparaissait dessous de l'autre.
+        /// </summary>
+        public const double SlantShare = 0.75, SlantMost = 18, SlantGap = 2.4;
 
         /// <summary>
         /// Penchant (degrés autour de son avant, sens de Unity ; positif : le bout du côté de son grand axe monte) d'un pan long de <paramref name="along"/> m sur un sol qui monte de
         /// <paramref name="rise"/> m d'un bout à l'autre, penché en plus de <paramref name="lean"/> degrés.
         /// </summary>
-        public static double Slant(double rise, double along, double lean) =>
-            Math.Max(-SlantMost, Math.Min(SlantMost, Math.Atan2(rise, Math.Max(0.1, along)) * 180 / Math.PI * SlantShare)) + lean;
+        public static double Slant(double rise, double along, double lean)
+        {
+            double length = Math.Max(0.1, along), slope = Math.Atan2(rise, length) * 180 / Math.PI, free = Math.Atan2(SlantGap, length) * 180 / Math.PI;
+            double own = Math.Max(-SlantMost, Math.Min(SlantMost, slope * SlantShare)) + lean;
+            return Math.Max(slope - free, Math.Min(slope + free, own));
+        }
 
         /// <summary>
         /// La silhouette de la crête <paramref name="id"/> : la hauteur voulue (m) à <paramref name="u"/> m de son début, trois ondes de longueurs sans
@@ -184,9 +195,10 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Les rochers d'éboulis de la falaise <paramref name="id"/>, dans l'ordre : ceux des trouées (à hauteur d'homme, sur deux rangs), les épaules au bout
-        /// des pans (jusqu'aux trois quarts de la crête), les pierrailles du pied des deux côtés de la bande, quelques cailloux roulés au-dehors.
+        /// des pans (jusqu'aux trois quarts de la crête), les pierrailles du pied des deux côtés de la bande, quelques cailloux roulés au-dehors ; puis ceux qui
+        /// manquent pour montrer l'arrêt sur le sol affiché <paramref name="ground"/> (null : plat).
         /// </summary>
-        public static IReadOnlyList<CragStone> Stones(string id, IReadOnlyList<(double X, double Z)> points, DeviceTier tier = DeviceTier.Full)
+        public static IReadOnlyList<CragStone> Stones(string id, IReadOnlyList<(double X, double Z)> points, DeviceTier tier = DeviceTier.Full, Func<double, double, double>? ground = null)
         {
             var result = new List<CragStone>();
             if (!Covers(id, points)) return result;
@@ -194,15 +206,16 @@ namespace EdS.Runtime
             var stretches = Stretches(id, f.Length, tier);
             var dice = new StoneDice(id + "/eboulis");
             double half = f.Depth / 2;
-            void Add(double u, double v, double rx, double rz, double height, double yaw, double sink)
+            CragStone Make(double u, double v, double rx, double rz, double height, double yaw, double sink)
             {
                 // Un rocher qui arrête reste dans la bande : ramené vers son milieu s'il le faut.
                 double reach = Math.Max(rx, rz);
                 if (height > StepOver) v = Math.Max(-half + reach, Math.Min(half - reach, v));
                 u = Math.Max(reach, Math.Min(f.Length - reach, u));
                 double a = f.A0 + u, b = f.Mid + v;
-                result.Add(new CragStone(id + "/r" + result.Count, a * f.DirX + b * f.NormalX, a * f.DirZ + b * f.NormalZ, rx, rz, height, ValleyLooks.Turn(yaw), sink));
+                return new CragStone(id + "/r" + result.Count, a * f.DirX + b * f.NormalX, a * f.DirZ + b * f.NormalZ, rx, rz, height, ValleyLooks.Turn(yaw), sink, (int)(u / StretchMeters));
             }
+            void Add(double u, double v, double rx, double rz, double height, double yaw, double sink) => result.Add(Make(u, v, rx, rz, height, yaw, sink));
             for (int i = 0; i < stretches.Count; i++)
             {
                 Stretch s = stretches[i];
@@ -250,48 +263,30 @@ namespace EdS.Runtime
                         Add(u, side * (half + Spill * dice.Next() * dice.Next()), r, r * dice.Range(0.65, 0.95), Math.Min(StepOver, r * dice.Range(0.6, 1.0)), dice.Range(0, 360), 0.06);
                     }
                 }
-            // Un trou qui resterait dans la ligne (entre deux rochers mal tombés) reçoit les siens : la roche se voit partout où l'on est arrêté.
-            var seen = new List<(double From, double To)>();
-            foreach (ValleyProp p in Pans(id, points, tier))
-                if (p.Height - p.Sink >= LowestStop) seen.Add((p.X * f.DirX + p.Z * f.DirZ - f.A0 - p.Along * PanSeen, p.X * f.DirX + p.Z * f.DirZ - f.A0 + p.Along * PanSeen));
-            foreach (CragStone s in result)
-                if (s.Height * StoneTop >= LowestStop) seen.Add((s.X * f.DirX + s.Z * f.DirZ - f.A0 - Math.Min(s.Rx, s.Rz) * StoneSeen, s.X * f.DirX + s.Z * f.DirZ - f.A0 + Math.Min(s.Rx, s.Rz) * StoneSeen));
-            seen.Add((f.Length, f.Length));
-            double reached = 0;
-            foreach ((double from, double to) in seen.OrderBy(i => i.From).ToList())
+            // Là où la roche ne montre pas l'arrêt (un creux entre deux rochers, un pan que le terrain couvre) : un rocher de plus, au bord.
+            Fill(points, Pans(id, points, tier), result.ToList(), ground, dice, half, (u, v, rx, rz, height, yaw, sink) =>
             {
-                for (double u = reached; u < from - 1e-6; u += 1.5)
-                    Add(Math.Min(u + 0.75, (u + from) / 2), dice.Range(-0.3, 0.3) * half, 1.15, 1.05, dice.Range(1.3, 1.9), dice.Range(0, 360), 0.35);
-                reached = Math.Max(reached, to);
-            }
-            return result;
-        }
-
-        /// <summary>Tous les rochers d'éboulis de l'aire <paramref name="whole"/> (jamais l'Envers), dans l'ordre de ses obstacles ; à faire une fois par aire.</summary>
-        public static IReadOnlyList<CragStone> Layout(AdventureMap whole, DeviceTier tier = DeviceTier.Full)
-        {
-            if (whole is null) throw new ArgumentNullException(nameof(whole));
-            var result = new List<CragStone>();
-            if (whole.Envers) return result;
-            foreach (SpaceObstacle o in whole.Obstacles)
-                if (ValleyLooks.PieceFor(o.Id) == ValleyPiece.Cliff)
-                    result.AddRange(Stones(o.Id, o.Points.Select(p => (p.X.Raw / 10000.0, p.Z.Raw / 10000.0)).ToList(), tier));
+                CragStone stone = Make(u, v, rx, rz, height, yaw, sink);
+                if (height > 0) result.Add(stone);
+                return stone;
+            });
             return result;
         }
 
         /// <summary>
-        /// Hauteur (m) de roche montrée en travers de la bande à <paramref name="u"/> m de son début, d'après la mise en place : le plus haut des pans et des
-        /// rochers à moins de leur demi-longueur ; 0 s'il n'y a rien.
+        /// Tous les rochers d'éboulis de l'aire <paramref name="whole"/> (jamais l'Envers) sur son relief <paramref name="relief"/> (null : plat), dans l'ordre de ses
+        /// obstacles ; à faire une fois par relief.
         /// </summary>
-        public static double Shown(double u, IReadOnlyList<(double X, double Z)> points, IEnumerable<ValleyProp> pans, IEnumerable<CragStone> stones)
+        public static IReadOnlyList<CragStone> Layout(AdventureMap whole, DeviceTier tier = DeviceTier.Full, GroundRelief? relief = null)
         {
-            var f = ValleyLooks.FrameOf(points);
-            double at = f.A0 + u, best = 0;
-            foreach (ValleyProp p in pans)
-                if (Math.Abs(p.X * f.DirX + p.Z * f.DirZ - at) <= p.Along * PanSeen) best = Math.Max(best, p.Height - p.Sink);
-            foreach (CragStone s in stones)
-                if (Math.Abs(s.X * f.DirX + s.Z * f.DirZ - at) <= Math.Min(s.Rx, s.Rz) * StoneSeen) best = Math.Max(best, s.Height * StoneTop);
-            return best;
+            if (whole is null) throw new ArgumentNullException(nameof(whole));
+            var result = new List<CragStone>();
+            if (whole.Envers) return result;
+            Func<double, double, double>? ground = relief is null || relief.IsFlat ? (Func<double, double, double>?)null : (x, z) => relief.Height(x, z);
+            foreach (SpaceObstacle o in whole.Obstacles)
+                if (ValleyLooks.PieceFor(o.Id) == ValleyPiece.Cliff)
+                    result.AddRange(Stones(o.Id, o.Points.Select(p => (p.X.Raw / 10000.0, p.Z.Raw / 10000.0)).ToList(), tier, ground));
+            return result;
         }
 
         /// <summary>
@@ -304,12 +299,40 @@ namespace EdS.Runtime
             var mesh = new StyleMesh();
             foreach (CragStone s in stones)
             {
-                double ground = 0, reach = Math.Min(s.Rx, s.Rz) * 0.8;
-                if (height != null)
-                    ground = Math.Min(height(s.X, s.Z), Math.Min(Math.Min(height(s.X - reach, s.Z), height(s.X + reach, s.Z)), Math.Min(height(s.X, s.Z - reach), height(s.X, s.Z + reach))));
-                StoneShapes.Boulder(mesh, new StoneDice(s.Id), new StyleVector(s.X, ground, s.Z), s.Rx, s.Rz, s.Height, s.Yaw, s.Sink, tile);
+                StoneShapes.Boulder(mesh, new StoneDice(s.Id), new StyleVector(s.X, Foot(s, height), s.Z), s.Rx, s.Rz, s.Height, s.Yaw, s.Sink, tile);
             }
             return mesh;
+        }
+
+        /// <summary>
+        /// Les rochers <paramref name="stones"/> en groupes : d'abord toutes les pierrailles ensemble (<c>Tall</c> faux), puis les grands rochers
+        /// (<see cref="TallStone"/>) d'un même tronçon d'une même falaise, qui peuvent cacher le héros : la vue inscrit chacun de ces groupes parmi ce qui
+        /// s'efface devant la caméra. L'ordre ne dépend que des rochers.
+        /// </summary>
+        public static IReadOnlyList<(bool Tall, IReadOnlyList<CragStone> Stones)> Groups(IEnumerable<CragStone> stones)
+        {
+            var result = new List<(bool, IReadOnlyList<CragStone>)>();
+            var small = new List<CragStone>();
+            var tall = new Dictionary<(string, int), List<CragStone>>();
+            var order = new List<(string, int)>();
+            foreach (CragStone s in stones ?? throw new ArgumentNullException(nameof(stones)))
+            {
+                if (s.Height < TallStone)
+                {
+                    small.Add(s);
+                    continue;
+                }
+                (string, int) key = (s.Id.Substring(0, s.Id.LastIndexOf('/')), s.Stretch);
+                if (!tall.TryGetValue(key, out List<CragStone>? group))
+                {
+                    tall[key] = group = new List<CragStone>();
+                    order.Add(key);
+                }
+                group.Add(s);
+            }
+            if (small.Count > 0) result.Add((false, small));
+            foreach ((string, int) key in order) result.Add((true, tall[key]));
+            return result;
         }
 
         /// <summary>Les rochers de la fenêtre de la zone (bords compris) ; tous sans fenêtre.</summary>

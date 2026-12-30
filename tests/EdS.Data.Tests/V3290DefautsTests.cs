@@ -26,9 +26,11 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
             AdventureSession a = AdventureSession.Load(DataDirectory, Path.Combine(AppContext.BaseDirectory, "scenarios"), Path.Combine(_folder, "partie.json"));
             a.Advance(0.05);
             Whole = a.Map.Whole;
+            Relief = GroundRelief.For(Whole);
         }
 
         public AdventureMap Whole { get; }
+        public GroundRelief Relief { get; }
         public void Dispose() => Directory.Delete(_folder, true);
     }
 
@@ -118,6 +120,14 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
 
     private IEnumerable<(string Id, List<(double X, double Z)> Points)> Ridges() => _valley.Whole.Obstacles.Where(o => CragLooks.Covers(o.Id, Points(o))).Select(o => (o.Id, Points(o)));
 
+    private GroundRelief Relief => _valley.Relief;
+
+    private double At(double x, double z) => _valley.Relief.Height(x, z);
+
+    /// <summary>
+    /// Relecture indépendante de la PR #451 : mesuré sur les vraies formes, sur le vrai relief. Chaque triangle des rochers et chaque point des pans posés tombent dans
+    /// une case d'un demi-mètre ; de chaque côté de la bande, tous les demi-mètres, la moitié de bande de ce côté montre de la roche au-dessus du sol où l'on s'arrête.
+    /// </summary>
     [Theory]
     [InlineData(DeviceTier.Full)]
     [InlineData(DeviceTier.Modest)]
@@ -128,11 +138,86 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
         foreach ((string id, var points) in Ridges())
         {
             var f = ValleyLooks.FrameOf(points);
-            var pans = CragLooks.Pans(id, points, tier);
-            var stones = CragLooks.Stones(id, points, tier);
-            for (double u = 0.6; u < f.Length - 0.6; u += 0.05)
-                Assert.True(CragLooks.Shown(u, points, pans, stones) >= CragLooks.LowestStop, FormattableString.Invariant($"{id} à {u:0.0} m : rien ne montre l'arrêt"));
+            int count = (int)(f.Length / 0.5) + 1, lanes = 12;
+            var rock = new double[count, lanes];
+            for (int i = 0; i < count; i++) for (int k = 0; k < lanes; k++) rock[i, k] = double.MinValue;
+            void Put(double x, double y, double z)
+            {
+                double u = x * f.DirX + z * f.DirZ - f.A0, v = x * f.NormalX + z * f.NormalZ - f.Mid + f.Depth / 2;
+                int i = (int)Math.Floor(u / 0.5), k = (int)Math.Floor(v / f.Depth * lanes);
+                if (i >= 0 && i < count && k >= 0 && k < lanes) rock[i, k] = Math.Max(rock[i, k], y);
+            }
+            foreach (ValleyProp p in CragLooks.Pans(id, points, tier))
+            {
+                (double ground, double slant, double stretch) = CragLooks.Pose(p, At);
+                (double ax, double az) = ValleyLooks.AxisOf(p.Yaw);
+                double sin = Math.Sin(slant * Math.PI / 180), cos = Math.Cos(slant * Math.PI / 180);
+                for (double a = -0.495; a < 0.5; a += 0.01)
+                    for (double b = -0.49; b < 0.5; b += 0.07)
+                    {
+                        double h = p.Height * stretch * CragLooks.Profile(p.Model, a, b), s = a * p.Along * cos - h * sin, t = b * p.Across;
+                        if (h > 0) Put(p.X + ax * s - az * t, ground - p.Sink + a * p.Along * sin + h * cos, p.Z + az * s + ax * t);
+                    }
+            }
+            StyleMesh mesh = CragLooks.Shape(CragLooks.Stones(id, points, tier, At), At);
+            for (int n = 0; n < mesh.Triangles.Count; n += 3)
+            {
+                StyleVector a = mesh.Vertices[mesh.Triangles[n]], b = mesh.Vertices[mesh.Triangles[n + 1]], c = mesh.Vertices[mesh.Triangles[n + 2]];
+                for (int i = 0; i <= 4; i++)
+                    for (int j = 0; j <= 4 - i; j++)
+                    {
+                        StyleVector q = a * (i / 4.0) + b * (j / 4.0) + c * ((4 - i - j) / 4.0);
+                        Put(q.X, q.Y, q.Z);
+                    }
+            }
+            for (int i = 0; i < count; i++)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    double Ground(double u, double v) => Relief.Height((f.A0 + u) * f.DirX + (f.Mid + v) * f.NormalX, (f.A0 + u) * f.DirZ + (f.Mid + v) * f.NormalZ);
+                    double stop = Ground(i * 0.5, side * f.Depth / 2), best = 0;
+                    for (int n = Math.Max(0, i - 2); n <= Math.Min(count - 1, i + 1); n++)
+                        for (int k = 0; k <= lanes / 2; k++)
+                        {
+                            int lane = side < 0 ? k : lanes - 1 - k;
+                            if (rock[n, lane] > stop) best = Math.Max(best, rock[n, lane] - Math.Max(stop, Ground(n * 0.5 + 0.25, ((lane + 0.5) / lanes - 0.5) * f.Depth)));
+                        }
+                    Assert.True(best >= CragLooks.LowestStop - 0.15, FormattableString.Invariant($"{id} ({tier}) à {i * 0.5:0.0} m, côté {side} : {best:0.00} m de roche"));
+                }
         }
+    }
+
+    [Fact]
+    public void Les_deux_trous_de_la_relecture_sont_combles()
+    {
+        // (324, 1146) sur 3 m et (344, 1141) sur 2,5 m : la roche restait sous le terrain ; le pan 32 y était jusqu'à 2,2 m dessous.
+        var (id, points) = Ridges().Single(r => r.Id == "falaise_crete");
+        var f = ValleyLooks.FrameOf(points);
+        var pans = CragLooks.Pans(id, points);
+        var bare = CragLooks.Stops(points, pans, CragLooks.Stones(id, points), At);
+        var stops = CragLooks.Stops(points, pans, CragLooks.Stones(id, points, DeviceTier.Full, At), At);
+        foreach ((double x, double z) in new[] { (324.0, 1146.0), (344.0, 1141.0) })
+        {
+            double u = x * f.DirX + z * f.DirZ - f.A0;
+            Assert.All(stops.Where(s => Math.Abs(s.U - u) < 4), s => Assert.True(s.High >= CragLooks.LowestStop));
+        }
+        Assert.True(bare.Count(s => s.High < 0.5) > 50, "sans le relief, la crête a des trous : la mesure les voit");
+        // Aucun pan ne flotte, aucun ne disparaît sous le terrain.
+        foreach ((string ridge, var band) in Ridges())
+            foreach (ValleyProp p in CragLooks.Pans(ridge, band))
+            {
+                (double ground, double slant, double stretch) = CragLooks.Pose(p, At);
+                (double ax, double az) = ValleyLooks.AxisOf(p.Yaw);
+                double sin = Math.Sin(slant * Math.PI / 180), cos = Math.Cos(slant * Math.PI / 180), shown = -9;
+                Assert.InRange(stretch, 1, CragLooks.StretchMost);
+                for (int i = 0; i <= 20; i++)
+                    for (int j = -2; j <= 2; j++)
+                    {
+                        double a = (i / 20.0 - 0.5) * p.Along, b = j / 4.0 * p.Across, foot = ground - p.Sink + a * sin, soil = Relief.Height(p.X + ax * a * cos - az * b, p.Z + az * a * cos + ax * b);
+                        Assert.True(foot < soil, FormattableString.Invariant($"{p.Id} flotte de {foot - soil:0.00} m"));
+                        shown = Math.Max(shown, foot + p.Height * stretch * CragLooks.Profile(p.Model, a / p.Along * 0.99, b / p.Across * 0.99) * cos - soil);
+                    }
+                Assert.True(shown >= 1.5, FormattableString.Invariant($"{p.Id} : {shown:0.00} m au-dessus du sol au mieux"));
+            }
     }
 
     [Fact]
@@ -148,7 +233,7 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
                 Assert.True(Math.Abs(v) + reach <= f.Depth / 2 + 1e-6, $"{p.Id} sort de la bande");
                 Assert.True(p.Height - p.Sink >= CragLooks.RidgeLow - 1e-9 && p.Sink > 0.4, p.Id);
             }
-            foreach (CragStone s in CragLooks.Stones(id, points))
+            foreach (CragStone s in CragLooks.Stones(id, points, DeviceTier.Full, At))
             {
                 double v = Math.Abs(s.X * f.NormalX + s.Z * f.NormalZ - f.Mid), over = v + Math.Max(s.Rx, s.Rz) - f.Depth / 2;
                 Assert.True(s.Height <= CragLooks.StepOver + 1e-9 ? over <= CragLooks.Spill + 0.31 : over <= 1e-6, FormattableString.Invariant($"{s.Id} : {over:0.00} m dehors, haut de {s.Height:0.00} m"));
@@ -182,9 +267,9 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
     [Fact]
     public void La_zone_et_les_cases_se_partagent_les_eboulis()
     {
-        var all = CragLooks.Layout(_valley.Whole);
+        var all = CragLooks.Layout(_valley.Whole, DeviceTier.Full, Relief);
         Assert.Equal(all.Count, all.Select(s => s.Id).Distinct().Count());
-        Assert.Equal(all.Select(s => (s.Id, s.X, s.Z, s.Height)), CragLooks.Layout(_valley.Whole).Select(s => (s.Id, s.X, s.Z, s.Height)));
+        Assert.Equal(all.Select(s => (s.Id, s.X, s.Z, s.Height)), CragLooks.Layout(_valley.Whole, DeviceTier.Full, Relief).Select(s => (s.Id, s.X, s.Z, s.Height)));
         Assert.InRange(all.Count, 3000, 4500);
         (double, double, double, double) window = (-256 - 110, 1024 - 110, 110, 1280 + 110);
         var seen = CragLooks.ForZone(all, window).Select(s => s.Id).ToList();
@@ -223,9 +308,45 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
         // La plus courte, la plus fine : des pans quand même, dans la bande.
         Assert.All(CragLooks.Pans("falaise_x", Band(CragLooks.Shortest, 1.2)), p => Assert.True(p.Along > 0 && p.Across > 0 && p.Across <= 1.2 + 1e-9));
         Assert.Equal(0.0, CragLooks.Slant(0, 10, 0), 9);
-        Assert.Equal(CragLooks.SlantMost + 2, CragLooks.Slant(1000, 10, 2), 9);
-        Assert.Equal(-CragLooks.SlantMost, CragLooks.Slant(-1000, 0, 0), 9);
+        Assert.Equal(-CragLooks.Slant(3, 10, 0), CragLooks.Slant(-3, 10, 0), 9);
+        foreach (double along in new[] { 0.0, 5, 12, 28 })
+            foreach (double rise in new[] { -1000.0, -20, -3, 0, 3, 20, 1000 })
+            {
+                // Jamais plus loin de la pente que SlantGap d'un bout à l'autre, penché en plus ou non.
+                double slope = Math.Atan2(rise, Math.Max(0.1, along)) * 180 / Math.PI, free = Math.Atan2(CragLooks.SlantGap, Math.Max(0.1, along)) * 180 / Math.PI;
+                Assert.All(new[] { -5.0, 0, 5 }, lean => Assert.InRange(CragLooks.Slant(rise, along, lean), slope - free - 1e-9, slope + free + 1e-9));
+            }
         Assert.True(CragLooks.Slant(1, 10, 0) > 0 && CragLooks.Slant(1, 10, 0) < 5.8);
+    }
+
+    [Fact]
+    public void Les_grands_rochers_s_effacent_par_troncons()
+    {
+        // Relecture : un rocher de 2 à 7 m cachait le héros. Les grands sont groupés par tronçon, chaque groupe est un occulteur ; les pierrailles, non.
+        var all = CragLooks.Layout(_valley.Whole, DeviceTier.Full, Relief);
+        var groups = CragLooks.Groups(all);
+        Assert.Equal(all.Select(s => s.Id).OrderBy(i => i, StringComparer.Ordinal), groups.SelectMany(g => g.Stones).Select(s => s.Id).OrderBy(i => i, StringComparer.Ordinal));
+        Assert.Single(groups, g => !g.Tall);
+        Assert.InRange(groups.Count, 100, 160);   // 2 088 m de bandes en tronçons de 16 m
+        foreach ((bool tall, var stones) in groups)
+        {
+            Assert.All(stones, s => Assert.Equal(tall, s.Height >= CragLooks.TallStone));
+            if (tall) Assert.True(stones.Max(s => s.X + s.Rx) - stones.Min(s => s.X - s.Rx) < CragLooks.StretchMeters + 6.5, stones[0].Id);
+        }
+        Assert.Empty(CragLooks.Groups(Array.Empty<CragStone>()));
+        Assert.Throws<ArgumentNullException>(() => CragLooks.Groups(null!));
+        string view = Source("SpaceView.Campagne.cs");
+        Assert.Contains("if (tall) AddModelOccluders(go);", view);
+        // Ombres : aucune sans ombres de décor, pas celles des pierrailles sur une machine modeste, dans la zone comme dans les cases.
+        Assert.Contains("StreamingProfile.For(tier).DetailShadows && (tall || !PerfRules.Reduced(tier))", view);
+        Assert.Contains("if (!CragShadow(tall)) go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;", view);
+        Assert.Contains("AddMesh(root, \"Éboulis\", vertices, triangles, material, shadows, uvs)", Source("CellStreamView.cs"));
+        // Tirés une fois, sur un fil de calcul, et refaits seulement si le sol des crêtes change.
+        Assert.Contains("Task.Run(() => CragLooks.Layout(whole, tier, relief))", view);
+        string key = CragLooks.GroundKey(_valley.Whole, Relief);
+        Assert.Equal(key, CragLooks.GroundKey(_valley.Whole, GroundRelief.For(_valley.Whole)));
+        Assert.NotEqual(key, CragLooks.GroundKey(_valley.Whole, null));
+        Assert.Throws<ArgumentNullException>(() => CragLooks.GroundKey(null!, Relief));
     }
 
     // --- Hameau pillé -------------------------------------------------------------------------------------------------------------------------------------
@@ -265,6 +386,26 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
         Assert.Contains("Effects.SmokeMaterial", smoke);
         Assert.DoesNotContain("PrimitiveType", smoke);
         Assert.Contains("OnDestroy", smoke);   // ses maillages et matières sont rendus
+        Assert.Contains("wood = ArenaView.MakeMaterial(new Color(0.36f, 0.25f, 0.16f));   // sans le catalogue : une matière à soi, rendue avec le reste\n                keeper._materials.Add(wood);",
+            smoke.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Les_fumees_suivent_la_nuit_et_le_brouillard()
+    {
+        string smoke = Source("SoftSmoke.cs"), shader = Source("Particule.shader");
+        // La brume des cicatrices, dehors, s'assombrit la nuit comme la fumée du pillage ; la vapeur d'un donjon garde sa couleur.
+        Assert.Contains("if (outside) system.gameObject.AddComponent<SoftSmoke>().Follow(new[] { system }, color, thin);", smoke);
+        Assert.Contains("StyleWorld.NightShare", smoke);
+        Assert.Matches(@"SoftSmoke\.Mist\([^;]*0\.16f, true\)", Source("ScarsView.cs"));
+        Assert.Matches(@"SoftSmoke\.Mist\([^;]*0\.3f, false\)", Source("DungeonView.cs"));
+        // Le brouillard les efface au loin ; neutre pour tout autre usage du même shader (étincelles, pluie, embruns, nappes à la couleur du brouillard).
+        Assert.Contains("_Brume (\"Effacée par le brouillard\", Range(0, 1)) = 0", shader);
+        Assert.Contains("#pragma multi_compile_fog", shader);
+        Assert.Contains("lerp(1.0, saturate(clair), _Brume)", shader);
+        Assert.Contains("_fogged.SetFloat(\"_Brume\", 1f);", smoke);
+        Assert.Equal(new[] { "SoftSmoke.cs" }, Directory.GetFiles(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => File.ReadAllText(f).Contains("\"_Brume\"", StringComparison.Ordinal)).Select(Path.GetFileName));
     }
 
     // --- Fin des ombres -----------------------------------------------------------------------------------------------------------------------------------
@@ -273,27 +414,29 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
     public void Le_soleil_de_nos_matieres_s_eteint_avec_les_ombres()
     {
         // Au-delà des ombres portées, URP donne la coordonnée (0, 0, z du monde) : sans le fondu de fin d'ombre, une bande du monde entre z = 0 et
-        // z = 1 m se lisait dans l'ombre (le fil bleu-noir des collines). Toute matière qui lit le soleil avec son ombre passe par EdsSoleil.
-        string folder = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game");
-        var direct = new Regex(@"GetMainLight\s*\(\s*TransformWorldToShadowCoord");
-        foreach (string file in Directory.GetFiles(folder).Where(f => f.EndsWith(".shader", StringComparison.Ordinal) || f.EndsWith(".hlsl", StringComparison.Ordinal)))
+        // z = 1 m se lisait dans l'ombre (le fil bleu-noir des collines). Aucun shader du jeu ne demande l'ombre du soleil (GetMainLight avec une place, ou la
+        // carte d'ombre elle-même) autrement que par EdsSoleil ; UniversalFragmentPBR d'URP a son propre fondu.
+        string assets = Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS");
+        var shadowed = new Regex(@"GetMainLight\s*\(\s*[^)\s]|MainLightRealtimeShadow\s*\(|MainLightShadow\s*\(|SampleShadowmap\s*\(");
+        var files = new[] { "*.shader", "*.hlsl", "*.cginc" }.SelectMany(p => Directory.GetFiles(assets, p, SearchOption.AllDirectories)).ToList();
+        Assert.True(files.Count > 20);
+        var readers = new List<string>();
+        foreach (string file in files)
         {
-            string text = File.ReadAllText(file);
-            if (Path.GetFileName(file) == "SoleilOmbre.hlsl")
+            string name = Path.GetFileName(file), text = Regex.Replace(File.ReadAllText(file), @"//[^\n]*", "");
+            if (name == "SoleilOmbre.hlsl")
             {
-                Assert.Matches(direct, text);
-                Assert.Contains("GetMainLightShadowFade(positionWS)", text);
+                Assert.Single(shadowed.Matches(text));
+                Assert.Contains("lerp(soleil.shadowAttenuation, half(1.0), GetMainLightShadowFade(positionWS))", text);
                 continue;
             }
-            Assert.False(direct.IsMatch(text), Path.GetFileName(file) + " lit le soleil sans la fin des ombres");
+            Assert.False(shadowed.IsMatch(text), name + " lit l'ombre du soleil sans la fin des ombres");
+            if (!text.Contains("EdsSoleil(", StringComparison.Ordinal)) continue;
+            readers.Add(Path.GetFileNameWithoutExtension(file));
+            Assert.True(text.IndexOf("Lighting.hlsl", StringComparison.Ordinal) is int light and >= 0 && light < text.IndexOf("#include \"SoleilOmbre.hlsl\"", StringComparison.Ordinal), name);
         }
-        foreach (string name in new[] { "Sol", "Herbe", "Crue", "Neige", "Berge", "Feuillage" })
-        {
-            string text = Source(name + ".shader");
-            Assert.Contains("#include \"SoleilOmbre.hlsl\"", text);
-            Assert.Contains("EdsSoleil(input.positionWS)", text);
-            Assert.True(text.IndexOf("Lighting.hlsl", StringComparison.Ordinal) < text.IndexOf("SoleilOmbre.hlsl", StringComparison.Ordinal), name);
-        }
+        Assert.Equal(new[] { "Berge", "Campagne", "Crue", "Feuillage", "Herbe", "Neige", "Sol" }, readers.OrderBy(n => n, StringComparer.Ordinal));
+        Assert.Equal(2, Regex.Matches(Source("Feuillage.shader"), @"EdsSoleil\(").Count);   // V3.29.2 : l'ombre, et l'ombre un peu plus près du soleil
     }
 
     [Fact]
@@ -305,5 +448,10 @@ public sealed class V3290DefautsTests : IClassFixture<V3290DefautsTests.Valley>
         Assert.Single(Regex.Matches(zone, @"QuarrySpoil\("));
         Assert.Single(Regex.Matches(cells, @"SpaceView\.CragCell\("));
         Assert.Contains("RiftFoot(door);", envers);
+        // La lumière d'une faille est dans sa fente (à 7 cm du voile, 25 cm d'ouverture), avec le shader des déchirures : plus une lame posée devant le rocher.
+        string campaign = Source("SpaceView.Campagne.cs");
+        Assert.Contains("RiftSlant = 5.4f, RiftTip = 3.8f, RiftShift = 0.03f, RiftOff = 0.07f;", campaign);
+        Assert.Contains("quad.localScale = new Vector3(1.5f, 4.9f, 1f);", campaign);
+        Assert.Contains("WorldEventsView.NewTear(", campaign);
     }
 }

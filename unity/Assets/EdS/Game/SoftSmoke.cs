@@ -8,7 +8,7 @@ namespace EdS.Game
     /// V3.29.0 (campagne des Vallons : « deux œufs gris foncé flottent au-dessus des charrettes ») : les fumées et les brumes faites jusque-là de sphères
     /// pleines de Unity (fumée d'un lieu pillé, brume froide des cicatrices, vapeur du piège à gaz) en vraies particules douces, dans la matière de la fumée
     /// des forges (<see cref="Effects.SmokeMaterial"/>). Un système par foyer, peu de bouffées, rien d'alloué par image. La nuit, ces fumées non éclairées
-    /// s'assombrissent avec le monde. Null sans la matière (projet non préparé) : l'appelant garde ce qu'il montrait. Affichage seulement.
+    /// s'assombrissent avec le monde, et le brouillard les prend au loin (<see cref="Fogged"/>). Null sans la matière (projet non préparé) : l'appelant garde ce qu'il montrait. Affichage seulement.
     /// </summary>
     internal sealed class SoftSmoke : MonoBehaviour
     {
@@ -40,15 +40,36 @@ namespace EdS.Game
             return system;
         }
 
-        /// <summary>Une brume basse sur un disque de <paramref name="radius"/> m : des nappes lentes, presque transparentes.</summary>
-        internal static ParticleSystem Mist(Transform parent, Vector3 at, float radius, int count, Color color, float size, float rise)
+        private static Material _fogged;
+
+        /// <summary>
+        /// La matière des fumées du jeu, qui s'efface en plus dans le brouillard (« _Brume » de EdS/Particule) : une copie, faite une fois. Les autres usages de la
+        /// matière partagée (nappes de brume à la couleur du brouillard, embruns, pluie, forges) gardent leur aspect. Null sans la matière.
+        /// </summary>
+        private static Material Fogged()
+        {
+            if (_fogged != null) return _fogged;
+            Material smoke = Effects.SmokeMaterial();
+            if (smoke == null) return null;
+            _fogged = new Material(smoke) { name = "Fumée dans le brouillard (V3.29.0)" };
+            _fogged.SetFloat("_Brume", 1f);
+            return _fogged;
+        }
+
+        /// <summary>
+        /// Une brume basse sur un disque de <paramref name="radius"/> m : des nappes lentes, presque transparentes. <paramref name="outside"/> : dehors, elle
+        /// s'assombrit la nuit (non éclairée, elle resterait claire en pleine nuit) ; dans un dessous, elle garde sa couleur.
+        /// </summary>
+        internal static ParticleSystem Mist(Transform parent, Vector3 at, float radius, int count, Color color, float size, float rise, bool outside)
         {
             ParticleSystem system = Make(parent, "Brume", at, Mathf.Max(3, Mathf.RoundToInt(count * (Application.isMobilePlatform ? 0.6f : 1f))), out ParticleSystem.MainModule main);
             if (system == null) return null;
             main.startLifetime = new ParticleSystem.MinMaxCurve(4f, 7f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(rise * 0.5f, rise);
             main.startSize = new ParticleSystem.MinMaxCurve(size * 0.7f, size * 1.3f);
-            main.startColor = new ParticleSystem.MinMaxGradient(color, new Color(color.r, color.g, color.b, color.a * 0.6f));
+            var thin = new Color(color.r, color.g, color.b, color.a * 0.6f);
+            main.startColor = new ParticleSystem.MinMaxGradient(color, thin);
+            if (outside) system.gameObject.AddComponent<SoftSmoke>().Follow(new[] { system }, color, thin);
             ParticleSystem.EmissionModule emission = system.emission;
             emission.rateOverTime = main.maxParticles / 5.5f;
             Shape(system, ParticleSystemShapeType.Cone, radius, 2f);
@@ -60,7 +81,7 @@ namespace EdS.Game
         private static ParticleSystem Make(Transform parent, string name, Vector3 at, int max, out ParticleSystem.MainModule main)
         {
             main = default(ParticleSystem.MainModule);
-            Material material = Effects.SmokeMaterial();
+            Material material = Fogged();
             if (material == null) return null;
             ParticleSystem system = WorldMarkers.FireSystem(parent, name, at, material, max, out main);
             main.playOnAwake = true;   // un décor caché puis montré : la fumée repart
@@ -105,7 +126,12 @@ namespace EdS.Game
             var burnt = new List<(StyleMesh Mesh, Vector3 At)>();
             var broken = new List<(StyleMesh Mesh, Vector3 At)>();
             var systems = new List<ParticleSystem>();
-            Material wood = StyleWorld.Surface(StyleSurface.Wood, out float tile) ?? ArenaView.MakeMaterial(new Color(0.36f, 0.25f, 0.16f));
+            Material wood = StyleWorld.Surface(StyleSurface.Wood, out float tile);
+            if (wood == null)
+            {
+                wood = ArenaView.MakeMaterial(new Color(0.36f, 0.25f, 0.16f));   // sans le catalogue : une matière à soi, rendue avec le reste
+                keeper._materials.Add(wood);
+            }
             for (int i = 0; i < spots.Count; i++)
             {
                 Vector3 at = StyleWorld.OnGround(new Vector3((float)spots[i].X, 0f, (float)spots[i].Z));
@@ -123,11 +149,8 @@ namespace EdS.Game
             keeper._materials.Add(char_);
             keeper.Join("Foyers", burnt, char_);
             keeper.Join("Caisses éventrées", broken, wood);
-            keeper._systems = systems.ToArray();
             float dark = (float)PillageLooks.SmokeDark, pale = (float)PillageLooks.SmokePale, alpha = (float)PillageLooks.SmokeAlpha;
-            keeper._low = new Color(dark, dark * 0.97f, dark * 0.94f, alpha);
-            keeper._high = new Color(pale, pale * 0.98f, pale * 0.95f, alpha * 0.7f);
-            keeper.Tint();
+            keeper.Follow(systems.ToArray(), new Color(dark, dark * 0.97f, dark * 0.94f, alpha), new Color(pale, pale * 0.98f, pale * 0.95f, alpha * 0.7f));
             foreach (ParticleSystem s in keeper._systems) s.Play();
             return root;
         }
@@ -146,6 +169,15 @@ namespace EdS.Game
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        /// <summary>Les fumées <paramref name="systems"/>, de la couleur <paramref name="low"/> à <paramref name="high"/> en plein jour, suivent la lumière du monde.</summary>
+        private void Follow(ParticleSystem[] systems, Color low, Color high)
+        {
+            _systems = systems;
+            _low = low;
+            _high = high;
+            Tint();
         }
 
         private void Update()

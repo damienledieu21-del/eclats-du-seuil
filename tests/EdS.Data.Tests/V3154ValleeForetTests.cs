@@ -107,6 +107,7 @@ public sealed class V3154ValleeForetTests : IDisposable
     public void Les_pans_couvrent_chaque_falaise_sans_trou_ni_debord()
     {
         AdventureMap whole = Whole();
+        GroundRelief relief = GroundRelief.For(whole);
         var counts = new Dictionary<string, int>();
         foreach (SpaceObstacle o in whole.Obstacles.Where(o => ValleyLooks.PieceFor(o.Id) == ValleyPiece.Cliff))
         {
@@ -117,7 +118,28 @@ public sealed class V3154ValleeForetTests : IDisposable
             Assert.Equal(Enumerable.Range(0, modules.Count).Select(i => o.Id + "/" + i), modules.Select(m => m.Id));
             Assert.All(modules, m => Assert.Equal(o.Id, m.Obstacle));
             Assert.All(modules, m => Assert.True(ValleyLooks.Occludes(m)));
-            if (CragLooks.Covers(o.Id, points)) continue;   // V3.29.0 : les longues bandes suivent CragLooks (V3290DefautsTests)
+            if (CragLooks.Covers(o.Id, points))
+            {
+                // V3.29.0 : une longue bande est une ligne de rochers (CragLooks) : pans et rochers ensemble, sur le relief, la couvrent d'un bout à l'autre et
+                // de chaque côté, sans débord, sur chaque machine (V3290DefautsTests mesure en plus les vraies formes).
+                foreach (DeviceTier tier in new[] { DeviceTier.Full, DeviceTier.Modest, DeviceTier.Phone })
+                {
+                    var pans = ValleyLooks.CliffModules(o.Id, points, tier);
+                    (double From, double To) Span(ValleyProp m)
+                    {
+                        (double ax, double az) = ValleyLooks.AxisOf(m.Yaw);
+                        double middle = m.X * f.DirX + m.Z * f.DirZ, half = (m.Along * Math.Abs(ax * f.DirX + az * f.DirZ) + m.Across * Math.Abs(ax * f.NormalX + az * f.NormalZ)) / 2;
+                        return (middle - half - f.A0, middle + half - f.A0);
+                    }
+                    Assert.InRange(pans.Min(m => Span(m).From), -1e-3, 0.1);
+                    Assert.InRange(pans.Max(m => Span(m).To), f.Length - 0.1, f.Length + 1e-3);
+                    Assert.All(pans, m => Assert.All(Corners(m), c => Assert.InRange(c.X * f.NormalX + c.Z * f.NormalZ - f.Mid, -f.Depth / 2 - 1e-3, f.Depth / 2 + 1e-3)));
+                    var stops = CragLooks.Stops(points, pans, CragLooks.Stones(o.Id, points, tier, (x, z) => relief.Height(x, z)), (x, z) => relief.Height(x, z));
+                    Assert.Equal((int)(f.Length / 0.5) * 2 + 2, stops.Count);
+                    Assert.All(stops, q => Assert.True(q.High >= CragLooks.LowestStop, FormattableString.Invariant($"{o.Id} ({tier}) à {q.U:0.0} m, côté {q.Side} : {q.High:0.00} m de roche")));
+                }
+                continue;
+            }
             // Le long de la falaise : le premier pan part du bout de l'emprise, le dernier finit à l'autre bout, chacun pénètre le suivant.
             var along = modules.Select(m => m.X * f.DirX + m.Z * f.DirZ).ToList();
             Assert.Equal(f.A0, along[0] - modules[0].Along / 2, 6);
@@ -160,9 +182,8 @@ public sealed class V3154ValleeForetTests : IDisposable
         var cascade = ValleyLooks.CliffModules("falaise_cascade", Points(whole.Obstacles.First(o => o.Id == "falaise_cascade")));
         var hills = ValleyLooks.CliffModules("falaise_collines", Points(whole.Obstacles.First(o => o.Id == "falaise_collines")));
         Assert.True(cascade.Min(m => m.Height) > hills.Max(m => m.Height), "la paroi de la cascade domine les autres falaises");
-        // Sur un téléphone, moins de pans.
-        var phone = ValleyLooks.CliffModules("falaise_collines", Points(whole.Obstacles.First(o => o.Id == "falaise_collines")), DeviceTier.Phone);
-        Assert.InRange(phone.Count, 40, 70);
+        // Sur un téléphone, moins de pans (la bande reste couverte : plus haut).
+        Assert.Equal(58, ValleyLooks.CliffModules("falaise_collines", Points(whole.Obstacles.First(o => o.Id == "falaise_collines")), DeviceTier.Phone).Count);
     }
 
     [Fact]

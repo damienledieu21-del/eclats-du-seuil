@@ -148,22 +148,27 @@ namespace EdS.Game
             }
             if (shape.Colliders)
                 foreach (Collider c in look.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
-            float x = (float)prop.X, z = (float)prop.Z, ground = 0f, slant = 0f;
-            if (height != null)
+            float x = (float)prop.X, z = (float)prop.Z, ground = 0f, slant = 0f, stretch = 1f;
+            if (prop.Lean.HasValue)
+            {
+                // V3.29.0 : un pan d'une crête se couche sur la pente, aussi haut que possible sans qu'un bord flotte, étiré là où le terrain le couvrirait.
+                (double at, double lean, double tall) = CragLooks.Pose(prop, height == null ? (System.Func<double, double, double>)null : (px, pz) => height((float)px, (float)pz));
+                ground = (float)at;
+                slant = (float)lean;
+                stretch = (float)tall;
+            }
+            else if (height != null)
             {
                 (double ax, double az) = ValleyLooks.AxisOf(prop.Yaw);
                 float hx = (float)(ax * prop.Along / 2), hz = (float)(az * prop.Along / 2);
-                float before = height(x - hx, z - hz), after = height(x + hx, z + hz);
-                ground = Mathf.Min(height(x, z), prop.Lean.HasValue ? (before + after) / 2f : Mathf.Min(before, after));
-                // V3.29.0 : un pan d'une crête se couche sur la pente (CragLooks.Slant), penché en plus de ce que dit sa pièce.
-                if (prop.Lean.HasValue) slant = (float)CragLooks.Slant(after - before, prop.Along, prop.Lean.Value);
+                ground = Mathf.Min(height(x, z), Mathf.Min(height(x - hx, z - hz), height(x + hx, z + hz)));
             }
             Quaternion turn = Quaternion.Euler(0f, (float)prop.Yaw, 0f) * Quaternion.Euler(0f, 0f, slant);
             Vector3 scale = Vector3.one, center = Vector3.zero;
             float foot = 0f;
             if (shape.Known)
             {
-                scale = new Vector3((float)prop.Along / shape.Size.x, (float)prop.Height / shape.Size.y, (float)prop.Across / shape.Size.z);
+                scale = new Vector3((float)prop.Along / shape.Size.x, (float)prop.Height * stretch / shape.Size.y, (float)prop.Across / shape.Size.z);
                 center = new Vector3(shape.Center.x * scale.x, 0f, shape.Center.z * scale.z);
                 foot = shape.Foot * scale.y;
             }
