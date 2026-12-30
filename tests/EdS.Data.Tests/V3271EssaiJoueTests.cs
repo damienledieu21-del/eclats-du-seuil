@@ -536,6 +536,11 @@ public sealed class V3271EssaiJoueTests : IDisposable
         Assert.False(ArrivalSettle.Slice(true, ArrivalSettle.SliceMs) || ArrivalSettle.Slice(false, 0));
         Assert.Equal(new[] { 0f, 90f, 180f, 270f }, Enumerable.Range(0, ArrivalSettle.Directions).Select(ArrivalSettle.Turn));
         // Les corps lointains viennent un par un ; les proches n'attendent jamais.
+        // Pendant le jeu, un corps lointain n'est jamais compté parmi les proches ; sous l'écran, les huit premiers le sont.
+        var far = Enumerable.Range(0, 12).Select(i => ((double X, double Z)?)(60 + i, 0)).ToList();
+        Assert.Empty(BodyBuild.AtLoad(far, 0, 0, out int[] later, 0));
+        Assert.Equal(12, later.Length);
+        Assert.Equal(BodyBuild.LoadAtLeast, BodyBuild.AtLoad(far, 0, 0, out _).Length);
         Assert.False(BodyBuild.LaterDue(0));
         Assert.True(BodyBuild.LaterDue(BodyBuild.LaterGapSeconds) && BodyBuild.LaterDue(double.PositiveInfinity));
 

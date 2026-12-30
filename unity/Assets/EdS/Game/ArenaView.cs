@@ -982,8 +982,7 @@ namespace EdS.Game
         public bool Settle(ICombatClient combat, Vector3 camera)
         {
             if (_space == null || _player == null) return false;
-            _laterAt = float.NegativeInfinity;   // pas d'attente entre deux corps lointains : rien n'est encore à l'écran
-            Discover(combat);
+            Discover(combat, true);   // pas d'attente entre deux corps lointains : rien n'est encore à l'écran
             return _space.Settle(camera, _player.transform.position) | _missing.Count > 0;
         }
 
@@ -994,7 +993,7 @@ namespace EdS.Game
         /// Sous-lot 12.8 : une zone du monde fait entrer des combattants en cours de route (réapparitions, formes du chef) : chacun reçoit
         /// son corps à sa première apparition dans le moteur, placé ensuite par <see cref="Place"/>.
         /// </summary>
-        private void Discover(ICombatClient combat)
+        private void Discover(ICombatClient combat, bool hidden = false)
         {
             // V3.16 (défaut 9 de l'essai joué du 10 décembre 2026, soir) : les corps qui manquent (arrivés en route, ou laissés pour après
             // l'écran de chargement) se font les plus proches d'abord, dans le budget de l'image (au moins un par image : une réapparition
@@ -1009,7 +1008,7 @@ namespace EdS.Game
                 }
             if (_missing.Count == 0) return;
             Vector3 me = _player != null ? _player.transform.position : Vector3.zero;
-            int[] order = BodyBuild.AtLoad(_missingSpots, me.x, me.z, out int[] later);
+            int[] order = BodyBuild.AtLoad(_missingSpots, me.x, me.z, out int[] later, 0);
             _discoverWatch.Reset();
             _discoverWatch.Start();
             int built = 0;
@@ -1017,7 +1016,7 @@ namespace EdS.Game
                 foreach (int k in part)
                 {
                     // V3.27.1 : un corps habillé dépasse à lui seul le budget ; les lointains viennent l'un après l'autre, pas un par image.
-                    if (ReferenceEquals(part, later))
+                    if (!hidden && ReferenceEquals(part, later))
                     {
                         if (!BodyBuild.LaterDue(Time.unscaledTime - _laterAt)) return;
                         _laterAt = Time.unscaledTime;
