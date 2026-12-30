@@ -14,7 +14,7 @@ namespace EdS.Runtime
     /// et de la grange, puits, étals, tour de guet, tentes, bois, champs cultivés (<see cref="TownRules"/>). Calculée sans Unity et sans
     /// hasard (mêmes pixels à chaque fois), une fois par zone.
     /// </summary>
-    public static class MapPainter
+    public static partial class MapPainter
     {
         /// <summary>Bande de forêt peinte autour de l'aire (m) : la petite carte, centrée sur le joueur, en montre près des bords.</summary>
         public const double Margin = 10.0;
@@ -122,6 +122,7 @@ namespace EdS.Runtime
             if (height < 1 || height > 2048) throw new ArgumentOutOfRangeException(nameof(height));
             if (margin < 0 || margin > 100) throw new ArgumentOutOfRangeException(nameof(margin));
             if (map.Indoor) return PaintIndoor(map, width, height, MarginOf(map, margin));
+            if (map.Underground) return PaintUnderground(map, width, height, margin, cancel, threads);   // V3.27.1
             double x0 = map.MinX - margin, z0 = map.MinZ - margin, w = map.Width + 2 * margin, d = map.Depth + 2 * margin;
 
             var obstacles = map.Obstacles.Select(o => (o.Id, o.Low, Points: o.Points.Select(p => (X: p.X.Raw / 10000.0, Z: p.Z.Raw / 10000.0)).ToArray())).ToList();

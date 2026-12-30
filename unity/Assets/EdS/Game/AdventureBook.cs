@@ -957,6 +957,10 @@ namespace EdS.Game
             RefreshFog(a, map, x0, y0, w, h);
             _markerCount = 0;
             _nameCount = 0;
+            // V3.27.1 : de loin, moins de noms et de plus petits points ; une pièce ou un dessous se lit entier (MapNames).
+            int level = _mapZoom.Level;
+            bool small = System.Math.Max(map.Width, map.Depth) <= MapNames.SmallArea;
+            float dot = small ? 1f : MapNames.MarkerScale(level);
             Vector2 At(double x, double z)
             {
                 (double u, double v) = map.ToMap(x, z);
@@ -1005,11 +1009,11 @@ namespace EdS.Game
                 switch (m.Kind)
                 {
                     case MapMarkerKind.Player: me = m; continue;
-                    case MapMarkerKind.Npc: Marker("repere_rond", p, 14f, Color.white); break;
-                    case MapMarkerKind.SafePoint: Marker("repere_rond", p, 16f, UiKit.Teal); break;
-                    case MapMarkerKind.Workshop: Marker("repere_rond", p, 15f, UiKit.Dawn); break;
-                    case MapMarkerKind.Node: Marker("repere_rond", p, 9f, new Color(0.65f, 0.95f, 0.55f)); continue;
-                    case MapMarkerKind.Door: Marker("repere_rond", p, 13f, new Color(0.95f, 0.66f, 0.28f)); break;   // intérieurs : une porte
+                    case MapMarkerKind.Npc: Marker("repere_rond", p, 14f * dot, Color.white); break;
+                    case MapMarkerKind.SafePoint: Marker("repere_rond", p, 16f * dot, UiKit.Teal); break;
+                    case MapMarkerKind.Workshop: Marker("repere_rond", p, 15f * dot, UiKit.Dawn); break;
+                    case MapMarkerKind.Node: Marker("repere_rond", p, 9f * dot, new Color(0.65f, 0.95f, 0.55f)); continue;
+                    case MapMarkerKind.Door: Marker("repere_rond", p, 13f * dot, new Color(0.95f, 0.66f, 0.28f)); break;   // intérieurs : une porte
                     case MapMarkerKind.Objective:
                         Marker("repere_objectif", p, 30f, Color.white);
                         MapName(p, m.Name, 16f, UiKit.Dawn, ObjectiveNameOffset(p, youAt), 5.0, null);
@@ -1025,11 +1029,12 @@ namespace EdS.Game
                 }
                 float hx = pointer.x - p.x, hy = pointer.y - p.y;
                 bool hovered = hx * hx + hy * hy <= MapHoverRadius * MapHoverRadius;   // NaN (pas de souris) : jamais
+                if (!MapNames.Named(m.Kind, level, hovered, small)) continue;   // V3.27.1
                 // Relecture de la PR #128 : deux repères de même nom à des endroits différents gardent chacun leur nom.
                 MapName(p, m.Name, 15f, UiKit.Ink, 18f, hovered ? 10.0 : m.Kind == MapMarkerKind.Npc ? 1.0 : 1.5, m.Kind + ":" + m.Name + "@" + m.X + "," + m.Z,
                     m.X, m.Z);
             }
-            _mapLayout.Solve(-14.0, 2);   // V2.86 : deux crans de décalage avant de cacher un nom
+            _mapLayout.Solve(MapNames.Shift, small ? MapNames.Shifts(MapZoom.MaxLevel) : MapNames.Shifts(level));   // V2.86 : décalé avant d'être caché ; V3.27.1 : selon le grossissement
             for (int i = 0; i < _mapNames.Count; i++)
                 if (_mapLayout.Shown(i))
                 {
@@ -1082,7 +1087,7 @@ namespace EdS.Game
             _mapNames.Add((p, text, size, color, dy));
             // V2.86 (essai du 1er décembre 2026 : « Moulin à foulon » sur « Cabane du pêcheur », « Bourg d'Aube » sur « Église du Bourg ») : la
             // police grasse et son contour sont plus larges que l'estimation ; chaque nom garde une marge autour de lui.
-            _mapLayout.Add(key, text, p.x, p.y + dy, LabelLayout.TextWidth(text, size) * 1.12 + 14.0, size + 10f, priority, worldX, worldZ);
+            _mapLayout.Add(key, text, p.x, p.y + dy, LabelLayout.TextWidth(text, size) * 1.12 + 14.0, size + 10f + MapNames.Air, priority, worldX, worldZ);
         }
 
         private void Name(Vector2 p, string text, float size, Color color, float dy)

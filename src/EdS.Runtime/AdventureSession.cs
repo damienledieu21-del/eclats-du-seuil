@@ -3376,14 +3376,18 @@ namespace EdS.Runtime
         /// <summary>Saisons : état de la saison réelle (transition, glace) pour le rendu, ou null sans date fournie.</summary>
         public SeasonState? CivilSeason => World.CivilSeason;
 
+        /// <summary>V3.27.1 : la saison des Vallons, même vue d'une pièce, d'un dessous ou de l'Envers : la carte peinte du dehors en prend la teinte.</summary>
+        public SeasonLook SeasonOutside =>
+            World.CivilSeason is SeasonState s ? SeasonLook.Of(s).WithSnow(World.Seasons?.Snow, World.CivilDay) : SeasonLook.Steady(World.SeasonIndex);
+
         /// <summary>Saisons : paramètres de rendu de la saison (teinte, neige, glace), affichage seulement.</summary>
         public SeasonLook SeasonShown
         {
             get
             {
-                SeasonLook look = World.CivilSeason is SeasonState s ? SeasonLook.Of(s).WithSnow(World.Seasons?.Snow, World.CivilDay) : SeasonLook.Steady(World.SeasonIndex);
                 // V2.51b : l'Envers n'a pas de saisons (un automne mort figé) ; V2.44.3 : ni neige ni glace dans une pièce ; V2.45.2 : ni dans
                 // un dessous. V3.23.17 : une seule règle avec le réseau (SeasonLook.Displayed).
+                SeasonLook look = SeasonOutside;
                 return SeasonLook.Displayed(look, World.Definition?.Envers == true, World.Definition?.Sheltered == true);
             }
         }

@@ -534,6 +534,7 @@ namespace EdS.Game
             SewerEntrances();   // V2.49.2 : bouche d'égout du marché et déversoir du fossé (entrées des égouts)
             GalleryEntrance();   // V2.50b : entrée des galeries entre les pierres levées
             DrownedEntrances();   // V2.50.1b : entrée des grottes noyées dans les roselières du marais
+            MouthDecor();   // V3.27.1 : les bouches de la mine, de la grotte et de la crypte, et la lanterne de chaque entrée
             LakeDecor();   // V3.15.2 : pontons, barques, séchoirs et roseaux du lac des Aubes (affichage seulement)
             CoteauxDecor(space, map);   // V3.15.5 : cuves, charrettes, moutons, chèvres et pièces du kit des coteaux absentes de la session
             FrameProbe.Lap("zone : portes, Bourg, entrées");   // V2.90 : relevé des chargements de zone
@@ -1041,6 +1042,7 @@ namespace EdS.Game
             if (_envers && EnversObstacle(obstacle)) return;   // V2.51b : arbres morts, ruines inversées, éclats noirs, autel de l'Aube
             // V3.23.13 : les côtés de la cage de la garde (obstacles bas) sont dessinés avec la cage, barreaux, toit et porte (StageFiguresView).
             if (GuardCage.IsBar(id)) return;
+            if (MouthCovers(id)) return;   // V3.27.1 : la bouche de la mine, posée avec les entrées (MouthDecor), à la place de la palissade
             List<Vector3> points = obstacle.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList();
             // V3.15.4 : falaises, cabanes du pêcheur et du bûcheron, tanière et pierres des druides prennent les modèles de leur kit ; sans eux, l'habit d'avant.
             if (ValleyObstacle(obstacle, points)) return;
@@ -1883,6 +1885,21 @@ namespace EdS.Game
             }
             if (moving && v.Look != null) v.Look.Pace(v.Pace);   // V2.15 : la cadence du pas suit la vitesse
             return true;
+        }
+
+        /// <summary>
+        /// V3.27.1 : pendant un dialogue, le corps du PNJ <paramref name="id"/> d'une pièce se tourne vers le héros ; sans place donnée, il reprend sa pose.
+        /// Assis, il ne pivote pas sur son banc. Faux quand il n'y a plus rien à tourner.
+        /// </summary>
+        public bool TurnSpeaker(string id, float? towardX, float? towardZ, float deltaTime)
+        {
+            if (id == null || !_speakers.TryGetValue(id, out Villager v) || v.Body == null || v.Data.Activity == VillagerActivity.Sit) return false;
+            Vector3 at = v.Body.position;
+            bool toward = towardX.HasValue && towardZ.HasValue;
+            double aim = toward ? StyleRules.FaceYaw(at.x, at.z, towardX.Value, towardZ.Value) : v.Data.Yaw;
+            v.Yaw = (float)Locomotion.TurnStep(v.Yaw, aim, 240.0, 0.12, deltaTime);
+            v.Body.rotation = Quaternion.Euler(0f, v.Yaw, 0f);
+            return toward || System.Math.Abs(CameraRules.Wrap(v.Yaw - v.Data.Yaw)) > 0.5;
         }
 
         /// <summary>
@@ -3020,6 +3037,7 @@ namespace EdS.Game
                 }
                 else if (o.Renderer != null && o.Renderer.enabled != o.Cut > 0.5f) o.Renderer.enabled = o.Cut > 0.5f;
             }
+            FadeProps(camera, player, deltaTime);   // V3.27.1 : les petits meubles aussi
             FrameProbe.Lap("décor : coupe et eau");
         }
 

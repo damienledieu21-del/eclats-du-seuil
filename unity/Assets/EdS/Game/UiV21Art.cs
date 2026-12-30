@@ -20,8 +20,8 @@ namespace EdS.Game
 
         private const float PixelsPerUnit = 100f;
 
-        private static Texture2D _panel, _button, _buttonDown, _track, _plain, _ring, _knob, _table, _vignette;
-        private static Sprite _panelSprite, _buttonSprite, _trackSprite, _plainSprite;
+        private static Texture2D _panel, _button, _buttonDown, _track, _plain, _ring, _knob, _table, _vignette, _veil;
+        private static Sprite _panelSprite, _buttonSprite, _trackSprite, _plainSprite, _veilSprite;
         private static GUIStyle _panelStyle, _buttonStyle, _buttonDownStyle;
 
         private static Color Hex(int r, int g, int b) => new Color(r / 255f, g / 255f, b / 255f, 1f);
@@ -100,6 +100,13 @@ namespace EdS.Game
                 float d = Mathf.Clamp01(Mathf.Sqrt(dx * dx * 0.7f + dy * dy) - 0.45f);
                 return new Color(0f, 0f, 0f, 0.75f * d);
             });
+            // V3.27.1 : voile sombre derrière la boussole et l'heure : plein au milieu, fondu à ses deux bouts, adouci en haut et en bas ; aucun filet.
+            _veil = Make(64, 16, (x, y, w, h) =>
+            {
+                float end = Mathf.Clamp01(Mathf.Min(x + 0.5f, w - x - 0.5f) / VeilEnd), rim = Mathf.Clamp01(Mathf.Min(y + 0.5f, h - y - 0.5f) / 2.5f);
+                return new Color(Soot.r * 0.6f, Soot.g * 0.6f, Soot.b * 0.6f, end * end * (3f - 2f * end) * rim);
+            });
+            _veilSprite = Sprite.Create(_veil, new Rect(0f, 0f, 64f, 16f), new Vector2(0.5f, 0.5f), PixelsPerUnit, 0u, SpriteMeshType.FullRect, new Vector4(VeilEnd, 3f, VeilEnd, 3f));
             _panelSprite = Sliced(_panel, Corner);
             _buttonSprite = Sliced(_button, Corner);
             _trackSprite = Sliced(_track, 2);
@@ -149,6 +156,12 @@ namespace EdS.Game
 
         /// <summary>Rail d'une barre (fond sombre, bord de suie).</summary>
         public static Sprite Track { get { Load(); return _trackSprite; } }
+
+        /// <summary>V3.27.1 : largeur (pixels de la texture, unités du canevas) du fondu à chaque bout du voile.</summary>
+        private const float VeilEnd = 20f;
+
+        /// <summary>V3.27.1 : voile sombre aux bouts fondus, derrière un texte posé sur le ciel ou la neige.</summary>
+        public static Sprite Veil { get { Load(); return _veilSprite; } }
 
         /// <summary>Remplissage clair à teinter (barres, recharge, voile).</summary>
         public static Sprite Plain { get { Load(); return _plainSprite; } }

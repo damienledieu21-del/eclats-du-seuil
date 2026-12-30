@@ -30,6 +30,7 @@ namespace EdS.Game
 
         private readonly List<ClientBody> _clients = new List<ClientBody>();
         private readonly List<int> _lanes = new List<int>();
+        private bool _dressed;
         private Material _bare;   // la capsule, quand le jeu n'a aucun personnage
 
         /// <summary>Clients qui ont un corps en ce moment (pris sur le plafond des habitants, <c>SpaceView.ResidentsStep</c>).</summary>
@@ -38,6 +39,7 @@ namespace EdS.Game
         private void Clients(AdventureSession a, float deltaTime)
         {
             IReadOnlyList<(string Stall, long Tick)> visits = a.StallVisits;
+            _dressed = false;
             if (visits.Count == 0 && _clients.Count == 0) return;
             foreach (ClientBody c in _clients) c.Seen = false;
             double now = a.World.Zone.WorldTick + (a.Combat != null ? a.Combat.TickProgress : 0.0);
@@ -65,7 +67,7 @@ namespace EdS.Game
                     c.Tick = tick;
                     c.Paths = paths;
                     _clients.Add(c);
-                    built = true;   // un corps habillé au plus par image
+                    built = _dressed = true;   // un corps habillé au plus par image
                 }
                 c.Seen = Place(c, (now - tick) / TicksPerSecond, deltaTime, a, camera);
             }
