@@ -32,28 +32,16 @@ namespace EdS.Runtime
         /// Dehors, sous le ciel (il prend la neige) : bancs, mâts fleuris, guirlandes, lanternes, dais, tonneau, pétales du chemin ; les fers au-dessus de la porte
         /// de la guilde et la marmite de Lison s'il le faut. <paramref name="arch"/> : l'arche en formes simples, quand son modèle manque.
         /// </summary>
-        public static StallMesh Decor(WeddingScene scene, bool arch, bool pole, Func<double, double, double> ground)
+        /// <param name="props">V3.27.1 : avec les bancs et le tonneau ; faux quand ils sont posés à part (<see cref="Props"/>).</param>
+        public static StallMesh Decor(WeddingScene scene, bool arch, bool pole, Func<double, double, double> ground, bool props = true)
         {
             Check(scene, ground);
             var m = new StallMesh();
-            for (int i = 0; i < WeddingLooks.Benches.Count; i++)
+            if (props)
             {
-                bool gift = i < 2;   // le premier rang : les deux bancs de la commande
-                if (gift && !scene.Benches) continue;
-                WeddingPiece b = WeddingLooks.Benches[i];
-                At(m, b.X, b.Z, b.Yaw, ground);
-                Bench(m, gift, gift && scene.BenchesByHand);
-                m.Pop();
+                for (int i = 0; i < WeddingLooks.Benches.Count; i++) Bench(m, scene, i, ground);
+                Barrel(m, ground);
             }
-            if (scene.Benches)
-                foreach ((double x, double z) in WeddingLooks.EmptySeats)
-                {
-                    // Deux places vides : un brin de fleurs blanches posé sur chacune. « Personne ne demande pour qui. »
-                    At(m, x, z, 25, ground).Push(0, WeddingLooks.BenchHeight + 0.015, 0, 0, 90);
-                    for (int k = 0; k < 3; k++) StallShapes.Leaf(m, Green, new P(0.02 * (k - 1), -0.12, 0), 0, 0, 0.24, 0.05);
-                    for (int k = 0; k < 4; k++) Bloom(m, White, 0.05 * (k % 2) - 0.02, 0.06 + 0.035 * k, -0.02, 0.028);
-                    m.Pop().Pop();
-                }
             for (int i = 0; i < WeddingLooks.Posts.Count; i++)
             {
                 (double x, double z) = WeddingLooks.Posts[i];
@@ -73,7 +61,6 @@ namespace EdS.Runtime
             if (pole) Pole(m, ground);
             if (arch) Arch(m, ground);
             Dais(m, ground);
-            Barrel(m, ground);
             Petals(m, ground);
             if (!scene.Bell)
             {
@@ -85,6 +72,45 @@ namespace EdS.Runtime
             }
             if (scene.Horseshoes) Horseshoes(m, ground);
             return m;
+        }
+
+        /// <summary>
+        /// V3.27.1 : chaque banc et le tonneau, un maillage chacun : celui qui cache le héros s'efface seul (<see cref="PropFade"/>). Les deux premiers bancs
+        /// ne sont là que livrés ; les fleurs des places vides suivent le leur.
+        /// </summary>
+        public static IReadOnlyList<(string Id, StallMesh Mesh)> Props(WeddingScene scene, Func<double, double, double> ground)
+        {
+            Check(scene, ground);
+            var all = new List<(string Id, StallMesh Mesh)>();
+            for (int i = 0; i < WeddingLooks.Benches.Count; i++)
+            {
+                var m = new StallMesh();
+                Bench(m, scene, i, ground);
+                if (!m.Empty) all.Add((WeddingLooks.Benches[i].Id, m));
+            }
+            var barrel = new StallMesh();
+            Barrel(barrel, ground);
+            all.Add(("tonneau", barrel));
+            return all;
+        }
+
+        private static void Bench(StallMesh m, WeddingScene scene, int i, Func<double, double, double> ground)
+        {
+            bool gift = i < 2;   // le premier rang : les deux bancs de la commande
+            if (gift && !scene.Benches) return;
+            WeddingPiece b = WeddingLooks.Benches[i];
+            At(m, b.X, b.Z, b.Yaw, ground);
+            Bench(m, gift, gift && scene.BenchesByHand);
+            m.Pop();
+            if (i != 0) return;
+            foreach ((double x, double z) in WeddingLooks.EmptySeats)
+            {
+                // Deux places vides : un brin de fleurs blanches posé sur chacune. « Personne ne demande pour qui. »
+                At(m, x, z, 25, ground).Push(0, WeddingLooks.BenchHeight + 0.015, 0, 0, 90);
+                for (int k = 0; k < 3; k++) StallShapes.Leaf(m, Green, new P(0.02 * (k - 1), -0.12, 0), 0, 0, 0.24, 0.05);
+                for (int k = 0; k < 4; k++) Bloom(m, White, 0.05 * (k % 2) - 0.02, 0.06 + 0.035 * k, -0.02, 0.028);
+                m.Pop().Pop();
+            }
         }
 
         /// <summary>Vers le milieu de la fête : là se tournent la lanterne et le nœud d'un mât.</summary>

@@ -67,6 +67,13 @@ namespace EdS.Runtime
         public string TravelLabel(TravelDestination d) =>
             PlaceLevels.Label(Text("text.ui.place_level"), (d ?? throw new ArgumentNullException(nameof(d))).Name, d.Level);
 
+        /// <summary>V3.27.1 : ce qui s'écrit sous le nom d'une destination, dans son bouton (« niveau 6+ », « niveau 6+ · Tu es ici ») ; vide sans niveau, ailleurs.</summary>
+        public string TravelDetail(TravelDestination d)
+        {
+            string level = TravelLabel(d).Substring(d.Name.Length).Trim(' ', '·');
+            return !d.Here ? level : level.Length == 0 ? Text("text.ui.travel.here") : level + " · " + Text("text.ui.travel.here");
+        }
+
         /// <summary>
         /// Refus qu'aurait le voyage vers le point sûr <paramref name="safePoint"/> de la zone <paramref name="zone"/> maintenant (rien ne
         /// change) : destination inconnue ou pas découverte, personnage tombé, dialogue ouvert ou reprise à faire, déjà à ce point sûr, en

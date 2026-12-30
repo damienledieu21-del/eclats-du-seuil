@@ -76,7 +76,7 @@ public class V286FinitionsTests
         string book = Game("AdventureBook.cs");
         Assert.Contains("UiText state = Text(card, UiFace.Body, 13f, UiKit.Teal, TextAnchor.UpperLeft, 98f, 112f, 380f, 34f, 0f, 0f);\n                state.Wrap();", book, StringComparison.Ordinal);
         Assert.Contains("LabelLayout.TextWidth(text, size) * 1.12 + 14.0, size + 10f", book, StringComparison.Ordinal);
-        Assert.Contains("_mapLayout.Solve(-14.0, 2);", book, StringComparison.Ordinal);
+        Assert.Contains("_mapLayout.Solve(MapNames.Shift,", book, StringComparison.Ordinal);   // V3.27.1 : selon le grossissement
         string markers = Game("WorldMarkers.cs");
         Assert.Contains("r.sharedMaterial = Faint(r.sharedMaterial, 0.28f);", markers, StringComparison.Ordinal);
         Assert.Contains("Material sill = Faint(Made(new Color(0.35f, 0.22f, 0.08f)), 0.35f);", markers, StringComparison.Ordinal);

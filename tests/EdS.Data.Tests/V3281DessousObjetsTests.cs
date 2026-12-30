@@ -369,7 +369,7 @@ public sealed class V3281DessousObjetsTests
             }
         }
         Assert.True(tides > 0);
-        Assert.Contains("!_tidePools.Contains(light.gameObject)) light.enabled = false;", Game("SpaceView.Props.cs"));
+        Assert.Contains("!_tidePools.Contains(light.gameObject)) light.enabled = false;", Game("SpaceView.Kit.cs"));
     }
 
     [Fact]
@@ -639,7 +639,7 @@ public sealed class V3281DessousObjetsTests
         }
         foreach (string shader in new[] { "EdS/Objet", "EdS/EauDessous", "EdS/Lueurs" }) Assert.Contains("Shader.Find(\"" + shader + "\")", build);
         // Rien à réimporter chez Damien.
-        foreach (string file in new[] { "DungeonArt.cs", "DungeonMood.cs", "DungeonView.cs", "SpaceView.Props.cs", "DungeonTour.cs" }) Assert.DoesNotContain("AssetPostprocessor", Game(file));
+        foreach (string file in new[] { "DungeonArt.cs", "DungeonMood.cs", "DungeonView.cs", "SpaceView.Kit.cs", "DungeonTour.cs" }) Assert.DoesNotContain("AssetPostprocessor", Game(file));
     }
 
     [Fact]

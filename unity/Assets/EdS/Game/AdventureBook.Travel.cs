@@ -16,6 +16,9 @@ namespace EdS.Game
     {
         private const int TravelButtons = 7;
 
+        /// <summary>V3.27.1 : largeur d'un bouton de voyage : la colonne prend toute la marge à gauche de la carte peinte.</summary>
+        private const float TravelWidth = 230f;
+
         private readonly List<UiButton> _travel = new List<UiButton>();
         private IReadOnlyList<TravelDestination> _destinations = new TravelDestination[0];
         private RectTransform _travelPanel;
@@ -25,7 +28,7 @@ namespace EdS.Game
         private void BuildTravel(RectTransform page)
         {
             _travelPanel = UiKit.Node(page, "Voyage rapide");
-            UiKit.Place(_travelPanel, new Vector2(50f, 166f), new Vector2(236f, 620f), Vector2.zero);
+            UiKit.Place(_travelPanel, new Vector2(46f, 166f), new Vector2(TravelWidth + 32f, 620f), Vector2.zero);
             UiKit.Fill(UiKit.Image(_travelPanel, "Dalle", UiKit.WindowSprite(), new Color(1f, 1f, 1f, 0.92f), Image.Type.Sliced).rectTransform);
             _travelTitle = Text(_travelPanel, UiFace.Title, 20f, Color.white, TextAnchor.MiddleLeft, 18f, 30f, 210f, 26f, 0f, 0.5f, 2f);
             _travelTitle.Gold();
@@ -35,10 +38,10 @@ namespace EdS.Game
             {
                 int index = i;
                 UiButton go = UiKit.Button(_travelPanel, "Voyager", "bouton_sobre", "", UiFace.Bold, 14f, UiKit.Ink, () => Travel(index), () => RefuseTravel(index));
-                UiKit.Place(go.Rect, new Vector2(118f, 104f + i * 50f), new Vector2(204f, 42f), new Vector2(0.5f, 0f));
+                UiKit.Place(go.Rect, new Vector2(TravelWidth / 2f + 16f, 104f + i * 50f), new Vector2(TravelWidth, 44f), new Vector2(0.5f, 0f));
                 _travel.Add(go);
             }
-            _travelPager = new Pager(_travelPanel, TravelButtons, 118f, 104f + TravelButtons * 50f + 18f, 36f);
+            _travelPager = new Pager(_travelPanel, TravelButtons, TravelWidth / 2f + 16f, 104f + TravelButtons * 50f + 18f, 36f);
             _travelState = Text(_travelPanel, UiFace.Body, 14f, UiKit.Endurance, TextAnchor.UpperLeft, 18f, 510f, 204f, 90f, 0f, 0f);
             _travelState.Wrap();
         }
@@ -106,8 +109,10 @@ namespace EdS.Game
                 TravelRefusal refusal = a.CanTravel(d.Zone, d.SafePoint);
                 // Le point où l'on est (« Tu es ici ») est grisé sans raison affichée : seule une raison qui bloque les autres s'affiche.
                 if (refusal != TravelRefusal.None && refusal != TravelRefusal.AlreadyHere && blocked == TravelRefusal.None) blocked = refusal;
-                // V3.16 : le nom avec le niveau de départ du lieu (« Place du Bourg · niveau 6+ »).
-                _travel[i].Text.Value = d.Here ? a.TravelLabel(d) + " · " + a.Text("text.ui.travel.here") : a.TravelLabel(d);
+                // V3.16 : le nom avec le niveau de départ du lieu ; V3.27.1 : sur deux lignes, à une taille qui tient dans le bouton.
+                (string label, float size) = MapNames.Button(d.Name, a.TravelDetail(d), TravelWidth - 22f, 14f);
+                _travel[i].Text.Size = size;
+                _travel[i].Text.Value = label;
                 _travel[i].Enable(refusal == TravelRefusal.None);
             }
             _travelState.Value = !string.IsNullOrEmpty(_travelNotice) ? _travelNotice

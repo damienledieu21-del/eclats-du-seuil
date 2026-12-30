@@ -146,6 +146,23 @@ namespace EdS.Game
             _lampsShown = -1f;   // les lumières se relisent
         }
 
+        private static bool Waits(Stand s) => s.FrameWanted != null
+            && (s.FrameKey != s.FrameWanted || s.Near && (s.YardKey != s.YardWanted || s.GoodsKey != s.GoodsWanted));
+
+        /// <summary>
+        /// V3.27.1 (revue Codex de la PR #446) : reste-t-il une charpente, un décor, des marchandises ou un client à poser ? Un seul morceau par appel de
+        /// <see cref="Sync"/> : la pose derrière l'écran titre continue tant que c'est vrai.
+        /// </summary>
+        public bool Pending
+        {
+            get
+            {
+                foreach (Stand s in _stands)
+                    if (Waits(s)) return true;
+                return _dressed;   // un client vient d'être habillé : le suivant attend peut-être
+            }
+        }
+
         /// <summary>Refait l'étal si ce qu'il montre a changé (la charpente à la location, les pièces à chaque vente, de près seulement) ; vrai s'il a travaillé.</summary>
         private bool Refresh(Stand s)
         {

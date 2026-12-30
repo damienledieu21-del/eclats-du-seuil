@@ -223,6 +223,7 @@ namespace EdS.Game
             BourgOpen(holder.transform, model.transform, p.Piece);
             // Relecture indépendante : occulteurs pour les grandes pièces seulement (tours, portes, bâtiments).
             if (BourgModels.Occludes(p.Piece)) AddModelOccluders(model);
+            else if (!BourgModels.IsGround(p.Piece)) Prop(holder);   // V3.27.1 : bancs, tonneaux, caisses
             BourgWindows(p, holder.transform, model, panes);
             if (catalog != null) KitLod(model, p.Piece, catalog, panes);
             SmallCasters(holder);   // V2.53 : comme le décor posé au chargement

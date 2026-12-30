@@ -93,6 +93,7 @@ namespace EdS.Game
         private void Names(float deltaTime)
         {
             if (_nameBlocked == null) _nameBlocked = (i, dy) => NameBlocked(_tags[i], (float)dy);
+            _names.Reserve(_compassShown && _layout != null ? _layout.TopReserve : default);   // V3.27.1
             _names.Solve(NameBoard.ModeOf(Presence.Staged, Speaker, Presence[HudElement.Names]), TalkTo, Speaker, deltaTime, _nameBlocked);
             for (int i = 0; i < _tags.Count; i++)
             {
@@ -251,7 +252,7 @@ namespace EdS.Game
         private CanvasGroup _vitalsFade, _signalFade, _chargesFade, _effectsFade, _skillsFade, _companionFade, _waitingFade, _compassFade, _mapFade,
             _plateFade, _questFade;
         private RectTransform _skills, _chargesNode, _stars, _questBody;
-        private Image _compassStrip;
+        private Image _compassStrip, _hourVeil, _worldVeil;   // V3.27.1 : l'heure et l'état du monde ont leur voile
         private float _stripShown = -1f, _questOpen = -1f, _placeSubShown = -1f;
         private string _newsQuest, _newsStep, _newsProgress, _awaited;
         private int _newsNight = -1, _newsMarket = -1, _newsOrder = int.MinValue;
@@ -297,12 +298,11 @@ namespace EdS.Game
                 _placeSubShown = place;
                 _placeSub.Color = UiKit.Alpha(UiKit.Muted, place);
             }
-            // Au repos, la boussole perd sa bande et ses directions intermédiaires : restent N, E, S, O et l'heure.
+            // Au repos, la boussole perd ses directions intermédiaires : restent N, E, S, O et l'heure, sur leur voile (V3.27.1 : sans lui, elles se perdaient dans le ciel).
             float strip = Presence.Strength(HudElement.Compass);
             if (strip != _stripShown)
             {
                 _stripShown = strip;
-                _compassStrip.color = UiKit.Alpha(Color.white, 0.45f * strip);
                 for (int i = 1; i < _marks.Length; i += 2) _marks[i].Color = UiKit.Alpha(UiV21Art.Parchment, strip);
             }
             // Quête : le panneau se replie sur son titre, l'étape s'efface avec lui.
@@ -444,8 +444,9 @@ namespace EdS.Game
         {
             _compass = UiKit.Node(_screen, "Boussole");
             _compassFade = UiKit.Group(_compass);   // V3.26.1 ; les repères de l'objectif, eux, ne s'effacent pas
-            _compassStrip = UiKit.Image(_compass, "Bande", UiV21Art.Track, UiKit.Alpha(Color.white, 0.45f), Image.Type.Sliced);
-            UiKit.Fill(_compassStrip.rectTransform);
+            // V3.27.1 (essai joué du 29 décembre 2026) : un voile sombre aux bouts fondus, assez dense pour se lire sur un ciel clair ou la neige.
+            _compassStrip = UiKit.Image(_compass, "Bande", UiV21Art.Veil, UiKit.Alpha(Color.white, HudPlates.VeilAlpha), Image.Type.Sliced);
+            _hourVeil = UiKit.Image(_compass, "Fond de l'heure", UiV21Art.Veil, UiKit.Alpha(Color.white, HudPlates.VeilAlpha), Image.Type.Sliced);
             for (int i = 0; i < _marks.Length; i++)
             {
                 _marks[i] = Text(_compass, "Direction", i % 2 == 0 ? UiFace.Bold : UiFace.Body, i % 2 == 0 ? UiV21Art.BrightGold : UiV21Art.Parchment,
@@ -463,6 +464,8 @@ namespace EdS.Game
             UiKit.Show(_objectivePin, false);
             UiKit.Show(_destinationPin, false);
             _destinationText.Show(false);
+            _worldVeil = UiKit.Image(_screen, "Fond de l'état du monde", UiV21Art.Veil, UiKit.Alpha(Color.white, HudPlates.VeilAlpha), Image.Type.Sliced);
+            UiKit.Show(_worldVeil, false);
             _clock = Text(_screen, "État du monde ou minuteur", UiFace.Bold, UiV21Art.BrightGold, TextAnchor.MiddleCenter);
             UiKit.Show(_compass, false);
         }
@@ -853,8 +856,10 @@ namespace EdS.Game
                 _marks[i].Value = UiTexts.Get(HudTextsV21.Compass[i]);
             }
             if (_signalLabel != null) _signalLabel.Value = UiTexts.Get(HudTextsV21.Resonance);
+            At(_compassStrip, 0f, 0f, c.W, c.H * 0.56f);
             At(_compassSub.Rect, 0f, c.H * 0.56f, c.W, c.H * 0.44f);
             _compassSub.Size = meta;
+            HourVeil();
             // V2.99 : les repères au-dessus de la bande, le nom du lieu à trouver au-dessus du sien.
             float pin = essential * 1.2f;
             At(_objectivePin.rectTransform, 0f, -pin * 0.95f, pin, pin, 0.5f, 0f);
@@ -1622,6 +1627,25 @@ namespace EdS.Game
             (float size, bool wrap) = TextFit.Fit(_clock.Value, box.W, _clockSize, twoLines ? _clockSize * 0.75f : TextFit.Smallest, _clockSize * 0.75f);
             _clock.Size = size;
             _clock.Wraps = wrap;
+            WorldVeil();   // V3.27.1
+        }
+
+        /// <summary>V3.27.1 : le voile de l'heure, à la largeur de son texte.</summary>
+        private void HourVeil()
+        {
+            UiBox c = _layout[HudPart.Compass];
+            float width = HudPlates.VeilWidth(_compassSub.Value, _layout.Font(HudFont.Meta), c.W);
+            UiKit.Show(_hourVeil, width > 0f);
+            if (width > 0f) At(_hourVeil, (c.W - width) / 2f, c.H * 0.56f, width, c.H * 0.46f);
+        }
+
+        /// <summary>V3.27.1 : le voile de l'état du monde (ou du minuteur), à la largeur de son texte ; rien sans texte.</summary>
+        private void WorldVeil()
+        {
+            UiBox box = _compassShown ? _layout[HudPart.WorldState] : _layout[HudPart.Compass];
+            float width = _clockShown ? HudPlates.VeilWidth(_clock.Value, _clockSize, box.W) : 0f;
+            UiKit.Show(_worldVeil, width > 0f);
+            if (width > 0f) At(_worldVeil, box.CenterX - width / 2f, box.Y, width, Mathf.Min(box.H, _layout[HudPart.WorldState].H));
         }
 
         private void PlaceClock()
@@ -1738,6 +1762,7 @@ namespace EdS.Game
                 _placeSubText = zone + (festival != null ? " · " + festival : "") + (market != null ? " · " + market : "");
                 FitPlaceSub();
                 _compassSub.Value = time;
+                HourVeil();
             }
 
             // Sous-lot V1.6 : la quête suivie (choisie dans le journal), sinon la première principale en cours.

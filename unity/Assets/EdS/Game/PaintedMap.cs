@@ -53,23 +53,7 @@ namespace EdS.Game
                     // V3.10 (chantier des performances, défaut 6) : la carte se peint en priorité basse (LowPriority) : le rendu passe avant.
                     // V3.11.2 (défaut 8 de l'essai joué du 9 décembre 2026) : sur un seul fil, celui qui est en priorité basse (les fils du
                     // partage gardaient la priorité normale) ; Painting compte les calculs en cours, pour le relevé des saccades.
-                    _images = new MapImages((map, width, height, cancel) => System.Threading.Tasks.Task.Run(() =>
-                    {
-                        bool whole = version != null && ReferenceEquals(map.Whole, map);
-                        string key = whole ? MapImageCache.Key(map, width, height, version) : null;
-                        if (whole && MapImageCache.TryLoad(cache, key, width * height * 4, out byte[] kept)) return kept;
-                        System.Threading.Interlocked.Increment(ref _painting);
-                        try
-                        {
-                            byte[] pixels = LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));
-                            if (whole && !cancel.IsCancellationRequested) MapImageCache.Save(cache, key, pixels);
-                            return pixels;
-                        }
-                        finally
-                        {
-                            System.Threading.Interlocked.Decrement(ref _painting);
-                        }
-                    }, cancel),
+                    _images = new MapImages((map, width, height, cancel) => Painted(map, width, height, cancel, cache, version),
                         DeviceQuality.Tier == DeviceTier.Phone || DeviceQuality.Tier == DeviceTier.Modest ? 1024 : 2048);   // V2.80
                     _images.Evicted += e =>
                     {
@@ -80,11 +64,51 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>
+        /// L'image d'une carte, sur un fil de calcul : relue du cache ou peinte, puis à la saison demandée (V3.27.1, lue ici, sur le fil du jeu). La teinte vient
+        /// après le cache, qui garde l'image sans saison : un centième de seconde.
+        /// </summary>
+        private static System.Threading.Tasks.Task<byte[]> Painted(AdventureMap map, int width, int height, System.Threading.CancellationToken cancel, string cache, string version)
+        {
+            MapSeason season = _season;
+            return System.Threading.Tasks.Task.Run(() =>
+            {
+                bool whole = version != null && ReferenceEquals(map.Whole, map);
+                string key = whole ? MapImageCache.Key(map, width, height, version) : null;
+                if (whole && MapImageCache.TryLoad(cache, key, width * height * 4, out byte[] kept)) return season.Over(kept, map, width, height, MapPainter.Margin);
+                System.Threading.Interlocked.Increment(ref _painting);
+                try
+                {
+                    byte[] pixels = LowPriority.Run(() => MapPainter.Paint(map, width, height, MapPainter.Margin, cancel, 1));
+                    if (whole && !cancel.IsCancellationRequested) MapImageCache.Save(cache, key, pixels);
+                    return season.Over(pixels, map, width, height, MapPainter.Margin);
+                }
+                finally
+                {
+                    System.Threading.Interlocked.Decrement(ref _painting);
+                }
+            }, cancel);
+        }
+
+        private static MapSeason _season;
+
+        /// <summary>
+        /// V3.27.1 (essai joué du 29 décembre 2026 : la petite carte vert vif sous la neige) : la saison du dehors. Les images ne sont refaites que si elle change
+        /// (une saison, un cran de neige) ; celles d'avant restent montrées jusque-là.
+        /// </summary>
+        public static void Season(MapSeason season)
+        {
+            if (season.Equals(_season)) return;
+            _season = season;
+            _images?.Restyle();
+        }
+
         /// <summary>Texture de l'image <paramref name="e"/>, faite une fois ses pixels prêts (puis les pixels sont libérés).</summary>
         private static Texture2D Texture(MapImages.Entry e)
         {
             if (e == null) return null;
-            if (e.Tag is Texture2D done) return done;
+            var before = e.Tag as Texture2D;
+            if (before != null && e.Pixels == null) return before;   // V3.27.1 : ou celle d'avant, le temps que la nouvelle saison se teinte
             if (e.Error != null && !e.ErrorReported)
             {
                 e.ErrorReported = true;   // V2.80 : le calcul de la carte a échoué ; sans cela, la carte restait noire sans un mot
@@ -98,6 +122,7 @@ namespace EdS.Game
             texture.Apply(false, true);   // relecture des Vallons agrandis : pas de copie de l'image gardée en mémoire
             Debug.Log("Carte peinte prête : " + e.Width + " x " + e.Height + " (à " + Time.realtimeSinceStartup.ToString("0") + " s)");
             e.Release(texture);
+            if (before != null) UnityEngine.Object.Destroy(before);
             return texture;
         }
 

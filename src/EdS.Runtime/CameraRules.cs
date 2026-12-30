@@ -220,11 +220,31 @@ namespace EdS.Runtime
         /// (une caméra haute voit par-dessus la tête d'un passant proche d'elle).
         /// </summary>
         public static bool HidesHero(double cameraX, double cameraY, double cameraZ, double heroX, double heroY, double heroZ, double x, double z,
-            double radius, double top)
+            double radius, double top) => HidesHero(cameraX, cameraY, cameraZ, heroX, heroY, heroZ, x, z, radius, top, PasserKeptNear);
+
+        /// <summary>
+        /// V3.27.1 (essai joué du 29 décembre 2026 : Cendre, qui suit le héros, se tenait entre la caméra et lui) : distance (m) au héros en deçà de laquelle un
+        /// compagnon reste dessiné. Bien moins qu'un passant : il marche dans ses pas, on ne lui parle pas pour autant.
+        /// </summary>
+        public const double CompanionKeptNear = 0.45;
+
+        /// <summary>V3.27.1 : temps (s) avant qu'un compagnon effacé ne revienne : au bord de la ligne de vue, il ne clignote pas.</summary>
+        public const float CompanionReturn = 0.35f;
+
+        /// <summary>
+        /// V3.27.1 : ce qui reste de l'effacement d'un compagnon : <see cref="CompanionReturn"/> tant qu'il cache le héros (<paramref name="hides"/>), puis il
+        /// s'écoule ; effacé tant qu'il en reste.
+        /// </summary>
+        public static float CompanionHold(bool hides, float left, float seconds) =>
+            hides ? CompanionReturn : Math.Max(0f, (left > 0f ? left : 0f) - (seconds > 0f ? seconds : 0f));
+
+        /// <summary>V3.27.1 : la même question, qui est à moins de <paramref name="keptNear"/> m du héros restant toujours dessiné.</summary>
+        public static bool HidesHero(double cameraX, double cameraY, double cameraZ, double heroX, double heroY, double heroZ, double x, double z,
+            double radius, double top, double keptNear)
         {
             double sx = heroX - cameraX, sz = heroZ - cameraZ, length2 = sx * sx + sz * sz;
             double hx = x - heroX, hz = z - heroZ;
-            if (hx * hx + hz * hz < PasserKeptNear * PasserKeptNear) return false;
+            if (hx * hx + hz * hz < keptNear * keptNear) return false;
             if (length2 < 1e-6) return false;
             double t = ((x - cameraX) * sx + (z - cameraZ) * sz) / length2;
             if (t <= 0.0 || t >= 1.0) return false;

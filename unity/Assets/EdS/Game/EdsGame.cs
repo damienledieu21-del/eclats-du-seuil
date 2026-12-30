@@ -811,6 +811,7 @@ namespace EdS.Game
                 FrameProbe.Mark("premières images répétées");
                 _warmRenders = WarmRenders;
                 for (int i = 0; i < WarmRenders; i++) yield return true;
+                foreach (bool step in SettleShown(_adventure)) yield return step;   // V3.27.1
             }
             if (!_adventure.IsNewGame && !_adventure.Indoors && !_title.Pending) StartLoading();   // V2.53 : la reprise d'une sauvegarde montre le lieu où elle reprend (l'écran titre, s'il est là, tient ce rôle)
             if (_adventure.IsNewGame)
@@ -1318,6 +1319,7 @@ namespace EdS.Game
             // V2.96 (essai joué du 2 décembre 2026, défaut 29 : « carte presque vide ») : les cartes peintes ne sont plus oubliées à chaque
             // porte (MapImages en garde deux aires entières) ; celle de la zone se peint dès qu'elle est montrée, prête quand la grande carte
             // s'ouvre (avant : à la première ouverture, des minutes sur le PC de l'essai, sous un parchemin uni).
+            PaintedMap.Season(MapSeason.Of(_adventure.SeasonOutside));   // V3.27.1 : la saison d'abord : la carte se peint une seule fois
             PaintedMap.For(_adventure.RegionMap);
             FrameProbe.Lap("zone : carte demandée");
             // Sous-lot V1.1 : un voyage rapide passe aussi par un fondu au noir.
@@ -1989,6 +1991,8 @@ namespace EdS.Game
             }
             _arena.Peaceful = _peace.Update(_mood.InVillage || ceremony, _mood.Fighting || a.World.InCombat || player.View.Guarding || player.View.ParryOpen, ceremony ? Time.deltaTime * 8f : Time.deltaTime);
             _arena.StepAside = ceremony;
+            // V3.27.1 : à qui il parle, pour écarter les deux corps d'un pas ; ni en scène, ni à la cérémonie, ni en photo, où leurs places sont réglées.
+            _arena.Converse(ceremony || a.InScene || photo ? null : a.Interlocutor, _standingRoom ?? (_standingRoom = (x, z, who) => _adventure.StandingRoom(x, z, who)));
             _arena.Sync(_combat, player, null);
             FrameProbe.Lap("arène : corps");
             _arena.SyncCrowd(a.World, _sectorCrowd, _combat, GameDelta);   // sous-lot V2.28b (3)
@@ -2026,6 +2030,7 @@ namespace EdS.Game
             if (_arena.Player != null) _markers.Face(_arena.Player.position, Time.deltaTime, _camera.Filming ? (Vector3?)null : _camera.Camera.transform.position);   // V2.99 : et la caméra ; V3.25.7 : pendant un plan, personne ne s'efface
             _camera.Indoors = a.Indoors;   // essai réaliste 9 : dans une pièce, la caméra reste dans la maison
             if (_seasonView == null) _seasonView = new SeasonView();
+            PaintedMap.Season(MapSeason.Of(a.SeasonOutside));   // V3.27.1 : la petite et la grande carte suivent la saison
             _seasonView.Sync(a, Time.deltaTime);   // saisons : l'hôte fournit la date, puis teinte, neige et glace pour le rendu
             if (_moon == null) _moon = new MoonView();   // V3.24.7 : la lune fendue, la veille et la Nuit Rouge
             _moon.Sync(a.MoonShown, _camera.Camera, a.Indoors || a.InEnvers, Time.deltaTime);
@@ -2052,6 +2057,7 @@ namespace EdS.Game
             // V3.24.3 (relecture indépendante de la PR #402) : en mode photo, le héros n'est jamais caché (la distance de la caméra du jeu y est figée).
             if (!_photo.Active) _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
             else _nearHide.Update(_arena.Player, true, Time.time);
+            _arena.VeilCompanions(_photo.Active || _camera.Filming ? (Vector3?)null : _camera.Camera.transform.position, Time.deltaTime);   // V3.27.1
             // Sous-lot V2.2.1 : le compagnon d'affichage (Pain-d'Épice suit tant qu'il est dans le sac ; ni combat, ni sauvegarde).
             if (_companions == null) _companions = new CompanionsView();
             Companions.Shown(a.World.Inventory, CompanionTrial.Forced, _companionList);   // relecture de la PR #102 : sans allocation
@@ -2239,6 +2245,7 @@ namespace EdS.Game
             // V3.23.14 (essai du 17 décembre 2026) : la ligne du Grand Solitaire n'est plus une indication du bas de l'écran (à un point sûr,
             // « faire halte » passait devant) : elle est dans la ligne de l'état du monde, en haut (AdventureSession.WorldStateLine).
             // V3.23.10 : rien d'autre à portée : F parle au PNJ qui suit la troupe (Gaspard compagnon), comme Interact.
+            if (!_companionPrompt.Shown) return null;   // V3.27.1 : seulement arrêté près de lui, hors combat
             if (a.TroopNpcInReach is EdS.Data.Story.Npc buddy) return Hint(a.Text("text.ui.talk_hint"), FrenchText.To(a.Text(buddy.Name)));
             if (a.TroopSilenceText is string silent) return silent;   // relecture de la PR #422 : il a une quête, mais se tait : pourquoi (comme Interact)
             return null;
@@ -2745,6 +2752,12 @@ namespace EdS.Game
 
         private bool _wasMounted;   // sous-lot V2.28d (2b) : état de selle à l'image précédente (annonces)
         private int _shownGathers;   // V2.99 (défaut 25) : récoltes déjà écrites au-dessus du personnage
+        /// <summary>V3.27.1 : la place libre autour du héros à l'ouverture d'un dialogue (<see cref="AdventureSession.StandingRoom"/>) ; un seul délégué.</summary>
+        private Func<double, double, string, Func<double, double, bool>> _standingRoom;
+
+        /// <summary>V3.27.1 : quand l'invite et le nom d'un compagnon se montrent.</summary>
+        private readonly CompanionPrompt _companionPrompt = new CompanionPrompt();
+
         private readonly NearCameraHide _nearHide = new NearCameraHide();   // V2.99 (défauts 12, 13) : le héros s'efface sous la caméra
         private bool _heroShown = true;   // V2.99 (relecture indépendante de la PR #316) : hystérésis, pas de clignotement vers 0,9 m
         private bool _ownedMount, _ownedMountKnown;   // relecture de la PR #184 : cheval possédé à l'image précédente (annonce du don)
@@ -3515,7 +3528,14 @@ namespace EdS.Game
             Camera camera = _camera.Camera;
             IReadOnlyList<OtherState> others = _combat.Others();
             _hud.Speaker = _adventure?.World.Narrative?.OpenNpc;   // V3.25.7 : pendant un dialogue, le seul nom de qui parle
-            _hud.TalkTo = (_adventure?.NpcInReach ?? _adventure?.TroopNpcInReach)?.Id;   // V3.26.4 : en promenade, le nom de celui à qui F parlerait
+            // V3.27.1 : un compagnon, seulement si le héros s'est arrêté près de lui : il le suit partout, et son invite restait affichée sans arrêt.
+            if (_adventure != null && _arena.Player != null)
+            {
+                Vector3 feet = _arena.Player.position;
+                _companionPrompt.Update(feet.x, feet.z, _arena.Player.eulerAngles.y, _moving, _adventure.Silence == TroopSilence.Combat, _adventure.CompanionToTalk, deltaTime);
+            }
+            else _companionPrompt.Reset();
+            _hud.TalkTo = _adventure?.NpcToShow(_companionPrompt.Shown)?.Id;   // V3.26.4 : en promenade, le nom de celui à qui F parlerait
             _hud.Presence.Update(Situation(player, others), deltaTime);   // V3.26.1 : avant tout dessin, un combat montre tout dès cette image
             foreach (OtherState other in others)
             {

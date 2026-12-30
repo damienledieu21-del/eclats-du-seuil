@@ -527,7 +527,7 @@ namespace EdS.Game
                     {
                         GameObject piece = Wave5View.PlaceNear(root, village[i].Role, placeId + " décor " + i, p.CenterX, p.CenterZ, village[i].Yaw + (placeId == "bourg" ? 15 : 0),
                             village[i].Distance, village[i].Clearance, obstacles, StyleRules.Variant(placeId + i, 360), 0f, i);
-                        if (village[i].Role == Wave5Role.VillageBarrel) piece = BarrelLook.Ensure(piece);
+                        if (village[i].Role == Wave5Role.VillageBarrel) SpaceView.Prop(piece = BarrelLook.Ensure(piece));
                         if (piece != null && placeId == "bourg") _tidied.Add(piece);
                     }
             GameObject cart = null;
@@ -861,6 +861,7 @@ namespace EdS.Game
                 Vector3 at = StyleWorld.OnGround(new Vector3(center.x + (float)piece.Dx, 0f, center.z + (float)piece.Dz));
                 GameObject placed = LotCLook.Place(holder, code, id + "/" + piece.Key, at, (float)piece.Yaw);
                 if (piece.Key == "forge/etabli") bench = placed;
+                SpaceView.Prop(placed);
             }
             // Décision du 17 novembre 2026 : l'auvent au-dessus de la cour de travail (place testée : poteaux libres).
             LotCYardPiece awning = LotCModels.ForgeAwning;
@@ -923,9 +924,10 @@ namespace EdS.Game
             if (barrel == null || !BarrelLook.LooksWooden(barrel))
             {
                 if (barrel != null) Object.Destroy(barrel);
-                BarrelLook.Make(holder, m.Data.Id + "/tonneau", barrelAt, 35f);
+                barrel = BarrelLook.Make(holder, m.Data.Id + "/tonneau", barrelAt, 35f);
             }
-            StyleLook.Prop(holder, StyleProp.Crate, m.Data.Id + "/caisse", c + new Vector3(-1.7f, 0f, -1.6f), 75f);
+            SpaceView.Prop(barrel);
+            SpaceView.Prop(StyleLook.Prop(holder, StyleProp.Crate, m.Data.Id + "/caisse", c + new Vector3(-1.7f, 0f, -1.6f), 75f));
             ForgeYard(holder, m.Data.Id, _awnings);
             // Braises au fond du foyer et lueur orange (une seule lumière par forge).
             StyleLook.VisibleBounds(pit, out Bounds b);

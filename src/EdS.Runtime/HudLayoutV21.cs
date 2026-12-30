@@ -359,6 +359,22 @@ namespace EdS.Runtime
             return WorldStateShown && Hits(this[HudPart.WorldState], x, y, w, h);
         }
 
+        /// <summary>
+        /// V3.27.1 (essai joué du 29 décembre 2026 : l'heure, la boussole et des noms les uns sur les autres) : la place réservée en haut au milieu : la boussole, ses
+        /// repères et le nom du lieu à trouver au-dessus, l'heure, la ligne de l'état du monde (même vide : elle peut s'écrire à tout moment). Aucun nom ne
+        /// s'y pose : il se décale au-dessus ou au-dessous (<see cref="NameBoard.Reserve"/>).
+        /// </summary>
+        public UiBox TopReserve
+        {
+            get
+            {
+                UiBox compass = this[HudPart.Compass], world = this[HudPart.WorldState];
+                if (compass.IsEmpty) return default;
+                float side = Spacing * Unit, top = Math.Max(0f, compass.Y - 2.6f * Font(HudFont.Essential)), bottom = Math.Max(compass.Bottom, world.Bottom) + 0.5f * side;
+                return new UiBox(compass.X - side, top, compass.W + 2f * side, bottom - top);
+            }
+        }
+
         /// <summary>Rectangle d'un bouton (vide s'il n'existe pas dans ce mode ou sur PC).</summary>
         public UiBox Button(HudButton button) => _used[(int)button] ? _buttons[(int)button] : default;
 
