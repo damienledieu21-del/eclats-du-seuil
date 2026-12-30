@@ -2930,9 +2930,11 @@ compile que trois shaders (`EdS/Objet`, `EdS/EauDessous`, `EdS/Lueurs`), et les 
 
 - **Photos avant et après** : mode Jeu, une **sauvegarde d'essai**, le héros dehors dans les Vallons, puis « Essais → Dessous → Photos » (ou
   `EdS.Game.DungeonTour.Take("apres")`). Le héros passe vraiment les portes et la partie s'enregistre comme d'habitude. Environ 7 minutes ; images dans
-  `Logs/Vitrine/<étiquette>/`, mêmes places, mêmes réglages et mêmes noms que la tournée du 29 décembre 2026.
+  `Logs/Vitrine/<étiquette>/`, mêmes places, mêmes réglages et mêmes noms que la tournée du 29 décembre 2026 ; deux photos de plus (`…_place.jpg`) pour les lieux dont
+  le centre est dans une paroi.
 - **Régler en direct** : `EdS.Game.DungeonTuning.Set("fond", 0.8)`, `"dessous"`, `"dessus"`, `"lueurs"` ; `Reset()`.
 - **Sans un shader** (compilation refusée) : le kit garde son ancienne matière, l'eau celle de la rivière, les anneaux leur disque ; ni flamme ni brume. Jamais de rose.
 
-**À regarder d'abord** : un wagonnet et une tombe à 2 m (grain, dessus pas blanc) ; le bassin de la grotte et celui de la citerne (l'eau touche la margelle, ne dépasse
-pas) ; un levier que l'on tire ; une dalle à pointes remarquée au moment du coup ; une torche de la crypte à 3 m ; les anneaux d'une porte sur la neige et sous terre.
+**À regarder d'abord** : un personnage loin de toute lampe, puis près d'une torche (ni blême ni noir : `StyleWorld.SetCaveFill`) ; un mur près d'une lanterne (pas éclairé deux
+fois : couche 30) ; le bassin de la grotte et celui de la citerne (l'eau remplit le creux, aucun trou, rien ne dépasse) ; les outils contre les murs de la mine ; un
+wagonnet et une tombe à 2 m (grain, dessus pas blanc) ; un levier que l'on tire ; une dalle à pointes remarquée au moment du coup ; une torche de la crypte à 3 m ; les anneaux d'une porte sur la neige et sous terre.
