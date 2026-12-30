@@ -304,7 +304,7 @@ namespace EdS.Runtime
                 if (l > 0.05) inner = Math.Min(inner, Math.Abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax)) / l);
             }
             // Un pas de quelques millimètres d'une dalle à l'autre se voit à la lumière ; les pieds n'y voient rien.
-            double lift = up && p.Walk && !p.Pit ? 0.012 * p.Tint : 0, wear = up ? Ways.Wear(p.X, p.Z) : 0;
+            double lift = up && p.Walk && !p.Pit ? MostRise * p.Tint : 0, wear = up ? Ways.Wear(p.X, p.Z) : 0;
             var v = new ShellVertex
             {
                 X = (float)cx, Y = (float)(y + lift), Z = (float)cz, Ny = up ? 1 : -1, V = (float)Math.Min(0.5, inner), Floor = up ? 1 : 0, Tint = (float)p.Tint, Glow = (float)(up ? p.Glow * (1 - 0.5 * wear) : 0.35 * p.Glow),
