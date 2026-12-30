@@ -12,7 +12,7 @@ namespace EdS.Runtime
     /// </summary>
     internal sealed class DungeonRock : DungeonForm
     {
-        private const double Cell = 0.5, Low = -0.6, High = 11.4, MouthFree = 2.05;
+        private const double Cell = 0.5, Low = -0.6, High = 11.4, MouthFree = 2.45;
 
         private readonly double _ox, _oz;
         private readonly int _nx, _ny, _nz;
@@ -97,7 +97,7 @@ namespace EdS.Runtime
             double x = _ox + i * Cell, y = Low + j * Cell, z = _oz + k * Cell;
             int at = k * _nx + i;
             double rock = _rock[at], wall = _wall[at];
-            double lean = Clamp01((y - 2.2) / 3.5);
+            double lean = Clamp01((y - 2.5) / 3.5);
             wall += lean * lean * (0.7 + 0.6 * Value(x / 3.1, z / 3.1, 31));
             double top = (y - _ceiling[at]) * 0.85;
             double s = Max(wall, top, 1.5);
@@ -107,6 +107,9 @@ namespace EdS.Runtime
                 if (d < s) s = Mix(s, d, Clamp01((s - d) * 4));
             }
             if (Math.Abs(s) < 1.2) s += Bumps(x, y, z);
+            // Un creux derrière chaque lampe de mur.
+            foreach (DungeonLamp l in Lamps)
+                if (l.Mounted && l.Flame) s = Math.Min(s, 1.6 * (Math.Sqrt((x - l.X) * (x - l.X) + 0.5 * (y - l.Height) * (y - l.Height) + (z - l.Z) * (z - l.Z)) - 0.55));
             // Jamais dans l'aire sous 2 m ; jamais plus de 45 cm en retrait du flanc d'une paroi.
             s = Math.Min(s, rock - 0.03 + 4 * Step(MouthFree + 0.1, MouthFree + 1.6, y));
             double deep = -99;
@@ -378,7 +381,7 @@ namespace EdS.Runtime
                             && !frames.Any(f => Far(f.X, f.Z, mx, mz) < 3.6) && !Niches.Any(m => m.Mouth && Far(m.X, m.Z, mx, mz) < 1.5))
                         {
                             frames.Add((mx, mz));
-                            Frame(b, alongX ? at : lo - 0.12, alongX ? lo - 0.12 : at, alongX ? at : hi + 0.12, alongX ? hi + 0.12 : at);
+                            Frame(b, alongX ? at : lo - 0.2, alongX ? lo - 0.2 : at, alongX ? at : hi + 0.2, alongX ? hi + 0.2 : at);
                         }
                         lo = double.NaN;
                     }
@@ -393,7 +396,7 @@ namespace EdS.Runtime
                 {
                     (double x, double z) = e.At(Math.Min(e.Length - 0.4, 0.4 + i * (e.Length - 0.8) / n));
                     if (frames.Any(f => Far(f.X, f.Z, x, z) < 2.2) || Niches.Any(m => Far(m.X, m.Z, x, z) < m.Half + 0.5) || Lamps.Any(l => l.Mounted && Far(l.X, l.Z, x, z) < 0.6)) { last = null; continue; }
-                    double px = x - e.Nx * 0.16, pz = z - e.Nz * 0.16, h = Math.Min(4.6, Roof(x + e.Nx * 0.9, z + e.Nz * 0.9) - 0.15);
+                    double px = x - e.Nx * 0.18, pz = z - e.Nz * 0.18, h = Math.Min(4.6, Roof(x + e.Nx * 0.9, z + e.Nz * 0.9) - 0.15);
                     Beam(b, px, -0.2, pz, px + 0.05 * (Dice.Next() - 0.5), h, pz, 0.27, 0.27);
                     Beam(b, px - e.Nx * 0.4, h + 0.10, pz - e.Nz * 0.4, px + e.Nx * 2.3, h + 0.32, pz + e.Nz * 2.3, 0.25, 0.25);
                     Beam(b, px + e.Nx * 0.05, h - 1.25, pz + e.Nz * 0.05, px + e.Nx * 1.15, h + 0.08, pz + e.Nz * 1.15, 0.16, 0.16);
@@ -401,7 +404,7 @@ namespace EdS.Runtime
                         for (int p = 0; p < 4; p++)
                         {
                             if (Dice.Next() < 0.22) continue;
-                            double y = 1.0 + p * 0.62 + 0.12 * Dice.Next(), back = 0.035 + 0.02 * Dice.Next();
+                            double y = 1.0 + p * 0.62 + 0.12 * Dice.Next(), back = -0.10 + 0.02 * Dice.Next();
                             Beam(b, lx - e.Nx * back, y, lz - e.Nz * back, px - e.Nx * back, y + 0.14 * (Dice.Next() - 0.5), pz - e.Nz * back, 0.05, 0.24, 1, 0.4f);
                         }
                     last = (px, pz, h);
@@ -449,7 +452,7 @@ namespace EdS.Runtime
         {
             double l = Far(ax, az, bx, bz), dx = (bx - ax) / l, dz = (bz - az) / l;
             Beam(b, ax - dx * 0.35, h, az - dz * 0.35, bx + dx * 0.35, h, bz + dz * 0.35, 0.32, 0.30);
-            double brace = Math.Min(1.3, l * 0.2);
+            double brace = Math.Min(h - 2.2, l * 0.2);
             Beam(b, ax + dx * 0.08, h - brace, az + dz * 0.08, ax + dx * brace, h - 0.12, az + dz * brace, 0.18, 0.18);
             Beam(b, bx - dx * 0.08, h - brace, bz - dz * 0.08, bx - dx * brace, h - 0.12, bz - dz * brace, 0.18, 0.18);
             int n = (int)(l / 0.62);
@@ -516,7 +519,8 @@ namespace EdS.Runtime
             {
                 double side = 1.5 * (Dice.Next() + Dice.Next() - 1), y = 0.1 + 1.7 * Dice.Next() * Dice.Next(), x = l.X - l.Nx * 0.5 - l.Nz * side, z = l.Z - l.Nz * 0.5 + l.Nx * side, back = 0;
                 while (back < 3 && Raw(x - l.Nx * back, Math.Max(0.3, y), z - l.Nz * back) < 0) back += 0.1;
-                double length = Math.Min(Dice.Between(0.35, 1.0) * (1 - 0.3 * Math.Abs(side)), back + 0.25);
+                if (back < 0.2) continue;
+                double length = Math.Min(Dice.Between(0.35, 1.0) * (1 - 0.3 * Math.Abs(side)), back + 0.2);
                 Crystal(b, x - l.Nx * (back + 0.1), y, z - l.Nz * (back + 0.1), l.Nx + (Dice.Next() - 0.5) * 1.1, 0.35 + 0.9 * Dice.Next(), l.Nz + (Dice.Next() - 0.5) * 1.1, Dice.Between(0.05, 0.13), length + 0.1, 1.1f);
             }
         }
@@ -555,13 +559,13 @@ namespace EdS.Runtime
         internal override void Pillar(ShellBuilder b, DungeonBox p)
         {
             double r = Math.Min(p.Width, p.Depth) / 2, top = Math.Min(9.5, Roof(p.X, p.Z, 2.6) + 0.4);
-            var rings = new List<(double, double)> { (-0.15, r * 1.0), (0.25, r * 0.95), (0.7, r * 0.84), (1.2, r * 0.74), (1.7, r * 0.76), (2.05, r * 0.88) };
+            var rings = new List<(double, double)> { (-0.15, r * 0.88), (0.25, r * 0.86), (0.7, r * 0.78), (1.2, r * 0.70), (1.7, r * 0.72), (2.05, r * 0.82) };
             for (int i = 1; i <= 6; i++)
             {
                 double t = i / 6.0;
-                rings.Add((Mix(2.05, top, t), r * (0.88 + 2.6 * t * t * t + 0.5 * t)));
+                rings.Add((Mix(2.05, top, t), r * (0.82 + 2.6 * t * t * t + 0.5 * t)));
             }
-            Lathe(b, p.X, p.Z, rings, 12, 0.10, false, new ShellVertex { Wet = 0.85f, Tint = 0.2f, Dirt = 0.25f });
+            Lathe(b, p.X, p.Z, rings, 12, 0.08, false, new ShellVertex { Wet = 0.85f, Tint = 0.2f, Dirt = 0.25f });
             for (int i = 0; i < b.Vertices.Count; i++)
             {
                 ShellVertex v = b.Vertices[i];

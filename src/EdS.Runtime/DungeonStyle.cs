@@ -92,7 +92,7 @@ namespace EdS.Runtime
             [DungeonTheme.Drowned] = new DungeonStyle(DungeonTheme.Drowned,
                 new DungeonMatter(DungeonPicture.WornLimestone, 4.0, (0.21, 0.26, 0.26), (0.63, 0.68, 0.63), (0.80, 0.78, 0.68), 1.0, 0.45),
                 new DungeonMatter(DungeonPicture.Sand, 3.0, (0.27, 0.24, 0.18), (0.60, 0.54, 0.42), (0.78, 0.74, 0.64), 0.9, 0.35),
-                (0.12, 0.23, 0.12), (0.20, 0.95, 0.78), 1.1, (0.026, 0.050, 0.054), 0.95, (0.056, 0.110, 0.116), 11, 56),
+                (0.12, 0.23, 0.12), (0.20, 0.95, 0.78), 1.1, (0.032, 0.060, 0.064), 1.15, (0.056, 0.110, 0.116), 11, 56),
         };
 
         public static DungeonStyle Of(DungeonTheme theme) => All.TryGetValue(theme, out DungeonStyle? s) ? s : throw new ArgumentOutOfRangeException(nameof(theme));

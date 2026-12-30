@@ -97,7 +97,27 @@ namespace EdS.Game
         private float _indoorDistance = (float)CameraRules.IndoorMaxDistance;
 
         /// <summary>Distance demandée là où l'on est (dehors ou dans une pièce).</summary>
-        private float Wanted => _portrait ? PortraitDistance : _indoors ? _indoorDistance : _distance;
+        private float Wanted => _portrait ? PortraitDistance : _room != null ? _roomDistance : _indoors ? _indoorDistance : _distance;
+
+        /// <summary>
+        /// V3.28.0 : le vide du dessous affiché (<see cref="DungeonRoom"/>), null ailleurs. La caméra n'en sort jamais : bras raccourci par les murs et la
+        /// voûte, sans à-coup. Elle y a sa distance propre, courte ; celles du dehors et des pièces ne changent pas.
+        /// </summary>
+        public DungeonRoom Room
+        {
+            get => _room;
+            set
+            {
+                if (value != null && _room == null) _roomDistance = (float)CameraRules.DungeonDistance;
+                _room = value;
+            }
+        }
+
+        private DungeonRoom _room;
+        private float _roomDistance = (float)CameraRules.DungeonDistance;
+
+        /// <summary>La molette est bornée comme dans une pièce : dans un intérieur, et dans un dessous qui a son enveloppe.</summary>
+        private bool Close => _indoors || _room != null;
 
         /// <summary>
         /// V2.90 (essai joué du 1er décembre 2026, défaut 5 : dans le créateur, le personnage n'était pas visible, caméra derrière lui) :
@@ -147,7 +167,9 @@ namespace EdS.Game
         private double ClearAlong(double yaw, double pitch)
         {
             (double x, double y, double z) = CameraRules.Offset(yaw, pitch, 1.0);
-            return CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+            double clear = CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+            // V3.28.0 : le vide de la salle, cherché un peu plus loin que la distance voulue (au-delà, rien ne change à l'écran).
+            return _room == null || clear <= 0 ? clear : System.Math.Min(clear, _room.Clear((_target.x, _target.y, _target.z), (x, y, z), System.Math.Min(clear, Mathf.Max(Wanted, _shownDistance) + 1f)));
         }
 
         /// <summary>
@@ -320,7 +342,7 @@ namespace EdS.Game
                 _unsaved = true;
             }
             if (settingDelta == 0f) return;
-            Zoom(CameraRules.Pinch(Wanted, settingDelta, _indoors));
+            Zoom(CameraRules.Pinch(Wanted, settingDelta, Close));
         }
 
         private int _turnedAt = -1;
@@ -358,7 +380,8 @@ namespace EdS.Game
         /// <summary>Nouvelle distance, là où l'on est : celle de dehors est gardée d'une partie à l'autre.</summary>
         private void Zoom(double distance)
         {
-            if (_indoors) _indoorDistance = (float)distance;
+            if (_room != null) _roomDistance = (float)distance;
+            else if (_indoors) _indoorDistance = (float)distance;
             else _distance = (float)distance;
             _unsaved = true;
         }
@@ -448,7 +471,7 @@ namespace EdS.Game
             // V2.90 : la molette ne touche pas la distance pendant le portrait. V2.99 (relecture indépendante de la PR #316) : ni quand un écran
             // est ouvert (la molette y fait autre chose : le zoom de la grande carte, une liste).
             float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;
-            if (scroll != 0f) Zoom(CameraRules.Zoom(Wanted, scroll, _indoors));
+            if (scroll != 0f) Zoom(CameraRules.Zoom(Wanted, scroll, Close));
             // Par position : A / E en AZERTY, Q / E en QWERTY (voir Keys) ; tenues, elles tournent en douceur.
             float turn = (float)CameraRules.TurnSpeed * deltaTime, before = _yaw, leaning = _pitch;
             if (!_portrait && Input.GetKey(Keys.TurnLeft)) _yaw -= turn;

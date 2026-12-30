@@ -1214,6 +1214,7 @@ namespace EdS.Game
                 _arena.Residents(a.WorldMinute(a.Combat.TickProgress), a.WardrobeSeason, a.Festive, a.MarketCrowdShown, 1.1 * a.World.Zone.Clock.DayLengthMs / 1440.0 / 1000.0, a.RedNight, a.WeddingNow);
                 FrameProbe.Lap("répétition : village et habitants");
                 _camera.Blockers = _arena.CameraBlockers;
+                _camera.Room = _arena.CameraRoom;   // V3.28.0 : dans un dessous, la caméra reste dans la salle
                 if (_arena.Player != null)
                 {
                     _camera.Place();
@@ -2045,6 +2046,7 @@ namespace EdS.Game
             if (crowd || _crowdAsked) _arena.MarketCrowd(crowd && !_crowdAsked ? a.MarketCrowd() : null, crowd);
             _crowdAsked |= crowd;
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
+            _camera.Room = _arena.CameraRoom;   // V3.28.0 : dans un dessous, la caméra reste dans la salle
             if (_photo.Active) _photo.Drive(_camera.Camera, _arena.Player, Time.unscaledDeltaTime);   // V3.24.3 : caméra libre du mode photo
             else if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
             // V3.24.3 (relecture indépendante de la PR #402) : en mode photo, le héros n'est jamais caché (la distance de la caméra du jeu y est figée).
@@ -2688,6 +2690,7 @@ namespace EdS.Game
             player = _combat.Player();
             _arena.Sync(_combat, player, null);
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
+            _camera.Room = _arena.CameraRoom;   // V3.28.0 : dans un dessous, la caméra reste dans la salle
             if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
             _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
             _arena.SyncSpace(_combat, _camera.Camera.transform.position, Time.deltaTime);
@@ -3114,6 +3117,7 @@ namespace EdS.Game
             player = _combat.Player();
             _arena.Sync(_combat, player, combat?.AllyId);
             _camera.Blockers = _arena.CameraBlockers;   // sous-lot V2.12.6 : les murs des maisons arrêtent la caméra
+            _camera.Room = _arena.CameraRoom;   // V3.28.0 : dans un dessous, la caméra reste dans la salle
             if (_arena.Player != null) _camera.Follow(_arena.Player.position, _playerYaw, _moving, Time.deltaTime, _freeLook);
             _nearHide.Update(_arena.Player, _heroShown = CameraRules.BodyShown(_camera.ShownDistance, _heroShown), Time.time);   // V2.99 (défauts 12, 13)
             _arena.SyncSpace(_combat, _camera.Camera.transform.position, Time.deltaTime);

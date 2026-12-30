@@ -17,6 +17,9 @@ namespace EdS.Runtime
         /// <summary>Distance la plus lointaine dans une pièce (intérieurs) : la caméra reste dans la maison.</summary>
         public const double IndoorMaxDistance = 8.0;
 
+        /// <summary>V3.28.0 : distance de départ dans un dessous (m) : la salle autour du héros, pas vue de dehors.</summary>
+        public const double DungeonDistance = 5.5;
+
         /// <summary>Inclinaison : un peu par en dessous (on lève les yeux) jusqu'à presque à la verticale.</summary>
         public const double MinPitch = -10.0, MaxPitch = 80.0;
 
