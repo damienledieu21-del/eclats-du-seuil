@@ -97,7 +97,24 @@ namespace EdS.Game
         private float _indoorDistance = (float)CameraRules.IndoorMaxDistance;
 
         /// <summary>Distance demandée là où l'on est (dehors ou dans une pièce).</summary>
-        private float Wanted => _portrait ? PortraitDistance : _indoors ? _indoorDistance : _distance;
+        private float Wanted => _portrait ? PortraitDistance : _room != null ? _roomDistance : _indoors ? _indoorDistance : _distance;
+
+        /// <summary>
+        /// V3.28.0 : le vide du dessous affiché (<see cref="DungeonRoom"/>), null ailleurs. La caméra n'en sort jamais : bras raccourci par les murs et la
+        /// voûte, sans à-coup. Elle y a sa distance propre, courte ; celles du dehors et des pièces ne changent pas.
+        /// </summary>
+        public DungeonRoom Room
+        {
+            get => _room;
+            set
+            {
+                if (value != null && _room == null) _roomDistance = (float)CameraRules.DungeonDistance;
+                _room = value;
+            }
+        }
+
+        private DungeonRoom _room;
+        private float _roomDistance = (float)CameraRules.DungeonDistance;
 
         /// <summary>
         /// V2.90 (essai joué du 1er décembre 2026, défaut 5 : dans le créateur, le personnage n'était pas visible, caméra derrière lui) :
@@ -147,7 +164,9 @@ namespace EdS.Game
         private double ClearAlong(double yaw, double pitch)
         {
             (double x, double y, double z) = CameraRules.Offset(yaw, pitch, 1.0);
-            return CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+            double clear = CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+            // V3.28.0 : le vide de la salle, cherché un peu plus loin que la distance voulue (au-delà, rien ne change à l'écran).
+            return _room == null || clear <= 0 ? clear : System.Math.Min(clear, _room.Clear((_target.x, _target.y, _target.z), (x, y, z), System.Math.Min(clear, Mathf.Max(Wanted, _shownDistance) + 1f)));
         }
 
         /// <summary>
@@ -358,7 +377,8 @@ namespace EdS.Game
         /// <summary>Nouvelle distance, là où l'on est : celle de dehors est gardée d'une partie à l'autre.</summary>
         private void Zoom(double distance)
         {
-            if (_indoors) _indoorDistance = (float)distance;
+            if (_room != null) _roomDistance = Mathf.Min((float)distance, (float)CameraRules.IndoorMaxDistance);   // V3.28.0 : bornée comme dans une pièce
+            else if (_indoors) _indoorDistance = (float)distance;
             else _distance = (float)distance;
             _unsaved = true;
         }

@@ -1840,7 +1840,8 @@ namespace EdS.Simulation.Engine
             long counted = checked(update.Dealt!.Value - actor.Result.DamageDealt);
             NoteDealt(actor, target, counted);
             _impactsThisTick.Add(new ImpactNote(actor.Id, target.Id, counted, defense == "parry" ? ImpactDefense.Parry
-                : defense == "guard" ? ImpactDefense.Guard : defense == "guardBroken" ? ImpactDefense.GuardBroken : ImpactDefense.None, critical));
+                : defense == "guard" ? ImpactDefense.Guard : defense == "guardBroken" ? ImpactDefense.GuardBroken : defense == "behind" ? ImpactDefense.Behind : ImpactDefense.None,
+                critical, Falls(target), _spatial ? action.FromX ?? actor.Body!.X : (long?)null, _spatial ? action.FromZ ?? actor.Body!.Z : (long?)null));
             actor.Result.DamageDealt = update.Dealt!.Value;
             actor.Result.Hits = update.Hits;
             if (critical) actor.Result.CriticalHits++;
@@ -3179,8 +3180,11 @@ namespace EdS.Simulation.Engine
         /// </summary>
         private static void NoteLethal(Fighter target, Provenance impact)
         {
-            if (target.Health == 0 && !target.IsDead && target.LethalCause is null) target.LethalCause = impact;
+            if (Falls(target)) target.LethalCause = impact;
         }
+
+        /// <summary>L'effet qui vient d'être compté est-il celui qui fait tomber <paramref name="target"/> ?</summary>
+        private static bool Falls(Fighter target) => target.Health == 0 && !target.IsDead && target.LethalCause is null;
 
         /// <summary>
         /// Écrit une ligne de jeu (lot 7.3) : un effet, avec son identité <c>eid</c> (compteur du combat, dans l'ordre de création,

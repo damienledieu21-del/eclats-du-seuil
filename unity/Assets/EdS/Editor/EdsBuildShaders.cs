@@ -60,6 +60,9 @@ namespace EdS.Editor
         /// <summary>V3.28.1 : objets, eau et lueurs des dessous (noms partagés avec <c>DungeonArt</c>).</summary>
         public const string PropName = "EdsObjet", CaveWaterName = "EdsEauDessous", GlintName = "EdsLueurs";
 
+        /// <summary>V3.28.0 : enveloppe des dessous, copiée par le jeu (<c>DungeonSkin</c>).</summary>
+        public const string DessousName = "EdsDessous";
+
         private const string Folder = "Assets/EdS/Resources";
 
         private static string TemplatePath => Folder + "/" + TemplateName + ".mat";
@@ -140,9 +143,9 @@ namespace EdS.Editor
             if (neige != null) AssetDatabase.CreateAsset(new Material(neige), Folder + "/" + NeigeName + ".mat");
             else Debug.LogWarning("Éclats du Seuil : shader « EdS/Neige » absent ; le jeu construit n'aura pas de neige sur le décor.");
             // Essai du 22 décembre 2026 : l'eau de la crue, les berges fondues, les nuages d'orage (sans eux : eau simple, bande de terre, ciel assombri).
-            Shader crue = Shader.Find("EdS/Crue"), berge = Shader.Find("EdS/Berge"), orage = Shader.Find("EdS/CielOrage"), ciel = Shader.Find("EdS/Ciel"), facade = Shader.Find("EdS/Facade"), sol = Shader.Find(GroundLooks.ShaderName);
-            foreach ((string name, Shader wanted) in new[] { (CrueName, crue), (BergeName, berge), (OrageName, orage), (CielName, ciel), (FacadeName, facade), (SolName, sol), (PropName, Shader.Find("EdS/Objet")),
-                (CaveWaterName, Shader.Find("EdS/EauDessous")), (GlintName, Shader.Find("EdS/Lueurs")) })
+            Shader crue = Shader.Find("EdS/Crue"), berge = Shader.Find("EdS/Berge"), orage = Shader.Find("EdS/CielOrage"), ciel = Shader.Find("EdS/Ciel"), facade = Shader.Find("EdS/Facade"), sol = Shader.Find(GroundLooks.ShaderName), dessous = Shader.Find("EdS/Dessous");
+            foreach ((string name, Shader wanted) in new[] { (CrueName, crue), (BergeName, berge), (OrageName, orage), (CielName, ciel), (FacadeName, facade), (SolName, sol), (DessousName, dessous),
+                (PropName, Shader.Find("EdS/Objet")), (CaveWaterName, Shader.Find("EdS/EauDessous")), (GlintName, Shader.Find("EdS/Lueurs")) })
                 if (wanted != null) AssetDatabase.CreateAsset(new Material(wanted), Folder + "/" + name + ".mat");
                 else Debug.LogWarning("Éclats du Seuil : shader de « " + name + " » absent ; le jeu construit garde son repli.");
             AssetDatabase.SaveAssets();

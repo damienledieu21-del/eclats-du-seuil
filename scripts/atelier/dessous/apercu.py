@@ -46,7 +46,9 @@ HLSL = """#version 330
 #define saturate(x) clamp(x, 0.0, 1.0)
 #define TEXTURE2D_PARAM(n, s) sampler2D n
 #define TEXTURE2D_ARGS(n, s) n
-#define SAMPLE_TEXTURE2D(t, s, u) texture(t, u)
+#define SAMPLE_TEXTURE2D_GRAD(t, s, u, x, y) textureGrad(t, u, x, y)
+#define ddx dFdx
+#define ddy dFdy
 #define UNITY_BRANCH
 uniform sampler2D _Paroi, _Sol, _Bois;
 uniform vec4 _ParoiCreux, _ParoiPlein, _ParoiMarque, _SolCreux, _SolPlein, _SolMarque, _BoisCreux, _BoisPlein, _BoisMarque, _Fer, _Salissure, _Lueur, _Genre;
@@ -274,6 +276,23 @@ class Scene:
         return [tour(x, z, [(0, .16), (.5, .17), (.95, .21), (1.35, .26), (1.5, .12), (1.56, .1), (1.66, .13), (1.78, .1), (1.84, .02)], 10)]
 
 
+PLANCHES = {"mine": "mine_galeries mine_filons", "grotte": "grotte_cascade mine_cristaux", "crypte": "crypte_abbaye crypte_tombeau crypte_reliquaire crypte_chapelle",
+            "egouts": "egouts_collecteur egouts_citerne", "galeries": "galeries_seuil galeries_eclats", "noyees": "grottes_noyees_bassins grottes_noyees_epaves"}
+
+
+def planches(sortie):
+    """Une planche par thème, avec les images déjà faites."""
+    for theme, zones in PLANCHES.items():
+        vues = [f for z in zones.split() for f in sorted(pathlib.Path(sortie).glob(z + "_[ab]_*.jpg"))]
+        if not vues:
+            continue
+        colonnes, w, h = 3, 740, 416
+        planche = Image.new("RGB", (colonnes * w, -(-len(vues) // colonnes) * h), (255, 255, 255))
+        for i, f in enumerate(vues):
+            planche.paste(Image.open(f).resize((w - 4, h - 4), Image.LANCZOS), (i % colonnes * w + 2, i // colonnes * h + 2))
+        planche.save(f"{sortie}/planche_{theme}.jpg", quality=88)
+
+
 def main():
     dossier, sortie = sys.argv[1:3]
     noms = sys.argv[3].split(",") if len(sys.argv) > 3 and sys.argv[3] else sorted(f.stem for f in pathlib.Path(dossier).glob("*.sommets"))
@@ -304,6 +323,7 @@ def main():
         for n, i in images:
             i.save(f"{sortie}/{nom}_{n}.jpg", quality=90)
             print(nom, n)
+    planches(sortie)
 
 
 if __name__ == "__main__":

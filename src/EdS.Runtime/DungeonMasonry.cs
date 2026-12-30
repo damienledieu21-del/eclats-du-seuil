@@ -102,6 +102,8 @@ namespace EdS.Runtime
         private readonly List<(bool AlongX, double Line)> _cuts = new List<(bool, double)>();
         private readonly List<Panel> _panels = new List<Panel>();
         private readonly double[,] _ends;
+        /// <summary>Au-dessus de toutes les voûtes : les murs montent jusque-là, derrière elles.</summary>
+        private double _lid;
 
         internal DungeonMasonry(DungeonPlan plan, IReadOnlyList<DungeonLamp> lamps) : base(plan, lamps)
         {
@@ -259,6 +261,7 @@ namespace EdS.Runtime
                 if (h.Passage)
                     for (int side = 0; side < 4; side++)
                         if (h.Ease[side] > 0) h.Ease[side] = 0.04;
+            _lid = _halls.Max(h => h.Top) + 0.4;
             foreach (Hall h in _halls)
             {
                 double c = h.AlongX ? (h.Z0 + h.Z1) / 2 : (h.X0 + h.X1) / 2, from = h.AlongX ? h.X0 : h.Z0, to = h.AlongX ? h.X1 : h.Z1;
@@ -462,6 +465,10 @@ namespace EdS.Runtime
 
         private int Put(ShellBuilder b, double x, double y, double z, double nx, double ny, double nz, double tx, double ty, double tz, double u, double v, float wood = 0, float extra = 0)
         {
+            double long3 = Math.Sqrt(nx * nx + ny * ny + nz * nz);
+            nx /= long3;
+            ny /= long3;
+            nz /= long3;
             ShellVertex s = Look(x, y, z);
             s.X = (float)x;
             s.Y = (float)y;
@@ -479,12 +486,15 @@ namespace EdS.Runtime
             return b.Add(s);
         }
 
+        /// <summary>Débord réel : trois centimètres de plus que le nu du mur ; rien au droit d'une arcade, où les deux voûtes se rejoignent.</summary>
+        private static double Over(Hall h, int side) => h.Ease[side] == 0 ? 0 : h.Ease[side] + 0.03;
+
         /// <summary>La voûte d'une salle : serrée près des naissances, une rangée tous les 50 cm environ.</summary>
         private void Vault(ShellBuilder b, Hall h)
         {
             double c = h.AlongX ? (h.Z0 + h.Z1) / 2 : (h.X0 + h.X1) / 2, half = h.Span / 2 + (h.Passage ? 0.04 : Back) + 0.03;
-            double left = h.Span / 2 + h.Ease[h.AlongX ? 2 : 0] + 0.03, right = h.Span / 2 + h.Ease[h.AlongX ? 3 : 1] + 0.03;
-            double from = (h.AlongX ? h.X0 : h.Z0) - h.Ease[h.AlongX ? 0 : 2] - 0.03, to = (h.AlongX ? h.X1 : h.Z1) + h.Ease[h.AlongX ? 1 : 3] + 0.03;
+            double left = h.Span / 2 + Over(h, h.AlongX ? 2 : 0), right = h.Span / 2 + Over(h, h.AlongX ? 3 : 1);
+            double from = (h.AlongX ? h.X0 : h.Z0) - Over(h, h.AlongX ? 0 : 2), to = (h.AlongX ? h.X1 : h.Z1) + Over(h, h.AlongX ? 1 : 3);
             int rows = Math.Max(1, (int)Math.Ceiling((to - from) / 0.5)), cols = h.Passage ? 18 : Math.Max(14, (int)Math.Ceiling(half * 2 / 0.62));
             var before = new int[cols + 1];
             var row = new int[cols + 1];
@@ -571,7 +581,7 @@ namespace EdS.Runtime
             // De chaque côté, un mur du bord de l'autre voûte jusqu'au-dessus de la sienne : la sienne cache ce qui est de trop.
             foreach ((Hall mine, Hall other) in new[] { (a, o), (o, a) })
             {
-                double way = (alongX ? mine.Z0 + mine.Z1 : mine.X0 + mine.X1) / 2 > line ? 1 : -1, top = mine.Top + 0.4;
+                double way = (alongX ? mine.Z0 + mine.Z1 : mine.X0 + mine.X1) / 2 > line ? 1 : -1, top = _lid;
                 double nx = alongX ? 0 : way, nz = alongX ? way : 0, tx = alongX ? 1 : 0, tz = alongX ? 0 : 1;
                 int n = Math.Max(2, (int)Math.Ceiling((to - from) / 0.5)), p = -1, q = -1, r = -1;
                 for (int i = 0; i <= n; i++)
@@ -627,7 +637,7 @@ namespace EdS.Runtime
                 double a = cols[i], c = cols[i + 1], m = (a + c) / 2;
                 bool over = arch && Math.Abs(m - p.Middle) < p.Half;
                 Strip(b, e, a, c, back, over ? p.Arch(a) : -0.1, over ? p.Arch(c) : -0.1, Top(a), Top(c));
-                Strip(b, e, a, c, back, Top(a), Top(c), h.Top + 0.4, h.Top + 0.4, 1);   // derrière la voûte : aucun jour au raccord
+                Strip(b, e, a, c, back, Top(a), Top(c), _lid, _lid, 1);   // derrière la voûte : aucun jour au raccord
                 if (over && p.Sill > 0) Strip(b, e, a, c, back, -0.1, -0.1, p.Sill, p.Sill);
             }
             if (arch) Niche(b, e, p, back);
@@ -639,9 +649,11 @@ namespace EdS.Runtime
                 bool edgeEnd = u < 0.01 || u > e.Length - 0.01;
                 if (!edgeEnd && u == p.U0) continue;   // le pilastre commun est posé par le pan d'avant
                 double w = 0.31, at = edgeEnd ? (u < 0.01 ? w : e.Length - w) : u;
-                Block(b, e, at - w, at + w, 0.02, back + 0.02, -0.1, h.Spring - 0.26);
-                Block(b, e, at - w - 0.07, at + w + 0.07, 0.005, back + 0.02, -0.1, 0.34);
-                Block(b, e, at - w - 0.09, at + w + 0.09, 0.005, back + 0.02, h.Spring - 0.28, h.Spring + 0.02);
+                // Au coin sortant d'une paroi, la moulure ne dépasse pas dans l'aire.
+                double lo = _ends[p.Edge, 0] > 0 ? 0.01 : -1, hi = _ends[p.Edge, 1] < 0 ? e.Length - 0.01 : e.Length + 1;
+                Block(b, e, Math.Max(lo, at - w), Math.Min(hi, at + w), 0.02, back + 0.02, -0.1, h.Spring - 0.26);
+                Block(b, e, Math.Max(lo, at - w - 0.07), Math.Min(hi, at + w + 0.07), 0.005, back + 0.02, -0.1, 0.34);
+                Block(b, e, Math.Max(lo, at - w - 0.09), Math.Min(hi, at + w + 0.09), 0.005, back + 0.02, h.Spring - 0.28, h.Spring + 0.02);
             }
             bool gap = arch && p.Sill <= 0;
             double from = p.U0 + 0.3, to = p.U1 - 0.3, seat = _sewer ? 0.24 : 0.42;
@@ -732,7 +744,7 @@ namespace EdS.Runtime
                 Slab(b, Math.Min(ax, cx), Math.Min(az, cz), Math.Max(ax, cx), Math.Max(az, cz), p.Sill);
             }
             // Claveaux : un bandeau en léger relief autour de l'arc.
-            double ring = _sewer ? 0.30 : 0.34, proud = Math.Max(0.02, back - 0.06);
+            double ring = Math.Max(0.05, Math.Min(_sewer ? 0.30 : 0.34, Math.Min(p.Middle - p.U0, p.U1 - p.Middle) - p.Half - 0.02)), proud = Math.Max(0.02, back - 0.06);
             int ia = -1, ib = -1, ic = -1, id = -1;
             for (int i = 0; i <= parts; i++)
             {

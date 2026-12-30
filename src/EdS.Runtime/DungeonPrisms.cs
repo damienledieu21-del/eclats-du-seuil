@@ -444,7 +444,8 @@ namespace EdS.Runtime
                     back += 0.2;
                     p = At(x - l.Nx * back, z - l.Nz * back);
                 }
-                double y = 0.1 + 1.5 * Dice.Next() * Dice.Next(), length = Math.Min(Dice.Between(0.35, 1.05), back + 0.3);
+                if (back < 0.2) continue;
+                double y = 0.1 + 1.5 * Dice.Next() * Dice.Next(), length = Math.Min(Dice.Between(0.35, 1.05), back + 0.2);
                 Crystal(b, x - l.Nx * (back + 0.02), y, z - l.Nz * (back + 0.02), l.Nx * 0.8 + (Dice.Next() - 0.5) * 1.2, 0.8 + 1.2 * Dice.Next(), l.Nz * 0.8 + (Dice.Next() - 0.5) * 1.2, Dice.Between(0.05, 0.12), length * 1.25, 1.55f);
             }
         }

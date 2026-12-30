@@ -1263,6 +1263,9 @@ namespace EdS.Game
         /// <summary>Sous-lot V2.12.6 : boîtes des bâtiments de l'espace affiché, contre lesquelles la caméra s'arrête (null : aucun espace).</summary>
         public System.Collections.Generic.IReadOnlyList<CameraBox> CameraBlockers => _space?.CameraBlockers;
 
+        /// <summary>V3.28.0 : le vide du dessous affiché, que la caméra ne quitte pas ; null ailleurs.</summary>
+        public DungeonRoom CameraRoom => _space?.CameraRoom;
+
         /// <summary>V2.98 : trajets des passants et des bêtes paisibles de l'espace montré (null sans espace), pour en préparer la grille d'avance.</summary>
         public WalkPaths WalkPaths => _space?.WalkPaths;
 

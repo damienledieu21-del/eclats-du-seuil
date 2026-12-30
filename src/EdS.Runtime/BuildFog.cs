@@ -30,7 +30,7 @@ namespace EdS.Runtime
         public static IReadOnlyList<(string Shader, string Pass)> Watched { get; } = new[]
         {
             ("Universal Render Pipeline/Lit", "ForwardLit"), ("Universal Render Pipeline/Terrain/Lit", "ForwardLit"), ("EdS/Neige", "Neige"), ("EdS/Herbe", "Herbe"),
-            ("EdS/Facade", "Forward"), ("EdS/Sol", "Sol"),
+            ("EdS/Facade", "Forward"), ("EdS/Sol", "Sol"), ("EdS/Dessous", "Forward"),
             ("EdS/Objet", "Forward"), ("EdS/EauDessous", "Forward"),   // V3.28.1 : les dessous
         };
 

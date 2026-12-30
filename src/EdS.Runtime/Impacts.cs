@@ -57,19 +57,17 @@ namespace EdS.Runtime
         /// <summary>Le coup qui tue.</summary>
         public bool Lethal { get; }
 
-        /// <summary>Venu de derrière l'arc de garde de la cible : la règle du moteur (« de dos », la garde n'y peut rien).</summary>
+        /// <summary>La cible gardait ou parait, l'attaque l'admettait, mais le coup venait de derrière : la règle du moteur (« de dos »).</summary>
         public bool Behind { get; }
 
         /// <summary>Direction du coup au sol, de l'auteur vers la cible (longueur 1) ; (0, 0) quand les places ne sont pas connues.</summary>
         public double DirectionX { get; }
         public double DirectionZ { get; }
-
-        internal Impact AsLethal() => new Impact(Source, Target, Amount, Part, Habit, Guard, Critical, true, Behind, DirectionX, DirectionZ);
     }
 
     /// <summary>
-    /// V3.27.0 : les coups d'un tick, tels que le moteur les relève (<see cref="CombatEngine.ImpactsLastTick"/> : auteur, cible, défense et critique de
-    /// chacun), avec leur direction et leur poids pour l'affichage. Rien n'y revient.
+    /// V3.27.0 : les coups d'un tick, tels que le moteur les relève (<see cref="CombatEngine.ImpactsLastTick"/> : auteur, cible, défense, critique
+    /// et coup mortel), avec leur direction et leur poids pour l'affichage. Rien n'y revient.
     /// </summary>
     internal sealed class ImpactTracker
     {
@@ -116,16 +114,8 @@ namespace EdS.Runtime
 
         private void Read(CombatEngine engine)
         {
-            int first = _pending.Count;
             IReadOnlyList<ImpactNote> notes = engine.ImpactsLastTick;
             for (int i = 0; i < notes.Count; i++) Add(engine, notes[i]);
-            foreach (string dead in _died)
-                for (int i = _pending.Count - 1; i >= first; i--)
-                    if (_pending[i].Target == dead)
-                    {
-                        _pending[i] = _pending[i].AsLethal();
-                        break;
-                    }
             if (_pending.Count > MaxPending) _pending.RemoveRange(0, _pending.Count - MaxPending);
         }
 
@@ -134,23 +124,21 @@ namespace EdS.Runtime
             if (!engine.HasCombatant(note.Target)) return;
             CombatantView view = engine.View(note.Target);
             double x = 0, z = 0;
-            bool behind = false;
-            if (view.Position is GroundVector at && engine.HasCombatant(note.Source) && engine.View(note.Source).Position is GroundVector from)
+            if (view.Position is GroundVector at && note.FromX is long fromX && note.FromZ is long fromZ)
             {
-                long dx = at.X.Raw - from.X.Raw, dz = at.Z.Raw - from.Z.Raw;
+                long dx = at.X.Raw - fromX, dz = at.Z.Raw - fromZ;
                 double length = Math.Sqrt((double)dx * dx + (double)dz * dz);
                 if (length > 0)
                 {
                     x = dx / length;
                     z = dz / length;
                 }
-                if (note.Defense == ImpactDefense.None && view.Facing is GroundVector f && (f.X.Raw != 0 || f.Z.Raw != 0))
-                    behind = !Angles.WithinArc(f.X.Raw, f.Z.Raw, -dx, -dz, engine.Setup.Combat.GuardArcDegrees);
             }
             ImpactGuard guard = note.Defense == ImpactDefense.Parry ? ImpactGuard.Parried : note.Defense == ImpactDefense.Guard ? ImpactGuard.Blocked
                 : note.Defense == ImpactDefense.GuardBroken ? ImpactGuard.Broken : ImpactGuard.None;
             double part = view.MaxHealth is long max && max > 0 ? Math.Min(1, note.Amount / (double)max) : 0;
-            _pending.Add(new Impact(note.Source, note.Target, note.Amount, part, Habit(note.Source, note.Amount, guard, note.Critical), guard, note.Critical, false, behind, x, z));
+            _pending.Add(new Impact(note.Source, note.Target, note.Amount, part, Habit(note.Source, note.Amount, guard, note.Critical), guard, note.Critical,
+                note.Lethal && _died.Contains(note.Target), note.Defense == ImpactDefense.Behind, x, z));   // revue Codex de la PR #445 : le coup qui tue, pas le dernier avant un saignement mortel
         }
 
         /// <summary>

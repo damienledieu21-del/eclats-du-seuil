@@ -34,7 +34,7 @@ Défaut trouvé en lisant : un saignement ou une brûlure déclenchait à chaque
 
 ## Ce que fait la V3.27.0
 
-Chaque coup est lu dans le relevé d'observation du moteur (`CombatEngine.ImpactsLastTick` : auteur, cible, défense, critique), pas déduit des compteurs :
+Chaque coup est lu dans le relevé d'observation du moteur (`CombatEngine.ImpactsLastTick` : auteur, cible, défense, critique, coup mortel), pas déduit des compteurs :
 deux coups dans la même parade sont parés tous les deux (revue Codex de la PR #445).
 
 Les règles sont dans `EdS.Runtime` (`Impacts.cs`, `ImpactRules.cs`, `ImpactMotion.cs`, `SoundSynth.Impacts.cs`), pures et testées

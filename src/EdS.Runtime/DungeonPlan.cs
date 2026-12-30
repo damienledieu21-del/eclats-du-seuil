@@ -253,6 +253,23 @@ namespace EdS.Runtime
             return DungeonSolid.Prop;
         }
 
+        /// <summary>Hauteur (m) de l'objet du kit posé sur l'obstacle <paramref name="id"/>, celle de sa fiche ; 0 : rien de connu.</summary>
+        public static double HeightOf(string id)
+        {
+            CavePiece cave = CaveLooks.PieceFor(id);
+            if (cave != CavePiece.None) return CaveLooks.HeightOf(cave);
+            MinePiece mine = MineLooks.PieceFor(id);
+            if (mine != MinePiece.None) return MineLooks.ModelHeightOf(mine);
+            CryptPiece crypt = CryptLooks.PieceFor(id);
+            if (crypt != CryptPiece.None) return CryptLooks.HeightOf(crypt);
+            SewerPiece sewer = SewerLooks.PieceFor(id);
+            if (sewer != SewerPiece.None) return SewerLooks.HeightOf(sewer);
+            GalleryPiece gallery = GalleryLooks.PieceFor(id);
+            if (gallery != GalleryPiece.None) return GalleryLooks.HeightOf(gallery);
+            DrownedPiece drowned = DrownedLooks.PieceFor(id);
+            return drowned != DrownedPiece.None ? DrownedLooks.HeightOf(drowned) : 0;
+        }
+
         /// <summary>
         /// Distance signée (m) au bord de ce qui se marche, murs seuls comptés : négative dans l'aire, positive dans la roche (dehors ou dans une
         /// paroi). Les objets, l'eau et les piliers minces n'y sont pas.

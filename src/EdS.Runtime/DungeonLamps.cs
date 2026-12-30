@@ -44,7 +44,7 @@ namespace EdS.Runtime
         /// <summary>Identifiant stable : celui de l'obstacle ou de la porte, ou « torche_3 »… pour une lampe ajoutée.</summary>
         public string Id { get; }
         public DungeonLampKind Kind { get; }
-        /// <summary>Place de la flamme (m) : (<see cref="X"/>, <see cref="Height"/>, <see cref="Z"/>).</summary>
+        /// <summary>Place de la flamme (m) : (<see cref="X"/>, <see cref="Height"/>, <see cref="Z"/>) ; une lampe de mur est 12 cm derrière le bord de l'aire, dans le retrait de la roche.</summary>
         public double X { get; }
         public double Height { get; }
         public double Z { get; }
@@ -119,7 +119,7 @@ namespace EdS.Runtime
                 return;
             }
             if (DrownedLooks.PieceFor(b.Id) == DrownedPiece.Lair) { Lamp(DungeonLampKind.Lantern, 1.8, Oil, 12, 8); return; }
-            if (DrownedLooks.PieceFor(b.Id) == DrownedPiece.Algae) { Lamp(DungeonLampKind.Glow, 0.5, Algae, 9, 3); return; }
+            if (DrownedLooks.PieceFor(b.Id) == DrownedPiece.Algae) { Lamp(DungeonLampKind.Glow, 0.5, Algae, 10, 4.5); return; }
             switch (GalleryLooks.PieceFor(b.Id))
             {
                 case GalleryPiece.GiantShard: Lamp(DungeonLampKind.Crystal, 2.2, Seuil, 15, 12); return;
@@ -156,7 +156,7 @@ namespace EdS.Runtime
         /// <summary>La place de la lampe d'une porte : contre le bord, à 2,2 m de son axe, du côté où il y a le plus de place.</summary>
         private static (double X, double Z) Side(DungeonPlan plan, DungeonDoor d)
         {
-            double back = d.ToEdge - 0.18;
+            double back = d.ToEdge + 0.12;
             if (d.OutZ != 0)
             {
                 double side = plan.X1 - d.X > d.X - plan.X0 ? 2.2 : -2.2;
@@ -178,9 +178,11 @@ namespace EdS.Runtime
             (double spacing, int most) = Added(plan.Theme);
             if (most == 0) return;
             var spots = new List<(double Score, double X, double Z, double Nx, double Nz)>();
+            // Cristaux et algues sortent de la roche : il leur faut le recul du bord de l'aire, qu'une paroi du plan n'a pas.
+            bool deep = plan.Theme == DungeonTheme.Cave || plan.Theme == DungeonTheme.Gallery;
             foreach (DungeonEdge e in plan.Edges)
             {
-                if (e.Length < 3) continue;
+                if (e.Length < 3 || (deep && !e.Outer)) continue;
                 int n = Math.Max(1, (int)Math.Round((e.Length - 2) / 2.0));
                 for (int i = 0; i <= n; i++)
                 {
@@ -204,7 +206,7 @@ namespace EdS.Runtime
 
         private static DungeonLamp WallLamp(DungeonTheme theme, int rank, double x, double z, double nx, double nz)
         {
-            const double off = 0.12;   // la flamme se tient devant la roche, à portée de main
+            const double off = -0.12;   // la flamme se tient dans le retrait du mur, jamais dans l'aire
             double fx = x + nx * off, fz = z + nz * off;
             switch (theme)
             {
@@ -214,7 +216,8 @@ namespace EdS.Runtime
                 case DungeonTheme.Cave when rank % 2 == 0: return new DungeonLamp("cristaux_mur_" + rank, DungeonLampKind.Crystal, x + nx * 0.5, 1.2, z + nz * 0.5, Ice, 10, 4.5, true, nx, nz);
                 case DungeonTheme.Cave: return new DungeonLamp("torche_mur_" + rank, DungeonLampKind.Torch, fx, 2.2, fz, Fire, 13, 8, true, nx, nz);
                 case DungeonTheme.Gallery: return new DungeonLamp("fissure_" + rank, DungeonLampKind.Glow, x + nx * 0.5, 1.4, z + nz * 0.5, Seuil, 11, 5.5, true, nx, nz);
-                default: return new DungeonLamp("algues_mur_" + rank, DungeonLampKind.Glow, x + nx * 0.5, 1.0, z + nz * 0.5, Algae, 11, 3.6, true, nx, nz);
+                case DungeonTheme.Drowned when rank % 3 == 0: return new DungeonLamp("lanterne_mur_" + rank, DungeonLampKind.Lantern, fx, 2.4, fz, Oil, 11, 6.5, true, nx, nz);
+                default: return new DungeonLamp("algues_mur_" + rank, DungeonLampKind.Glow, x + nx * 0.5, 1.0, z + nz * 0.5, Algae, 13, 7, true, nx, nz);
             }
         }
 

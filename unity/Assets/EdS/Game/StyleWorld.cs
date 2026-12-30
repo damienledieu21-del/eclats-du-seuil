@@ -456,6 +456,17 @@ namespace EdS.Game
         /// <summary>V3.28.1 : où est le personnage dans un dessous (sa lanterne le suit), ou null ailleurs : les lampes proches de lui (<see cref="DungeonMood"/>).</summary>
         public static Vector3? CaveHero { get; private set; }
 
+        /// <summary>V3.28.0 : le thème du dessous montré : sa brume a sa couleur et sa portée ; null : celles de <see cref="CaveLooks"/>.</summary>
+        public static DungeonStyle CaveTone { get; private set; }
+
+        /// <summary>Pose le thème du dessous montré (rien ne se refait sans changement).</summary>
+        public static void SetCaveTone(DungeonStyle style)
+        {
+            if (ReferenceEquals(CaveTone, style)) return;
+            CaveTone = style;
+            if (Cave) Refresh();
+        }
+
         /// <summary>V2.60 : lanterne qui suit le personnage dans un dessous (créée au premier dessous, éteinte dehors).</summary>
         private static Light _caveLamp;
 
@@ -842,7 +853,7 @@ namespace EdS.Game
         private static void CaveLight(StyleCatalog catalog)
         {
             Color ambient = new Color((float)CaveLooks.Ambient.R, (float)CaveLooks.Ambient.G, (float)CaveLooks.Ambient.B);
-            Color fog = new Color((float)CaveLooks.Fog.R, (float)CaveLooks.Fog.G, (float)CaveLooks.Fog.B);
+            Color fog = CaveTone != null ? Rgb(CaveTone.Fog) : new Color((float)CaveLooks.Fog.R, (float)CaveLooks.Fog.G, (float)CaveLooks.Fog.B);   // V3.28.0 : la brume du thème
             float fill = HeroicDark ? (float)HeroicLooks.DarkFill : 1f;   // essai du 21 décembre 2026 : « Noir complet » presque sans lumière sans source
             if (HeroicDark)
             {
@@ -859,6 +870,11 @@ namespace EdS.Game
             RenderSettings.fogColor = fog;
             RenderSettings.fogStartDistance = (float)CaveLooks.FogStart;
             RenderSettings.fogEndDistance = (float)CaveLooks.FogEnd;
+            if (CaveTone != null)
+            {
+                RenderSettings.fogStartDistance = (float)CaveTone.FogStart;
+                RenderSettings.fogEndDistance = (float)CaveTone.FogEnd;
+            }
             if (HeroicDark)   // V3.24.4 : « Noir complet » : la brume plus proche
             {
                 RenderSettings.fogStartDistance *= (float)HeroicLooks.DarkFog;
