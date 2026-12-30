@@ -118,8 +118,9 @@ namespace EdS.Game
                 tear.localRotation = Quaternion.Euler(90f, StyleRules.Variant(v.Key, 180), 0f);
                 tear.localScale = new Vector3(1.2f + 0.4f * v.Stage, 2f + 0.9f * v.Stage, 1f);
             }
-            // Grains de brume froide : quatre par palier.
-            for (int i = 0; i < 4 * v.Stage; i++)
+            // Brume froide : quelques nappes douces par palier (V3.29.0 ; sans leur matière, les grains d'avant, quatre par palier).
+            bool soft = SoftSmoke.Mist(s.Root.transform, s.Root.transform.position + Vector3.up * 0.25f, radius * 0.75f, 5 * v.Stage, new Color(Mist.r, Mist.g, Mist.b, 0.16f), 1.5f, 0.16f) != null;
+            for (int i = 0; i < (soft ? 0 : 4 * v.Stage); i++)
             {
                 Transform mote = Piece(PrimitiveType.Sphere, "brume" + i, Mist, s.Root.transform);
                 float angle = i * 1.7f, d = radius * (0.2f + 0.7f * ((i * 3) % 7) / 7f);

@@ -14,8 +14,7 @@ namespace EdS.Runtime
         /// <summary>Éclats de la faille (en couronne) et lueurs qui en sortent.</summary>
         public const int RiftShards = 9, RiftMotes = 6;
 
-        public static readonly (double R, double G, double B) RiftDark = (0.16, 0.06, 0.26), RiftEdge = (0.56, 0.36, 0.95), RiftCore = (0.86, 0.9, 1.0),
-            Smoke = (0.33, 0.32, 0.31), Debris = (0.36, 0.25, 0.16);
+        public static readonly (double R, double G, double B) RiftDark = (0.16, 0.06, 0.26), RiftEdge = (0.56, 0.36, 0.95), RiftCore = (0.86, 0.9, 1.0);
 
         /// <summary>
         /// Pièces de la faille à l'instant <paramref name="time"/> (secondes), centrées sur sa place, pieds au sol : un cœur pâle et étiré qui
