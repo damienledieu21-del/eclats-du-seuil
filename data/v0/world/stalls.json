@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/stalls.schema.json",
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "kind": "stalls",
-  "contentVersion": "0.5.0-provisoire",
+  "contentVersion": "0.6.0-provisoire",
   "data": {
     "provost": "npc.v3246b.prevot",
     "quality": {
@@ -1948,6 +1948,33 @@
           }
         ]
       }
-    ]
+    ],
+    "clients": {
+      "hagglePercent": 25,
+      "seconds": 30,
+      "discountPercent": 15,
+      "premiumPercent": 10,
+      "regularPercent": 60,
+      "regulars": [
+        { "id": "pernelle", "name": "text.v330.habitue.pernelle", "temper": "talkative", "look": "paysanne" },
+        { "id": "ligier", "name": "text.v330.habitue.ligier", "temper": "stingy", "look": "paysan" },
+        { "id": "toinon", "name": "text.v330.habitue.toinon", "temper": "loyal", "look": "vieille_femme" },
+        { "id": "barnabe", "name": "text.v330.habitue.barnabe", "temper": "child", "look": "garcon" },
+        { "id": "clotilde", "name": "text.v330.habitue.clotilde", "temper": "hurried", "look": "marchande" },
+        { "id": "quentin", "name": "text.v330.habitue.quentin", "temper": "generous", "look": "paysan" },
+        { "id": "adalbert", "name": "text.v330.habitue.adalbert", "temper": "picky", "look": "paysan" },
+        { "id": "isabeau", "name": "text.v330.habitue.isabeau", "temper": "connoisseur", "look": "marchande" },
+        { "id": "hardouin", "name": "text.v330.habitue.hardouin", "temper": "loyal", "look": "fermier" },
+        { "id": "philibert", "name": "text.v330.habitue.philibert", "temper": "connoisseur", "look": "fermier" },
+        { "id": "radegonde", "name": "text.v330.habitue.radegonde", "temper": "stingy", "look": "vieille_femme" },
+        { "id": "suzon", "name": "text.v330.habitue.suzon", "temper": "child", "look": "fillette" },
+        { "id": "landry", "name": "text.v330.habitue.landry", "temper": "hurried", "look": "paysan" },
+        { "id": "petronille", "name": "text.v330.habitue.petronille", "temper": "talkative", "look": "paysanne" },
+        { "id": "onesime", "name": "text.v330.habitue.onesime", "temper": "generous", "look": "vieil_homme" },
+        { "id": "leonie", "name": "text.v330.habitue.leonie", "temper": "picky", "look": "marchande" },
+        { "id": "theodule", "name": "text.v330.habitue.theodule", "temper": "loyal", "look": "vieil_homme" },
+        { "id": "guyonne", "name": "text.v330.habitue.guyonne", "temper": "loyal", "look": "paysanne" }
+      ]
+    }
   }
 }

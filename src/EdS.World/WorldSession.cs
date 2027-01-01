@@ -1949,6 +1949,7 @@ namespace EdS.World
             // V3.24.6 (revue Codex de la PR #408) : les pièces de ta main écrites bornées au sac (sans rien changer à la partie).
             SavedStalls stalls = ClampedStalls();
             if (!ReferenceEquals(stalls, _character.Stalls)) character = character.WithStalls(stalls);
+            if (_stallScene != null) character = WithStallSceneSettled(character);   // V3.30.0 : un marchandage en cours s'écrit vendu au prix affiché
             if (Narrative != null) character = character.WithStory(Narrative.ToSaved());
             else if (_pendingFacts.Count > 0)
                 character = character.WithStory(new SavedStory(character.Story.Facts.Concat(_pendingFacts), character.Story.Quests, character.Story.Trust,
