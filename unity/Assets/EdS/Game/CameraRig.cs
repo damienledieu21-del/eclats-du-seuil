@@ -305,6 +305,38 @@ namespace EdS.Game
         }
 
         /// <summary>
+        /// V3.28.2 (tournées de photos et de mesures) : la vue du jeu telle qu'une partie commence, tournée vers <paramref name="yaw"/> (degrés) : inclinaison et distance
+        /// de départ, sans lire la souris ni les touches ; null : rend la vue du joueur. Les réglages gardés ne changent pas.
+        /// </summary>
+        internal void Steady(float? yaw)
+        {
+            if (!_steady && yaw.HasValue)
+            {
+                _steadyYaw = _yaw;
+                _steadyPitch = _pitch;
+                _steadyDistance = _distance;
+                _steadyRoom = _roomDistance;
+            }
+            else if (_steady && !yaw.HasValue)
+            {
+                _yaw = _steadyYaw;
+                _pitch = _steadyPitch;
+                _distance = _steadyDistance;
+                _roomDistance = _steadyRoom;
+            }
+            _steady = yaw.HasValue;
+            if (!yaw.HasValue) return;
+            _yaw = (float)CameraRules.Wrap(yaw.Value);
+            _pitch = (float)CameraRules.DefaultPitch;
+            _distance = (float)CameraRules.DefaultDistance;
+            _roomDistance = (float)CameraRules.DungeonDistance;
+            _placed = false;
+        }
+
+        private bool _steady;
+        private float _steadyYaw, _steadyPitch, _steadyDistance, _steadyRoom;
+
+        /// <summary>
         /// V3.10 (chantier des performances) : la vue est reposée tout de suite sur le personnage au prochain <see cref="Follow"/> (point visé
         /// et distance pris tels quels, sans glisser depuis l'ancienne place) : la répétition des premières images d'une zone, sous l'écran
         /// titre ou l'écran de chargement, dessine le monde depuis la vue d'arrivée.
@@ -315,6 +347,11 @@ namespace EdS.Game
         {
             PlayerPrefs.SetFloat(DistanceKey, _distance);
             PlayerPrefs.SetFloat(PitchKey, _portrait ? _savedPitch : _pitch);   // V2.90 : jamais l'angle du portrait
+            if (_steady)   // V3.28.2 : ni la vue d'une tournée
+            {
+                PlayerPrefs.SetFloat(DistanceKey, _steadyDistance);
+                PlayerPrefs.SetFloat(PitchKey, _steadyPitch);
+            }
             PlayerPrefs.SetInt(ClickKey, ClickLook ? 1 : 0);
             PlayerPrefs.SetInt(InvertKey, InvertY ? 1 : 0);
             PlayerPrefs.SetFloat(SensitivityKey, Sensitivity);
@@ -465,6 +502,7 @@ namespace EdS.Game
         /// <summary>V3.10 : ce que <see cref="Follow"/> lit du joueur (molette, touches de rotation, glisser, souris), à part.</summary>
         private void ReadInput(bool freeLook, float deltaTime)
         {
+            if (_steady) return;   // V3.28.2 : vue tenue par une tournée
             // V2.90 : la molette ne touche pas la distance pendant le portrait. V2.99 (relecture indépendante de la PR #316) : ni quand un écran
             // est ouvert (la molette y fait autre chose : le zoom de la grande carte, une liste).
             float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;

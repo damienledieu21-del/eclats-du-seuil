@@ -10,13 +10,16 @@ namespace EdS.Game
 {
     /// <summary>
     /// V3.28.1 : les photos des quatorze dessous et de la chapelle, en mode Jeu dans l'éditeur, le héros dans les Vallons : <c>DungeonTour.Take("apres")</c> les
-    /// écrit dans <c>Logs/Vitrine/apres/</c>, avec les places, les réglages et les noms de la tournée du 29 décembre 2026 (<see cref="DungeonTourPlan"/>). Le
-    /// héros passe vraiment les portes, comme l'essai des portes (<see cref="DoorTrial"/>) : à lancer sur une sauvegarde d'essai.
+    /// écrit dans <c>Logs/Vitrine/apres/</c>, avec les places, les réglages et les noms de la tournée du 29 décembre 2026 (<see cref="DungeonTourPlan"/>).
+    /// V3.28.2 : à chaque lieu, la vitesse se mesure d'abord, depuis la place du héros, caméra du jeu à son inclinaison de départ (<c>vitesse.txt</c>, <see cref="TourProbe"/>).
+    /// Le héros passe vraiment les portes, comme l'essai des portes (<see cref="DoorTrial"/>) : à lancer sur une sauvegarde d'essai.
     /// </summary>
     public sealed class DungeonTour : MonoBehaviour
     {
         private static DungeonTour _running;
 
+        private EdsGame _game;
+        private TourProbe _probe;
         private AdventureSession _adventure;
         private MethodInfo _pass;
         private FieldInfo _zone;
@@ -32,7 +35,7 @@ namespace EdS.Game
         public static string Take(string label)
         {
             if (!Application.isEditor || !Application.isPlaying) return "Photos refusées : seulement en mode Jeu dans l'éditeur.";
-            if (_running != null) return "Photos refusées : une tournée est en cours.";
+            if (_running != null || CountryTour.Running) return "Photos refusées : une tournée est en cours.";
             EdsGame game = FindFirstObjectByType<EdsGame>();
             const BindingFlags inside = BindingFlags.Instance | BindingFlags.NonPublic;
             var adventure = game != null ? typeof(EdsGame).GetField("_adventure", inside)?.GetValue(game) as AdventureSession : null;
@@ -44,12 +47,14 @@ namespace EdS.Game
             string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Logs", "Vitrine", LightViews.Folder(label)));
             Directory.CreateDirectory(folder);
             _running = new GameObject("Photos des dessous").AddComponent<DungeonTour>();
+            _running._game = game;
+            _running._probe = new TourProbe(folder, "Dessous des Vallons");
             _running._adventure = adventure;
             _running._pass = pass;
             _running._zone = zone;
             DontDestroyOnLoad(_running.gameObject);
             _running.StartCoroutine(_running.Guard(_running.Walk(folder)));
-            return "Photos en cours (environ 7 minutes) : " + folder;
+            return "Photos en cours (environ 8 minutes) : " + folder;
         }
 
         /// <summary>Suit <paramref name="walk"/> ; une erreur l'arrête, est écrite, et la tournée peut repartir (relecture indépendante de la PR #447).</summary>
@@ -97,6 +102,13 @@ namespace EdS.Game
                 Camera camera = Camera.main;
                 if (camera == null) continue;
                 string zone = _adventure.CurrentZone;
+                // V3.28.2 : la vue du jeu, tournée vers le milieu du lieu, et non là où la souris l'avait laissée ; la vitesse se mesure dans cette vue.
+                CameraRig rig = _game.TourCamera;
+                Vector3 hero = StyleWorld.CaveHero ?? camera.transform.position;
+                DungeonPlan around = _adventure.DungeonDecor;
+                float look = around != null ? TourProbe.YawTo(hero, (float)around.X, (float)around.Z) : rig != null ? rig.Yaw : 0f;
+                IEnumerator measure = _probe.Measure(rig, look, DungeonTourPlan.GameShot(step, zone));
+                while (measure.MoveNext()) yield return measure.Current;
                 yield return new WaitForEndOfFrame();
                 Shoot(camera, camera.transform.position, camera.transform.rotation, Path.Combine(folder, DungeonTourPlan.GameShot(step, zone) + ".jpg"));
                 foreach (MapPlace place in _adventure.Map.Places)
@@ -117,50 +129,23 @@ namespace EdS.Game
                     }
                 }
                 DungeonMood.Eye = null;
+                rig?.Steady(null);
             }
             LastFolder = folder;
             Debug.Log("Photos des dessous : " + _shots + " images dans " + folder);
             Destroy(gameObject);
         }
 
-        /// <summary>Une image à part, sans interface (la caméra du jeu dessine dans une texture), puis tout est rendu.</summary>
         private void Shoot(Camera camera, Vector3 place, Quaternion turn, string path)
         {
-            Vector3 position = camera.transform.position;
-            Quaternion rotation = camera.transform.rotation;
-            RenderTexture target = camera.targetTexture, active = RenderTexture.active;
-            RenderTexture shot = RenderTexture.GetTemporary(DungeonTourPlan.Width, DungeonTourPlan.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            var image = new Texture2D(DungeonTourPlan.Width, DungeonTourPlan.Height, TextureFormat.RGB24, false);
-            try
-            {
-                camera.transform.position = place;
-                camera.transform.rotation = turn;
-                camera.targetTexture = shot;
-                camera.Render();
-                RenderTexture.active = shot;
-                image.ReadPixels(new Rect(0f, 0f, DungeonTourPlan.Width, DungeonTourPlan.Height), 0, 0);
-                image.Apply();
-                File.WriteAllBytes(path, image.EncodeToJPG(90));
-                _shots++;
-            }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
-            {
-                Debug.LogException(e);
-            }
-            finally
-            {
-                camera.targetTexture = target;
-                camera.transform.position = position;
-                camera.transform.rotation = rotation;
-                RenderTexture.active = active;
-                RenderTexture.ReleaseTemporary(shot);
-                Destroy(image);
-            }
+            if (TourProbe.Shoot(camera, place, turn, path, DungeonTourPlan.Width, DungeonTourPlan.Height)) _shots++;
         }
 
         private void OnDestroy()
         {
             DungeonMood.Eye = null;
+            _probe?.Dispose();
+            if (_game != null) _game.TourCamera?.Steady(null);
             if (_running == this) _running = null;
         }
     }

@@ -43,6 +43,16 @@ namespace EdS.Game
             FrameProbe.Mark("monde posé et dessiné dans les quatre directions");
         }
 
+        /// <summary>
+        /// V3.28.2 : pour une tournée de photos (<see cref="CountryTour"/>) : pose encore un morceau du monde autour de la caméra ; vrai tant qu'il en reste, ou que le
+        /// lieu n'est pas encore là.
+        /// </summary>
+        internal bool PoseMore(float seconds) => _adventure == null || _arena == null || _combat == null || _markers == null || _camera == null || SettleOnce(_adventure, seconds);
+
+        /// <summary>V3.28.2 : l'aventure en cours et sa caméra, pour les tournées ; null sans partie ouverte.</summary>
+        internal AdventureSession TourAdventure => _adventure;
+        internal CameraRig TourCamera => _camera;
+
         /// <summary>Un morceau de pose ; vrai tant qu'il en reste. Facultatif : une erreur est écrite et la première image vue fera le reste, comme avant.</summary>
         private bool SettleOnce(AdventureSession a, float seconds)
         {

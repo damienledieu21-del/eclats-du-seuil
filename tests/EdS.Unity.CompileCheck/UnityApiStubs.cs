@@ -192,7 +192,7 @@ namespace UnityEngine
     public enum TextureMipmapLimitBiasMode { OffsetGlobalLimit = 0, OverrideGlobalLimit = 1 }
     public struct TextureMipmapLimitSettings { public TextureMipmapLimitBiasMode limitBiasMode; public int limitBias; }
     public static class TextureMipmapLimitGroups { public static bool HasGroup(string groupName) => false; public static string[] GetGroups() => null; public static void CreateGroup(string groupName) { } }
-    public static class QualitySettings { public static UnityEngine.Rendering.RenderPipelineAsset renderPipeline { get; set; } public static ShadowQuality shadows { get; set; } public static int antiAliasing { get; set; } public static int globalTextureMipmapLimit { get; set; } public static int asyncUploadTimeSlice { get; set; } public static int asyncUploadBufferSize { get; set; } public static bool streamingMipmapsActive { get; set; } public static bool streamingMipmapsAddAllCameras { get; set; } public static float streamingMipmapsMemoryBudget { get; set; } public static int streamingMipmapsMaxLevelReduction { get; set; } public static TextureMipmapLimitSettings GetTextureMipmapLimitSettings(string groupName) => default; public static void SetTextureMipmapLimitSettings(string groupName, TextureMipmapLimitSettings settings) { } public static string[] names => null; public static int GetQualityLevel() => 0; public static void SetQualityLevel(int index, bool applyExpensiveChanges) { } }
+    public static class QualitySettings { public static int vSyncCount { get; set; } public static UnityEngine.Rendering.RenderPipelineAsset renderPipeline { get; set; } public static ShadowQuality shadows { get; set; } public static int antiAliasing { get; set; } public static int globalTextureMipmapLimit { get; set; } public static int asyncUploadTimeSlice { get; set; } public static int asyncUploadBufferSize { get; set; } public static bool streamingMipmapsActive { get; set; } public static bool streamingMipmapsAddAllCameras { get; set; } public static float streamingMipmapsMemoryBudget { get; set; } public static int streamingMipmapsMaxLevelReduction { get; set; } public static TextureMipmapLimitSettings GetTextureMipmapLimitSettings(string groupName) => default; public static void SetTextureMipmapLimitSettings(string groupName, TextureMipmapLimitSettings settings) { } public static string[] names => null; public static int GetQualityLevel() => 0; public static void SetQualityLevel(int index, bool applyExpensiveChanges) { } }
 }
 namespace UnityEngine.Playables
 {
@@ -442,6 +442,12 @@ namespace UnityEngine
 {
     public class RenderTexture : Texture { public RenderTexture(int width, int height, int depth) { } public void Release() { } public static RenderTexture active { get; set; } public static RenderTexture GetTemporary(int width, int height, int depthBuffer) => null; public static RenderTexture GetTemporary(int width, int height, int depthBuffer, RenderTextureFormat format, RenderTextureReadWrite readWrite) => null; public static void ReleaseTemporary(RenderTexture temp) { } }
 }
+namespace Unity.Profiling
+{
+    public struct ProfilerCategory { public static ProfilerCategory Render => default; }
+    public struct ProfilerRecorder : System.IDisposable { public static ProfilerRecorder StartNew(ProfilerCategory category, string statName, int capacity = 1) => default; public bool Valid => false; public long LastValue => 0; public void Dispose() { } }
+}
+
 namespace UnityEngine.Profiling
 {
     public static class Profiler { public static string logFile { get; set; } public static bool enableBinaryLog { get; set; } public static bool enabled { get; set; } public static int maxUsedMemory { get; set; } public static long GetRuntimeMemorySizeLong(UnityEngine.Object o) => 0; public static long GetTotalAllocatedMemoryLong() => 0; public static long GetTotalReservedMemoryLong() => 0; public static long GetAllocatedMemoryForGraphicsDriver() => 0; }
