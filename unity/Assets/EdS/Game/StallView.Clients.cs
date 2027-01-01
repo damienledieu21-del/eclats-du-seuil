@@ -18,6 +18,8 @@ namespace EdS.Game
             public string Stall;
             public long Tick;
             public StallClient Data;
+            public StallVisit Visit;   // V3.30.0 : ce qu'il dit, et s'il marchande encore
+            public bool Speaks;
             public ArtisanStall At;
             public StallPaths Paths;
             public Transform Body;
@@ -38,7 +40,7 @@ namespace EdS.Game
 
         private void Clients(AdventureSession a, float deltaTime)
         {
-            IReadOnlyList<(string Stall, long Tick)> visits = a.StallVisits;
+            IReadOnlyList<StallVisit> visits = a.StallVisits;
             _dressed = false;
             if (visits.Count == 0 && _clients.Count == 0) return;
             foreach (ClientBody c in _clients) c.Seen = false;
@@ -49,20 +51,22 @@ namespace EdS.Game
             // Les plus récents d'abord : ce sont eux que l'on attend.
             for (int i = visits.Count - 1; i >= 0; i--)
             {
-                (string stall, long tick) = visits[i];
+                string stall = visits[i].Stall;
+                long tick = visits[i].Tick;
                 ClientBody c = Known(stall, tick);
                 if (c == null)
                 {
                     if (built || _clients.Count >= cap || now < tick) continue;
-                    StallClient data = StallClients.Of(stall, tick);
+                    StallClient data = visits[i].Client;
                     if (!(Near(stall) is Stand stand)) continue;
                     // Les chemins de l'étal, calculés une fois, au premier client.
                     if (!(stand.Paths is StallPaths paths)) stand.Paths = paths = StallClients.Paths(stand.Def, a.Map.Obstacles, a.StallsBook.Stalls);
-                    if (now >= tick + StallClients.Duration(data, paths) * TicksPerSecond) continue;
+                    if (now >= tick + StallClients.Duration(data, paths, visits[i].Stay) * TicksPerSecond) continue;
                     _lanes.Clear();
                     foreach (ClientBody other in _clients)
                         if (other.Stall == stall) _lanes.Add(other.Data.Lane);
                     c = Dress(StallClients.Seat(data, _lanes), stand.Def);
+                    c.Visit = visits[i];
                     c.Stall = stall;
                     c.Tick = tick;
                     c.Paths = paths;
@@ -124,7 +128,9 @@ namespace EdS.Game
         /// <summary>Pose le client à sa place du moment ; faux quand sa visite est finie.</summary>
         private bool Place(ClientBody c, double seconds, float deltaTime, AdventureSession a, Camera camera)
         {
-            StallClientPose pose = StallClients.At(c.Data, c.Paths, seconds);
+            StallStay stay = c.Visit.Stay;
+            StallClientPose pose = StallClients.At(c.Data, c.Paths, seconds, stay);
+            c.Speaks = c.Visit.Bubble != null && StallClients.Speaks(c.Data, c.Paths, seconds, stay, pose);
             if (!pose.Shown || a.StallsBook == null || c.At.Zone != _zone) return false;
             float fx = c.At.Facing.X.Raw / 10000f, fz = c.At.Facing.Z.Raw / 10000f, x0 = c.At.At.X.Raw / 10000f, z0 = c.At.At.Z.Raw / 10000f;
             (double wx, double wz) = StallClients.World(c.At, pose.X, pose.Z);
@@ -138,7 +144,7 @@ namespace EdS.Game
             if (c.Look != null)
             {
                 // Jeu figé (fenêtre ouverte, pause) : il ne marche pas sur place.
-                VillagerActivity play = pose.Moving && deltaTime > 0f ? VillagerActivity.Walk : VillagerActivity.Idle;
+                VillagerActivity play = pose.Moving && !(deltaTime > 0f) ? VillagerActivity.Idle : StallClients.Gesture(pose, c.Speaks);   // V3.30.0 : il parle, il hésite
                 if (play != c.Playing)
                 {
                     c.Playing = play;
@@ -162,6 +168,21 @@ namespace EdS.Game
                     CameraRules.PasserRadius, y + c.Height), Time.time);
             }
             return true;
+        }
+
+        /// <summary>V3.30.0 : ce que disent les clients proches, au-dessus de leur tête (mêmes bulles que les habitants).</summary>
+        public void Bubbles(Camera camera, Vector3 player, HudView hud)
+        {
+            if (camera == null || hud == null || hud.Speaker != null || hud.Presence.Staged) return;
+            for (int i = 0; i < _clients.Count; i++)
+            {
+                ClientBody c = _clients[i];
+                if (!c.Speaks || c.Body == null) continue;
+                Vector3 at = c.Body.position;
+                float dx = at.x - player.x, dz = at.z - player.z;
+                if (dx * dx + dz * dz > 18f * 18f) continue;
+                hud.Label(camera.WorldToScreenPoint(at + Vector3.up * (1.3f * c.Height)), c.Visit.Bubble, new Color(1f, 0.95f, 0.82f), NameRole.Speech, distance: Mathf.Sqrt(dx * dx + dz * dz));
+            }
         }
 
         /// <summary>V3.25.7 : où sont montrés les clients des étals.</summary>
