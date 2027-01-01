@@ -12,8 +12,8 @@ namespace EdS.Game
     /// </summary>
     public sealed partial class SpaceView
     {
-        /// <summary>Distance (m) où l'on se tourne vers le héros là où l'on parle de lui ; écart (m) de deux PNJ qui bavardent dans une salle.</summary>
-        private const float KnownLookRange = 11f, RoomTalkRange = 6f;
+        /// <summary>Écart (m) de deux PNJ qui bavardent dans une salle.</summary>
+        private const float RoomTalkRange = 6f;
 
         /// <summary>Hauteur (m) d'une bulle au-dessus du sol d'une salle.</summary>
         private const float RoomBubbleHeight = 2.45f;
@@ -25,13 +25,18 @@ namespace EdS.Game
         private RumorStage _rumorStage;
         private bool _rumorsHere;   // cette vue est celle de l'aventure (pas l'arène d'entraînement)
         private float _rumorLookAt;
-        private bool _rumorSilent = true;
+        private bool _rumorSilent = true, _rumorCovered;
         private string _roomSpeaker, _roomBubble;
         private float _roomBubbleUntil;
 
-        /// <summary>L'aventure dont on parle (EdsGame, à chaque image ; rien n'est refait tant que c'est la même).</summary>
-        public void Rumors(AdventureSession adventure)
+        /// <summary>
+        /// L'aventure dont on parle (EdsGame, à chaque image ; rien n'est refait tant que c'est la même). <paramref name="covered"/> : une fenêtre
+        /// de l'affichage couvre le jeu (livre, carte, talents, photo, pause, chargement) : personne ne parle derrière.
+        /// </summary>
+        public void Rumors(AdventureSession adventure, bool covered)
         {
+            if (covered) _rumorSilent = true;
+            _rumorCovered = covered;
             _rumorsHere = adventure != null;
             if (ReferenceEquals(_rumors, adventure)) return;
             _rumors = adventure;
@@ -110,7 +115,7 @@ namespace EdS.Game
             {
                 // Quatre fois par seconde : le silence (un combat se juge sur toute la zone), et qui a entendu parler de lui.
                 _rumorLookAt = Time.time + 0.25f;
-                _rumorSilent = _rumors.RumorsSilent;
+                _rumorSilent = _rumorCovered || _rumors.RumorsSilent;
                 for (int i = 0; i < _lifeShown.Count; i++)
                     _lifeShown[i].Known = !_rumorSilent && _rumors.RumorKnownAt(_lifeShown[i].Body.position.x, _lifeShown[i].Body.position.z);
             }
@@ -133,8 +138,8 @@ namespace EdS.Game
         }
 
         /// <summary>Il se tourne vers le héros : comme d'habitude, et de plus loin là où l'on parle de lui ; pas au milieu d'une bribe, tant qu'elle dure.</summary>
-        private static bool TurnsToHero(ResidentBody b, LifePose still, float away) => !Whispering(b) || _whispers.Hushed
-            ? VillageLife.LooksAtPlayer(still, away) || b.Known && !still.Hidden && !still.Moving && away <= KnownLookRange : false;
+        private static bool TurnsToHero(ResidentBody b, LifePose still, float away) => (!Whispering(b) || _whispers.Hushed)
+            && VillageLife.LooksAtPlayer(still, away, b.Known ? VillageLife.KnownRange : VillageLife.AttentionRange);
 
         private static bool Whispering(ResidentBody b) => _whispers != null && _whispers.Speaks(b.Data.Id);
 

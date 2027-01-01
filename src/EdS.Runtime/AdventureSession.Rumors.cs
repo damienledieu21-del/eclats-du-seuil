@@ -21,7 +21,7 @@ namespace EdS.Runtime
     /// moteur et le serveur ne les connaissent pas, chaque joueur a les siennes.
     /// <list type="bullet">
     /// <item><b>Datés par la sauvegarde</b>, donc retrouvés au chargement : les entrées de la chronique, l'issue des événements, les concours de
-    /// pâtisserie, la journée tenue à un étal. Sans leur minute (la sauvegarde n'a que le jour) : au chargement, ils se savent au matin suivant.</item>
+    /// pâtisserie ; d'un étal, seulement la journée en cours (les précédentes : de la session). Sans leur minute (la sauvegarde n'a que le jour) : au chargement, ils se savent au matin suivant.</item>
     /// <item><b>De la session seulement</b> : les bêtes battues, les revers, les créatures rares, le concours du lac, les mots du joueur, les
     /// pistes entendues.</item>
     /// </list>
@@ -81,9 +81,10 @@ namespace EdS.Runtime
                 && ReferenceEquals(seen.Stalls, World.StallsState) && seen.Day == day && seen.Story == story) return seen.Deeds;
             bool live = seen.World != null;   // au premier relevé d'une partie chargée, la minute d'un fait du jour n'est pas connue
             var deeds = new List<RumorDeed>();
-            foreach (RumorDeedEntry e in book.Deeds)
+            foreach (SavedStall s in World.StallsState.Rented) if (s.Sold > 0) _stallDays.Add(s.Day);   // la sauvegarde l'oublie dès le lendemain
+            _stallDays.RemoveWhere(d => d > day || d + StallMemoryDays < day);
+            foreach ((RumorDeedEntry e, long on) in book.Deeds.SelectMany(DatesOf))
             {
-                long on = DayOf(e);
                 if (on < 0 || on > day || day >= on + e.Days) continue;
                 string key = e.Id + "@" + on.ToString(CultureInfo.InvariantCulture);
                 if (!_deedMinutes.TryGetValue(key, out int minute))
@@ -98,6 +99,20 @@ namespace EdS.Runtime
         }
 
         private int _rumorVersion;
+
+        /// <summary>
+        /// Jours du monde où le héros a vendu en personne à un étal, vus pendant la session : la sauvegarde ne garde que la journée en cours
+        /// (<c>SavedStall.Sold</c> repart de zéro chaque jour). Bornés à une semaine, au-delà de ce qu'on en parle.
+        /// </summary>
+        private readonly SortedSet<long> _stallDays = new SortedSet<long>();
+        private const int StallMemoryDays = 7;
+
+        /// <summary>Le fait et chacun de ses jours connus : un seul, sauf l'étal (une nouvelle par journée tenue).</summary>
+        private IEnumerable<(RumorDeedEntry Entry, long Day)> DatesOf(RumorDeedEntry e)
+        {
+            if (e.Moment != RumorMoment.Stall) return new[] { (e, DayOf(e)) };
+            return _stallDays.Select(d => (e, d));
+        }
 
         /// <summary>Le jour du monde du fait, d'après la sauvegarde ; −1 : pas fait, ou sans date.</summary>
         private long DayOf(RumorDeedEntry e)
@@ -115,10 +130,7 @@ namespace EdS.Runtime
                 return -1;
             }
             if (e.Contest != null) return World.Narrative?.ContestDay(e.Contest) ?? -1;
-            if (e.Moment != RumorMoment.Stall) return -1;   // les autres moments : de la session
-            long held = -1;
-            foreach (SavedStall s in World.StallsState.Rented) if (s.Sold > 0 && s.Day > held) held = s.Day;
-            return held;
+            return -1;   // un moment : de la session
         }
 
         private string StoryZoneId => _rumorZone ??= _zones.FirstOrDefault(z => !z.Indoor && z.Places.Any(p => p.Id == "ville_du_bourg"))?.Id ?? _zones[0].Id;
@@ -244,13 +256,18 @@ namespace EdS.Runtime
             long now = RumorNow;
             if (_rumorTold.TryGetValue(relay.Id, out var kept) && kept.Minute == now && kept.Version == _rumorVersion) return kept.Told;
             var told = new List<RumorTelling>();
-            foreach (RumorDeed d in deeds) if (_rumorRoads.At(d, relay, now, _rumorWords) is RumorTelling t) told.Add(t);
+            foreach (RumorDeed d in deeds)
+            {
+                // Le même fait de deux jours (l'étal tenu hier et avant-hier) : on ne raconte ici que le plus récent arrivé.
+                if (d.Form != RumorForm.Beast && told.Any(o => o.Deed.Text == d.Text && o.Deed.Name == d.Name && o.Deed.Place == d.Place)) continue;
+                if (_rumorRoads.At(d, relay, now, _rumorWords) is RumorTelling t) told.Add(t);
+            }
             IReadOnlyList<RumorTelling> sorted = told.Count == 0 ? (IReadOnlyList<RumorTelling>)Array.Empty<RumorTelling>() : told.OrderBy(t => t.Fading ? 1 : 0).ToList();
             _rumorTold[relay.Id] = (now, _rumorVersion, sorted);
             return sorted;
         }
 
-        private (string Relay, long Slot, object? Exploration, long Story, int Events, RumorLead? Lead, RumorWhen When) _leadKept;
+        private (string Relay, long Slot, object? Exploration, long Story, RumorLead? Lead, RumorWhen When) _leadKept;
 
         /// <summary>
         /// La piste vraie du jour à ce lieu, et quand elle vaut, ou null. Un danger en cours d'abord ; sinon une seule par lieu et par jour du
@@ -261,11 +278,12 @@ namespace EdS.Runtime
         {
             if (relay is null) throw new ArgumentNullException(nameof(relay));
             if (!(_rumorsBook is RumorsBook book)) return null;
+            foreach (RumorLead l in book.Leads)   // un danger : jugé à l'instant, jamais gardé
+                if (l.Truth == RumorTruth.Danger && l.From.Contains(relay.Id) && World.LeadOpens(l) is RumorWhen now && now != RumorWhen.Closed) return (l, now);
             long slot = RumorNow / 10;
             var k = _leadKept;
-            int events = World.WorldEvents.Count;
             long story = World.Narrative?.Revision ?? 0;
-            if (k.Relay != relay.Id || k.Slot != slot || !ReferenceEquals(k.Exploration, World.ExplorationState) || k.Story != story || k.Events != events)
+            if (k.Relay != relay.Id || k.Slot != slot || !ReferenceEquals(k.Exploration, World.ExplorationState) || k.Story != story)
             {
                 RumorLead? best = null;
                 RumorWhen when = RumorWhen.Closed;
@@ -273,19 +291,22 @@ namespace EdS.Runtime
                 string day = RareRules.Occasion(World.Zone.Time).ToString(CultureInfo.InvariantCulture) + "/" + relay.Id + "/";
                 foreach (RumorLead l in book.Leads)
                 {
-                    if (!l.From.Contains(relay.Id)) continue;
-                    int rank = l.Truth == RumorTruth.Danger ? -1 : StyleRules.Variant(day + l.Key, int.MaxValue);
+                    if (l.Truth == RumorTruth.Danger || !l.From.Contains(relay.Id)) continue;
+                    int rank = StyleRules.Variant(day + l.Key, int.MaxValue);
                     if (rank >= least || !(World.LeadOpens(l) is RumorWhen open) || open == RumorWhen.Closed) continue;
                     least = rank;
                     best = l;
                     when = open;
                 }
-                _leadKept = k = (relay.Id, slot, World.ExplorationState, story, events, best, when);
+                _leadKept = k = (relay.Id, slot, World.ExplorationState, story, best, when);
             }
             return k.Lead is null ? ((RumorLead, RumorWhen)?)null : (k.Lead, k.When);
         }
 
-        /// <summary>Où mène la piste (m) : la place de la découverte (le premier signe d'une chasse), sinon le milieu de son lieu-dit.</summary>
+        /// <summary>
+        /// Où mène la piste (m), pour en dire le côté : la place de la découverte (le premier signe d'une chasse), celle où vient la créature rare,
+        /// le juge du concours ; sinon (un danger) le milieu de son lieu-dit.
+        /// </summary>
         public (double X, double Z) LeadTo(RumorLead lead)
         {
             if (lead is null) throw new ArgumentNullException(nameof(lead));
@@ -294,7 +315,12 @@ namespace EdS.Runtime
                 GroundVector p = d is Hunt h && h.Steps.Count > 0 ? h.Steps[0].Position : d.Position;
                 return (Meters(p.X), Meters(p.Z));
             }
-            Place? place = _zones.FirstOrDefault(z => z.Id == StoryZoneId)?.Places.FirstOrDefault(p => p.Id == lead.Place);
+            ZoneDefinition? zone = _zones.FirstOrDefault(z => z.Id == StoryZoneId);
+            if (lead.Kind == "rare" && _rares?.ById(lead.Target) is NamedRare rare
+                && zone?.Populations.FirstOrDefault(p => p.Creature == rare.Creature)?.Template.Placement?.Position is GroundVector den)
+                return (Meters(den.X), Meters(den.Z));
+            if (lead.Kind == "contest" && _fishingBook?.Contest is EdS.Data.Fishing.FishingContest contest && contest.Id == lead.Target) return (Meters(contest.Judge.X), Meters(contest.Judge.Z));
+            Place? place = zone?.Places.FirstOrDefault(p => p.Id == lead.Place);
             return place is null ? (0, 0) : ((Meters(place.Min.X) + Meters(place.Max.X)) / 2, (Meters(place.Min.Z) + Meters(place.Max.Z)) / 2);
         }
 
@@ -310,11 +336,12 @@ namespace EdS.Runtime
         // --- À l'oreille ------------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// On ne parle pas par-dessus cela : un combat, un dialogue, une boutique, une scène, une cérémonie, une épreuve, la Nuit Rouge, un héros
-        /// tombé.
+        /// On ne parle pas par-dessus cela : un combat, un dialogue, une fenêtre ouverte (boutique, guilde, étal, table de cartes, arène, chronique), une
+        /// scène, une cérémonie, une épreuve, la Nuit Rouge, un héros tombé. Les fenêtres que l'affichage ouvre seul (sac, carte, pause…) : à lui
+        /// de le dire.
         /// </summary>
         public bool RumorsSilent => _rumorsBook is null || World is null || World.IsDefeated || MustContinue || Dialogue != null || InScene || EchoScene != null || RedNight
-            || StallOpen != null || ChronicleOpen || WeddingNow is WeddingScene w && w.Ceremony || World.ArenaNow != null || World.InCombat;
+            || Shop != null || GuildOpen || FeastStallOpen || ArenaOpen || CardTable != null || StallOpen != null || ChronicleOpen || WeddingNow is WeddingScene w && w.Ceremony || World.ArenaNow != null || World.InCombat;
 
         /// <summary>
         /// La bribe que deux personnes échangent à cette place, au tour donné : une nouvelle du héros, ou (une fois sur <see cref="LeadEvery"/>, et

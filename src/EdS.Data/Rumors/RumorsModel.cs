@@ -160,7 +160,7 @@ namespace EdS.Data.Rumors
         LakeWon = 3,
         LakeLost = 4,
 
-        /// <summary>Une journée tenue à un étal d'artisan (datée par la sauvegarde, elle).</summary>
+        /// <summary>Une journée tenue à un étal d'artisan (la sauvegarde ne garde que celle en cours).</summary>
         Stall = 5,
     }
 

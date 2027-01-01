@@ -697,4 +697,199 @@ public sealed class V3301RumeursTests
         });
         Assert.Contains("dusk", rare.When.Phases);
     }
+
+    // --- Relecture indépendante de la PR #453 -------------------------------------------------------------------------------------------
+
+    private static readonly WorldClock Horloge = new(50);
+
+    /// <summary>Les Vallons au niveau 25, tous les passages ouverts, ce que les pistes supposent déjà su et trouvé ; rien de ce qu'elles montrent.</summary>
+    private static WorldSession Vallons(long minute, long? utc = null)
+    {
+        long xp = 0;
+        while (V11TestData.Progression.LevelFor(xp) < 25) xp += 500;
+        string[] facts = Book.Leads.SelectMany(l => l.Facts).Append("fact.v323.machefer.verdict").Distinct().ToArray();
+        ExplorationBook exploration = Jeu.Value.A.Exploration!;
+        string[] found = Book.Leads.Select(l => exploration.Of(l.Key)).OfType<EdS.Data.Exploration.Discovery>().SelectMany(d => d.Conditions.Requires).Distinct().ToArray();
+        Assert.DoesNotContain(Book.Leads, l => found.Contains(l.Key));   // aucune piste n'en suppose une autre
+        SavedCharacter hero = V11TestData.Hero().WithXp(xp).WithStory(new SavedStory(facts, new Dictionary<string, QuestProgress>()))
+            .WithExploration(new SavedExploration(found, Array.Empty<KeyValuePair<string, int>>()));
+        ZoneDefinition zone = V11TestData.Zone();
+        var w = new WorldSession(new WorldSave(zone.Id, WorldEventSchedule.TickAt(Horloge, minute), 0,
+                zone.Passages.Select(p => zone.PassageKey(p.Id)).Append(PlayerCharacters.PlacesKey), hero),
+            zone, ShippedData, V11TestData.Progression, V11TestData.ItemsCatalog, V11TestData.Book(zone), seasons: utc is null ? null : Jeu.Value.A.World.Seasons, civilUtcSeconds: utc);
+        w.UseExploration(exploration);
+        w.UseRares(Jeu.Value.A.Rares);
+        w.UseFishing(Jeu.Value.A.World.FishingBook);
+        for (int i = 0; i < 3; i++) w.Step();
+        return w;
+    }
+
+    /// <summary>Chacune des 38 pistes a un moment du monde où elle se dit ; celles qui sont comptées, à un jour trouvé par les règles du jeu elles-mêmes.</summary>
+    [Fact]
+    public void Chaque_piste_s_ouvre_au_moins_une_fois()
+    {
+        const string zone = "zone.vallons";
+        var days = new Dictionary<long, WorldSession>();
+        WorldSession Day(long day) => days.TryGetValue(day, out WorldSession? w) ? w : days[day] = Vallons(day * J + 5 * H);
+        var opened = new List<string>();
+        foreach (RumorLead l in Book.Leads.Where(l => l.Kind != "event"))
+        {
+            Func<WorldTime, int, bool> holds;
+            Func<long, bool> drawn = _ => true;
+            if (l.Kind == "rare")
+            {
+                NamedRare r = Jeu.Value.A.Rares!.ById(l.Target)!;
+                drawn = day => RareRules.Rolls(zone, day, r);
+                holds = (t, season) => RareRules.Moment(r.When, t.Phase, WorldWeather.At(zone, t).Kind, season, false);
+            }
+            else if (l.Kind == "contest") holds = (t, _) => t.Day % Jeu.Value.A.World.FishingBook!.Contest!.EveryDays == Jeu.Value.A.World.FishingBook!.Contest!.Day && t.Minute == 10 * H - 10;
+            else
+            {
+                DiscoveryConditions c = Jeu.Value.A.Exploration!.Of(l.Key)!.Conditions;
+                holds = (t, season) => Discoveries.Hold(c, t.Phase, WorldWeather.At(zone, t).Kind, season, false, SavedExploration.Empty, requires: false);
+            }
+            // Le moment et le pas suivant : de 5 h à 5 h, à la saison du monde de ce jour.
+            long found = Enumerable.Range(1, 800).FirstOrDefault(day => drawn(day) && Enumerable.Range(0, 143).Any(k =>
+            {
+                long m = day * (long)J + 5 * H + k * 10;
+                int season = WorldCalendar.SeasonIndexOf(day);
+                return holds(new WorldTime(m / J, (int)(m % J)), season) && (l.Kind == "contest" || holds(new WorldTime((m + 10) / J, (int)((m + 10) % J)), season));
+            }));
+            Assert.True(found > 0, l.Key + " : aucun jour");
+            RumorWhen when = Day(found).LeadOpens(l);
+            Assert.True(when != RumorWhen.Closed, $"{l.Key} : fermée le jour {found}");
+            opened.Add(l.Key);
+        }
+        // Les dangers : annoncés, puis en cours, puis plus rien.
+        foreach (RumorLead l in Book.Leads.Where(l => l.Kind == "event"))
+        {
+            WorldEventDefinition e = V11TestData.Zone().EventOf(l.Target)!;
+            bool fire = e.Kind == WorldEventKind.Fire;
+            long? utc = fire ? EssaiSave.SummerProbe : null;
+            EventOccurrence o = WorldEventSchedule.Next(zone, zone, e, 2 * J)!;
+            Assert.Equal(RumorWhen.Closed, Vallons(o.AnnounceAt - 30, utc).LeadOpens(l));
+            Assert.Equal(RumorWhen.Today, Vallons(o.AnnounceAt + e.AnnounceMinutes / 2, utc).LeadOpens(l));
+            Assert.Equal(RumorWhen.Now, Vallons(o.StartAt + 2, utc).LeadOpens(l));
+            if (fire) Assert.Equal(RumorWhen.Closed, Vallons(o.StartAt + 2, EssaiSave.WinterProbe).LeadOpens(l));   // hors saison, il n'a pas lieu : on n'en dit rien
+            opened.Add(l.Key);
+        }
+        Assert.Equal(Book.Leads.Select(l => l.Key).OrderBy(k => k, StringComparer.Ordinal), opened.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal(38, opened.Count);
+    }
+
+    [Fact]
+    public void Le_feu_aux_champs_se_crie_au_village()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3301_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string path = Path.Combine(folder, "partie.json");
+            File.WriteAllText(path, EssaiSave.Build(DataDirectory, Scenarios, EssaiSave.FirePlace, EssaiSave.SummerProbe).Text);
+            AdventureSession a = AdventureSession.LoadAt(DataDirectory, Scenarios, path, EssaiSave.SummerProbe);
+            for (int i = 0; i < 1200 && a.World.FieldFireNow is null; i++) a.Advance(0.5);
+            Assert.NotNull(a.World.FieldFireNow);
+            foreach (string relay in new[] { "champs", "village" })
+            {
+                (RumorLead lead, RumorWhen when) = a.LeadAt(a.RumorsBook!.Relay(relay)!)!.Value;
+                Assert.Equal(("event.incendie_champ", RumorWhen.Now), (lead.Key, when));
+            }
+            RumorSnippet said = a.RumorTalk("h1", "h2", -62, -16, 0)!;   // un danger passe avant toute nouvelle
+            Assert.Equal("Ça brûle aux champs ! Des seaux, vite !", said.Lines[0].Text);
+            Assert.EndsWith("C'est maintenant.", said.Lines[1].Text);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void La_journee_d_etal_se_raconte_encore_le_lendemain()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3301_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            JsonNode root = JsonNode.Parse(EssaiSave.Build(DataDirectory, Scenarios, "etal").Text)!;
+            JsonNode stall = root["data"]!["character"]!["stalls"]!["rented"]!["boulangerie"]!;
+            long day = (long)stall["day"]!;
+            stall["sold"] = 3;   // trois pièces vendues en personne, puis minuit approche
+            stall["earned"] = 30;
+            root["data"]!["worldTick"] = WorldEventSchedule.TickAt(Horloge, day * J + J - 2);
+            string path = Path.Combine(folder, "partie.json");
+            File.WriteAllText(path, root.ToJsonString());
+            AdventureSession a = AdventureSession.Load(DataDirectory, Scenarios, path);
+            a.Advance(0.05);
+            string key = "etal@" + day;
+            Assert.Contains(a.RumorDeeds(), d => d.Key == key);
+            for (int i = 0; i < 60; i++) a.Advance(0.5);
+            Assert.Equal(day + 1, a.World.Zone.Time.Day);
+            Assert.Equal(0, a.World.StallsState.Of("boulangerie")!.Sold);   // la sauvegarde l'a oublié
+            RumorDeed held = a.RumorDeeds().Single(d => d.Key == key);      // le Bourg, non
+            RumorRelay square = a.RumorsBook!.Relay("place")!;
+            Assert.NotNull(RumorRules.At(a.RumorsBook, held, square, (day + 1) * J + 12 * H));
+            Assert.Null(RumorRules.At(a.RumorsBook, held, square, (day + held.Days) * (long)J + J));   // puis, trois jours après, lui aussi
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void Une_creature_rare_est_du_cote_ou_elle_vient_vraiment()
+    {
+        AdventureSession a = Jeu.Value.A;
+        var winds = new Dictionary<string, double> { ["au nord"] = 0, ["au nord-est"] = 45, ["à l'est"] = 90, ["au sud-est"] = 135, ["au sud"] = 180, ["au sud-ouest"] = 225, ["à l'ouest"] = 270, ["au nord-ouest"] = 315 };
+        RumorTeller teller = Teller();
+        int seen = 0;
+        foreach (RumorLead l in Book.Leads.Where(l => l.Kind == "rare"))
+        {
+            GroundVector den = Jeu.Value.Zone.Populations.Single(p => p.Creature == a.Rares!.ById(l.Target)!.Creature).Template.Placement!.Position;
+            double x = den.X.Raw / 1e4, z = den.Z.Raw / 1e4;
+            Assert.Equal((x, z), a.LeadTo(l));
+            foreach (RumorRelay r in l.From.Select(Relay))
+            {
+                string said = teller.Direction(r, a.LeadTo(l).X, a.LeadTo(l).Z);
+                double away = Math.Sqrt(Math.Pow(x - r.X, 2) + Math.Pow(z - r.Z, 2));
+                if (said == "C'est tout près d'ici.") { Assert.True(away < RumorTeller.NearMeters, l.Key + " de " + r.Id); continue; }
+                double told = winds[Regex.Match(said, "^C'est (.+) d'ici\\.$").Groups[1].Value], real = Math.Atan2(x - r.X, z - r.Z) * 180 / Math.PI;
+                double gap = Math.Abs(((told - real) % 360 + 540) % 360 - 180);
+                Assert.True(gap <= 22.51, $"{l.Key} vu de {r.Id} : « {said} », à {gap:0}° du vrai");
+                seen++;
+            }
+        }
+        Assert.True(seen >= 9);
+        RumorLead ronce = Book.Leads.Single(l => l.Key == "rare.mere_ronce");
+        Assert.Equal("C'est à l'ouest d'ici.", teller.Direction(Relay("foret"), a.LeadTo(ronce).X, a.LeadTo(ronce).Z));
+    }
+
+    [Fact]
+    public void On_ne_se_detourne_pas_de_son_ouvrage_et_on_se_tait_derriere_une_fenetre()
+    {
+        LifePose Pose(VillagerActivity activity, bool moving = false, bool hidden = false) => new(0, 0, 0, activity, LifePlace.Work, moving, hidden);
+        foreach (double away in new[] { 3.0, 6.9, 9.0, 11.0 })
+        {
+            Assert.False(VillageLife.LooksAtPlayer(Pose(VillagerActivity.Gather), away, VillageLife.KnownRange));
+            Assert.False(VillageLife.LooksAtPlayer(Pose(VillagerActivity.Talk, moving: true), away, VillageLife.KnownRange));
+            Assert.False(VillageLife.LooksAtPlayer(Pose(VillagerActivity.Talk, hidden: true), away, VillageLife.KnownRange));
+            Assert.True(VillageLife.LooksAtPlayer(Pose(VillagerActivity.Talk), away, VillageLife.KnownRange));
+            Assert.Equal(away <= VillageLife.AttentionRange, VillageLife.LooksAtPlayer(Pose(VillagerActivity.Talk), away));
+        }
+        Assert.False(VillageLife.LooksAtPlayer(Pose(VillagerActivity.Talk), 11.5, VillageLife.KnownRange));
+        Avec(-60, -50, (a, _) =>
+        {
+            Assert.False(a.RumorsSilent);
+            foreach ((string window, object open, object? shut) in new (string, object, object?)[] { ("Shop", "merchant.epicerie", null), ("GuildOpen", true, false), ("FeastStallOpen", true, false),
+                ("ArenaOpen", true, false), ("StallOpen", "boulangerie", null), ("ChronicleOpen", true, false) })
+            {
+                System.Reflection.PropertyInfo p = typeof(AdventureSession).GetProperty(window)!;
+                p.SetValue(a, open);
+                Assert.True(a.RumorsSilent, window);
+                p.SetValue(a, shut);
+                Assert.False(a.RumorsSilent, window);
+            }
+        });
+    }
 }

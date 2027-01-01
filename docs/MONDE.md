@@ -3724,7 +3724,8 @@ serveur ne les connaît pas, chaque joueur a les siennes. Catalogue nouveau `dat
 |---|---|---|
 | 37 entrées de la chronique (chefs, procès de Mâchefer et son verdict, lieux reconstruits, terres purifiées, noces, maître artisan) | jour de la chronique | oui, par la sauvegarde |
 | Attaque du hameau, revanche de la bande, faille, feu aux champs, caravane : réussis ou manqués | registre des événements | oui |
-| Pâtisserie présentée à un concours ; journée tenue à un étal | jour du concours, de l'étal | oui |
+| Pâtisserie présentée à un concours | jour du concours | oui |
+| Journée tenue à un étal (vente en personne) | jour de l'étal | **la journée en cours seulement** : la sauvegarde remet les ventes à zéro chaque jour ; les jours d'avant, pour la session |
 | Bêtes et brigands battus dehors (8 familles), créature rare vaincue, concours du lac, défaite du joueur | minute du monde | **session seulement** |
 
 La sauvegarde n'a que le **jour** d'un fait : rechargé, il se sait au matin suivant ; vécu en jeu, à sa vraie minute. **Jamais racontés** : Colin (un secret d'Aubine), le
@@ -3755,8 +3756,8 @@ heures et demie ajoute un degré. Chaque lieu redit ensuite la nouvelle à sa fa
 
 - **À l'oreille** (`RumorWhispers`) : deux habitants arrêtés côte à côte (ou deux PNJ dans la salle de l'auberge) échangent deux ou trois répliques quand le héros passe entre 3,6 et 13 m. Une
   seule bribe à la fois, **30 s** de silence entre deux. S'il s'approche, ils se taisent (« Chut ! Justement. » · « Hein ? Ah. Oui. Le sel. »), puis le saluent. Rien pendant un combat, un
-  dialogue, une scène, une cérémonie, une épreuve, ni la Nuit Rouge. La réponse cite souvent la version d'avant : « À l'auberge, on m'a dit une meute de dix loups. »
-- **Le salut** : là où l'on parle de lui, trois habitants sur quatre le reconnaissent et le questionnent (« C'est toi qui as eu une meute de dix loups ? ») ; les têtes se tournent à 11 m au lieu de 7.
+  dialogue, une fenêtre ouverte (boutique, guilde, étal, cartes, arène, livre, carte, pause…), une scène, une cérémonie, une épreuve, ni la Nuit Rouge. La réponse cite souvent la version d'avant : « À l'auberge, on m'a dit une meute de dix loups. »
+- **Le salut** : là où l'on parle de lui, trois habitants sur quatre le reconnaissent et le questionnent (« C'est toi qui as eu une meute de dix loups ? ») ; les têtes se tournent à 11 m au lieu de 7, jamais en plein ouvrage.
 - **« Quoi de neuf ? »** : dernière réponse des PNJ déjà rencontrés, après toutes celles de l'histoire, jamais au-delà de huit réponses, ni à côté d'une étape de quête (`Narrative.OpenedAtLeisure`), ni
   chez le prévôt (six réponses). Trois nouvelles au plus, puis la piste du jour. En un mot, le joueur **rétablit la vérité** ou **en rajoute** : ce mot court avec les porteurs et s'oublie après **trois
   jours** du monde. Session seulement.
@@ -3765,7 +3766,8 @@ heures et demie ajoute un degré. Chaque lieu redit ensuite la nouvelle à sa fa
 
 38 pistes (trésors, énigmes, chasses, pierres gravées, neuf créatures rares, concours du lac, trois dangers en cours). `WorldSession.LeadOpens` n'en dit une que si ce joueur **ne l'a pas encore trouvée**, a le
 **niveau** du lieu et de la bête, les **faits** voulus, et si ce qui demande une heure, un temps, une saison ou un tirage **aura lieu avant la fin de la nuit**. Elle donne un lieu-dit, une direction (« C'est au
-nord-est d'ici ») et un moment, jamais un point sur la carte. Une par lieu et par jour ; une bribe sur trois ; un danger en cours passe d'abord. Suivie jusqu'au bout, on lui en dit un mot, une fois (le même PNJ, ou
+nord-est d'ici ») et un moment, jamais un point sur la carte. Une par lieu et par jour ; une bribe sur trois ; un danger en cours passe d'abord. La direction vise la vraie place (pour une créature rare, celle où elle vient). Un test prouve que chacune des 38 s'ouvre au moins
+une fois. Suivie jusqu'au bout, on lui en dit un mot, une fois (le même PNJ, ou
 quelqu'un du même lieu). Session seulement.
 
 ### Pour faire parler quelqu'un d'autre
@@ -3776,4 +3778,5 @@ pour les clients de l'étal (V3.30.0) ; `RumorTeller.Bubble` la coupe en deux li
 **Lieu d'essai** : `rumeurs` (19 h 20, place du Bourg). Tests : `V3301RumeursTests` (le voyage d'un loup sur une semaine, lieu par lieu, s'y affiche).
 
 **Limites** : rien n'a été vu dans Unity. Une chasse, une défaite, une rare, les mots du joueur et les pistes entendues s'oublient en quittant le jeu. Après un chargement, un fait daté du jour attend le
-matin. Les convois passent même là où un éboulement arrête encore le joueur. On ne bavarde pas au travail (champs, forge) : les bribes sont du midi, du soir et des places. Le Grand Solitaire, les contrats de guilde et les petites quêtes n'ont pas encore de rumeur.
+matin. Un danger en cours ne se crie que dehors, pas dans les maisons. La Dame grise demande la brume **et** la nuit (règle de la V3.22) : au mieux les vingt-quatre
+dernières minutes du monde avant 5 h. Les convois passent même là où un éboulement arrête encore le joueur. On ne bavarde pas au travail (champs, forge) : les bribes sont du midi, du soir et des places. Le Grand Solitaire, les contrats de guilde et les petites quêtes n'ont pas encore de rumeur.

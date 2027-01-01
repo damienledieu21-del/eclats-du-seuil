@@ -2,6 +2,7 @@ using System;
 using EdS.Data.Exploration;
 using EdS.Data.Rares;
 using EdS.Data.Rumors;
+using EdS.Data.Zones;
 
 namespace EdS.World
 {
@@ -48,6 +49,8 @@ namespace EdS.World
             WorldTime now = Zone.Time;
             switch (lead.Kind)
             {
+                case "event" when Definition?.EventOf(lead.Target)?.Kind == WorldEventKind.Fire:
+                    return FireSaid(lead.Target);
                 case "event":
                     foreach (WorldEventView v in WorldEvents)
                         if (v.Event.Id == lead.Target && v.Phase != WorldEventPhase.Ending) return v.Phase == WorldEventPhase.Announced ? RumorWhen.Today : RumorWhen.Now;
@@ -73,6 +76,20 @@ namespace EdS.World
                     return Ahead(now, timed, t => Discoveries.Hold(when, t.Phase, WorldWeather.At(d.Zone, t).Kind, SeasonIndex, false, _character.Exploration));
                 }
             }
+        }
+
+        /// <summary>
+        /// L'incendie <paramref name="id"/>, que la partie suit à part (<c>WorldSession.Fire</c>, absent de <see cref="WorldEvents"/>) : en cours, ou
+        /// annoncé par la fumée, aux mêmes conditions que son départ (saison, niveau, faits, pas encore réglé).
+        /// </summary>
+        private RumorWhen FireSaid(string id)
+        {
+            if (_fire is FieldFire run) return run.Event.Id == id && run.Outcome is null ? RumorWhen.Now : RumorWhen.Closed;
+            if (!(Definition is ZoneDefinition zone) || !InStoryZone || !(zone.EventOf(id) is WorldEventDefinition e)) return RumorWhen.Closed;
+            long now = WorldEventSchedule.Absolute(Zone.Time), settled = HasEventEntry(e) ? EventEntry(e).Last : -1;
+            foreach (EventOccurrence o in WorldEventSchedule.AllAround(zone.Id, _storyZone ?? zone.Id, e, now))
+                if (now < o.StartAt && o.Day > settled && FireFor(e, o)) return RumorWhen.Today;
+            return RumorWhen.Closed;
         }
 
         /// <summary>Le premier moment, d'ici la fin de l'occasion, où <paramref name="holds"/> tient deux pas de suite.</summary>
