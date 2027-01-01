@@ -3734,8 +3734,9 @@ nom gratté, les Échos qui racontent, l'Envers, l'Érance : personne n'a vu, ou
 
 - **17 lieux** (auberge, place du Bourg, marché, église, rues du Bourg, champs, village, hameau, mineurs, pontons du lac, château, cabane du bûcheron, vallée, bergerie,
   tour de signal, abbaye, relais du pont) et **37 liens**, chacun porté par quelqu'un qui fait vraiment la route, à son heure : Achille va à l'auberge à 19 h, Aldric à
-  16 h 30, Maëlle rentre à 22 h, la caravane d'Ambre passe au village à 10 h 20 puis au hameau, le marchand de fromages remonte aux hautes collines… Un test le vérifie contre
-  les emplois du temps de l'histoire et la journée des 283 habitants.
+  16 h 30, Maëlle rentre à 22 h, la caravane d'Ambre passe au village à 10 h 20 puis au hameau, le porteur de fromages remonte aux hautes collines… Un test compare
+  les 5 trajets de PNJ à leurs emplois du temps (à une trentaine de mètres près) et les 10 trajets d'habitants à leur journée ; les 22 convois et marcheurs de la campagne n'ont pas de corps dans le
+  jeu : seule leur allure est vérifiée.
 - Les **premiers témoins** sont au lieu le plus proche ; un fait de la nuit s'apprend à 5 h 30. Le premier porteur arrivé donne la version du lieu. Le soir même à l'auberge, le
   lendemain au hameau, deux jours plus tard dans les hautes collines.
 - Elle **vieillit** (« On n'en parle presque plus, mais… » au dernier tiers) et **s'éteint** : 2 à 7 jours pour une chasse, 4 à 6 pour un événement, 6 à 14 pour un exploit.
@@ -3775,4 +3776,4 @@ pour les clients de l'étal (V3.30.0) ; `RumorTeller.Bubble` la coupe en deux li
 **Lieu d'essai** : `rumeurs` (19 h 20, place du Bourg). Tests : `V3301RumeursTests` (le voyage d'un loup sur une semaine, lieu par lieu, s'y affiche).
 
 **Limites** : rien n'a été vu dans Unity. Une chasse, une défaite, une rare, les mots du joueur et les pistes entendues s'oublient en quittant le jeu. Après un chargement, un fait daté du jour attend le
-matin. On ne bavarde pas au travail (champs, forge) : les bribes sont du midi, du soir et des places. Le Grand Solitaire, les contrats de guilde et les petites quêtes n'ont pas encore de rumeur.
+matin. Les convois passent même là où un éboulement arrête encore le joueur. On ne bavarde pas au travail (champs, forge) : les bribes sont du midi, du soir et des places. Le Grand Solitaire, les contrats de guilde et les petites quêtes n'ont pas encore de rumeur.
