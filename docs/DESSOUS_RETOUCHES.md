@@ -9,6 +9,7 @@ pendant la tournée. Écart moyen de 3 à 11 points sur 255 là où le décor es
 | Défaut vu | Cause | Remède |
 |---|---|---|
 | Crypte dessinée au feutre | joints presque noirs, une dalle sur trois fendue du même trait, taille en hachures de 7,6 cm, tons tirés pierre par pierre, et la même image relue en géant par-dessus | mortier clair qui affleure ou se vide par endroits, une fente fine sur une dalle sur sept au plus, taille de 2 cm à peine visible, grain, lits et trous de coquilles ; lecture large floue ; tranche des arcs éclairée comme une arête usée |
+| Calcaire (cascade, mine aux cristaux) : les mêmes petits traits noirs | fissures partout, profondes et très sombres | fissures rares, fines, du ton de la roche ; les draperies et les petits trous restent. Les grottes noyées ont une autre roche, sans fissures |
 | Mine : verre brisé, taches orange, bois rouge | cellules aux arêtes nettes soulignées de noir ; seuil dur du minerai ; cernes du bois de 13 cm | pans qui se fondent, ressauts et fentes irrégulières ; filets de cuivre qui accrochent la lampe ; bois gris-brun au fil de 3 mm à 2 cm, nœuds, fentes de séchage, arêtes abattues et plus claires (`DungeonForm.Hewn`) |
 | Galeries toutes violettes | lumière violette renvoyée telle quelle par toute la salle, roche teintée | basalte gris, lumière renvoyée grise à 60 % (`DungeonStyle.Plain`), violet des lampes plus pâle sur la roche ; les veines s'élargissent avec la distance et pâlissent d'autant |
 | Égouts trop sombres | fond à 0,034 | fond à 0,088 : un tiers de clarté en plus sur les deux photos, lanternes inchangées |
@@ -40,5 +41,4 @@ jeu est tenue pendant la mesure (`CameraRig.Steady`) : inclinaison et distance d
 ## Limites
 
 - La direction du remplissage est celle de l'endroit du héros : un ennemi loin de lui, près d'une autre lampe, a la même.
-- Les petites fissures noires du calcaire (cascade, mine aux cristaux) ont le défaut de la crypte ; elles n'étaient pas demandées et restent.
 - La vitesse mesurée dans l'éditeur est plus basse que celle du jeu construit : elle sert à comparer.

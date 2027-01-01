@@ -2957,7 +2957,7 @@ Pourquoi, quoi, coûts et limites : [DESSOUS_OBJETS.md](DESSOUS_OBJETS.md). Affi
 compile que trois shaders (`EdS/Objet`, `EdS/EauDessous`, `EdS/Lueurs`), et les matériaux se font en jouant.
 
 - **Photos avant et après** : mode Jeu, une **sauvegarde d'essai**, le héros dehors dans les Vallons, puis « Essais → Dessous → Photos » (ou
-  `EdS.Game.DungeonTour.Take("apres")`). Le héros passe vraiment les portes et la partie s'enregistre comme d'habitude. Environ 7 minutes ; images dans
+  `EdS.Game.DungeonTour.Take("apres")`). Le héros passe vraiment les portes et la partie s'enregistre comme d'habitude. Environ 8 minutes ; images dans
   `Logs/Vitrine/<étiquette>/`, mêmes places, mêmes réglages et mêmes noms que la tournée du 29 décembre 2026 ; deux photos de plus (`…_place.jpg`) pour les lieux dont
   le centre est dans une paroi. V3.28.2 : la vue « a_jeu » est celle du jeu (22° d'inclinaison), et non celle que la souris avait laissée.
 - **Vitesse** (V3.28.2) : dans chaque lieu, deux secondes depuis la place du héros, écrites dans `vitesse.txt` du même dossier : images par seconde en moyenne, pire

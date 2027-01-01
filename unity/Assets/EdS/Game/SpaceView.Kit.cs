@@ -12,7 +12,7 @@ namespace EdS.Game
     /// </summary>
     public sealed partial class SpaceView
     {
-        private readonly Dictionary<Material, Material> _kitMaterials = new Dictionary<Material, Material>();
+        private readonly KitCopies<Material> _kitMaterials = new KitCopies<Material>();
         private readonly List<(GameObject Water, string Id, string Model, Vector4 Area, bool Flows)> _basins = new List<(GameObject, string, string, Vector4, bool)>();
         private Material _caveWater;
 

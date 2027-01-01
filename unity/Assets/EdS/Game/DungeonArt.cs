@@ -55,10 +55,10 @@ namespace EdS.Game
         }
 
         /// <summary>
-        /// Habille les matières de <paramref name="look"/>, copie du modèle <paramref name="model"/>, pour un dessous. <paramref name="known"/> : celles déjà faites
-        /// (ancienne vers nouvelle, null : la garder) ; <paramref name="own"/> : reçoit chaque matière faite, à détruire avec le reste.
+        /// Habille les matières de <paramref name="look"/>, copie du modèle <paramref name="model"/>, pour un dessous. <paramref name="known"/> : celles déjà faites,
+        /// par matière et par modèle (<see cref="KitCopies{T}"/>) ; <paramref name="own"/> : reçoit chaque matière faite, à détruire avec le reste.
         /// </summary>
-        internal static void Dress(GameObject look, string model, Dictionary<Material, Material> known, System.Action<Material> own)
+        internal static void Dress(GameObject look, string model, KitCopies<Material> known, System.Action<Material> own)
         {
             foreach (Renderer renderer in look.GetComponentsInChildren<Renderer>())
             {
@@ -68,12 +68,7 @@ namespace EdS.Game
                 {
                     Material source = shared[i];
                     if (source == null) continue;
-                    if (!known.TryGetValue(source, out Material kit))
-                    {
-                        kit = Kit(source, model);
-                        known[source] = kit;
-                        if (kit != null) own(kit);
-                    }
+                    Material kit = known.Of(source, model, Kit, own);
                     if (kit == null) continue;
                     shared[i] = kit;
                     changed = true;

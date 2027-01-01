@@ -250,9 +250,10 @@ namespace EdS.Runtime
                 }
                 case DungeonPicture.Limestone:
                 {
-                    double wu = u + 0.025 * Cloud(u, v, 4, 4, 4, 51), n = Cloud(wu, v, 4, 4, 6, 52), folds = Per(wu, v, 21, 2, 55) + 0.5 * Per(wu, v, 46, 4, 56), ridge = 1 - Math.Abs(Cloud(wu, v, 7, 5, 4, 59)) * 2.4;
-                    double crack = Step(0.93, 1.0, ridge) * Step(0.0, 0.4, Per(u, v, 5, 5, 60)), pit = Math.Max(0, Cloud(u, v, 34, 34, 2, 57) - 0.28) * Step(0.0, 0.4, Per(u, v, 6, 6, 50));
-                    return (0.060 * n + 0.010 * folds - 0.012 * crack - 0.040 * pit, 0.52 + 0.36 * n + 0.09 * folds - 0.24 * crack - 0.6 * pit, 0.75 * Step(-0.1, 0.9, Per(wu, v, 9, 2, 58) + 0.8 * n));
+                    double wu = u + 0.025 * Cloud(u, v, 4, 4, 4, 51), n = Cloud(wu, v, 4, 4, 6, 52), folds = Per(wu, v, 21, 2, 55) + 0.5 * Per(wu, v, 46, 4, 56), ridge = 1 - Math.Abs(Cloud(wu, v, 5, 3, 5, 59)) * 4.2;
+                    // V3.28.2 : des fissures rares, fines, du ton de la roche, qui se perdent ; noires et partout, elles avaient l'air dessinées.
+                    double crack = Step(0.90 + 0.06 * Per(u, v, 13, 13, 53), 1.0, ridge) * Step(0.15, 0.6, Cloud(u, v, 4, 4, 3, 60)), pit = Math.Max(0, Cloud(u, v, 34, 34, 2, 57) - 0.28) * Step(0.0, 0.4, Per(u, v, 6, 6, 50));
+                    return (0.060 * n + 0.010 * folds - 0.004 * crack - 0.040 * pit, 0.52 + 0.36 * n + 0.09 * folds - 0.09 * crack - 0.6 * pit, 0.75 * Step(-0.1, 0.9, Per(wu, v, 9, 2, 58) + 0.8 * n));
                 }
                 case DungeonPicture.Flowstone:
                 {

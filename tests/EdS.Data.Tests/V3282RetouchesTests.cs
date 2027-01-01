@@ -57,6 +57,23 @@ public sealed class V3282RetouchesTests
         Assert.True(grain / (n * n) > 0.006, picture + " : lisse");
     }
 
+    /// <summary>Calcaire (cascade, mine aux cristaux) : plus de traits noirs dessinés ; il reste des draperies et de petits trous.</summary>
+    [Fact]
+    public void Le_calcaire_n_a_plus_de_traits_noirs()
+    {
+        byte[] pixels = DungeonImages.Pixels(DungeonPicture.Limestone);
+        int n = DungeonImages.SideOf(DungeonPicture.Limestone), cut = 0;
+        // Un trait : un point bien plus sombre que la roche à 4 cm de chaque côté, en travers.
+        const int away = 10;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                int here = pixels[(y * n + x) * 4], left = pixels[(y * n + (x + n - away) % n) * 4], right = pixels[(y * n + (x + away) % n) * 4];
+                if (Math.Min(left, right) - here > 30) cut++;
+            }
+        Assert.InRange(1000.0 * cut / (n * n), 0.1, 2.5);   // pour mille ; 7,8 avant
+    }
+
     [Fact]
     public void Le_bois_de_mine_est_gris_brun_et_la_roche_des_galeries_grise()
     {
@@ -163,6 +180,31 @@ public sealed class V3282RetouchesTests
         Assert.Equal(1, PropMatter.Of("C_RE_MI_D08").Crystal);
         Assert.Contains("if (under) DungeonArt.Dress(m.Body", Game("WorldMarkers.cs"));
         Assert.Contains("_Filon", Game("Objet.shader"));
+    }
+
+    /// <summary>Deux filons de métaux différents à la même matière d'origine (le rocher du catalogue, sans les modèles du lot C) : chacun son réglage.</summary>
+    [Fact]
+    public void Deux_modeles_a_la_meme_matiere_ont_chacun_leur_copie()
+    {
+        var copies = new KitCopies<object>();
+        var owned = new List<object>();
+        object rock = new object(), other = new object();
+        int made = 0;
+        object? Make(object source, string model)
+        {
+            made++;
+            return model == "sans_image" ? null : model + "/" + PropMatter.Of(model).Glow.R;
+        }
+        object? copper = copies.Of(rock, "C_RE_MI_D04", Make, owned.Add), silver = copies.Of(rock, "C_RE_MI_D05", Make, owned.Add);
+        Assert.NotEqual(copper, silver);
+        Assert.Same(copper, copies.Of(rock, "C_RE_MI_D04", Make, owned.Add));   // une seule copie par modèle
+        Assert.NotSame(copper, copies.Of(other, "C_RE_MI_D04", Make, owned.Add));
+        Assert.Null(copies.Of(rock, "sans_image", Make, owned.Add));
+        Assert.Null(copies.Of(rock, "sans_image", Make, owned.Add));
+        Assert.Equal(4, made);   // le refus aussi est retenu
+        Assert.Equal(3, owned.Count);
+        foreach (string file in new[] { "SpaceView.Kit.cs", "WorldMarkers.cs" }) Assert.Contains("new KitCopies<Material>()", Game(file));
+        Assert.Contains("known.Of(source, model, Kit, own)", Game("DungeonArt.cs"));
     }
 
     [Fact]

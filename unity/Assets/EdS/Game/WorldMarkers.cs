@@ -96,7 +96,7 @@ namespace EdS.Game
         private GameObject _root;   // V3.03 (11/n) : posé par Build
         private readonly List<Marker> _markers = new List<Marker>();
         private readonly List<Material> _owned = new List<Material>();
-        private readonly Dictionary<Material, Material> _underMaterials = new Dictionary<Material, Material>();   // V3.28.2
+        private readonly KitCopies<Material> _underMaterials = new KitCopies<Material>();   // V3.28.2
         private readonly Dictionary<string, Marker> _nodes = new Dictionary<string, Marker>();
 
         /// <summary>Sous-lot V2.1 : repères des PNJ, pour les mener à leur place de l'heure (devant leur porte la nuit).</summary>
