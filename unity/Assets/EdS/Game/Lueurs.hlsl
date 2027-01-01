@@ -13,6 +13,7 @@
 #define LUEUR_ECLAT 6.0
 #define LUEUR_BRUME 7.0
 #define LUEUR_FUMEE 8.0
+#define LUEUR_RIDEAU 9.0
 
 float4 _EdsLueurs;   // force des flammes et de leurs halos, force du jour des portes, force de la brume et de la poussière, force de tout
 
@@ -46,10 +47,10 @@ float3 LueurPlace(float3 centre, float2 coin, float genre, float graine, float4 
         force = v * _EdsLueurs.x;
         return centre + cote * (coin.x * taille.x * 0.5 + monte * monte * taille.x * 0.35 * sin(temps * 3.1 + graine * 20.0)) + float3(0.0, 1.0, 0.0) * ((monte - 0.18) * taille.y * (0.72 + 0.31 * v)) + vers * 0.02;
     }
-    if (genre < 1.5)   // halo : face à l'œil, un peu en avant pour ne pas être coupé par le mur
+    if (genre < 1.5)   // halo : face à l'œil, assez en avant (V3.28.2) pour passer devant le poteau ou le mur qui porte la lampe ; il s'efface tout près de l'œil
     {
-        force = LueurVacille(graine, temps) * _EdsLueurs.x;
-        return centre + (droite * coin.x + haut * coin.y) * taille.x * 0.5 + vers * min(0.35, taille.x * 0.3);
+        force = LueurVacille(graine, temps) * _EdsLueurs.x * saturate(distance(oeil, centre) - 0.5);
+        return centre + (droite * coin.x + haut * coin.y) * taille.x * 0.5 + vers * min(0.40, taille.x * 0.45);
     }
     if (genre < 2.5)   // braise qui s'envole
     {
@@ -73,7 +74,9 @@ float3 LueurPlace(float3 centre, float2 coin, float genre, float graine, float4 
     if (genre < 5.5)   // rai de jour, autour de son axe
     {
         float3 sens = normalize(axe), travers = normalize(cross(sens, oeil - centre));
-        force = _EdsLueurs.y * (0.93 + 0.07 * sin(temps * 0.21 + graine * 6.0));
+        // V3.28.2 : un rai où l'œil se trouve ne se voit pas ; sans cela, à l'entrée, trois rais l'un sur l'autre blanchissaient l'image.
+        float carre = max(dot(axe, axe), 0.01), pres = distance(oeil, centre + axe * saturate(dot(oeil - centre, axe) / carre));
+        force = _EdsLueurs.y * (0.93 + 0.07 * sin(temps * 0.21 + graine * 6.0)) * smoothstep(0.6, 2.8, pres);
         return centre + axe * (coin.y * 0.5 + 0.5) + travers * (coin.x * taille.x * lerp(0.45, 1.0, coin.y * 0.5 + 0.5));
     }
     if (genre < 6.5)   // éclat de cristal : un scintillement bref
@@ -86,6 +89,13 @@ float3 LueurPlace(float3 centre, float2 coin, float genre, float graine, float4 
     {
         force = _EdsLueurs.z;
         return centre + float3(sin(temps * 0.05 + graine * 30.0) * 0.8 + coin.x * taille.x * 0.5, 0.0, cos(temps * 0.04 + graine * 50.0) * 0.8 + coin.y * taille.y * 0.5);
+    }
+    UNITY_BRANCH
+    if (genre > 8.5)   // rideau d'eau : droit sur sa porte ; il s'efface quand l'œil s'approche ou passe derrière
+    {
+        float devant = dot(oeil - centre, axe);
+        force = smoothstep(0.8, 3.4, devant) * (0.22 + 0.78 * _EdsLueurs.y);
+        return centre + cross(float3(0.0, 1.0, 0.0), axe) * (coin.x * taille.x * 0.5) + float3(0.0, 1.0, 0.0) * ((coin.y * 0.5 + 0.5) * taille.y);
     }
     // fumée fine
     float age = frac(temps * 0.16 + graine), monte = age * taille.z;
@@ -107,7 +117,7 @@ float3 LueurForme(float2 coin, float genre, float graine, float3 couleur, float 
         float vif = couleur.r / 2.34;   // 1 pour une torche (2,6 × un vacillement moyen de 0,9) : cœur et pied s'éteignent avec le reste (distance, réglage, noir)
         return (couleur * corps * corps * 1.5 + (float3(1.0, 0.82, 0.48) * coeur * coeur * 2.2 + float3(0.10, 0.16, 0.42) * corps * saturate(1.0 - y * 7.0) * 0.6) * vif) * saturate(y * 12.0);
     }
-    if (genre < 1.5) { float d = saturate(1.0 - r2); d *= d; return couleur * (d * d * 0.32 + d * d * d * d * d * d * 0.9); }
+    if (genre < 1.5) { float d = saturate(1.0 - sqrt(r2)); d *= d; return couleur * (d * 0.34 + d * d * d * 0.85); }   // V3.28.2 : une pointe qui se fond, pas un disque
     if (genre < 2.5 || (genre > 2.5 && genre < 3.5)) { float d = saturate(1.0 - r2); return couleur * d * d; }
     if (genre < 4.5) return couleur * saturate(1.0 - coin.x * coin.x) * saturate(1.0 - coin.y * coin.y);
     if (genre < 5.5)
@@ -121,6 +131,16 @@ float3 LueurForme(float2 coin, float genre, float graine, float3 couleur, float 
     {
         float d = saturate(1.0 - r2), n = LueurBruit(coin * 2.1 + graine * 31.0 + temps * 0.05) * 0.65 + LueurBruit(coin * 5.3 - temps * 0.07 + graine * 11.0) * 0.35;
         return couleur * (d * d * d * saturate(n * 1.9 - 0.45));
+    }
+    UNITY_BRANCH
+    if (genre > 8.5)
+    {
+        // Des filets qui tombent, serrés, sur des nappes plus lentes ; les bords et le haut se fondent, le pied mousse. Jamais plus clair que sa couleur.
+        float y = coin.y * 0.5 + 0.5, x = coin.x + 0.03 * sin(y * 5.0 + temps * 0.7 + graine * 9.0);
+        float filets = LueurBruit(float2(x * 26.0 + graine * 50.0, y * 2.6 + temps * 2.3)) * 0.6 + LueurBruit(float2(x * 61.0 - graine * 31.0, y * 5.0 + temps * 3.4)) * 0.4;
+        float nappes = LueurBruit(float2(x * 6.0 + graine * 17.0, y * 0.8 + temps * 0.9)), pied = saturate(1.0 - y * 6.0) * LueurBruit(float2(coin.x * 14.0, y * 9.0 - temps * 1.2));
+        float bords = (1.0 - smoothstep(0.72, 1.0, abs(coin.x))) * (1.0 - smoothstep(0.80, 1.0, y));
+        return couleur * (saturate(0.10 + filets * filets * 1.15 * (0.35 + nappes) + 0.5 * pied) * bords);
     }
     float f = saturate(1.0 - r2), m = LueurBruit(coin * 1.7 + float2(graine * 23.0, -temps * 0.4));
     return couleur * (f * f * (0.3 + 0.9 * m));

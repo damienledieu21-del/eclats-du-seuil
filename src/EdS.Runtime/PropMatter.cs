@@ -6,8 +6,9 @@ namespace EdS.Runtime
     /// <summary>V3.28.1 : réglage du shader « EdS/Objet » pour un modèle du kit des dessous.</summary>
     public readonly struct KitMatter
     {
-        public KitMatter(double nuance, double crystal, double smooth, double wet, (double R, double G, double B) tint, (double R, double G, double B) glow)
+        public KitMatter(double nuance, double crystal, double smooth, double wet, (double R, double G, double B) tint, (double R, double G, double B) glow, double ore = 0)
         {
+            Ore = ore;
             Nuance = nuance;
             Crystal = crystal;
             Smooth = smooth;
@@ -30,8 +31,11 @@ namespace EdS.Runtime
         /// <summary>Teinte qui multiplie l'image (couleur linéaire).</summary>
         public (double R, double G, double B) Tint { get; }
 
-        /// <summary>Lueur des cristaux (couleur linéaire, force comprise).</summary>
+        /// <summary>Lueur des cristaux (couleur linéaire, force comprise) ; sur un filon, la couleur de son métal.</summary>
         public (double R, double G, double B) Glow { get; }
+
+        /// <summary>V3.28.2 : part de métal à nu (0 à 1) : des filets et des grains qui accrochent la lampe.</summary>
+        public double Ore { get; }
     }
 
     /// <summary>
@@ -119,6 +123,19 @@ namespace EdS.Runtime
             ["voute_cristal"] = new KitMatter(0.8, 0.9, 0.24, 0, Plain, (0.8, 0.44, 1.5)),
             ["faille_eclats"] = new KitMatter(0.6, 1, 0.24, 0, (1.3, 1.3, 1.3), Seuil),
             ["gouffre_cristal"] = new KitMatter(0.8, 1, 0.24, 0, Plain, Seuil),
+            // V3.28.2 : les récoltes des dessous (modèles du lot C), posées jusque-là avec leur matière du dehors : un gros rocher blanc dans la mine, un bloc bleu pâle
+            // parmi les cristaux. Leur roche prend le ton du lieu ; le métal et les cristaux, eux, accrochent la lampe.
+            ["C_RE_MI_D04"] = new KitMatter(0.9, 0, 0.24, 0, (0.62, 0.55, 0.48), (0.80, 0.40, 0.20), 0.8),
+            ["C_RE_MI_D05"] = new KitMatter(0.9, 0, 0.26, 0, (0.50, 0.48, 0.46), (0.80, 0.82, 0.86), 1.0),
+            ["C_RE_MI_D06"] = new KitMatter(0.7, 1, 0.3, 0, (0.66, 0.62, 0.66), Seuil),
+            ["C_RE_MI_D07"] = new KitMatter(0.7, 1, 0.3, 0, (0.66, 0.62, 0.66), Seuil),
+            ["C_RE_MI_D08"] = new KitMatter(0.8, 1, 0.3, 0, (0.60, 0.56, 0.60), Seuil),
+            ["C_RE_MI_C14"] = new KitMatter(0.5, 0, 0.3, 0.3, (0.9, 0.86, 0.8), Dark),
+            ["C_RE_MI_C16"] = new KitMatter(0.6, 0, 0.62, 0.1, (0.78, 0.76, 0.76), Dark),
+            ["C_RE_O12_A"] = new KitMatter(0.6, 1, 0.3, 0, (0.8, 0.76, 0.84), Seuil),
+            // Les éboulis de la mine, blanchâtres sous la lanterne.
+            ["etai_mine"] = new KitMatter(0.8, 0, 0.16, 0, (0.42, 0.60, 0.92), Dark),   // bois gris : sa lanterne le rendait orange
+            ["effondrement_mine"] = new KitMatter(1.2, 0, 0.16, 0, (0.66, 0.58, 0.50), Dark),
             // Mouillés.
             ["algues_noyee"] = new KitMatter(0.6, 0, 0.45, 0.6, (0.8, 0.95, 0.9), Dark),
             ["epave_noyee"] = new KitMatter(0.8, 0, 0.24, 0.5, Plain, Dark),

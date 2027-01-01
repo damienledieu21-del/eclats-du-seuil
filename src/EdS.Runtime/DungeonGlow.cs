@@ -16,6 +16,8 @@ namespace EdS.Runtime
         Twinkle,
         Mist,
         Smoke,
+        /// <summary>V3.28.2 : le rideau d'eau d'une porte, vu de dedans.</summary>
+        Curtain,
     }
 
     /// <summary>V3.28.1 : un élément du maillage des lueurs : sa place, son tirage, sa taille (largeur, hauteur, course), l'axe d'un rai, sa couleur linéaire.</summary>
@@ -81,7 +83,30 @@ namespace EdS.Runtime
         public static double Linear(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
 
         /// <summary>Part du remplissage froid de <see cref="CaveLooks"/> qui reste loin de toute lampe ; part de la lumière des lampes proches qui s'y ajoute, et son plafond.</summary>
-        public const double FillFar = 0.5, FillNear = 0.4, FillMost = 0.55;
+        public const double FillFar = 0.42, FillNear = 0.4, FillMost = 0.55;
+
+        /// <summary>
+        /// V3.28.2 : part du remplissage rendue de tous côtés (lumière d'ambiance), et part gardée par la lumière dirigée (<see cref="Side"/>) : à contre-jour, un
+        /// personnage reste lisible, jamais noir.
+        /// </summary>
+        public const double FillRound = 0.32, FillAimed = 0.85;
+
+        /// <summary>V3.28.2 : la lumière d'ambiance (linéaire) d'un dessous dont le remplissage ici est (<paramref name="r"/>, <paramref name="g"/>, <paramref name="b"/>).</summary>
+        public static (double R, double G, double B) Around(double r, double g, double b) =>
+            (Linear(CaveLooks.Ambient.R) + r * FillRound, Linear(CaveLooks.Ambient.G) + g * FillRound, Linear(CaveLooks.Ambient.B) + b * FillRound);
+
+        /// <summary>
+        /// V3.28.2 : teinte du remplissage loin des lampes, par thème : bleu partout, il donnait aux personnages un gris froid au milieu d'une mine ou d'une crypte aux
+        /// lumières chaudes.
+        /// </summary>
+        private static (double R, double G, double B) FarTint(DungeonTheme theme) => theme switch
+        {
+            DungeonTheme.Mine => (1.22, 0.98, 0.66),
+            DungeonTheme.Crypt => (1.16, 0.98, 0.72),
+            DungeonTheme.Sewer => (1.08, 1.03, 0.68),
+            DungeonTheme.Gallery => (1.02, 0.96, 0.98),
+            _ => (1.0, 1.0, 0.92),
+        };
 
         /// <summary>
         /// La lumière sans source autour du point (<paramref name="x"/>, <paramref name="z"/>), linéaire. L'enveloppe porte la lumière cuite de ses lampes, les personnages
@@ -104,7 +129,8 @@ namespace EdS.Runtime
                 b += Linear(l.Color.B) * force;
             }
             double most = Math.Max(r, Math.Max(g, b)) * FillNear, keep = most > FillMost ? FillNear * FillMost / most : FillNear, far = CaveLooks.FillIntensity * FillFar;
-            return (Linear(CaveLooks.FillColor.R) * far + r * keep, Linear(CaveLooks.FillColor.G) * far + g * keep, Linear(CaveLooks.FillColor.B) * far + b * keep);
+            (double tr, double tg, double tb) = FarTint(plan.Theme);
+            return (Linear(CaveLooks.FillColor.R) * far * tr + r * keep, Linear(CaveLooks.FillColor.G) * far * tg + g * keep, Linear(CaveLooks.FillColor.B) * far * tb + b * keep);
         }
 
         private static (double R, double G, double B) Lit(in DungeonLamp lamp, double k) => (Linear(lamp.Color.R) * k, Linear(lamp.Color.G) * k, Linear(lamp.Color.B) * k);
@@ -145,20 +171,20 @@ namespace EdS.Runtime
             {
                 case DungeonLampKind.Torch:
                     kept.Add(new GlintQuad(DungeonGlint.Flame, x, y, z, seed, 0.2, 0.46, 0, (2.6, 0.95, 0.20)));
-                    kept.Add(new GlintQuad(DungeonGlint.Halo, x, y + 0.08, z, seed, 1.7, 0, 0, Lit(lamp, 0.42)));
+                    kept.Add(new GlintQuad(DungeonGlint.Halo, x, y + 0.08, z, seed, 1.3, 0, 0, Lit(lamp, 0.30)));
                     Embers(4, 1.1);
                     for (int i = 0; i < 2; i++) extra.Add(new GlintQuad(DungeonGlint.Smoke, x, y + 0.3, z, (seed + i * 0.5) % 1, 0.24, 0, 1.3, (0.030, 0.026, 0.023)));
                     Motes(6, 2.2, 0.55);
                     break;
                 case DungeonLampKind.Brazier:
                     for (int i = 0; i < 2; i++) kept.Add(new GlintQuad(DungeonGlint.Flame, x + (i - 0.5) * 0.16, y, z + (H(i) - 0.5) * 0.16, (seed + i * 0.43) % 1, 0.34, 0.62 - 0.12 * i, 0, (2.6, 0.95, 0.20)));
-                    kept.Add(new GlintQuad(DungeonGlint.Halo, x, y + 0.1, z, seed, 2.2, 0, 0, Lit(lamp, 0.4)));
+                    kept.Add(new GlintQuad(DungeonGlint.Halo, x, y + 0.1, z, seed, 1.8, 0, 0, Lit(lamp, 0.30)));
                     Embers(7, 1.5);
                     extra.Add(new GlintQuad(DungeonGlint.Smoke, x, y + 0.4, z, seed, 0.34, 0, 1.5, (0.030, 0.026, 0.023)));
                     Motes(6, 2.4, 0.55);
                     break;
                 case DungeonLampKind.Lantern:
-                    kept.Add(new GlintQuad(DungeonGlint.Halo, x, y, z, seed, 1.25, 0, 0, Lit(lamp, 0.42)));
+                    kept.Add(new GlintQuad(DungeonGlint.Halo, x, y, z, seed, 0.85, 0, 0, Lit(lamp, 0.26)));
                     kept.Add(new GlintQuad(DungeonGlint.Flame, x, y, z, seed, 0.06, 0.12, 0, (2.2, 1.05, 0.32)));
                     Motes(6, 2.0, 0.5, -0.4);
                     break;
@@ -169,7 +195,7 @@ namespace EdS.Runtime
                     double top = CryptLooks.HeightOf(tall ? CryptPiece.Candelabra : CryptPiece.Candles);
                     foreach ((double wx, double wy, double wz) in tall ? CandelabraWicks : CandlesWicks)
                         kept.Add(new GlintQuad(DungeonGlint.Flame, box.X + wx * box.Width / 2, top * wy + 0.015, box.Z + wz * box.Depth / 2, DungeonLamps.Hash(lamp.X + wx, lamp.Z + wz, 7), 0.045, 0.10, 0, (2.0, 0.95, 0.30)));
-                    kept.Add(new GlintQuad(DungeonGlint.Halo, box.X, top * 0.92, box.Z, seed, tall ? 1.3 : 0.9, 0, 0, Lit(lamp, 0.34)));
+                    kept.Add(new GlintQuad(DungeonGlint.Halo, box.X, top * 0.92, box.Z, seed, tall ? 1.1 : 0.8, 0, 0, Lit(lamp, 0.26)));
                     Motes(tall ? 5 : 3, 1.7, 0.45);
                     break;
                 }
@@ -203,6 +229,47 @@ namespace EdS.Runtime
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// V3.28.2 : le rideau d'eau d'une porte du dehors, large de <paramref name="width"/> m et haut de <paramref name="height"/> m, debout à l'origine ;
+        /// (<paramref name="inX"/>, <paramref name="inZ"/>) : vers la salle. Un voile qui laisse voir à travers, jamais un mur blanc ; il s'efface quand la caméra s'en
+        /// approche ou passe derrière (Lueurs.hlsl).
+        /// </summary>
+        public static IReadOnlyList<GlintQuad> Curtain(double width, double height, double inX, double inZ) => new[]
+        {
+            new GlintQuad(DungeonGlint.Curtain, 0, -0.1, 0, 0.37, width, height, 0, (0.20, 0.26, 0.31), (inX, 0, inZ)),
+            new GlintQuad(DungeonGlint.Curtain, -inX * 0.35, -0.1, -inZ * 0.35, 0.81, width * 0.94, height, 0, (0.13, 0.18, 0.23), (inX, 0, inZ)),
+        };
+
+        /// <summary>V3.28.2 : hauteur la plus basse (sinus) d'où vient la lumière sans source : jamais rasante.</summary>
+        public const double SideLeast = 0.5;
+
+        /// <summary>
+        /// V3.28.2 : d'où vient la lumière sans source au point (<paramref name="x"/>, <paramref name="z"/>) : d'en haut loin des lampes, comme avant ; du côté des lampes vues
+        /// d'ici auprès d'elles. Les personnages y gagnent une face éclairée, une face dans l'ombre et un liseré à contre-jour, sans lumière de plus. Rend la
+        /// direction vers la lumière, de longueur 1.
+        /// </summary>
+        public static (double X, double Y, double Z) Side(DungeonPlan plan, IReadOnlyList<DungeonLamp> lamps, double x, double z, double day)
+        {
+            if (plan == null) throw new ArgumentNullException(nameof(plan));
+            double pitch = CaveLooks.FillPitch * Math.PI / 180, yaw = CaveLooks.FillYaw * Math.PI / 180, calm = 0.055;
+            double sx = -Math.Cos(pitch) * Math.Sin(yaw) * calm, sy = Math.Sin(pitch) * calm, sz = -Math.Cos(pitch) * Math.Cos(yaw) * calm;
+            for (int i = 0; i < lamps.Count; i++)
+            {
+                DungeonLamp l = lamps[i];
+                if (l.Tide) continue;
+                double dx = l.X - x, dy = Math.Max(0.4, l.Height - 1.2), dz = l.Z - z, d2 = dx * dx + dy * dy + dz * dz, reach = 3.2 * l.Range * l.Range;   // on la voit de plus loin qu'elle n'éclaire
+                if (d2 >= reach || !plan.Sees(l.X + l.Nx * 0.4, l.Z + l.Nz * 0.4, x, z)) continue;
+                double left = 1 - d2 / reach, force = l.Power * left / (d2 + 1.5) * (l.Kind == DungeonLampKind.Day ? day : 1) / Math.Sqrt(d2);
+                sx += dx * force;
+                sy += dy * force;
+                sz += dz * force;
+            }
+            double flat = Math.Sqrt(sx * sx + sz * sz), all = Math.Sqrt(flat * flat + sy * sy);
+            if (sy >= SideLeast * all) return (sx / all, sy / all, sz / all);
+            double k = Math.Sqrt(1 - SideLeast * SideLeast) / flat;
+            return (sx * k, SideLeast, sz * k);
         }
 
         /// <summary>La vapeur d'une bouche de gaz armée, autour de l'origine : des bouffées verdâtres qui montent, une nappe au sol.</summary>

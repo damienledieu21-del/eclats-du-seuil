@@ -96,6 +96,7 @@ namespace EdS.Game
         private GameObject _root;   // V3.03 (11/n) : posé par Build
         private readonly List<Marker> _markers = new List<Marker>();
         private readonly List<Material> _owned = new List<Material>();
+        private readonly Dictionary<Material, Material> _underMaterials = new Dictionary<Material, Material>();   // V3.28.2
         private readonly Dictionary<string, Marker> _nodes = new Dictionary<string, Marker>();
 
         /// <summary>Sous-lot V2.1 : repères des PNJ, pour les mener à leur place de l'heure (devant leur porte la nuit).</summary>
@@ -223,6 +224,7 @@ namespace EdS.Game
                 slice.Restart();
             }
             FrameProbe.Lap("zone : repères, PNJ");   // V3.05 (5e partie) : morceaux des repères relevés
+            bool under = adventure.DungeonDecor != null;
             foreach (WorldMarker node in adventure.Nodes())
             {
                 bool herb = node.Profession == "herboristerie";
@@ -234,6 +236,8 @@ namespace EdS.Game
                     if (herb) Herb(m);
                     else Ore(m);
                 }
+                // V3.28.2 : sous terre, la matière et la lumière du lieu (« EdS/Objet ») : avec celle du dehors, un filon était un gros rocher blanc.
+                if (under) DungeonArt.Dress(m.Body, LotCModels.ForNode(node.Id) ?? "filon_mine", _underMaterials, _owned.Add);
                 m.Body.SetActive(node.Ready);   // saisons : un nœud hors de sa saison (jamais prêt) reste caché jusqu'à sa saison
                 _nodes[node.Id] = m;
                 if (slice.Elapsed.TotalMilliseconds < SpaceView.LoadSliceMs) continue;

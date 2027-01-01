@@ -71,7 +71,7 @@ Shader "EdS/EauDessous"
             half4 Frag(Varyings input) : SV_Target
             {
                 half3 vue = GetWorldSpaceNormalizeViewDir(input.positionWS), haut = half3(0.0h, 1.0h, 0.0h);
-                half3 fond = ObjetFond(haut, GetMainLight().color, 1.0h) + max(SampleSH(haut), 0.0h);
+                half3 fond = ObjetFond(haut, GetMainLight().color, 1.0h) + max(SampleSH(haut), 0.0h) * OBJET_AMBIANCE;
                 half4 c = EauCalcul(TEXTURE2D_ARGS(_Detail, sampler_Detail), input.positionWS, input.fond.x, vue, fond, _Bord.rgb, _Large.rgb, _Ecume, _Courant.xy, _Time.y);
                 #if defined(_ADDITIONAL_LIGHTS)
                     // La lanterne du héros et les sorts.

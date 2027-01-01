@@ -121,19 +121,25 @@ DessousPoint DessousCalcul(float3 lieu, half3 geo, half4 sens, float4 uv, half4 
         ton = lerp(paroi.ton, terre.ton, mele);
         normale = normalize(lerp(paroi.normale, terre.normale, mele));
         brillance = lerp(_ParoiMarque.w, _SolMarque.w, mele);
+        if (mine) brillance = lerp(brillance, 0.66h, paroi.marque * marque * (1.0h - mele));   // V3.28.2 : le minerai accroche la lampe
 
         // De loin, la même image se répète : une seconde lecture, très large, casse la répétition.
         bool plat = abs(geo.y) > 0.7h;
-        float tour = _ParoiCreux.w * 0.173;
-        large = SAMPLE_TEXTURE2D_GRAD(_Paroi, sampler_Paroi, (plat ? lieu.xz : float2(lieu.x + lieu.z, lieu.y)) * tour + 0.13, (plat ? lieuX.xz : float2(lieuX.x + lieuX.z, lieuX.y)) * tour,
-            (plat ? lieuY.xz : float2(lieuY.x + lieuY.z, lieuY.y)) * tour).r - 0.5h;
+        // Une maçonnerie est lue floue (V3.28.2) : nette, on y voyait les mêmes pierres, géantes.
+        float tour = _ParoiCreux.w * 0.173, flou = tour * (_Genre.x > 2.5 && _Genre.x < 4.5 ? 14.0 : 1.0);
+        large = SAMPLE_TEXTURE2D_GRAD(_Paroi, sampler_Paroi, (plat ? lieu.xz : float2(lieu.x + lieu.z, lieu.y)) * tour + 0.13, (plat ? lieuX.xz : float2(lieuX.x + lieuX.z, lieuX.y)) * flou,
+            (plat ? lieuY.xz : float2(lieuY.x + lieuY.z, lieuY.y)) * flou).r - 0.5h;
         couleur *= 1.0h + 0.55h * large;
 
         if (prismes && !posee)
         {
             // Joints entre prismes : distance au bord (m), un peu rongée, creusée et ombrée ; le violet du Seuil y passe.
             half d = (half)(uv.y - abs(uv.x)) + (ton - 0.5h) * 0.035h;
-            half fente = 1.0h - saturate(d * 60.0h), bord = 1.0h - saturate(d * 11.0h);
+            // V3.28.2 : jamais plus fine qu'un point de l'écran ; de loin, elle s'élargit et pâlit d'autant, au lieu de pointiller.
+            float cote = uv.x < 0.0 ? -1.0 : 1.0, maille = abs(uvX.y - cote * uvX.x) + abs(uvY.y - cote * uvY.x);
+            float largeur = max(0.0167, maille * 1.4);
+            half reste = (half)sqrt(0.0167 / largeur);
+            half fente = (1.0h - (half)saturate(d / largeur)) * reste, bord = 1.0h - (half)saturate(d / max(0.09, largeur * 2.0));
             joint = fente * saturate(0.45h + large * 3.2h + (ton - 0.5h) * 2.0h);   // la lueur ne sort que par endroits
             couleur *= (1.0h - 0.75h * fente) * (1.0h + 0.22h * bord * (1.0h - fente));
             normale = normalize(normale + (uv.x == 0.0 ? half3(0.0h, 0.0h, 0.0h) : (half)sign(uv.x) * cross(geo, half3(0.0h, 1.0h, 0.0h))) * bord * 0.25h);

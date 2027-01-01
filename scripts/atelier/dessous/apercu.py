@@ -26,7 +26,8 @@ AMBIANCE, REMPLISSAGE, TEINTE = (0.15, 0.16, 0.19), 0.9, (0.72, 0.78, 0.9)     #
 LANTERNE, LANTERNE_FORCE, LANTERNE_PORTEE, LANTERNE_HAUT = (1.0, 0.82, 0.6), 8.0, 16.0, 2.6
 DESSOUS = (1.0, 1.0, 1.0, 2.3)               # _EdsDessous (DungeonSkin)
 JOUR = (0.80, 0.88, 1.0, 1.0)                # _EdsDessousJour : plein jour
-FOND = (0.35, 0.10, 0.45, 0.05)              # _EdsDessousFond
+CHAMP = 50                                   # CameraRig.GameFov
+FOND = (0.10, 0.10, 0.45, 0.05)              # _EdsDessousFond
 
 
 def lin(c):
@@ -227,7 +228,7 @@ class Scene:
         h = math.radians(70)
         versSoleil = (-math.cos(h) * math.sin(math.radians(35)), math.sin(h), -math.cos(h) * math.cos(math.radians(35)))
         lampes = [l for l in s["lampes"] if l["genre"] != "Day"][:40]
-        g = {"vp": vp.astype(np.float32).T.tobytes(), "oeil": oeil, "brume": brume, "brumeOu": (s["brumeDe"], s["brumeA"]), "ambiance": lin(AMBIANCE), "soleil": lin(TEINTE) * REMPLISSAGE, "versSoleil": versSoleil,
+        g = {"vp": vp.astype(np.float32).T.tobytes(), "oeil": oeil, "brume": brume, "brumeOu": (s["brumeDe"], s["brumeA"]), "ambiance": lin(AMBIANCE) + lin(TEINTE) * REMPLISSAGE * 0.15, "soleil": lin(TEINTE) * REMPLISSAGE, "versSoleil": versSoleil,
              "lanterneOu": (heros[0], LANTERNE_HAUT, heros[1]), "lanterne": lin(LANTERNE) * LANTERNE_FORCE, "portee": LANTERNE_PORTEE, "_EdsDessous": DESSOUS, "_EdsDessousJour": (*(lin(JOUR[:3]) * jour), JOUR[3]),
              "_EdsDessousFond": FOND, "_Fer": (*lin((0.20, 0.15, 0.12)), 0), "_Salissure": (*lin(s["salissure"]), 0), "_Lueur": (*(lin(s["lueur"]) * s["lueurForce"]), 0), "_Genre": (s["genre"], 0, 0, 0),
              "combien": len(lampes)}
@@ -308,18 +309,18 @@ def main():
             for v in s.heros(j["x"], j["z"]):
                 s.ajouter(v, (.09, .02, .02, 1))
             vers = np.array([j["x"] - j["ox"], 1.6 - j["oy"], j["z"] - j["oz"]])
-            images.append(("a_jeu", s.rendre((j["ox"], j["oy"], j["oz"]), vers, 60, (j["x"], j["z"]))))
+            images.append(("a_jeu", s.rendre((j["ox"], j["oy"], j["oz"]), vers, CHAMP, (j["x"], j["z"]))))
             s.decor = garde
         if "lieux" in vues:
             for l in s.s["lieux"]:
                 for k, lacet in enumerate((40, 220)):
                     a, b = math.radians(lacet), math.radians(8)
-                    images.append((f"b_{l['id']}_{k}", s.rendre((l["vuX"], 2.4, l["vuZ"]), (math.sin(a) * math.cos(b), -math.sin(b), math.cos(a) * math.cos(b)), 60, (j["x"], j["z"]))))
+                    images.append((f"b_{l['id']}_{k}", s.rendre((l["vuX"], 2.4, l["vuZ"]), (math.sin(a) * math.cos(b), -math.sin(b), math.cos(a) * math.cos(b)), CHAMP, (j["x"], j["z"]))))
         for mot in vues:
             if mot.startswith("vue:"):        # vue:x:y:z:lacet:inclinaison
                 x, y, z, a, b = (float(t) for t in mot[4:].split(":"))
                 a, b = math.radians(a), math.radians(b)
-                images.append((mot.replace(":", "_"), s.rendre((x, y, z), (math.sin(a) * math.cos(b), -math.sin(b), math.cos(a) * math.cos(b)), 60, (j["x"], j["z"]))))
+                images.append((mot.replace(":", "_"), s.rendre((x, y, z), (math.sin(a) * math.cos(b), -math.sin(b), math.cos(a) * math.cos(b)), CHAMP, (j["x"], j["z"]))))
         for n, i in images:
             i.save(f"{sortie}/{nom}_{n}.jpg", quality=90)
             print(nom, n)

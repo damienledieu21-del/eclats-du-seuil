@@ -86,7 +86,7 @@ vec3 image(vec3 c, vec3 w) { return mix(c, brume, clamp((distance(w, oeil) - bru
 """
 
 PIXEL = LUMIERE + """
-uniform sampler2D _BaseMap, _BumpMap, _Detail; uniform vec4 reglage; uniform vec3 lueur, etat; uniform float temps, code, vif;
+uniform sampler2D _BaseMap, _BumpMap, _Detail; uniform vec4 reglage; uniform float filon; uniform vec3 lueur, etat; uniform float temps, code, vif;
 in vec3 w; in vec3 g; in vec4 tg; in vec2 q; in vec3 lieu; in vec3 lum; in vec3 ven; in vec4 mat; out vec4 o;
 void main() {
   vec3 geo = normalize(g), t = normalize(tg.xyz), v = normalize(oeil - w);
@@ -100,9 +100,9 @@ void main() {
     for (int i = 0; i < int(_EdsLampesNombre); i++) { vec3 x = _EdsLampes[i].xyz - w; float e2 = dot(x, x), b = clamp(1.0 - e2 * e2 * _EdsLampes[i].w * _EdsLampes[i].w, 0.0, 1.0); c += cuite * 0.96 * _EdsLampesTeinte[i].rgb * b * b / e2 * clamp(dot(n, normalize(x)), 0.0, 1.0); }
     o = vec4(image(c, w), 1.0); return;
   }
-  ObjetPoint s = ObjetCalcul(_Detail, cuite, mat, code, reglage, lieu, w.y, geo, n, v, distance(w, oeil), lueur, temps);
+  ObjetPoint s = ObjetCalcul(_Detail, cuite, mat, code, reglage, filon, lieu, w.y, geo, n, v, distance(w, oeil), lueur, temps);
   vec3 diffus = s.couleur * 0.96 * (1.0 - s.metal), f0 = mix(vec3(0.04), s.couleur, s.metal);
-  vec3 douce = (ObjetFond(s.normale, fondCouleur, 1.0) + ambiance(s.normale) + ObjetLampesFin(lum, ven, geo, s.normale)) * s.creux;
+  vec3 douce = (ObjetFond(s.normale, fondCouleur, 1.0) + ambiance(s.normale) * OBJET_AMBIANCE + ObjetLampesFin(lum, ven, geo, s.normale)) * s.creux;
   vec3 c = douce * diffus;
   float lg = max(length(ven), 1e-4), ec = pow(clamp(dot(s.normale, normalize(ven / lg + v)), 0.0, 1.0), exp2(s.lisse * 7.0 + 1.5)) * (0.5 + 6.0 * s.lisse * s.lisse);
   c += f0 * (douce * 0.35 + lum * ec * s.creux);
@@ -114,7 +114,7 @@ void main() {
 EAU = LUMIERE + """
 uniform sampler2D _Detail; uniform vec3 bord, large; uniform vec4 ecume; uniform vec2 courant; uniform float temps;
 in vec3 w; in vec3 g; in vec4 tg; in vec2 q; in vec3 lieu; in vec3 lum; in vec3 ven; in vec4 mat; out vec4 o;
-void main() { vec3 v = normalize(oeil - w); vec4 c = EauCalcul(_Detail, w, mat.r, v, ObjetFond(vec3(0, 1, 0), fondCouleur, 1.0) + ambiance(vec3(0, 1, 0)), bord, large, ecume, courant, temps);
+void main() { vec3 v = normalize(oeil - w); vec4 c = EauCalcul(_Detail, w, mat.r, v, ObjetFond(vec3(0, 1, 0), fondCouleur, 1.0) + ambiance(vec3(0, 1, 0)) * OBJET_AMBIANCE, bord, large, ecume, courant, temps);
   vec2 k = EauPente(w.xz, courant, temps, 1.0); vec3 n = normalize(vec3(-k.x, 1.0, -k.y)), vl = lanterne.xyz - w; float d2 = dot(vl, vl), bd = clamp(1.0 - d2 * d2 * lanterne.w * lanterne.w, 0.0, 1.0); vec3 l = vl / sqrt(d2), f = lanterneTeinte * bd * bd / d2;
   c.rgb += f * (mix(bord, large, mat.r) * clamp(l.y, 0.0, 1.0) + pow(clamp(dot(n, normalize(l + v)), 0.0, 1.0), 300.0) * 3.0); o = vec4(image(c.rgb, w), c.a); }"""
 
@@ -240,7 +240,7 @@ class Atelier:
         self.plein.render()
         return Image.frombytes("RGB", self.taille, self.net.read(components=3)).transpose(Image.FLIP_TOP_BOTTOM)
 
-    def dessiner(self, dessins, oeil, cible, vp, avant=False, sale=(0.52, 0.44, 0.36, 0.35), lampes=None, sol=None, lanterne=((-1.6, 2.6, -3.2), 8.0, 16.0), temps=2.0, eaux=(), lueurs=None, gens=(), vraies=(),
+    def dessiner(self, dessins, oeil, cible, vp, avant=False, sale=(0.52, 0.44, 0.36, 0.35), lampes=None, sol=None, fond_vers=(-0.196, 0.9397, -0.28), lanterne=((-1.6, 2.6, -3.2), 8.0, 16.0), temps=2.0, eaux=(), lueurs=None, gens=(), vraies=(),
                  brume=(0.05, 0.056, 0.075), brume_ou=(10.0, 40.0), fond=None, fond_objets=(0.16, 0.42, 0.35, 1.0)):
         """Dans l'image en cours : les objets, l'eau, les lueurs. sol : la couleur du sol et du mur simples, None sans eux. gens : des personnages (« Lit »), éclairés par les lampes « vraies »."""
         lampes = lampes if lampes is not None else [((1.9, 2.2, 1.45), (1.0, 0.62, 0.30), 7.0, 11.0)]
@@ -256,7 +256,9 @@ class Atelier:
                         prog[nom].write(a[:prog[nom].array_length].astype(np.float32).tobytes())
                 self.regle(prog, _EdsLampesNombre=float(len(liste)))
         poser_lampes(lampes)
-        communs = dict(oeil=oeil, fondCouleur=lin((0.72, 0.78, 0.9)) * 0.9 if fond is None else fond, fondVers=(-0.196, 0.9397, -0.28), haut=lin((0.15, 0.16, 0.19)), cote=lin((0.12, 0.128, 0.152)), bas=lin((0.0675, 0.072, 0.0855)),
+        fond = lin((0.72, 0.78, 0.9)) * 0.9 if fond is None else np.asarray(fond, float)
+        autour = lin((0.15, 0.16, 0.19)) + fond * 0.32      # DungeonGlow.Around, FillAimed
+        communs = dict(oeil=oeil, fondCouleur=fond * 0.85, fondVers=fond_vers, haut=autour, cote=autour * 0.8, bas=autour * 0.5,
                        brume=lin(brume), brumeOu=brume_ou, lanterne=(*lanterne[0], 1 / lanterne[2] ** 2), lanterneTeinte=lin((1.0, 0.88, 0.72)) * lanterne[1], avant=1.0 if avant else 0.0, temps=temps,
                        _EdsObjet=(1.0, 9.0, 18.0, 1.0), _EdsObjetSale=sale, _EdsObjetFond=fond_objets)
         for prog in (self.objet, self.decor, self.eau):
@@ -277,7 +279,7 @@ class Atelier:
                 self.objet["_BaseMap"].value, self.objet["_BumpMap"].value = 0, 1
                 self.objet["pose"].write(d["pose"].T.astype(np.float32).tobytes())
                 r = d.get("reglage", (0.45, 0.0, 0.2, 0.0))
-                self.regle(self.objet, reglage=r, base=d.get("base", (0.56, 0.55, 0.55)), lueur=d.get("lueur", (0, 0, 0)), etat=d.get("etat", (0, 0, 0)), code=0.0 if "couleur" in d else 1.0, vif=1.0 if "couleur" in d else 0.72)
+                self.regle(self.objet, reglage=r, filon=d.get("filon", 0.0), base=d.get("base", (0.56, 0.55, 0.55)), lueur=d.get("lueur", (0, 0, 0)), etat=d.get("etat", (0, 0, 0)), code=0.0 if "couleur" in d else 1.0, vif=1.0 if "couleur" in d else 0.72)
                 self.tableau(self.objet, d["tampon"]).render()
         objets_de(dessins)
         if gens:
@@ -380,14 +382,39 @@ def kit(atelier, chemin):
     texte = (RACINE / "src" / "EdS.Runtime" / "PropMatter.cs").read_text(encoding="utf-8")
     noms = dict(Plain=(1, 1, 1), Dark=(0, 0, 0), Seuil=(1.15, 0.62, 2.1), Ice=(0.5, 1.15, 1.9))
     trouve = re.search(r'\["' + nom + r'"\] = new KitMatter\((.*)\),\n', texte)
-    nuance, cristal, lisse, humide, base, lueur = eval("(" + trouve.group(1) + ")", noms) if trouve else (0.7, 0, 0.2, 0, (1, 1, 1), (0, 0, 0))
+    nuance, cristal, lisse, humide, base, lueur, *filon = eval("(" + trouve.group(1) + ")", noms) if trouve else (0.7, 0, 0.2, 0, (1, 1, 1), (0, 0, 0))
     base_image = JEU / "Modeles" / "Resources" / str(d["kit"]) / nom
     p = d["p"].reshape(-1, 3).copy()
     p -= [(p[:, 0].min() + p[:, 0].max()) / 2, p[:, 1].min(), (p[:, 2].min() + p[:, 2].max()) / 2]
     k = 1.7 / max(np.ptp(p, 0))
     p = p * k
     return dict(tampon=atelier.tampon(p, d["n"].reshape(-1, 3), d["t"].reshape(-1, 4), d["uv"].reshape(-1, 2), np.zeros((len(p), 4), np.float32)), pose=np.eye(4), couleur=atelier.image(str(base_image) + "_couleur.jpg", True, QUART),
-                relief=atelier.image(str(base_image) + "_normale.png", False, QUART), reglage=(nuance, cristal, lisse, humide), base=base, lueur=lueur, bornes=(p.min(0), p.max(0)))
+                relief=atelier.image(str(base_image) + "_normale.png", False, QUART), reglage=(nuance, cristal, lisse, humide), base=base, lueur=lueur, filon=filon[0] if filon else 0.0, bornes=(p.min(0), p.max(0)), taille=1 / k)
+
+
+def recoltes(atelier, zone, maillages):
+    """Les filons et les cristaux à récolter du dessous (WorldMarkers.LotCNode), à leur taille vraie."""
+    liens = (RACINE / "src" / "EdS.Runtime" / "LotCModels.cs").read_text(encoding="utf-8")
+    dessins = []
+
+    def noeuds(o):
+        if isinstance(o, dict):
+            if "profession" in o and "position" in o:
+                yield o
+            for v in o.values():
+                yield from noeuds(v)
+        elif isinstance(o, list):
+            for v in o:
+                yield from noeuds(v)
+    for n in noeuds(json.loads((RACINE / "data" / "v0" / "world" / "crafting.json").read_text(encoding="utf-8"))):
+        trouve = re.search(r'Linked\("(C_RE_\w+)"[^;]*"node:' + re.escape(n["id"]) + '"', liens)
+        if n.get("zone") != zone or not trouve or not (pathlib.Path(maillages) / (trouve.group(1) + ".npz")).exists():
+            continue
+        m = kit(atelier, pathlib.Path(maillages) / (trouve.group(1) + ".npz"))
+        e = m["taille"] * (1 if trouve.group(1).startswith(("C_RE_MI_", "C_RE_O12_")) else 2)
+        m["pose"] = place(n["position"][0], 0, n["position"][1]) @ tour("y", sum(map(ord, n["id"])) % 360) @ np.diag([e, e, e, 1.0])
+        dessins.append(m)
+    return dessins
 
 
 def lieu(atelier, chemin, maillages, murs=True):
@@ -423,6 +450,7 @@ def lieu(atelier, chemin, maillages, murs=True):
         sy = k["hauteur"] / t[1] if k["hauteur"] > 0 else max(sx, sz)
         m["pose"] = place((a + c) / 2, 0, (b + e) / 2) @ (tour("y", 90) if tourne else np.eye(4)) @ np.diag([sx, sy, sz, 1.0])
         dessins.append(m)
+    dessins += recoltes(atelier, "zone." + pathlib.Path(chemin).stem, maillages)
     eaux = []
     for e in d["eaux"]:
         p = np.array(e["p"], np.float32).reshape(-1, 4)
@@ -441,9 +469,9 @@ def lieu(atelier, chemin, maillages, murs=True):
 SALE = {"Mine": (0.50, 0.41, 0.33, 0.12), "Crypt": (0.50, 0.48, 0.44, 0.15), "Sewer": (0.34, 0.38, 0.24, 0.65), "Gallery": (0.44, 0.40, 0.50, 0.1), "Drowned": (0.32, 0.42, 0.36, 0.85)}   # DungeonGlow.Grime
 
 
-def fond_ici(d, x, z):
-    """Lumière sans source au point (DungeonGlow.Ambience, sur une grille d'un mètre)."""
-    n, v = d["fond"]["large"], d["fond"]["v"]
+def fond_ici(d, x, z, quoi="v"):
+    """Lumière sans source au point (DungeonGlow.Ambience, sur une grille d'un mètre) ; « sens » : d'où elle vient (DungeonGlow.Side)."""
+    n, v = d["fond"]["large"], d["fond"][quoi]
     i, k = min(n - 1, max(0, round(x - d["aire"][0]))), min(len(v) // n - 1, max(0, round(z - d["aire"][1])))
     return None if os.environ.get("FOND_AVANT") else v[k * n + i]
 
@@ -471,6 +499,7 @@ def ensemble(demande, maillages, sortie):
     fond.decor = [(dessin, (0, 0, 0, 1), fond.blanc, 0.0)]
     for v in vues or ["jeu"]:
         x, z = jeu["x"], jeu["z"]
+        porte = None      # une photo de la tournée : le héros, et sa lanterne, sont restés à la porte
         gens = []
         if v == "jeu":
             oeil, vers = np.array([jeu["ox"], jeu["oy"], jeu["oz"]]), np.array([x - jeu["ox"], 1.6 - jeu["oy"], z - jeu["oz"]])
@@ -482,6 +511,7 @@ def ensemble(demande, maillages, sortie):
             else:
                 l = next(l for l in s["lieux"] if v.rsplit("_", 1)[0] == l["id"])
                 oeil, lacet, bas = np.array([l["vuX"], 2.4, l["vuZ"]]), (40, 220)[int(v.rsplit("_", 1)[1])], 8
+                porte = x, z
             a, b = math.radians(lacet), math.radians(bas)
             vers = np.array([math.sin(a) * math.cos(b), -math.sin(b), math.cos(a) * math.cos(b)])
             x, z = oeil[0], oeil[2]
@@ -493,11 +523,12 @@ def ensemble(demande, maillages, sortie):
             silhouettes.append(dict(tampon=atelier.tampon(q[:, :3], q[:, 3:6], rien, np.zeros((len(q), 2), np.float32), rien), pose=np.eye(4), couleur=atelier.plein_gris, base=(1, 1, 1)))
         proches = sorted(lampes, key=lambda l: (l[0][0] - x) ** 2 + (l[0][2] - z) ** 2)[:3]
         proches = [l for l in proches if (l[0][0] - x) ** 2 + (l[0][2] - z) ** 2 < 256]
-        vp = enveloppe.vue_de(oeil, vers, 60, taille[0] / taille[1])
+        vp = enveloppe.vue_de(oeil, vers, enveloppe.CHAMP, taille[0] / taille[1])
+        la = porte or (x, z)
         dessin.quoi = dict(dessins=dessins, oeil=oeil, cible=oeil + vers, vp=vp, sale=SALE.get(d["theme"], (0.48, 0.45, 0.40, 0.5)), lampes=lampes, lueurs=lueurs, eaux=eaux, gens=silhouettes, vraies=proches,
-                           lanterne=((x, 2.6, z), 8.0, 16.0), temps=7.3, fond=fond_ici(d, x, z), brume=s["brume"], brume_ou=(s["brumeDe"], s["brumeA"]))
+                           lanterne=((la[0], 2.6, la[1]), 8.0, 16.0), temps=7.3, fond=fond_ici(d, x, z), fond_vers=fond_ici(d, x, z, "sens"), brume=s["brume"], brume_ou=(s["brumeDe"], s["brumeA"]))
         fichier = os.path.join(sortie, f"{nom}_{v.replace(',', '_')}.jpg")
-        fond.rendre(oeil, vers, 60, (x, z)).save(fichier, quality=90)
+        fond.rendre(oeil, vers, enveloppe.CHAMP, la).save(fichier, quality=90)
         print(fichier)
 
 

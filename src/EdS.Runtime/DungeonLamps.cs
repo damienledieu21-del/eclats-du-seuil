@@ -75,8 +75,8 @@ namespace EdS.Runtime
     /// </summary>
     public static class DungeonLamps
     {
-        private static readonly (double R, double G, double B) Fire = (1.0, 0.70, 0.45), Oil = (1.0, 0.74, 0.50), Wax = (1.0, 0.78, 0.56), Seuil = (0.70, 0.45, 1.0), Ice = (0.45, 0.78, 1.0),
-            Algae = (0.25, 0.85, 0.72);
+        private static readonly (double R, double G, double B) Fire = (1.0, 0.70, 0.45), Oil = (1.0, 0.74, 0.50), Wax = (1.0, 0.78, 0.56), Seuil = (0.70, 0.45, 1.0), Shard = (0.80, 0.64, 1.0), Ice = (0.45, 0.78, 1.0),
+            Algae = (0.25, 0.85, 0.72);   // V3.28.2 : Shard, le violet des galeries, plus pâle sur la roche que Seuil (cristaux de la mine, failles, gouffre) : le basalte reste gris
 
         /// <summary>Écart (m) entre deux lampes ajoutées au mur, et leur nombre au plus ; 0 : aucune.</summary>
         internal static (double Spacing, int Most) Added(DungeonTheme theme) => theme switch
@@ -104,7 +104,13 @@ namespace EdS.Runtime
         {
             void Lamp(DungeonLampKind kind, double height, (double R, double G, double B) color, double range, double power) =>
                 lamps.Add(new DungeonLamp(b.Id, kind, b.X, height, b.Z, color, range, power));
-            if (MineLooks.PieceFor(b.Id) == MinePiece.Prop) { Lamp(DungeonLampKind.Lantern, 2.4, Oil, 11, 7); return; }
+            if (MineLooks.PieceFor(b.Id) == MinePiece.Prop)
+            {
+                // V3.28.2 : une lanterne pendue à une potence, du côté le plus ouvert ; au cœur du poteau, on ne voyait qu'un halo sans lanterne.
+                (double nx, double nz) = Open(plan, b);
+                lamps.Add(new DungeonLamp(b.Id, DungeonLampKind.Lantern, b.X + nx * (b.Width / 2 + 0.14), 2.36, b.Z + nz * (b.Depth / 2 + 0.14), Oil, 11, 7, true, nx, nz));
+                return;
+            }
             if (MineLooks.PieceFor(b.Id) == MinePiece.Crystals) { Lamp(DungeonLampKind.Crystal, 1.3, Seuil, 17, 13); return; }
             if (CaveLooks.PieceFor(b.Id) == CavePiece.Crystals) { Lamp(DungeonLampKind.Crystal, 0.9, Ice, 11, 6); return; }
             switch (CryptLooks.PieceFor(b.Id))
@@ -122,9 +128,9 @@ namespace EdS.Runtime
             if (DrownedLooks.PieceFor(b.Id) == DrownedPiece.Algae) { Lamp(DungeonLampKind.Glow, 0.5, Algae, 10, 4.5); return; }
             switch (GalleryLooks.PieceFor(b.Id))
             {
-                case GalleryPiece.GiantShard: Lamp(DungeonLampKind.Crystal, 2.2, Seuil, 15, 12); return;
-                case GalleryPiece.Crystals: Lamp(DungeonLampKind.Crystal, 0.8, Seuil, 9, 4); return;
-                case GalleryPiece.Altar: Lamp(DungeonLampKind.Crystal, 1.8, Seuil, 14, 10); return;
+                case GalleryPiece.GiantShard: Lamp(DungeonLampKind.Crystal, 2.2, Shard, 15, 12); return;
+                case GalleryPiece.Crystals: Lamp(DungeonLampKind.Crystal, 0.8, Shard, 9, 4); return;
+                case GalleryPiece.Altar: Lamp(DungeonLampKind.Crystal, 1.8, Shard, 14, 10); return;
                 case GalleryPiece.Chasm:
                     // Le gouffre luit sur toute sa longueur : une lueur tous les 7 m environ, sous le sol.
                     int n = Math.Max(1, (int)Math.Round(b.Width / 7));
@@ -132,6 +138,22 @@ namespace EdS.Runtime
                         lamps.Add(new DungeonLamp(b.Id + (i == 0 ? "" : "_" + i), DungeonLampKind.Glow, b.X0 + b.Width * (i + 0.5) / n, -0.9, b.Z, Seuil, 12, 5));
                     return;
             }
+        }
+
+        /// <summary>Le côté d'un étai d'où la lanterne éclaire le plus loin : celui dont la roche est la plus éloignée, à 2, 4 et 6 m.</summary>
+        private static (double Nx, double Nz) Open(DungeonPlan plan, DungeonBox b)
+        {
+            (double Nx, double Nz) best = (0, -1);
+            double most = double.MinValue;
+            foreach ((double nx, double nz) in new[] { (0.0, -1.0), (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0) })
+            {
+                double free = 0;
+                for (int i = 1; i <= 3; i++) free += Math.Min(3, -plan.Rock(b.X + nx * 2 * i, b.Z + nz * 2 * i));
+                if (free <= most + 1e-6) continue;
+                most = free;
+                best = (nx, nz);
+            }
+            return best;
         }
 
         private static void OfDoor(DungeonPlan plan, DungeonDoor d, List<DungeonLamp> lamps)
@@ -177,7 +199,7 @@ namespace EdS.Runtime
         {
             (double spacing, int most) = Added(plan.Theme);
             if (most == 0) return;
-            var spots = new List<(double Score, double X, double Z, double Nx, double Nz)>();
+            var spots = new List<(double Score, double X, double Z, double Nx, double Nz, bool Outer)>();
             // Cristaux et algues sortent de la roche : il leur faut le recul du bord de l'aire, qu'une paroi du plan n'a pas.
             bool deep = plan.Theme == DungeonTheme.Cave || plan.Theme == DungeonTheme.Gallery;
             foreach (DungeonEdge e in plan.Edges)
@@ -191,7 +213,7 @@ namespace EdS.Runtime
                     double px = x + e.Nx * 0.6, pz = z + e.Nz * 0.6;
                     if (plan.Boxes.Any(b => b.Kind != DungeonSolid.Wall && b.Kind != DungeonSolid.Water && b.Distance(px, pz) < 0.9)) continue;
                     double way = WayDistance(plan, x, z);
-                    spots.Add((way + 1.5 * Hash(x, z, 17), x, z, e.Nx, e.Nz));
+                    spots.Add((way + 1.5 * Hash(x, z, 17), x, z, e.Nx, e.Nz, e.Outer));
                 }
             }
             int added = 0;
@@ -200,22 +222,25 @@ namespace EdS.Runtime
                 if (added >= most) break;
                 if (lamps.Any(l => l.Kind != DungeonLampKind.Day && Far(l.X, l.Z, s.X, s.Z) < spacing)) continue;
                 added++;
-                lamps.Add(WallLamp(plan.Theme, added, s.X, s.Z, s.Nx, s.Nz));
+                lamps.Add(WallLamp(plan.Theme, added, s.X, s.Z, s.Nx, s.Nz, s.Outer));
             }
         }
 
-        private static DungeonLamp WallLamp(DungeonTheme theme, int rank, double x, double z, double nx, double nz)
+        private static DungeonLamp WallLamp(DungeonTheme theme, int rank, double x, double z, double nx, double nz, bool outer)
         {
-            const double off = -0.12;   // la flamme se tient dans le retrait du mur, jamais dans l'aire
+            // La flamme se tient dans le retrait du mur, jamais dans l'aire. V3.28.2 : une paroi maçonnée au milieu d'une salle n'a pas de retrait, la lampe y était
+            // murée et seul son halo traversait la pierre : elle pend devant, et la torche plus haut, son pied au-dessus des têtes.
+            bool flush = !outer && (theme == DungeonTheme.Crypt || theme == DungeonTheme.Sewer);
+            double off = flush ? 0.14 : -0.12;
             double fx = x + nx * off, fz = z + nz * off;
             switch (theme)
             {
                 case DungeonTheme.Mine: return new DungeonLamp("lanterne_mur_" + rank, DungeonLampKind.Lantern, fx, 2.3, fz, Oil, 11, 6.5, true, nx, nz);
                 case DungeonTheme.Sewer: return new DungeonLamp("lanterne_mur_" + rank, DungeonLampKind.Lantern, fx, 2.4, fz, Oil, 11, 6.5, true, nx, nz);
-                case DungeonTheme.Crypt: return new DungeonLamp("torche_mur_" + rank, DungeonLampKind.Torch, fx, 2.2, fz, Fire, 11, 7, true, nx, nz);
+                case DungeonTheme.Crypt: return new DungeonLamp("torche_mur_" + rank, DungeonLampKind.Torch, fx, flush ? 2.75 : 2.2, fz, Fire, 11, 7, true, nx, nz);
                 case DungeonTheme.Cave when rank % 2 == 0: return new DungeonLamp("cristaux_mur_" + rank, DungeonLampKind.Crystal, x + nx * 0.5, 1.2, z + nz * 0.5, Ice, 10, 4.5, true, nx, nz);
                 case DungeonTheme.Cave: return new DungeonLamp("torche_mur_" + rank, DungeonLampKind.Torch, fx, 2.2, fz, Fire, 13, 8, true, nx, nz);
-                case DungeonTheme.Gallery: return new DungeonLamp("fissure_" + rank, DungeonLampKind.Glow, x + nx * 0.5, 1.4, z + nz * 0.5, Seuil, 11, 5.5, true, nx, nz);
+                case DungeonTheme.Gallery: return new DungeonLamp("fissure_" + rank, DungeonLampKind.Glow, x + nx * 0.5, 1.4, z + nz * 0.5, Shard, 11, 5.5, true, nx, nz);
                 case DungeonTheme.Drowned when rank % 3 == 0: return new DungeonLamp("lanterne_mur_" + rank, DungeonLampKind.Lantern, fx, 2.4, fz, Oil, 11, 6.5, true, nx, nz);
                 default: return new DungeonLamp("algues_mur_" + rank, DungeonLampKind.Glow, x + nx * 0.5, 1.0, z + nz * 0.5, Algae, 13, 7, true, nx, nz);
             }

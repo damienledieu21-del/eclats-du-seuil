@@ -16,7 +16,7 @@ namespace EdS.Runtime
             ("humidite", 1.0, 0, 2),
             ("jour", 1.0, 0, 4),           // jour qui entre par les portes
             ("lueurs", 1.0, 0, 4),         // cristaux, algues, joints du Seuil
-            ("ambiance", 0.35, 0, 2),      // part de la lumière d'ambiance (CaveLooks.Ambient)
+            ("ambiance", 0.10, 0, 2),      // part de la lumière d'ambiance (DungeonGlow.Around, faite pour les personnages ; 0,35 de CaveLooks.Ambient avant la V3.28.2)
             ("fond", 0.10, 0, 2),          // part de la lumière principale (CaveLooks.FillIntensity)
             ("ombre", 0.45, 0, 1),         // ombre portée au sol sur la lumière cuite
             ("vacillement", 0.05, 0, 0.5), // des flammes

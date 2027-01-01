@@ -756,7 +756,9 @@ namespace EdS.Runtime
                 double way = p.Half * t, sx = dx * Math.Sin(t), sz = dz * Math.Sin(t), sv = -cu;
                 int q = Put(b, x, y, z, e.Nx, 0, e.Nz, sx, sv, sz, way * 1.6, 0), r = Put(b, xo, yo, zo, e.Nx, 0, e.Nz, sx, sv, sz, way * 1.6, ring);
                 double ex = (e.Bx - e.Ax) / e.Length, ez = (e.Bz - e.Az) / e.Length;
-                int s = Put(b, xo, yo, zo, ex * cu, sy, ez * cu, sx, sv, sz, way * 1.6, 0), w = Put(b, xb, yo, zb, ex * cu, sy, ez * cu, sx, sv, sz, way * 1.6, 0.1);
+                // V3.28.2 : la tranche du bandeau regarde à moitié la salle, comme une arête usée : à l'équerre, elle faisait un trait noir autour de chaque arc.
+                double bx = ex * cu + e.Nx * 1.3, bz = ez * cu + e.Nz * 1.3;
+                int s = Put(b, xo, yo, zo, bx, sy, bz, sx, sv, sz, way * 1.6, 0), w = Put(b, xb, yo, zb, bx, sy, bz, sx, sv, sz, way * 1.6, 0.1);
                 if (i > 0)
                 {
                     b.Quad(ia, ib, r, q);

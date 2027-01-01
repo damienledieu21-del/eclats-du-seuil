@@ -165,7 +165,8 @@ public sealed class V3281DessousObjetsTests
         Assert.True(PropMatter.OfCell("fer").Metal > 0.5 && PropMatter.OfCell("verre_vert").Relief == 0);
         // Chaque réglage est celui d'un modèle livré.
         string[] kits = { "Grotte", "Mines", "Crypte", "Egouts", "Galeries", "Noyees" };
-        Assert.All(PropMatter.Tuned, m => Assert.Contains(kits, k => File.Exists(Root("unity", "Assets", "EdS", "Modeles", "Resources", k, m + ".fbx"))));
+        Assert.All(PropMatter.Tuned, m => Assert.True(kits.Any(k => File.Exists(Root("unity", "Assets", "EdS", "Modeles", "Resources", k, m + ".fbx")))
+            || File.Exists(Root("unity", "Assets", "EdS", "Modeles", "LotC", "08_Recoltes", m, m + ".fbx")), m));   // V3.28.2 : et les récoltes du lot C
     }
 
     // --- Détails ---------------------------------------------------------------------------------------------------------------------------------
@@ -339,8 +340,10 @@ public sealed class V3281DessousObjetsTests
             for (double z = plan.Z0 + 1; z < plan.Z1; z += 2)
             {
                 (double r, double g, double b) = DungeonGlow.Ambience(plan, lamps, x, z, 1);
-                Assert.True(r >= old.R * DungeonGlow.FillFar - 1e-9 && g >= old.G * DungeonGlow.FillFar - 1e-9 && b >= old.B * DungeonGlow.FillFar - 1e-9, "trop noir");
-                Assert.True(Math.Max(r, Math.Max(g, b)) <= old.B * DungeonGlow.FillFar + DungeonGlow.FillMost + 1e-9, "brûlé");
+                // V3.28.2 : la teinte suit le thème (un remplissage bleu rendait les personnages gris dans une mine), la clarté reste.
+                double Clarity(double cr, double cg, double cb) => 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
+                Assert.True(Clarity(r, g, b) >= 0.9 * Clarity(old.R, old.G, old.B) * DungeonGlow.FillFar, "trop noir");
+                Assert.True(Math.Max(r, Math.Max(g, b)) <= 1.25 * old.B * DungeonGlow.FillFar + DungeonGlow.FillMost + 1e-9, "brûlé");
                 (double nr, double ng, double nb) = DungeonGlow.Ambience(plan, lamps, x, z, 0);
                 Assert.True(nr <= r && ng <= g && nb <= b);
             }
@@ -390,7 +393,7 @@ public sealed class V3281DessousObjetsTests
         Assert.Matches(new Regex(@"return \(couleur \* [^;]*\+ \(float3\([^;]*\) \* vif\) \* saturate\(y \* 12\.0\);"), hlsl);
         foreach (DungeonGlint kind in Enum.GetValues<DungeonGlint>())
         {
-            string name = new[] { "FLAMME", "HALO", "BRAISE", "POUSSIERE", "GOUTTE", "JOUR", "ECLAT", "BRUME", "FUMEE" }[(int)kind];
+            string name = new[] { "FLAMME", "HALO", "BRAISE", "POUSSIERE", "GOUTTE", "JOUR", "ECLAT", "BRUME", "FUMEE", "RIDEAU" }[(int)kind];
             Assert.Contains("#define LUEUR_" + name + " " + (int)kind + ".0", hlsl);
         }
         Assert.Contains("#define OBJET_LAMPES " + DungeonGlow.MaxLamps, Game("Objet.hlsl"));

@@ -206,7 +206,10 @@ namespace EdS.Runtime
             int i = (int)gx, k = (int)gz;
             double fx = gx - i, fz = gz - k, open2 = _style.Bounce * (0.55 + 0.45 * shade) * (ny < -0.3 ? 1.15 : ny > 0.5 ? 0.6 : 0.95) * Math.Exp(-Math.Max(0, y - 3) / 5);
             double Read(int q) => Mix(Mix(_bounce[k * _nx + i, q], _bounce[k * _nx + i + 1, q], fx), Mix(_bounce[(k + 1) * _nx + i, q], _bounce[(k + 1) * _nx + i + 1, q], fx), fz) * open2;
-            double br = Read(0), bg = Read(1), bb = Read(2), bd = Read(3), soft = br + bg + bb + bd;
+            double br = Read(0), bg = Read(1), bb = Read(2), bd = Read(3), soft = br + bg + bb + bd, grey = 0.30 * br + 0.45 * bg + 0.25 * bb;
+            br = Mix(br, grey, _style.Plain);
+            bg = Mix(bg, grey, _style.Plain);
+            bb = Mix(bb, grey, _style.Plain);
             weight += soft;
             wy += soft * (ny > 0.3 ? 0.6 : 0);
             double contact = 0.35 + 0.65 * shade;

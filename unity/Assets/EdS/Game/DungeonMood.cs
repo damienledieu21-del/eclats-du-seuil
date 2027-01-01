@@ -48,7 +48,7 @@ namespace EdS.Game
         private double _share;
         private float _waited;
         private bool _shelled, _filled;
-        private Vector3 _fill, _fillWanted;
+        private Vector3 _fill, _fillWanted, _side, _sideWanted;
         private AudioSource _voice, _fire;
         private float _sinceChoice, _sinceSound, _wait = 5f, _dark = 1f;
         private int _sounds, _salt, _fireLamp = -1;
@@ -238,10 +238,15 @@ namespace EdS.Game
             {
                 (double r, double g, double b) = DungeonGlow.Ambience(_plan, _lamps, hero.x, hero.z, 1f - StyleWorld.NightShare);
                 _fillWanted = new Vector3((float)r, (float)g, (float)b);
+                (double x, double y, double z) = DungeonGlow.Side(_plan, _lamps, hero.x, hero.z, 1f - StyleWorld.NightShare);
+                _sideWanted = new Vector3((float)x, (float)y, (float)z);
             }
-            _fill = _filled ? Vector3.Lerp(_fill, _fillWanted, 1f - Mathf.Exp(-2.5f * deltaTime)) : _fillWanted;
+            float step = 1f - Mathf.Exp(-2.5f * deltaTime);
+            _fill = _filled ? Vector3.Lerp(_fill, _fillWanted, step) : _fillWanted;
+            _side = _filled ? Vector3.Lerp(_side, _sideWanted, step) : _sideWanted;   // toujours au-dessus de l'horizon : jamais nulle
             _filled = true;
             StyleWorld.SetCaveFill(_fill.x, _fill.y, _fill.z);
+            StyleWorld.SetCaveSide(_side, _fill);
         }
 
         /// <summary>Ce qu'une lampe donne maintenant : une flamme vacille, le jour suit l'heure.</summary>
@@ -280,6 +285,25 @@ namespace EdS.Game
                 Puffs[name] = mesh;
             }
             Glints(mesh, name, parent, material);
+        }
+
+        /// <summary>V3.28.2 : le rideau d'eau d'une porte, posé en <paramref name="at"/>, ouvert vers la salle (<paramref name="inward"/>) ; null sans le shader des lueurs.</summary>
+        internal static GameObject Curtain(Transform parent, Vector3 at, Vector3 inward, string name)
+        {
+            Material material = GlintMaterial();
+            if (material == null) return null;
+            string key = "rideau " + Mathf.RoundToInt(inward.x) + " " + Mathf.RoundToInt(inward.z);
+            if (!Puffs.TryGetValue(key, out Mesh mesh) || mesh == null)
+            {
+                mesh = GlintMesh(DungeonGlow.Curtain(4.6, 4.4, inward.x, inward.z), "Lueurs : " + key);
+                mesh.bounds = new Bounds(new Vector3(0f, 2.1f, 0f), new Vector3(6f, 5f, 6f));
+                Puffs[key] = mesh;
+            }
+            var holder = new GameObject(name);
+            holder.transform.SetParent(parent, false);
+            holder.transform.position = at;
+            Glints(mesh, key, holder.transform, material);
+            return holder;
         }
 
         /// <summary>Le feu d'un brasero d'énigme de hauteur <paramref name="height"/>, sous <paramref name="parent"/>.</summary>

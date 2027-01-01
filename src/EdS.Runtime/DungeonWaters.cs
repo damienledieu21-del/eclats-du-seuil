@@ -204,7 +204,7 @@ namespace EdS.Runtime
         /// <summary>Couleurs linéaires de l'eau d'un thème (au bord, au large), part d'écume ou de crasse qui flotte, et force du courant (m/s).</summary>
         public static ((double R, double G, double B) Edge, (double R, double G, double B) Deep, (double R, double G, double B) Scum, double ScumShare, double Flow) Of(DungeonTheme theme) => theme switch
         {
-            DungeonTheme.Sewer => ((0.060, 0.066, 0.026), (0.010, 0.014, 0.006), (0.075, 0.085, 0.035), 0.55, 0.10),
+            DungeonTheme.Sewer => ((0.078, 0.086, 0.040), (0.017, 0.023, 0.012), (0.075, 0.085, 0.035), 0.55, 0.10),
             DungeonTheme.Drowned => ((0.026, 0.084, 0.080), (0.003, 0.017, 0.019), (0.10, 0.17, 0.15), 0.18, 0.02),
             DungeonTheme.Crypt => ((0.045, 0.045, 0.040), (0.006, 0.007, 0.008), (0.07, 0.07, 0.06), 0.15, 0.0),
             DungeonTheme.Mine => ((0.048, 0.050, 0.046), (0.005, 0.009, 0.012), (0.08, 0.08, 0.075), 0.15, 0.35),

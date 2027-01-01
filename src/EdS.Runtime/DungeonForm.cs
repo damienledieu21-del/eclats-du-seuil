@@ -233,6 +233,11 @@ namespace EdS.Runtime
             var corner = new (double S, double U)[] { (-1, -1), (1, -1), (1, 1), (-1, 1) };
             var grow = new double[n + 1];
             for (int i = 0; i <= n; i++) grow[i] = 1 + 0.10 * (Dice.Next() - 0.5);
+            if (wood >= 1 && Math.Min(wide, high) > 0.1)   // une planche garde ses quatre faces
+            {
+                Hewn(b, new[] { (ax, ay, az), (dx, dy, dz), (sx, sy, sz), (ux, uy, uz) }, l, wide, high, grow, dirt, tint, shift);
+                return;
+            }
             for (int f = 0; f < 4; f++)
             {
                 (double s0, double u0) = corner[f];
@@ -266,6 +271,76 @@ namespace EdS.Runtime
                         Tx = (float)sx, Ty = (float)sy, Tz = (float)sz, U = (float)(corner[k].S * wide / 2 + shift), V = (float)(corner[k].U * high / 2), Wood = wood, Dirt = dirt + 0.2f, Tint = tint - 0.3f, Glow = glow,
                     });
                 b.Quad(c[0], c[1], c[2], c[3]);
+            }
+        }
+
+        /// <summary>
+        /// V3.28.2 : une pièce de bois équarrie. Ses arêtes sont abattues, d'une largeur qui change le long du fil, et plus claires, là où les mains et les outils
+        /// passent ; ses bouts s'arrondissent et s'assombrissent. <paramref name="frame"/> : départ, sens, côté, dessus.
+        /// </summary>
+        private void Hewn(ShellBuilder b, (double X, double Y, double Z)[] frame, double length, double wide, double high, double[] grow, float dirt, float tint, float shift)
+        {
+            int n = grow.Length - 1;
+            double thin = Math.Min(wide, high), most = Math.Min(0.034, 0.17 * thin);
+            (double X, double Y, double Z) from = frame[0], d = frame[1], s = frame[2], u = frame[3];
+            // Anneaux : les bouts (rentrés d'un chanfrein), puis les coupes du milieu.
+            bool blunt = thin > 0.12;
+            int seed = (int)(shift * 1e5);   // pas un tirage de Dice : la suite du lieu reste où elle était
+            var rings = new List<(double T, double Grow, double Worn)>();
+            for (int i = 0; i <= n; i++)
+            {
+                double worn = most * (0.55 + 0.9 * Hash(i, seed, 0, 7)), t = length * i / n;
+                if (i == 0 && blunt) rings.Add((0, grow[0] * (1 - 1.5 * most / thin), worn));
+                rings.Add((blunt && i == 0 ? most : blunt && i == n ? length - most : t, grow[i], worn));
+                if (i == n && blunt) rings.Add((length, grow[n] * (1 - 1.5 * most / thin), worn));
+            }
+            double hw = wide / 2, hh = high / 2;
+            // Huit côtés : face, arête, face… ; chacun va d'un coin abattu au suivant.
+            (double S, double U)[] Section(double g, double w) => new[]
+            {
+                (-hw * g + w, -hh * g), (hw * g - w, -hh * g), (hw * g, -hh * g + w), (hw * g, hh * g - w), (hw * g - w, hh * g), (-hw * g + w, hh * g), (-hw * g, hh * g - w), (-hw * g, -hh * g + w),
+            };
+            var sections = rings.Select(r => Section(r.Grow, Math.Min(r.Worn, 0.4 * thin * r.Grow))).ToArray();
+            var faces = new (double S, double U)[] { (0, -1), (0.7071, -0.7071), (1, 0), (0.7071, 0.7071), (0, 1), (-0.7071, 0.7071), (-1, 0), (-0.7071, -0.7071) };
+            double across = 0;
+            for (int f = 0; f < 8; f++)
+            {
+                bool edge = f % 2 == 1;
+                double span = edge ? most * 1.4 : f % 4 == 0 ? wide : high;
+                double nx = s.X * faces[f].S + u.X * faces[f].U, ny = s.Y * faces[f].S + u.Y * faces[f].U, nz = s.Z * faces[f].S + u.Z * faces[f].U;
+                int before = -1, beforeB = -1;
+                for (int i = 0; i < rings.Count; i++)
+                {
+                    bool tip = blunt && (i == 0 || i == rings.Count - 1);
+                    int P((double S, double U) at, double v) => b.Add(new ShellVertex
+                    {
+                        X = (float)(from.X + d.X * rings[i].T + s.X * at.S + u.X * at.U), Y = (float)(from.Y + d.Y * rings[i].T + s.Y * at.S + u.Y * at.U), Z = (float)(from.Z + d.Z * rings[i].T + s.Z * at.S + u.Z * at.U),
+                        Nx = (float)nx, Ny = (float)ny, Nz = (float)nz, Tx = (float)d.X, Ty = (float)d.Y, Tz = (float)d.Z, U = (float)(rings[i].T + shift), V = (float)(v + f * 0.155 + shift), Wood = 1,
+                        Dirt = tip ? dirt + 0.25f : dirt, Tint = edge ? tint * 0.5f + 0.75f : tint,
+                    });
+                    int p = P(sections[i][f], across), q = P(sections[i][(f + 1) % 8], across + span);
+                    if (i > 0) b.Quad(before, p, q, beforeB);
+                    before = p;
+                    beforeB = q;
+                }
+                across += span;
+            }
+            for (int end = 0; end < 2; end++)
+            {
+                int ring = end == 0 ? 0 : rings.Count - 1, way = end == 0 ? -1 : 1;
+                double t = rings[ring].T;
+                var c = new int[8];
+                for (int k = 0; k < 8; k++)
+                {
+                    (double S, double U) at = sections[ring][k];
+                    c[k] = b.Add(new ShellVertex
+                    {
+                        X = (float)(from.X + d.X * t + s.X * at.S + u.X * at.U), Y = (float)(from.Y + d.Y * t + s.Y * at.S + u.Y * at.U), Z = (float)(from.Z + d.Z * t + s.Z * at.S + u.Z * at.U),
+                        Nx = (float)(d.X * way), Ny = (float)(d.Y * way), Nz = (float)(d.Z * way), Tx = (float)s.X, Ty = (float)s.Y, Tz = (float)s.Z, U = (float)(at.S * 0.5 + shift), V = (float)at.U, Wood = 1,
+                        Dirt = dirt + 0.3f, Tint = tint - 0.4f,
+                    });
+                }
+                for (int k = 1; k < 7; k++) b.Triangle(c[0], c[k], c[k + 1]);
             }
         }
 
@@ -419,9 +494,13 @@ namespace EdS.Runtime
                 Beam(b, x - nx * 0.5, y + 0.34, z - nz * 0.5, x + nx * 0.05, y + 0.34, z + nz * 0.05, 0.05, 0.05, iron);
                 Beam(b, x - nx * 0.38, y - 0.02, z - nz * 0.38, x - nx * 0.06, y + 0.32, z - nz * 0.06, 0.035, 0.035, iron);
                 Beam(b, x, y + 0.16, z, x, y + 0.34, z, 0.02, 0.02, iron);
-                Beam(b, x, y + 0.13, z, x, y + 0.18, z, 0.24, 0.24, iron);
-                Beam(b, x, y - 0.13, z, x, y + 0.13, z, 0.16, 0.16, iron, 0, 1f);
-                Beam(b, x, y - 0.18, z, x, y - 0.13, z, 0.22, 0.22, iron);
+                // V3.28.2 : une vraie lanterne : chapeau à deux étages, quatre montants devant le verre, un fond ; le verre ne brûle plus l'image.
+                Beam(b, x, y + 0.18, z, x, y + 0.23, z, 0.11, 0.11, iron);
+                Beam(b, x, y + 0.13, z, x, y + 0.18, z, 0.23, 0.23, iron);
+                Beam(b, x, y - 0.13, z, x, y + 0.13, z, 0.145, 0.145, iron, 0, 0.45f);
+                foreach ((double s, double t) in new[] { (-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0) })
+                    Beam(b, x + 0.08 * s, y - 0.14, z + 0.08 * t, x + 0.08 * s, y + 0.14, z + 0.08 * t, 0.018, 0.018, iron);
+                Beam(b, x, y - 0.175, z, x, y - 0.13, z, 0.21, 0.21, iron);
             }
         }
     }

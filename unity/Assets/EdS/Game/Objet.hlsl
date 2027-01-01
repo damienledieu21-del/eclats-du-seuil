@@ -60,6 +60,8 @@ half3 ObjetFond(half3 normale, half3 couleur, half ombre)
     return couleur * (lerp(_EdsObjetFond.x, _EdsObjetFond.y, haut * haut) * (1.0h - _EdsObjetFond.z * (1.0h - ombre)) * _EdsObjetFond.w);
 }
 
+#define OBJET_AMBIANCE 0.35   // V3.28.2 : l'ambiance est faite pour les personnages (DungeonGlow.Around) ; un objet a déjà son remplissage
+
 // Normale poussée par un relief (Mikkelsen) : `metres` est la hauteur du relief ici.
 half3 ObjetBosse(half3 normale, float3 px, float3 py, float metres)
 {
@@ -80,8 +82,8 @@ half ObjetTrame(TEXTURE2D_PARAM(details, prise), float3 lieu, float3 lx, float3 
 }
 
 /// lieu : mètres depuis le pivot, aux axes du monde ; hauteur : mètres au-dessus du sol ; matiere : bois, métal, lueur, relief (objets du code) ; code : 1 pour
-/// ceux-là, 0 pour un modèle du kit ; reglage : variation de teinte, cristal, brillant, humidité propre.
-ObjetPoint ObjetCalcul(TEXTURE2D_PARAM(details, prise), half3 cuite, half4 matiere, half code, half4 reglage, float3 lieu, float hauteur, half3 geometrie, half3 normale, half3 vue, float loin,
+/// ceux-là, 0 pour un modèle du kit ; reglage : variation de teinte, cristal, brillant, humidité propre ; filon : part de métal à nu, de la couleur lueurCristal.
+ObjetPoint ObjetCalcul(TEXTURE2D_PARAM(details, prise), half3 cuite, half4 matiere, half code, half4 reglage, half filon, float3 lieu, float hauteur, half3 geometrie, half3 normale, half3 vue, float loin,
     half3 lueurCristal, float temps)
 {
     ObjetPoint p;
@@ -131,6 +133,12 @@ ObjetPoint ObjetCalcul(TEXTURE2D_PARAM(details, prise), half3 cuite, half4 matie
     c = lerp(c, lerp(c * 1.55h + 0.012h, half3(0.30h, 0.29h, 0.28h), metal * 0.5h), arete * 0.62h * (1.0h - cristal));
     c *= 1.0h - 0.52h * fond;
 
+    // Filon (V3.28.2) : des filets de métal qui suivent les contours du grain, plus larges par plages, et quelques grains ; de loin, les grandes plages restent.
+    half veine = saturate(1.0h - abs(moyen - 0.5h - (large - 0.5h) * 0.6h) * lerp(6.0h, 17.0h, pres)) * saturate((large - 0.44h) * 9.0h);
+    veine = filon * saturate(veine * lerp(0.55h, 1.0h, pres) + saturate((fin - 0.66h) * 7.0h) * saturate((large - 0.48h) * 7.0h));
+    c = lerp(c, lueurCristal * (0.30h + 0.55h * fin), veine * 0.85h);
+    metal = max(metal, veine * 0.9h);
+
     // Au pied : crasse du lieu et ombre de contact ; coulures et mouillé.
     half salete = (half)_EdsObjet.w;
     half pied = (half)saturate(1.0 - hauteur / 0.75);
@@ -152,7 +160,7 @@ ObjetPoint ObjetCalcul(TEXTURE2D_PARAM(details, prise), half3 cuite, half4 matie
     half3 teinte = cuite / max(max(cuite.r, max(cuite.g, cuite.b)), 0.02h);
     c *= 1.0h - 0.62h * cristal;
     half coeur = face * face * face * (0.35h + 1.1h * saturate(luma * 3.0h)), bord = (1.0h - face) * (1.0h - face) * (1.0h - face);
-    p.lueur = lueurCristal * (teinte * teinte * teinte * (0.05h + 0.26h * coeur) + teinte * (0.05h * coeur * coeur + 0.07h * bord)) * (cristal * souffle * (0.8h + 0.4h * moyen));
+    p.lueur = lueurCristal * (1.0h - step(0.01h, filon)) * (teinte * teinte * teinte * (0.05h + 0.26h * coeur) + teinte * (0.05h * coeur * coeur + 0.07h * bord)) * (cristal * souffle * (0.8h + 0.4h * moyen));
     // Lueur posée par le code (rune, champignon, braise).
     p.lueur += cuite * (matiere.b * code * 7.0h * souffle);
 
@@ -160,6 +168,7 @@ ObjetPoint ObjetCalcul(TEXTURE2D_PARAM(details, prise), half3 cuite, half4 matie
     p.metal = metal;
     p.lisse = saturate(lerp(reglage.z + (moyen - 0.5h) * 0.18h + 0.25h * arete, 0.42h + 0.30h * (moyen - 0.5h), metal));
     p.lisse = lerp(p.lisse, 0.80h, (1.0h - rugueux) * (1.0h - rugueux) * (1.0h - rugueux) * 0.9h);   // verre, cire, éclat
+    p.lisse = lerp(p.lisse, 0.72h, veine);
     p.lisse = lerp(p.lisse, 0.78h, mouille * 0.85h);
     p.lisse = lerp(p.lisse, 0.86h, cristal * 0.8h);
     p.creux = saturate(1.0h - 0.60h * fond - 0.22h * creuse) * (half)(1.0 - 0.55 * exp(-max(hauteur, 0.0) * 8.0) * saturate(1.0 - geometrie.y));

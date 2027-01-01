@@ -12,6 +12,7 @@ import bpy
 import numpy as np
 
 KITS = ("Grotte", "Mines", "Crypte", "Egouts", "Galeries", "Noyees")
+RECOLTES = os.path.join("LotC", "08_Recoltes")   # V3.28.2 : les filons et les cristaux à récolter, demandés par leur nom (C_RE_MI_D05)
 UNITY = np.array([[-1, 0, 0], [0, 0, 1], [0, -1, 0]], float)   # Blender (z en haut, main droite) vers Unity (y en haut, main gauche)
 
 
@@ -20,7 +21,7 @@ def main():
     voulus = set(sys.argv[3:])
     os.makedirs(sortie, exist_ok=True)
     for kit in KITS:
-        for f in sorted(glob.glob(os.path.join(source, kit, "*.fbx"))):
+        for f in sorted(glob.glob(os.path.join(source, kit, "*.fbx"))) + (sorted(glob.glob(os.path.join(source, "..", RECOLTES, "C_RE_*", "*.fbx"))) if kit == KITS[0] and any(v.startswith("C_RE_") for v in voulus) else []):
             nom = os.path.splitext(os.path.basename(f))[0]
             if voulus and nom not in voulus:
                 continue
@@ -44,7 +45,7 @@ def main():
                     uv.append(coins[l])
                     n.append(boucles[l][:, :3] @ tour.T)
                     t.append(np.concatenate([boucles[l][:, 3:6] @ tour.T, -boucles[l][:, 6:]], 1))
-            np.savez_compressed(os.path.join(sortie, nom + ".npz"), p=np.array(p, np.float32), uv=np.array(uv, np.float32), n=np.array(n, np.float32), t=np.array(t, np.float32), kit=kit)
+            np.savez_compressed(os.path.join(sortie, nom + ".npz"), p=np.array(p, np.float32), uv=np.array(uv, np.float32), n=np.array(n, np.float32), t=np.array(t, np.float32), kit=kit if not nom.startswith("C_RE_") else os.path.join("..", RECOLTES, nom))
             print("maillage", nom, len(p), "triangles", np.ptp(np.array(p).reshape(-1, 3), 0).round(2))
 
 

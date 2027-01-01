@@ -605,6 +605,25 @@ namespace EdS.Game
             _sun.color = new Color((float)LinearColor.ToScreen(r / most), (float)LinearColor.ToScreen(g / most), (float)LinearColor.ToScreen(b / most));
         }
 
+        /// <summary>
+        /// V3.28.2 : d'où vient cette lumière (<see cref="DungeonGlow.Side"/>, longueur 1 ou un peu moins) : du côté des lampes proches, les personnages ont du
+        /// volume et une ombre qui s'en éloigne, sans lumière de plus. Une part du remplissage (<paramref name="fill"/>, linéaire) les éclaire de tous côtés :
+        /// à contre-jour, ils restent lisibles. L'enveloppe n'en prend presque rien et ne porte pas d'ombre.
+        /// </summary>
+        public static void SetCaveSide(Vector3 toLight, Vector3 fill)
+        {
+            if (!Cave || Memory || _sun == null || toLight.y < 0.05f) return;
+            _sun.transform.rotation = Quaternion.LookRotation(-toLight);
+            _sun.intensity *= (float)DungeonGlow.FillAimed;
+            float dark = HeroicDark ? (float)HeroicLooks.DarkFill : 1f;
+            (double r, double g, double b) = DungeonGlow.Around(fill.x, fill.y, fill.z);
+            RenderSettings.ambientSkyColor = Screen(r * dark, g * dark, b * dark);
+            RenderSettings.ambientEquatorColor = Screen(r * dark * 0.8, g * dark * 0.8, b * dark * 0.8);
+            RenderSettings.ambientGroundColor = Screen(r * dark * 0.5, g * dark * 0.5, b * dark * 0.5);
+        }
+
+        private static Color Screen(double r, double g, double b) => new Color((float)LinearColor.ToScreen(r), (float)LinearColor.ToScreen(g), (float)LinearColor.ToScreen(b));
+
         /// <summary>Portée et force de la lanterne du héros : plus courte et un peu plus vive dans le « Noir complet ».</summary>
         private static void LampLight()
         {
@@ -907,7 +926,7 @@ namespace EdS.Game
                 // soient les lumières d'appoint de la machine) : le sol et les murs proches se lisent ; la brume garde le fond dans l'ombre.
                 _sun.intensity = (float)CaveLooks.FillIntensity * fill;
                 _sun.color = new Color((float)CaveLooks.FillColor.R, (float)CaveLooks.FillColor.G, (float)CaveLooks.FillColor.B);
-                _sun.transform.rotation = Quaternion.Euler((float)CaveLooks.FillPitch, 35f, 0f);
+                _sun.transform.rotation = Quaternion.Euler((float)CaveLooks.FillPitch, (float)CaveLooks.FillYaw, 0f);
             }
             Camera camera = _camera != null ? _camera : Camera.main;
             if (camera != null)

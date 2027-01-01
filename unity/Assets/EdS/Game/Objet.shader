@@ -19,6 +19,7 @@ Shader "EdS/Objet"
         _Humide ("Humidité propre", Range(0, 1)) = 0
         _Vif ("Couleurs gardées vives", Range(0, 1)) = 1
         _Code ("Peint par le code (matière dans les sommets)", Range(0, 1)) = 0
+        _Filon ("Métal à nu d'un filon (couleur : lueur)", Range(0, 1)) = 0
         _Lueur ("Lueur des cristaux (linéaire)", Vector) = (0, 0, 0, 1)
         _Etat ("Lueur d'état, runes et éclats (linéaire)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Surface ("Surface", Float) = 0
@@ -48,6 +49,7 @@ Shader "EdS/Objet"
             half _Humide;
             half _Vif;
             half _Code;
+            half _Filon;
             half _Surface;
         CBUFFER_END
         ENDHLSL
@@ -136,7 +138,7 @@ Shader "EdS/Objet"
                 half3 vue = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half3 cuite = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
                 cuite = lerp(dot(cuite, half3(0.3h, 0.59h, 0.11h)).xxx, cuite, _Vif) * _BaseColor.rgb;
-                ObjetPoint p = ObjetCalcul(TEXTURE2D_ARGS(_Detail, sampler_Detail), cuite, input.matiere, _Code, half4(_Nuance, _Cristal, _Smoothness, _Humide), input.lieu,
+                ObjetPoint p = ObjetCalcul(TEXTURE2D_ARGS(_Detail, sampler_Detail), cuite, input.matiere, _Code, half4(_Nuance, _Cristal, _Smoothness, _Humide), _Filon, input.lieu,
                     input.positionWS.y, geometrie, normale, vue, distance(input.positionWS, _WorldSpaceCameraPos), _Lueur.rgb, _Time.y);
 
                 InputData inputData = (InputData)0;
@@ -155,7 +157,7 @@ Shader "EdS/Objet"
                 half creux = min(p.creux, ecran.indirectAmbientOcclusion);
 
                 Light fond = EdsSoleil(input.positionWS);
-                half3 douce = ObjetFond(p.normale, fond.color, fond.shadowAttenuation) + max(SampleSH(p.normale), 0.0h);
+                half3 douce = ObjetFond(p.normale, fond.color, fond.shadowAttenuation) + max(SampleSH(p.normale), 0.0h) * OBJET_AMBIANCE;
                 douce = (douce + ObjetLampesFin(input.lampes.rgb, input.venue, geometrie, p.normale)) * creux;
                 half3 couleur = douce * brdf.diffuse;
                 // Le fer et le mouillé renvoient les lampes : un éclat large du côté d'où elles viennent.

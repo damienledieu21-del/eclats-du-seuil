@@ -44,26 +44,7 @@ namespace EdS.Game
         /// <summary>Donne aux matières d'une copie du modèle <paramref name="model"/> le shader des objets des dessous ; dehors et dans une maison, rien.</summary>
         private void KitLook(GameObject look, string model)
         {
-            if (!_cave || look == null) return;
-            foreach (Renderer renderer in look.GetComponentsInChildren<Renderer>())
-            {
-                Material[] shared = renderer.sharedMaterials;
-                bool changed = false;
-                for (int i = 0; i < shared.Length; i++)
-                {
-                    Material source = shared[i];
-                    if (source == null) continue;
-                    if (!_kitMaterials.TryGetValue(source, out Material kit))
-                    {
-                        kit = DungeonArt.Kit(source, model);
-                        _kitMaterials[source] = kit != null ? Own(kit) : null;
-                    }
-                    if (kit == null) continue;
-                    shared[i] = kit;
-                    changed = true;
-                }
-                if (changed) renderer.sharedMaterials = shared;
-            }
+            if (_cave && look != null) DungeonArt.Dress(look, model, _kitMaterials, m => Own(m));
         }
 
         /// <summary>

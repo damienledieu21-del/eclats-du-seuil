@@ -50,7 +50,36 @@ namespace EdS.Game
             kit.SetFloat("_Smoothness", (float)matter.Smooth);
             kit.SetFloat("_Humide", (float)matter.Wet);
             kit.SetVector("_Lueur", Linear(matter.Glow, 1f));
+            kit.SetFloat("_Filon", (float)matter.Ore);
             return kit;
+        }
+
+        /// <summary>
+        /// Habille les matières de <paramref name="look"/>, copie du modèle <paramref name="model"/>, pour un dessous. <paramref name="known"/> : celles déjà faites
+        /// (ancienne vers nouvelle, null : la garder) ; <paramref name="own"/> : reçoit chaque matière faite, à détruire avec le reste.
+        /// </summary>
+        internal static void Dress(GameObject look, string model, Dictionary<Material, Material> known, System.Action<Material> own)
+        {
+            foreach (Renderer renderer in look.GetComponentsInChildren<Renderer>())
+            {
+                Material[] shared = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < shared.Length; i++)
+                {
+                    Material source = shared[i];
+                    if (source == null) continue;
+                    if (!known.TryGetValue(source, out Material kit))
+                    {
+                        kit = Kit(source, model);
+                        known[source] = kit;
+                        if (kit != null) own(kit);
+                    }
+                    if (kit == null) continue;
+                    shared[i] = kit;
+                    changed = true;
+                }
+                if (changed) renderer.sharedMaterials = shared;
+            }
         }
 
         private static Vector4 Linear((double R, double G, double B) c, float k) => new Vector4((float)c.R * k, (float)c.G * k, (float)c.B * k, 1f);

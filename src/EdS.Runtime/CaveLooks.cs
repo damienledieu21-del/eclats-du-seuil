@@ -169,7 +169,7 @@ namespace EdS.Runtime
         /// sur toutes les machines) : force (Unity), couleur froide, inclinaison (degrés sous l'horizon). Faible : la pénombre reste.
         /// V2.98 (essai automatique du 3 décembre 2026 : égouts, galeries et grottes encore à 28 sur 255 autour du héros) : deux fois plus forte.
         /// </summary>
-        public const double FillIntensity = 0.9, FillPitch = 70.0;
+        public const double FillIntensity = 0.9, FillPitch = 70.0, FillYaw = 35.0;
 
         /// <summary>
         /// V2.98 : exposition ajoutée dans un dessous (en diaphragmes, en plus de celle des pièces) : avec la lumière de remplissage doublée,

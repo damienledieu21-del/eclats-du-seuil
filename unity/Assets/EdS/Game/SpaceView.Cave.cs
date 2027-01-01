@@ -220,8 +220,11 @@ namespace EdS.Game
                 Vector3 at = new Vector3((float)door.X, 0f, (float)door.Z);
                 Vector3 outward = new Vector3((float)facing.OutX, 0f, (float)facing.OutZ);
                 Quaternion turn = Quaternion.Euler(0f, (float)facing.Yaw, 0f);
-                GameObject model = CaveModel(CaveLooks.CurtainModel);
-                if (model != null)
+                // V3.28.2 : avec l'enveloppe, un voile d'eau au travers duquel on voit sa bouche ; le modèle, éclairé de tout près par le jour, était un mur blanc.
+                GameObject veil = _shell != null ? DungeonMood.Curtain(_root.transform, at + outward * 0.8f, -outward, "Rideau d'eau (" + door.Id + ")") : null;
+                GameObject model = veil == null ? CaveModel(CaveLooks.CurtainModel) : null;
+                if (veil != null) _curtainWater.Add(veil);
+                else if (model != null)
                 {
                     GameObject copy = Object.Instantiate(model, _root.transform, false);
                     copy.name = "Rideau d'eau (" + door.Id + ")";
