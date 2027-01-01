@@ -83,6 +83,7 @@ namespace EdS.Data.Json
                     },
                     ["grand"] = (v, p) => d.Grand = input.ReadLimitedList(v, p, StallsValidator.MaxGrandOrders,   // V3.25.3 (version 5)
                         n => $"{n} grandes commandes, au plus {StallsValidator.MaxGrandOrders}.", (e, ip) => ReadGrand(input, e, ip)),
+                    ["clients"] = (v, p) => d.Clients = ReadClients(input, v, p),   // V3.30.0 (version 6) : clients qui négocient, habitués
                 });
                 document.Data = ok ? d : null;
             });
@@ -90,6 +91,31 @@ namespace EdS.Data.Json
             document.Kind = header.Kind;
             document.ContentVersion = header.ContentVersion;
             return document;
+        }
+
+        private static StallClientsData? ReadClients(JsonInput input, JsonElement element, string path)
+        {
+            var c = new StallClientsData();
+            return input.ReadFields(element, path, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["hagglePercent"] = (v, p) => c.HagglePercent = input.Int32(v, p),
+                ["seconds"] = (v, p) => c.Seconds = input.Int32(v, p),
+                ["discountPercent"] = (v, p) => c.DiscountPercent = input.Int32(v, p),
+                ["premiumPercent"] = (v, p) => c.PremiumPercent = input.Int32(v, p),
+                ["regularPercent"] = (v, p) => c.RegularPercent = input.Int32(v, p),
+                ["regulars"] = (v, p) => c.Regulars = input.ReadLimitedList(v, p, StallClientsValidator.MaxRegulars,
+                    n => $"{n} habitués, au plus {StallClientsValidator.MaxRegulars}.", (e, ip) =>
+                    {
+                        var x = new StallRegularData();
+                        return input.ReadFields(e, ip, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["id"] = (y, yp) => x.Id = input.Text(y, yp),
+                            ["name"] = (y, yp) => x.Name = input.Text(y, yp),
+                            ["temper"] = (y, yp) => x.Temper = input.Text(y, yp),
+                            ["look"] = (y, yp) => x.Look = input.Text(y, yp),
+                        }) ? x : null;
+                    }),
+            }) ? c : null;
         }
 
         private static ArtisanStallData? ReadStall(JsonInput input, JsonElement element, string path)

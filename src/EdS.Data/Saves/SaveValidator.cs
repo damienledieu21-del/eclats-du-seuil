@@ -1028,7 +1028,14 @@ namespace EdS.Data.Saves
         /// (<c>{ "order"?: { "id", "due" }, "taken", "done"? }</c> : la commande croisée en cours, le jour où la dernière a été prise, celles
         /// livrées). Une sauvegarde de version 47 ou antérieure est lue telle quelle et mise à jour ; avant la version 48, ces champs sont
         /// inconnus.</remarks>
-        public const int CurrentSchemaVersion = 48;
+        /// <remarks>Version 49 (V3.30.0, <see cref="RegularsSince"/>, clients de l'étal qui négocient, décision de Damien du 1er janvier 2027 ;
+        /// chaînée après la 48) : <c>regulars</c> dans une échoppe louée (<c>{ "&lt;habitué&gt;": { "day", "item", "deal"? } }</c>) : le dernier
+        /// passage de chaque habitué servi en personne. Une sauvegarde de version 48 ou antérieure est lue telle quelle (aucun souvenir) et mise
+        /// à jour ; avant la version 49, <c>regulars</c> est inconnu.</remarks>
+        public const int CurrentSchemaVersion = 49;
+
+        /// <summary>V3.30.0 : version où les habitués des échoppes se souviennent (<c>stalls.rented.*.regulars</c>).</summary>
+        public const int RegularsSince = 49;
 
         /// <summary>V3.24.6d : version de la fraîcheur des pièces et des commandes croisées (dans <c>stalls</c>).</summary>
         public const int CrossOrdersSince = 48;
@@ -1840,6 +1847,10 @@ namespace EdS.Data.Saves
             if (version >= StallsSince && version < CrossOrdersSince)
                 foreach (string at in c.StallFreshPaths)
                     report.Add(at, ValidationCode.UnknownField, $"champ inconnu en version {version} (fraîcheur et commandes croisées : version {CrossOrdersSince}).");
+            // V3.30.0 (version 49) : souvenirs des habitués, inconnus avant.
+            if (version >= StallsSince && version < RegularsSince)
+                foreach (string at in c.StallRegularPaths)
+                    report.Add(at, ValidationCode.UnknownField, $"champ inconnu en version {version} (habitués des échoppes : version {RegularsSince}).");
             if (!report.IsValid) return null;
             return new SavedCharacter(c.Id!, c.Class!, c.Xp!.Value, c.Talents!.ToDictionary(t => t.Key, t => t.Value!.Value, StringComparer.Ordinal),
                 c.ActiveSkills!.Select(s => s!), c.Ultimate, c.PassiveSkills!.Select(s => s!),

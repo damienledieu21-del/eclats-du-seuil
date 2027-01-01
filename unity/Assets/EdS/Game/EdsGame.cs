@@ -1618,6 +1618,20 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>V3.30.0 : touches de l'écran de l'étal quand un client marchande (1 à 4, flèches gauche et droite), ou vient de finir (Entrée, Espace).</summary>
+        private void ReadStallHaggle(AdventureSession a)
+        {
+            if (a.StallHaggle == null)
+            {
+                if (a.StallOutcome != null && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space))) a.DismissStallOutcome();
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.LeftArrow)) a.NudgeStallCounter(-1);
+            else if (Input.GetKeyDown(KeyCode.RightArrow)) a.NudgeStallCounter(1);
+            else if (DigitPressed() is int key && key >= 0) a.AnswerStallKey(key);
+            if (a.StallOpen == null) _stallClosedAt = Time.frameCount;
+        }
+
         /// <summary>Touche de chiffre 1 à 9 pressée à cette image (rang 0 à 8), ou -1.</summary>
         private static int DigitPressed()
         {
@@ -1758,6 +1772,7 @@ namespace EdS.Game
                         _chronicleClosedAt = Time.frameCount;   // la touche qui la ferme ne la rouvre pas à cette image
                     }
                 }
+                else if (atStall) ReadStallHaggle(a);   // V3.30.0 : 1 à 4 répondent au client qui marchande, les flèches changent ta contre-offre
             }
             else if (_homeCarry != null && Input.GetKeyDown(KeyCode.Escape) && !_touch.PausePressed) _homeCarry = null;   // V2.53.3 : Échap annule la pose (le bouton Pause reste la pause)
             // V3.23.21 (essai de Damien du 18 décembre 2026) : Échap ferme d'abord la légende longue du souvenir (texte de repli), sans mettre en pause.
@@ -3560,6 +3575,7 @@ namespace EdS.Game
             if (_adventure != null && _arena.Player != null) _markers?.Labels(camera, _arena.Player.position, _hud);
             if (_adventure != null && _arena.Player != null) _figures?.Labels(camera, _arena.Player.position, _hud);   // V3.23.10
             if (_adventure != null && _arena.Player != null) _arena.ResidentBubbles(camera, _arena.Player.position, _hud);   // V2.58 : saluts et bavardages
+            if (_adventure != null && _arena.Player != null) _stall?.Bubbles(camera, _arena.Player.position, _hud);   // V3.30.0 : ce que disent les clients de l'étal
             // Sous-lot V1.7 : le titre de guilde affiché, au-dessus du personnage. Sous-lot V1.9.8 : dans le souvenir, le nom de celui qu'on
             // est (« Galeran »).
             string actor = _stage?.Actor(_adventure), overhead = actor ?? _adventure?.ShownTitle;

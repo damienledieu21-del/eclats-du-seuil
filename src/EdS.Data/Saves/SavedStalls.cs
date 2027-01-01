@@ -94,6 +94,49 @@ namespace EdS.Data.Saves
         }
     }
 
+    /// <summary>V3.30.0 (sauvegarde v49) : comment s'est fini le dernier passage d'un habitué à l'étal.</summary>
+    public enum StallDeal
+    {
+        /// <summary>Il a payé le prix affiché.</summary>
+        Posted = 0,
+
+        /// <summary>Il a payé moins (un bon prix).</summary>
+        Less = 1,
+
+        /// <summary>Il a payé plus.</summary>
+        More = 2,
+
+        /// <summary>Il est reparti sans rien après avoir marchandé.</summary>
+        Refused = 3,
+    }
+
+    /// <summary>
+    /// V3.30.0 (sauvegarde v49) : ce dont se souvient un habitué d'une échoppe : le jour du monde de son dernier passage en personne, la pièce et
+    /// comment il l'a eue (ou pas). Rien d'autre n'est gardé d'un client : son caractère et ses envies se recalculent.
+    /// </summary>
+    public sealed class SavedRegular
+    {
+        /// <summary>Noms écrits dans la sauvegarde, dans l'ordre de <see cref="StallDeal"/>.</summary>
+        public static readonly IReadOnlyList<string> DealNames = new[] { "posted", "less", "more", "refused" };
+
+        public string Id { get; }
+        public long Day { get; }
+        public string Item { get; }
+        public StallDeal Deal { get; }
+
+        public SavedRegular(string id, long day, string item, StallDeal deal)
+        {
+            if (!SavedRebuild.IsLocalId(id)) throw new ArgumentException($"Habitué « {id} » hors du format des sauvegardes.", nameof(id));
+            if (day < 0 || day > SavedEvent.MaxDay) throw new ArgumentOutOfRangeException(nameof(day), $"Jour hors de [0, {SavedEvent.MaxDay}].");
+            if (!SaveValidator.IsItemId(item)) throw new ArgumentException($"Objet « {item} » hors du format des sauvegardes.", nameof(item));
+            if (deal < StallDeal.Posted || deal > StallDeal.Refused) throw new ArgumentOutOfRangeException(nameof(deal));
+            Id = id;
+            Day = day;
+            Item = item;
+            Deal = deal;
+        }
+    }
+
     /// <summary>
     /// V3.24.6 (sauvegarde v46) : une échoppe louée par le personnage : sa réputation de métier (0 à <see cref="SavedStalls.MaxReputation"/>),
     /// ses cases, la journée en cours (<see cref="Day"/> : clients passés, pièces vendues en personne et par le commis, cuivre gagné, jour tenu),
@@ -135,9 +178,17 @@ namespace EdS.Data.Saves
         /// <summary>Par fête d'Orsédia, l'édition dont la commande de fête a été prise (une par fête et par édition).</summary>
         public IReadOnlyDictionary<string, long> Feasts { get; }
 
+        /// <summary>V3.30.0 (version 49) : ce dont se souviennent ses habitués (ordre ordinal, au plus <see cref="SavedStalls.MaxRegulars"/>).</summary>
+        public IReadOnlyList<SavedRegular> Regulars { get; }
+
         public SavedStall(string id, int reputation, IEnumerable<SavedStallSlot> slots, long day, int served, int sold, int clerk, long earned, bool held,
-            SavedStallOrder? order = null, long taken = -1, int orders = 0, IEnumerable<KeyValuePair<string, long>>? feasts = null)
+            SavedStallOrder? order = null, long taken = -1, int orders = 0, IEnumerable<KeyValuePair<string, long>>? feasts = null, IEnumerable<SavedRegular>? regulars = null)
         {
+            List<SavedRegular> known = (regulars ?? Array.Empty<SavedRegular>()).ToList();
+            if (known.Any(x => x is null)) throw new ArgumentNullException(nameof(regulars));
+            if (known.Count > SavedStalls.MaxRegulars) throw new ArgumentException($"Au plus {SavedStalls.MaxRegulars} habitués.", nameof(regulars));
+            if (known.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != known.Count) throw new ArgumentException("Habitué en double.", nameof(regulars));
+            Regulars = known.OrderBy(x => x.Id, StringComparer.Ordinal).ToList().AsReadOnly();
             if (!SavedRebuild.IsLocalId(id)) throw new ArgumentException($"Échoppe « {id} » hors du format des sauvegardes.", nameof(id));
             if (reputation < 0 || reputation > SavedStalls.MaxReputation) throw new ArgumentOutOfRangeException(nameof(reputation), $"Réputation de 0 à {SavedStalls.MaxReputation}.");
             List<SavedStallSlot> list = (slots ?? throw new ArgumentNullException(nameof(slots))).ToList();
@@ -179,17 +230,29 @@ namespace EdS.Data.Saves
         public static SavedStall Rented(string id, long day, int served) => new SavedStall(id, 0, Array.Empty<SavedStallSlot>(), day, served, 0, 0, 0, false);
 
         public SavedStall WithSlots(IEnumerable<SavedStallSlot> slots) =>
-            new SavedStall(Id, Reputation, slots, Day, Served, Sold, Clerk, Earned, Held, Order, Taken, Orders, Feasts);
+            new SavedStall(Id, Reputation, slots, Day, Served, Sold, Clerk, Earned, Held, Order, Taken, Orders, Feasts, Regulars);
 
         public SavedStall WithReputation(int reputation) =>
-            new SavedStall(Id, reputation, Slots, Day, Served, Sold, Clerk, Earned, Held, Order, Taken, Orders, Feasts);
+            new SavedStall(Id, reputation, Slots, Day, Served, Sold, Clerk, Earned, Held, Order, Taken, Orders, Feasts, Regulars);
 
         /// <summary>Même échoppe, à la journée donnée.</summary>
         public SavedStall WithDay(long day, int served, int sold, int clerk, long earned, bool held) =>
-            new SavedStall(Id, Reputation, Slots, day, served, sold, clerk, earned, held, Order, Taken, Orders, Feasts);
+            new SavedStall(Id, Reputation, Slots, day, served, sold, clerk, earned, held, Order, Taken, Orders, Feasts, Regulars);
 
         public SavedStall WithOrder(SavedStallOrder? order, long taken, int orders, IEnumerable<KeyValuePair<string, long>> feasts) =>
-            new SavedStall(Id, Reputation, Slots, Day, Served, Sold, Clerk, Earned, Held, order, taken, orders, feasts);
+            new SavedStall(Id, Reputation, Slots, Day, Served, Sold, Clerk, Earned, Held, order, taken, orders, feasts, Regulars);
+
+        /// <summary>V3.30.0 : même échoppe, l'habitué <paramref name="regular"/> se souvient de ce passage (le précédent est oublié).</summary>
+        public SavedStall WithRegular(SavedRegular regular) =>
+            new SavedStall(Id, Reputation, Slots, Day, Served, Sold, Clerk, Earned, Held, Order, Taken, Orders, Feasts,
+                Regulars.Where(x => x.Id != (regular ?? throw new ArgumentNullException(nameof(regular))).Id).Concat(new[] { regular }));
+
+        /// <summary>V3.30.0 : ce dont se souvient l'habitué <paramref name="id"/>, ou null (jamais venu).</summary>
+        public SavedRegular? Regular(string? id)
+        {
+            for (int i = 0; i < Regulars.Count; i++) if (Regulars[i].Id == id) return Regulars[i];
+            return null;
+        }
 
         /// <summary>Pièces posées à l'étal en tout.</summary>
         public int Pieces => Slots.Sum(s => s.Count);
@@ -229,7 +292,7 @@ namespace EdS.Data.Saves
     {
         /// <summary>Bornes techniques.</summary>
         public const int MaxStalls = 16, MaxSlots = 16, MaxSlotCount = 999, MaxMade = 9_999, MaxMadeEntries = 256, MaxReputation = 1000,
-            MaxClients = 64, MaxDaySales = 999, MaxOrders = 1_000_000, MaxFeasts = 32;
+            MaxClients = 64, MaxDaySales = 999, MaxOrders = 1_000_000, MaxFeasts = 32, MaxRegulars = 32;
 
         /// <summary>Cuivre gagné en un jour au plus (borne technique, au-dessus de tout plafond d'échoppe).</summary>
         public const long MaxEarned = 1_000_000;

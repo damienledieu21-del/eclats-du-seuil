@@ -46,6 +46,7 @@ namespace EdS.Game
         public bool DrawPanel(AdventureSession a)
         {
             if (a == null || a.StallOpen == null) return false;
+            if (a.StallHaggle != null || a.StallOutcome != null) return Haggle(a);   // V3.30.0 : un client marchande, ou vient de finir
             float w = Mathf.Min(1400f, Hud.Width - 80f), h = 830f, x = (Hud.Width - w) / 2f, y = 100f;
             Hud.Panel(new Rect(x, y, w, h), new Color(0.16f, 0.12f, 0.08f, 0.94f));
             Hud.Panel(new Rect(x + 12, y + 12, w - 24, h - 24), new Color(0.82f, 0.75f, 0.58f, 0.2f));
@@ -132,6 +133,49 @@ namespace EdS.Game
             }
             else Hud.Small(new Rect(x + 30, oy, w - 260, 30), a.Text("text.v3246.stall.no_order"));
             if (Hud.Button(new Rect(x + 30, y + h - 66, 300, 44), a.Text("text.v3246.stall.call"), a.StallCanCall)) a.CallCustomer();
+        }
+
+        // --- Le client qui marchande (V3.30.0) --------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// La scène, au même style, en plus petit : ce qu'il dit, la pièce et son prix affiché, trois réponses (aussi 1, 2, 3, et les flèches pour ta contre-offre) ;
+        /// « Laisser réfléchir » (4, F ou Échap) referme : le client paiera le prix affiché. Rend vrai si l'écran est refermé.
+        /// </summary>
+        private static bool Haggle(AdventureSession a)
+        {
+            float w = Mathf.Min(1100f, Hud.Width - 80f), h = 460f, x = (Hud.Width - w) / 2f, y = 300f;
+            Hud.Panel(new Rect(x, y, w, h), new Color(0.16f, 0.12f, 0.08f, 0.94f));
+            Hud.Panel(new Rect(x + 12, y + 12, w - 24, h - 24), new Color(0.82f, 0.75f, 0.58f, 0.2f));
+            StallHaggleView v = a.StallHaggle;
+            if (v == null)
+            {
+                (string words, string result) = a.StallOutcome.Value;
+                Hud.Title(new Rect(x + 30, y + 22, w - 60, 48), a.StallTitle);
+                Hud.Text(new Rect(x + 30, y + 110, w - 60, 90), Hud.Plain(words));
+                Hud.Text(new Rect(x + 30, y + 220, w - 60, 60), Hud.Plain(result));
+                if (Hud.Button(new Rect(x + w - 330, y + h - 74, 300, 46), a.Text("text.v330.clients.back"), true)) a.DismissStallOutcome();
+                return false;
+            }
+            Hud.Title(new Rect(x + 30, y + 22, w - 60, 48), v.Title);
+            if (v.Memory != null) Hud.SmallFit(new Rect(x + 30, y + 78, w - 60, 30), Hud.Plain(v.Memory), 1);
+            Hud.Text(new Rect(x + 30, y + 114, w - 60, 76), Hud.Plain(v.Words));
+            Hud.SmallFit(new Rect(x + 30, y + 200, w - 60, 30), Hud.Plain(v.Piece), 1);
+            Hud.Text(new Rect(x + 30, y + 232, 400, 36), v.Offer);
+            Hud.SmallFit(new Rect(x + 440, y + 236, w - 470, 30), v.Mood, 1);
+            float third = (w - 80f) / 3f, by = y + 288;
+            if (Hud.Button(new Rect(x + 30, by, third, 50), v.Accept, true)) a.AnswerStall(EdS.World.StallAnswer.Accept);
+            else if (Hud.Button(new Rect(x + 40 + third, by, third, 50), v.Hold, true)) a.AnswerStall(EdS.World.StallAnswer.Hold);
+            else if (v.Counter != null)
+            {
+                float cx = x + 50 + third * 2f;
+                if (Hud.Button(new Rect(cx, by, 52, 50), "-", v.CanLower)) a.NudgeStallCounter(-1);
+                if (Hud.Button(new Rect(cx + third - 52, by, 52, 50), "+", v.CanRaise)) a.NudgeStallCounter(1);
+                if (Hud.Button(new Rect(cx + 58, by, third - 116, 50), v.Counter, true)) a.AnswerStall(EdS.World.StallAnswer.Counter);
+            }
+            Hud.SmallFit(new Rect(x + 30, y + h - 70, w - 380, 46), a.Text("text.v330.clients.ignore_note"), 2);
+            if (!Hud.Button(new Rect(x + w - 330, y + h - 74, 300, 46), a.Text("text.v330.clients.ignore"), true)) return false;
+            a.CloseStall();
+            return true;
         }
     }
 }

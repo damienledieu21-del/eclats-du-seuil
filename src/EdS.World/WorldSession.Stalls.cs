@@ -91,6 +91,12 @@ namespace EdS.World
 
         /// <summary>V3.25.3 : cette part de la grande commande est déjà là.</summary>
         AlreadyThere = 23,
+
+        /// <summary>V3.30.0 : aucun client ne marchande ici, ou cette offre est déjà réglée (le prix est recalculé par le moteur, jamais vendu deux fois).</summary>
+        NoHaggle = 24,
+
+        /// <summary>V3.30.0 : contre-offre hors des bornes, ou seconde contre-offre au même client.</summary>
+        BadPrice = 25,
     }
 
     /// <summary>V3.24.6 : sorte d'une nouvelle de l'échoppe.</summary>
@@ -116,6 +122,12 @@ namespace EdS.World
 
         /// <summary>V3.25.3 : le village a apporté les <see cref="StallNotice.Count"/> pièces nécessaires qui manquaient à la grande commande <see cref="StallNotice.Order"/>.</summary>
         VillageBrought = 6,
+
+        /// <summary>V3.30.0 : un client s'arrête et marchande (<see cref="WorldSession.StallHaggle"/>) ; rien n'est encore vendu.</summary>
+        Haggle = 7,
+
+        /// <summary>V3.30.0 : il repart sans rien après avoir marchandé.</summary>
+        Left = 8,
     }
 
     /// <summary>V3.24.6 : une nouvelle de l'échoppe (vente, vente du commis, commande perdue, palier).</summary>
@@ -136,6 +148,20 @@ namespace EdS.World
 
         /// <summary>Tick du monde de la nouvelle.</summary>
         public long Tick { get; }
+
+        /// <summary>V3.30.0 : le client servi en personne (null : commis, ou catalogue sans clients qui négocient).</summary>
+        public StallVisitor? Visitor { get; internal set; }
+
+        /// <summary>V3.30.0 : le marchandage que cette nouvelle ouvre ou finit, ou null.</summary>
+        public StallScene? Scene { get; internal set; }
+
+        /// <summary>V3.30.0 : ce qu'il avait fait à son passage d'avant, ou null.</summary>
+        public SavedRegular? Memory { get; internal set; }
+
+        /// <summary>V3.30.0 : pièces du jour, ou signées de ta main (pour ce qu'il en dit).</summary>
+        public bool Fresh { get; internal set; }
+
+        public bool Signed { get; internal set; }
 
         internal StallNotice(StallNoticeKind kind, string stall, string? item, ItemQuality quality, int count, long copper, int reputation, string? order, long tick)
         {
@@ -187,6 +213,8 @@ namespace EdS.World
         {
             _stallsBook = book;
             _stallCustomers.Clear();
+            _stallVisitors.Clear();   // V3.30.0
+            _stallScene = null;
         }
 
         /// <summary>Nouvelles des échoppes depuis le dernier appel, dans l'ordre ; la file est vidée.</summary>
@@ -256,16 +284,22 @@ namespace EdS.World
         private IReadOnlyList<StallCustomer> CustomersOn(ArtisanStall stall, long day)
         {
             if (_stallCustomers.TryGetValue(stall.Id, out var cached) && cached.Day == day) return cached.Customers;
+            (string season, bool market, bool festival, WeatherMood mood) = StallDay(day);
+            IReadOnlyList<StallCustomer> list = StallRules.Customers(stall, stall.Zone, day, season, market, festival, mood);
+            _stallCustomers[stall.Id] = (day, list);
+            return list;
+        }
+
+        /// <summary>Ce qui règle la demande du jour : saison, grand jour de marché, fête, temps (V3.30.0 : aussi l'humeur des clients qui marchandent).</summary>
+        private (string Season, bool Market, bool Festival, WeatherMood Mood) StallDay(long day)
+        {
             bool market = MarketFestivalOn(day) != null;
             EdS.Domain.Time.CivilDate? civil = CivilDateOfDay(day);
             IReadOnlyList<string> marketFestivals = MarketDay?.Festivals ?? (IReadOnlyList<string>)Array.Empty<string>();
             bool festival = Narrative is Narrative n && n.Book.Festivals.Any(f => !marketFestivals.Contains(f.Id) && f.OnDay(day, civil));
             // La saison du jour : celle de sa date réelle si l'hôte la fournit, sinon celle du calendrier du jeu (comme SeasonIndex).
             string season = WorldCalendar.Seasons[civil is EdS.Domain.Time.CivilDate c ? (int)EdS.Domain.Time.SeasonCalendar.SeasonOf(c) : WorldCalendar.SeasonIndexOf(day)];
-            WeatherMood mood = WorldWeather.Day(_storyZone ?? Zone.Id, day).Mood;
-            IReadOnlyList<StallCustomer> list = StallRules.Customers(stall, stall.Zone, day, season, market, festival, mood);
-            _stallCustomers[stall.Id] = (day, list);
-            return list;
+            return (season, market, festival, WorldWeather.Day(_storyZone ?? Zone.Id, day).Mood);
         }
 
         /// <summary>La commande que <paramref name="stall"/> offre maintenant (louée, aucune commande en cours, pas encore prise aujourd'hui), ou null.</summary>
@@ -494,13 +528,15 @@ namespace EdS.World
 
         /// <summary>
         /// Hèle les passants : le client suivant du jour vient tout de suite à l'étal, que le joueur tient (aux heures du marché, quelque chose
-        /// sur l'étal, plafond du jour pas atteint). Il achète ou passe son chemin (<paramref name="notice"/>). Refus : rien ne change.
+        /// sur l'étal, plafond du jour pas atteint). Il achète, passe son chemin ou marchande (<paramref name="notice"/>). V3.30.0 : si un client marchande
+        /// déjà à cet étal, c'est lui qui est servi, au prix affiché. Refus : rien ne change.
         /// </summary>
         public StallRefusal CallCustomer(string stall, out StallNotice? notice)
         {
             notice = null;
             StallRefusal refusal = Need(stall, true, out ArtisanStall? def, out SavedStall? state);
             if (refusal != StallRefusal.None) return refusal;
+            if (StallHaggle?.Stall == def!.Id) return EndStallScene(out notice);   // V3.30.0 : celui qui attendait est servi d'abord, au prix affiché
             int minute = Zone.Time.Minute;
             if (minute < def!.Open || minute >= def.Close) return StallRefusal.Closed;
             IReadOnlyList<StallCustomer> customers = CustomersOn(def, state!.Day);
@@ -508,7 +544,7 @@ namespace EdS.World
             if (state.Slots.Count == 0) return StallRefusal.Empty;
             if (state.Earned >= def.DailyCap) return StallRefusal.CapReached;
             int before = _stallNotices.Count;
-            SetStall(Serve(def, state, customers[state.Served], true));
+            SetStall(Meet(def, state, customers[state.Served], true));
             notice = _stallNotices.Count > before ? _stallNotices[_stallNotices.Count - 1] : null;
             return StallRefusal.None;
         }
@@ -520,55 +556,104 @@ namespace EdS.World
         /// </summary>
         private SavedStall Serve(ArtisanStall def, SavedStall state, StallCustomer customer, bool present)
         {
-            SavedStall passed = state.WithDay(state.Day, Math.Min(SavedStalls.MaxClients, state.Served + 1), state.Sold, state.Clerk, state.Earned, state.Held);
-            if (!present && state.Clerk >= def.ClerkDaily) return passed;
-            int index = -1;
+            StallVisitor? visitor = present ? VisitorOf(def, state.Day, state.Served) : null;   // V3.30.0
+            if (!Pick(def, state, customer, present, out int index, out int count, out long unit)
+                || !Sale(def, state, index, count, checked(unit * count), present, visitor, StallDeal.Posted, out SavedStall next, out long money))
+            {
+                if (present)
+                {
+                    SavedStallSlot? seen = index < 0 ? null : state.Slots[index];
+                    Notice(StallNoticeKind.Passed, def, seen?.Item ?? customer.Wish, seen?.Quality ?? ItemQuality.Normal, 0, 0, 0).Visitor = visitor;
+                }
+                return Passed(state);
+            }
+            return Sold(def, state, next, money, index, count, checked(unit * count), present, visitor, null);
+        }
+
+        /// <summary>L'échoppe après un client de plus passé, qu'il ait acheté ou non.</summary>
+        private static SavedStall Passed(SavedStall state) =>
+            state.WithDay(state.Day, Math.Min(SavedStalls.MaxClients, state.Served + 1), state.Sold, state.Clerk, state.Earned, state.Held);
+
+        /// <summary>
+        /// Ce que prendrait ce client : la case (−1 : rien à son goût), combien, et le prix affiché d'une pièce, sous le plafond du jour et, sans le joueur,
+        /// sous les pièces du commis. Faux : il passe son chemin. Ne change rien.
+        /// </summary>
+        private bool Pick(ArtisanStall def, SavedStall state, StallCustomer customer, bool present, out int index, out int count, out long unit)
+        {
+            index = -1;
+            count = 0;
+            unit = 0;
+            if (!present && state.Clerk >= def.ClerkDaily) return false;
             for (int i = 0; i < state.Slots.Count && index < 0; i++) if (state.Slots[i].Item == customer.Wish && def.Good(state.Slots[i].Item) != null) index = i;
             if (index < 0 && customer.FallbackRoll < def.Demand.FallbackPercent)
                 for (int i = 0; i < state.Slots.Count && index < 0; i++) if (def.Good(state.Slots[i].Item) != null) index = i;
-            if (index < 0)
-            {
-                if (present) Notice(StallNoticeKind.Passed, def, customer.Wish, ItemQuality.Normal, 0, 0, 0);
-                return passed;
-            }
+            if (index < 0) return false;
             SavedStallSlot slot = state.Slots[index];
-            int count = Math.Min(customer.Count, slot.Count);
+            count = Math.Min(customer.Count, slot.Count);
             if (!present) count = Math.Min(count, def.ClerkDaily - state.Clerk);
-            long unit = StallPrice(def, slot.Item, slot.Quality, slot.FreshDay == state.Day);   // V3.24.6d : un poisson du jour vaut plus
+            unit = StallPrice(def, slot.Item, slot.Quality, slot.FreshDay == state.Day);   // V3.24.6d : un poisson du jour vaut plus
             while (count > 0 && checked(state.Earned + unit * count) > def.DailyCap) count--;
-            long copper = checked(unit * count);
-            if (count == 0 || !Coins.TryAdd(_character.Money, copper, out long money))
-            {
-                if (present) Notice(StallNoticeKind.Passed, def, slot.Item, slot.Quality, 0, 0, 0);
-                return passed;
-            }
+            return count > 0;
+        }
+
+        /// <summary>
+        /// L'échoppe et la bourse après la vente de <paramref name="count"/> pièces de la case <paramref name="index"/> pour <paramref name="copper"/> en tout.
+        /// Faux : la bourse est pleine. Ne change rien (<see cref="Sold"/> la garde ; la sauvegarde s'en sert sans la garder).
+        /// </summary>
+        private bool Sale(ArtisanStall def, SavedStall state, int index, int count, long copper, bool present, StallVisitor? visitor, StallDeal deal, out SavedStall next, out long money)
+        {
+            next = state;
+            if (!Coins.TryAdd(_character.Money, copper, out money)) return false;
+            SavedStallSlot slot = state.Slots[index];
             var slots = state.Slots.ToList();
             if (slot.Count == count) slots.RemoveAt(index);
             else slots[index] = slot.WithCount(slot.Count - count);
             int gained = present ? (int)Math.Min(SavedStalls.MaxReputation, (long)def.SaleReputation * count) : 0;
-            int reputation = StallRules.Gain(state.Reputation, gained);
-            bool held = state.Held;
-            if (present && !held)
+            next = Passed(state).WithSlots(slots).WithReputation(StallRules.Gain(state.Reputation, gained))
+                .WithDay(state.Day, Math.Min(SavedStalls.MaxClients, state.Served + 1), present ? Math.Min(SavedStalls.MaxDaySales, state.Sold + count) : state.Sold,
+                    present ? state.Clerk : state.Clerk + count, Math.Min(SavedStalls.MaxEarned, state.Earned + copper), state.Held);
+            if (visitor?.Regular is StallRegular known) next = Remember(next, known, slot.Item, deal);   // V3.30.0
+            return true;
+        }
+
+        /// <summary>Garde une vente (<see cref="Sale"/>) : la bourse, le jour tenu, les nouvelles ; rend l'échoppe à garder.</summary>
+        private SavedStall Sold(ArtisanStall def, SavedStall state, SavedStall next, long money, int index, int count, long copper, bool present, StallVisitor? visitor, StallScene? scene)
+        {
+            SavedStallSlot slot = state.Slots[index];
+            if (present && !state.Held)
             {
-                held = true;
-                // Les villageois : +1 par jour de marché tenu (proposition du plan). V3.24.6b : une fois par jour, quelle que soit l'échoppe
-                // tenue (plusieurs échoppes tenues le même jour ne le comptent pas plusieurs fois).
-                bool another = false;
-                foreach (SavedStall other in _character.Stalls.Rented)
-                    if (other.Id != def.Id && other.Held && other.Day == state.Day) another = true;
-                if (!another) Narrative?.StallDayHeld(def.VillagersReputation);
+                next = HoldDay(def, next);
             }
             _character = _character.WithMoney(money);
-            SavedStall next = passed.WithSlots(slots).WithReputation(reputation)
-                .WithDay(state.Day, passed.Served, present ? Math.Min(SavedStalls.MaxDaySales, state.Sold + count) : state.Sold,
-                    present ? state.Clerk : state.Clerk + count, Math.Min(SavedStalls.MaxEarned, state.Earned + copper), held);
-            Notice(present ? StallNoticeKind.Sale : StallNoticeKind.ClerkSale, def, slot.Item, slot.Quality, count, copper, reputation - state.Reputation);
-            TierNotice(def, state.Reputation, reputation);
+            StallNotice sale = Notice(present ? StallNoticeKind.Sale : StallNoticeKind.ClerkSale, def, slot.Item, slot.Quality, count, copper, next.Reputation - state.Reputation);
+            sale.Visitor = visitor;
+            sale.Scene = scene;
+            sale.Memory = state.Regular(visitor?.Regular?.Id);
+            sale.Fresh = slot.FreshDay == state.Day;
+            sale.Signed = slot.Signed;
+            TierNotice(def, state.Reputation, next.Reputation);
             return next;
         }
 
-        private void Notice(StallNoticeKind kind, ArtisanStall def, string? item, ItemQuality quality, int count, long copper, int reputation, string? order = null) =>
-            _stallNotices.Add(new StallNotice(kind, def.Id, item, quality, count, copper, reputation, order, Zone.WorldTick));
+        /// <summary>
+        /// Le jour de marché est tenu. Les villageois : +1 par jour de marché tenu (proposition du plan). V3.24.6b : une fois par jour, quelle que soit
+        /// l'échoppe tenue (plusieurs échoppes tenues le même jour ne le comptent pas plusieurs fois).
+        /// </summary>
+        private SavedStall HoldDay(ArtisanStall def, SavedStall state)
+        {
+            bool another = false;
+            foreach (SavedStall other in _character.Stalls.Rented)
+                if (other.Id != def.Id && other.Held && other.Day == state.Day) another = true;
+            if (!another) Narrative?.StallDayHeld(def.VillagersReputation);
+            return state.WithDay(state.Day, state.Served, state.Sold, state.Clerk, state.Earned, true);
+        }
+
+        private StallNotice Notice(StallNoticeKind kind, ArtisanStall def, string? item, ItemQuality quality, int count, long copper, int reputation, string? order = null)
+        {
+            var notice = new StallNotice(kind, def.Id, item, quality, count, copper, reputation, order, Zone.WorldTick);
+            _stallNotices.Add(notice);
+            return notice;
+        }
 
         private void TierNotice(ArtisanStall def, int before, int after)
         {
@@ -587,10 +672,11 @@ namespace EdS.World
             if (!(_stallsBook is StallsBook book) || _character.Stalls.Rented.Count == 0) return;
             long today = WorldDay;
             int minute = Zone.Time.Minute;
+            HoldDaysDue(book);   // V3.30.0
             foreach (SavedStall saved in _character.Stalls.Rented)
             {
                 if (!(book.Stall(saved.Id) is ArtisanStall def)) continue;   // échoppe que le catalogue n'a plus : gardée telle quelle
-                SavedStall s = saved;
+                SavedStall s = StepStallScene(def, saved, today);   // V3.30.0 : le client qui marchande, sa patience finie, paie le prix affiché
                 bool? present = null;
                 if (s.Day < today)
                 {
@@ -601,10 +687,10 @@ namespace EdS.World
                 if (s.Day == today)
                 {
                     IReadOnlyList<StallCustomer> customers = CustomersOn(def, today);
-                    while (s.Served < customers.Count && customers[s.Served].Minute <= minute)
+                    while (s.Served < customers.Count && customers[s.Served].Minute <= minute && _stallScene?.Stall != def.Id)   // V3.30.0 : les suivants attendent leur tour
                     {
                         present ??= HoldsStall(def);
-                        s = Serve(def, s, customers[s.Served], present.Value);
+                        s = Meet(def, s, customers[s.Served], present.Value);
                     }
                 }
                 if (s.Order is SavedStallOrder o && o.Due < today)

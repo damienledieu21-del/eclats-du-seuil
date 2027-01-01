@@ -128,9 +128,9 @@ public class V3246bForgeOfficineTests
     public void Formats_versions_et_prevot_au_chemin_precis()
     {
         // Catalogue des échoppes en version 2 : le prévôt du marché ; la version 1 reste lue (sans prévôt : on loue à l'étal).
-        Assert.Equal((5, 2, 1), (StallsValidator.CurrentSchemaVersion, StallsValidator.ProvostSince, StallsValidator.FirstSchemaVersion));   // V3.24.6c : version 3 (faits d'une commande)
+        Assert.Equal((6, 2, 1), (StallsValidator.CurrentSchemaVersion, StallsValidator.ProvostSince, StallsValidator.FirstSchemaVersion));   // V3.24.6c : version 3 (faits d'une commande)
         StallsBook book = Book.Value;
-        Assert.Equal((5, "0.5.0-provisoire", Provost), (book.SchemaVersion, book.ContentVersion, book.Provost));
+        Assert.Equal((6, "0.6.0-provisoire", Provost), (book.SchemaVersion, book.ContentVersion, book.Provost));
         StallsBook v1 = V3246EchoppesTests.BookV1.Value;
         Assert.Equal(1, v1.SchemaVersion);
         Assert.Null(v1.Provost);
@@ -166,7 +166,7 @@ public class V3246bForgeOfficineTests
 
         // Versions des données (textes 0.78.0, objets 0.40.0, marchands 0.33.0 : nuits de lune fendue, V3.24.7 ; textes 0.77.0, objets 0.39.0, métiers 0.22.0 ; 0.74.0, 0.37.0 : météo, PR #409 ; textes 0.75.0 : onglet Chronique, PR #412 ;
         // textes 0.76.0, objets 0.38.0 : album complet, PR #413).
-        Assert.Equal("0.90.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.91.0-provisoire", Texts.ContentVersion);
         Assert.Equal("0.45.0-provisoire", Items.ContentVersion);
         Assert.Equal("0.24.0-provisoire", Crafting.Value.ContentVersion);
         Assert.Equal("0.35.0-provisoire", V11TestData.ShippedMerchants.ContentVersion);

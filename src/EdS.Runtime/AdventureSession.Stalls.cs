@@ -81,7 +81,7 @@ namespace EdS.Runtime
         public const int MaxStallVisits = 4;
 
         private StallsBook? _stallsBook;
-        private readonly List<(string Stall, long Tick)> _stallVisits = new List<(string, long)>();
+        private readonly List<StallVisit> _stallVisits = new List<StallVisit>();
 
         public StallsBook? StallsBook => _stallsBook;
 
@@ -106,6 +106,7 @@ namespace EdS.Runtime
             get
             {
                 if (StallOpen != null || !(StallHere is ArtisanStall s)) return null;
+                if (StallClientHint is string client) return client;   // V3.30.0 : un client marchande
                 if (World.StallsState.Of(s.Id) != null) return string.Format(CultureInfo.InvariantCulture, Text("text.v3246.stall.hint"), Text(s.Name));
                 // V3.24.6b : avec un prévôt du marché, l'étal se loue auprès de lui (la fenêtre dit où le trouver).
                 return StallRentByProvost
@@ -127,6 +128,7 @@ namespace EdS.Runtime
         public void CloseStall()
         {
             StallOpen = null;
+            StallOutcome = null;
             _dirty = true;
         }
 
@@ -459,8 +461,8 @@ namespace EdS.Runtime
             }
         }
 
-        /// <summary>Ventes en personne récentes (échoppe, tick du monde), les plus anciennes d'abord : un client s'arrête à l'étal.</summary>
-        public IReadOnlyList<(string Stall, long Tick)> StallVisits => _stallVisits;
+        /// <summary>Clients récents, les plus anciens d'abord : un client s'arrête à l'étal (V3.30.0 : qui, ce qu'il dit, s'il marchande encore).</summary>
+        public IReadOnlyList<StallVisit> StallVisits => _stallVisits;
 
         private string QualityNote(ItemQuality quality) => quality == ItemQuality.Superior ? Text("text.v3246.stall.superior") : string.Empty;
 
@@ -533,17 +535,21 @@ namespace EdS.Runtime
         private void StallMessages(WorldSession world)
         {
             IReadOnlyList<StallNotice> notices = world.DrainStallNotices();
-            if (notices.Count == 0) return;
+            if (notices.Count == 0)
+            {
+                DropStallHaggler(world);   // V3.30.0
+                return;
+            }
             _dirty = true;
             foreach (StallNotice n in notices)
             {
                 ArtisanStall? s = _stallsBook?.Stall(n.Stall);
+                if (VisitorNews(world, n)) continue;   // V3.30.0 : un client qui a un caractère
                 switch (n.Kind)
                 {
                     case StallNoticeKind.Sale:
                         Say("text.v3246.stall.sale", n.Count, PieceName(n.Item ?? "", n.Quality, false), n.Copper, n.Reputation);
-                        _stallVisits.Add((n.Stall, n.Tick));
-                        if (_stallVisits.Count > MaxStallVisits) _stallVisits.RemoveAt(0);
+                        AddVisit(new StallVisit(n.Stall, n.Tick, StallClients.Of(n.Stall, n.Tick), StallStay.Plain, null));
                         break;
                     case StallNoticeKind.ClerkSale:
                         Say("text.v3246.stall.clerk_sale", s is null ? n.Stall : ClerkName(s), n.Count, PieceName(n.Item ?? "", n.Quality, false), n.Copper);
@@ -566,6 +572,7 @@ namespace EdS.Runtime
                         break;
                 }
             }
+            DropStallHaggler(world);
         }
     }
 }

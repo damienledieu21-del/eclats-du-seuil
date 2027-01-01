@@ -167,6 +167,9 @@ namespace EdS.Data.Saves
         /// <summary>V3.24.6d (version 48) : chemins des champs de la version 48 lus dans <c>stalls</c> (inconnus avant elle).</summary>
         public List<string> StallFreshPaths { get; } = new List<string>();
 
+        /// <summary>V3.30.0 (version 49) : chemins des habitués d'une échoppe (<c>regulars</c>), refusés avant cette version.</summary>
+        public List<string> StallRegularPaths { get; } = new List<string>();
+
         /// <summary>Champs effectivement présents (selon la version).</summary>
         public HashSet<string> Present { get; } = new HashSet<string>();
     }

@@ -125,8 +125,8 @@ public sealed class V3253GrandeCommandeTests
     [Fact]
     public void Version_5_lue_les_versions_d_avant_aussi()
     {
-        Assert.Equal((5, 5, 4, 28), (StallsValidator.CurrentSchemaVersion, StallsValidator.GrandSince, StallsValidator.MaxGrandOrders, StallsValidator.MaxVillageDays));
-        Assert.Equal((5, "noces"), (Book.Value.SchemaVersion, Assert.Single(Book.Value.GrandOrders).Id));   // V3.25.4 : livrée avec la quête
+        Assert.Equal((6, 5, 4, 28), (StallsValidator.CurrentSchemaVersion, StallsValidator.GrandSince, StallsValidator.MaxGrandOrders, StallsValidator.MaxVillageDays));
+        Assert.Equal((6, "noces"), (Book.Value.SchemaVersion, Assert.Single(Book.Value.GrandOrders).Id));   // V3.25.4 : livrée avec la quête
         StallGrandOrder o = Assert.Single(Grand.Value.GrandOrders);
         Assert.Equal((V3252TestData.Accord, 2, Village, 7, 3), (o.VillageKey, o.VillageDays, o.VillageFact, o.Parts.Count, o.Parts.Count(p => p.Needed)));
         Assert.All(o.Parts, p => Assert.Equal(Price(p.Stall, p.Item) * p.Count, p.Price));
