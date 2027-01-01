@@ -167,8 +167,8 @@ namespace EdS.Runtime
         // --- Conversations ----------------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Deux habitants se racontent la nouvelle <paramref name="told"/> : le fait, une réponse (qui cite la version d'avant quand elle a changé),
-        /// une broderie s'il y en a une ; sinon une entame d'abord. <paramref name="turn"/> : conversations déjà tenues ici.
+        /// Deux habitants se racontent la nouvelle <paramref name="told"/> : le fait, une broderie s'il y en a une (sinon une entame d'abord), et une
+        /// réponse, qui cite la version d'avant quand une chasse a changé en route. <paramref name="turn"/> : conversations déjà tenues ici.
         /// </summary>
         public RumorSnippet Snippet(RumorTelling told, string key, int turn)
         {
@@ -180,8 +180,10 @@ namespace EdS.Runtime
             var lines = new List<(int, string)>(3);
             if (ornament is null) lines.Add((0, told.Fading ? Pick("old", key, turn) : Pick("open", key, turn)));
             lines.Add((0, claim));
+            // Une chasse grossit dans le fait lui-même : on répond tout de suite. Ailleurs, c'est la broderie qui fait lever les yeux au ciel.
+            if (ornament != null && d.Form != RumorForm.Beast) lines.Add((0, ornament));
             lines.Add((1, reply));
-            if (ornament != null) lines.Add((0, ornament));
+            if (ornament != null && d.Form == RumorForm.Beast) lines.Add((0, ornament));
             return new RumorSnippet(lines, null);
         }
 

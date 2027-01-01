@@ -3769,7 +3769,7 @@ quelqu'un du même lieu). Session seulement.
 
 ### Pour faire parler quelqu'un d'autre
 
-`AdventureSession.RumorLine(identifiant, x, z)` : une réplique de rumeur pour cette personne, ici, maintenant, ou `null`. Phrase courte, sans guillemets, la même pendant une heure du monde, sans aucun effet. Prévue
+`AdventureSession.RumorLine(identifiant, x, z)` : une réplique de rumeur pour cette personne, ici, maintenant, ou `null`. Une ou deux phrases courtes, sans guillemets, la même pendant une heure du monde, sans aucun effet. Prévue
 pour les clients de l'étal (V3.30.0) ; `RumorTeller.Bubble` la coupe en deux lignes pour une bulle.
 
 **Lieu d'essai** : `rumeurs` (19 h 20, place du Bourg). Tests : `V3301RumeursTests` (le voyage d'un loup sur une semaine, lieu par lieu, s'y affiche).

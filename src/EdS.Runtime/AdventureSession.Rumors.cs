@@ -389,7 +389,7 @@ namespace EdS.Runtime
         /// Point d'entrée pour qui veut faire parler quelqu'un (les clients d'un étal, V3.30.0) : <b>une réplique de rumeur pour cet habitant,
         /// ici, maintenant, ou rien</b>. <paramref name="speaker"/> : un identifiant stable (« client/boulangerie/1234 ») ; (<paramref name="x"/>,
         /// <paramref name="z"/>) : sa place, en mètres, dans la zone en cours. La même personne redit la même chose pendant la même heure du
-        /// monde ; une phrase courte, sans guillemets, au plus <see cref="RumorTeller.MaxLine"/> signes. Rien ne change dans la partie : à appeler
+        /// monde ; une ou deux phrases courtes, sans guillemets, au plus <see cref="RumorTeller.MaxLine"/> signes. Rien ne change dans la partie : à appeler
         /// aussi souvent qu'on veut, mais de préférence une fois par personne.
         /// </summary>
         public string? RumorLine(string speaker, double x, double z)
@@ -399,7 +399,9 @@ namespace EdS.Runtime
             if (told.Count == 0) return null;
             int hour = (int)(RumorNow / 60 % 10_000);
             RumorTelling t = told[StyleRules.Variant(speaker + "/nouvelle/" + hour.ToString(CultureInfo.InvariantCulture), told.Count)];
-            return Teller.Claim(t.Deed, t.Shape, speaker, hour);
+            string claim = Teller.Claim(t.Deed, t.Shape, speaker, hour);
+            string? ornament = Teller.Ornament(t.Deed, t.Shape, speaker, hour);
+            return ornament is null || claim.Length + 1 + ornament.Length > RumorTeller.MaxLine ? claim : claim + " " + ornament;
         }
 
         private (long Minute, WorldSession? World, IReadOnlyList<(string Id, double X, double Z)> People) _rumorPeople = (-1, null, Array.Empty<(string, double, double)>());

@@ -202,8 +202,11 @@ namespace EdS.World
         public static RumorRelay? RelayAt(RumorsBook book, double x, double z)
         {
             if (book is null) throw new ArgumentNullException(nameof(book));
-            foreach (RumorRelay r in book.Relays)
+            for (int i = 0; i < book.Relays.Count; i++)   // demandé souvent : sans énumérateur
+            {
+                RumorRelay r = book.Relays[i];
                 if ((r.X - x) * (r.X - x) + (r.Z - z) * (r.Z - z) <= (double)r.Radius * r.Radius) return r;
+            }
             return null;
         }
 
@@ -211,8 +214,8 @@ namespace EdS.World
         public static RumorRelay? RelayIn(RumorsBook book, string zone)
         {
             if (book is null) throw new ArgumentNullException(nameof(book));
-            foreach (RumorRelay r in book.Relays)
-                for (int i = 0; i < r.Interiors.Count; i++) if (r.Interiors[i] == zone) return r;
+            for (int k = 0; k < book.Relays.Count; k++)
+                for (int i = 0; i < book.Relays[k].Interiors.Count; i++) if (book.Relays[k].Interiors[i] == zone) return book.Relays[k];
             return null;
         }
 
