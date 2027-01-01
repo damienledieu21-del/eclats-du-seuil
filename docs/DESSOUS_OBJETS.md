@@ -2,7 +2,7 @@
 
 Refonte des donjons (« Go » de Damien du 29 décembre 2026). L'enveloppe (murs, voûtes, sol, lumière cuite, caméra) est la V3.28.0 ; ici, **ce qu'il y a dedans**.
 Affichage et son seulement : places, tailles utiles, états et règles du cœur, sauvegardes et formats ne changent pas. Aucun achat, aucune image nouvelle, rien à
-préparer, rien à réimporter. **Rien n'a encore été vu dans Unity** : les images de contrôle viennent d'un rendu à part, avec les formules mêmes des shaders.
+préparer, rien à réimporter. **Vu dans Unity le 1er janvier 2027** ; retouches : [DESSOUS_RETOUCHES.md](DESSOUS_RETOUCHES.md). Les images de contrôle viennent d'un rendu à part, avec les formules mêmes des shaders.
 
 ## Pourquoi les objets avaient l'air de pâte à modeler
 

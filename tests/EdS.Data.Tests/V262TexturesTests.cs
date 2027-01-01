@@ -66,13 +66,15 @@ public class V262TexturesTests
                 Assert.Contains("small.EncodeToPNG()", code, StringComparison.Ordinal);
                 code = code.Replace("shot.EncodeToPNG()", "", StringComparison.Ordinal).Replace("small.EncodeToPNG()", "", StringComparison.Ordinal);
             }
-            // V3.28.1 : la tournée de photos des dessous (éditeur seulement) lit la texture de rendu où la caméra vient de dessiner, dans une image neuve.
-            if (Path.GetFileName(file) == "DungeonTour.cs")
+            // V3.28.1, V3.28.2 : les tournées de photos (éditeur seulement) lisent la texture de rendu où la caméra vient de dessiner, dans une image neuve.
+            if (Path.GetFileName(file) == "TourProbe.cs")
             {
-                Assert.Contains("var image = new Texture2D(DungeonTourPlan.Width, DungeonTourPlan.Height, TextureFormat.RGB24, false);", code, StringComparison.Ordinal);
-                Assert.Contains("if (!Application.isEditor || !Application.isPlaying)", code, StringComparison.Ordinal);
+                Assert.Contains("var image = new Texture2D(width, height, TextureFormat.RGB24, false);", code, StringComparison.Ordinal);
+                foreach (string tour in new[] { "DungeonTour.cs", "CountryTour.cs" })
+                    Assert.Contains("if (!Application.isEditor || !Application.isPlaying)", File.ReadAllText(Path.Combine(Path.GetDirectoryName(file)!, tour)), StringComparison.Ordinal);
                 Assert.Single(System.Text.RegularExpressions.Regex.Matches(code, "EncodeToJPG"));
-                code = code.Replace("image.EncodeToJPG(90)", "", StringComparison.Ordinal);
+                Assert.Single(System.Text.RegularExpressions.Regex.Matches(code, "EncodeToPNG"));
+                code = code.Replace("image.EncodeToPNG() : image.EncodeToJPG(90)", "", StringComparison.Ordinal);
             }
             // V3.26.2 : les photos de contrôle de la lumière (éditeur seulement) encodent de même la capture de l'écran : cet appel seul, et seulement là.
             if (Path.GetFileName(file) == "LightTour.cs")

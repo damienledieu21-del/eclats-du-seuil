@@ -4,7 +4,7 @@
 caméra). Les objets, les leviers, les pièges, les flammes et la brume sont le lot V3.28.1. Affichage seulement : aires, obstacles, portes, règles, données,
 formats et sauvegarde ne changent pas.
 
-**Rien n'a été vu dans Unity.** Les images jointes viennent d'un aperçu hors de Unity, avec les formules du shader.
+**Vu dans Unity le 1er janvier 2027** (81 photos) ; retouches : [DESSOUS_RETOUCHES.md](DESSOUS_RETOUCHES.md). Les images jointes viennent d'un aperçu hors de Unity, avec les formules du shader.
 
 ## Ce qui n'allait pas
 
@@ -50,20 +50,20 @@ Compté par `eds apercu-dessous`. Un morceau est un dessin ; il est redessiné u
 
 | Zone | Morceaux | dont piliers | Sommets | Triangles |
 |---|---|---|---|---|
-| mine_galeries | 28 | 0 | 59 147 | 83 860 |
-| mine_filons | 30 | 0 | 59 718 | 87 569 |
-| mine_cristaux | 30 | 0 | 63 452 | 106 074 |
+| mine_galeries | 28 | 0 | 78 250 | 99 320 |
+| mine_filons | 30 | 0 | 76 184 | 100 657 |
+| mine_cristaux | 30 | 0 | 63 572 | 106 134 |
 | grotte_cascade | 18 | 0 | 40 480 | 66 374 |
 | crypte_abbaye | 27 | 4 | 43 889 | 50 392 |
 | crypte_tombeau | 18 | 2 | 37 923 | 42 272 |
 | crypte_reliquaire | 6 | 0 | 13 311 | 13 102 |
 | crypte_chapelle | 22 | 4 | 48 208 | 51 494 |
-| egouts_collecteur | 34 | 4 | 54 796 | 65 688 |
-| egouts_citerne | 26 | 4 | 39 508 | 46 642 |
+| egouts_collecteur | 34 | 4 | 55 996 | 66 288 |
+| egouts_citerne | 26 | 4 | 40 714 | 47 242 |
 | galeries_seuil | 32 | 2 | 77 010 | 52 152 |
 | galeries_eclats | 27 | 2 | 64 913 | 43 898 |
-| grottes_noyees_bassins | 32 | 2 | 61 903 | 105 016 |
-| grottes_noyees_epaves | 32 | 2 | 60 400 | 102 506 |
+| grottes_noyees_bassins | 32 | 2 | 62 023 | 105 076 |
+| grottes_noyees_epaves | 32 | 2 | 60 640 | 102 626 |
 
 Bornes tenues par les tests : 60 morceaux, 120 000 triangles. Calcul sur la machine de travail (2 cœurs) : 0,03 à 0,9 s par enveloppe, 0,1 à 1,6 s par image, sur un
 fil de calcul. **Le temps sur le PC de Damien n'est pas mesuré.** Mémoire des images : 5,3 Mo pour 1 024 points, 1,3 Mo pour 512 ; cinq au plus.
