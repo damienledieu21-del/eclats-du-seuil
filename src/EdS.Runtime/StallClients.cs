@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using EdS.Data.Stalls;
 using EdS.Domain.Space;
+using EdS.World;
 
 namespace EdS.Runtime
 {
@@ -11,8 +12,9 @@ namespace EdS.Runtime
     /// </summary>
     public sealed class StallClient
     {
-        internal StallClient(string id, VillagerTrade trade, int lane, int side)
+        internal StallClient(string id, VillagerTrade trade, int lane, int side, string? model = null)
         {
+            _model = model;
             Id = id;
             Trade = trade;
             Lane = lane;
@@ -31,7 +33,12 @@ namespace EdS.Runtime
         public int Side { get; }
 
         /// <summary>Modèle du kit des villageois (<see cref="VillagerKit.Of"/>).</summary>
-        public string Model => VillageLife.ModelOf(Trade, Id);
+        public string Model => _model ?? VillageLife.ModelOf(Trade, Id);
+
+        private readonly string? _model;   // V3.30.0 : un habitué a toujours la même allure
+
+        /// <summary>Le même client, à une autre place devant la table.</summary>
+        internal StallClient At(int lane) => new StallClient(Id, Trade, lane, Side, _model);
 
         /// <summary>Personnage du catalogue qui le remplace sans ce modèle.</summary>
         public string Character => VillageLife.CharacterOf(Trade, Id);
@@ -39,10 +46,10 @@ namespace EdS.Runtime
         /// <summary>Tenue de métier (ses gestes), comme un habitant (<see cref="VillagerKit.OutfitOf"/>).</summary>
         public HumanOutfit Outfit => HumanLooks.OutfitOf(StyleRules.CharacterOf(Id), StyleRules.CharacterOf(Character));
 
-        /// <summary>Taille et allure, comme un habitant : un ancien est un peu plus petit et va doucement.</summary>
-        public double Scale => Trade == VillagerTrade.Elder ? 0.96 : 1.0;
+        /// <summary>Taille et allure, comme un habitant : un ancien est un peu plus petit et va doucement ; V3.30.0 : un enfant trotte.</summary>
+        public double Scale => Trade == VillagerTrade.Child ? 0.72 : Trade == VillagerTrade.Elder ? 0.96 : 1.0;
 
-        public double Pace => Trade == VillagerTrade.Elder ? 0.75 : 1.0;
+        public double Pace => Trade == VillagerTrade.Child ? 1.15 : Trade == VillagerTrade.Elder ? 0.75 : 1.0;
     }
 
     /// <summary>
@@ -71,8 +78,9 @@ namespace EdS.Runtime
     /// <summary>Où est un client, dans le repère de l'étal (z vers la place) ; lacet en degrés dans ce repère.</summary>
     public readonly struct StallClientPose
     {
-        public StallClientPose(double x, double z, double yaw, bool moving, bool shown)
+        public StallClientPose(double x, double z, double yaw, bool moving, bool shown, bool back = false)
         {
+            Back = back;
             X = x;
             Z = z;
             Yaw = yaw;
@@ -85,6 +93,39 @@ namespace EdS.Runtime
         public double Yaw { get; }
         public bool Moving { get; }
         public bool Shown { get; }
+
+        /// <summary>V3.30.0 : il a fait quelques pas en arrière et regarde l'étal de loin : il hésite.</summary>
+        public bool Back { get; }
+    }
+
+    /// <summary>
+    /// V3.30.0 : combien de temps un client reste devant la table (s depuis son arrivée dans la place) : <see cref="Least"/> au moins, et jusqu'à ce que son
+    /// affaire soit finie (<see cref="Leaves"/> ; infini : il marchande encore) ; s'il hésite, il s'éloigne de quelques pas et revient.
+    /// </summary>
+    public readonly struct StallStay
+    {
+        public StallStay(double least, double leaves, bool hesitates)
+        {
+            Least = least;
+            Leaves = leaves;
+            Hesitates = hesitates;
+        }
+
+        /// <summary>Secondes devant la table au moins.</summary>
+        public double Least { get; }
+
+        /// <summary>Secondes depuis le début de la visite où son affaire est finie.</summary>
+        public double Leaves { get; }
+
+        public bool Hesitates { get; }
+
+        /// <summary>Une vente ordinaire (V3.24.6e), et celle de quelqu'un qui hésite.</summary>
+        public static StallStay Plain => new StallStay(StallClients.StaySeconds, 0, false);
+
+        public static StallStay Wavering => new StallStay(StallClients.WaverSeconds, 0, true);
+
+        /// <summary>Un marchandage, fini après <paramref name="leaves"/> secondes (infini : pas encore).</summary>
+        public static StallStay Haggling(double leaves) => new StallStay(StallClients.HaggleSeconds, leaves, true);
     }
 
     /// <summary>
@@ -96,6 +137,12 @@ namespace EdS.Runtime
     {
         /// <summary>Allure (m/s), celle des habitants, et secondes d'arrêt devant la table.</summary>
         public const double Speed = 1.1, StaySeconds = 5;
+
+        /// <summary>V3.30.0 : secondes devant la table de qui hésite, et au moins de qui marchande ; puis le temps d'un adieu et d'une parole.</summary>
+        public const double WaverSeconds = 9.5, HaggleSeconds = 3, FarewellSeconds = 1.6, WordsSeconds = 4.5;
+
+        /// <summary>V3.30.0 : l'hésitation : tant de secondes à la table, quelques pas (m) vers le chemin du retour, tant de secondes à regarder de loin.</summary>
+        public const double PonderSeconds = 4.5, BackMetres = 1.1, BackSeconds = 2;
 
         /// <summary>Place devant la table (devant la pancarte, à 1,02 m), écart entre deux clients, distance (m) gardée des obstacles et des autres étals.</summary>
         public const double StandZ = 1.45, LaneWidth = 0.75, Clearance = 0.6;
@@ -187,6 +234,32 @@ namespace EdS.Runtime
         }
 
         /// <summary>
+        /// V3.30.0 : le client <paramref name="visitor"/> venu à l'échoppe <paramref name="stall"/> au tick <paramref name="tick"/> : un habitué a toujours la même
+        /// allure, un enfant est un enfant ; un passant est tiré comme avant, mais sur sa graine : deux clients du même tick (l'écran de l'étal fige le monde)
+        /// ne sont pas des jumeaux. Null : comme avant.
+        /// </summary>
+        public static StallClient Of(string stall, long tick, StallVisitor? visitor)
+        {
+            if (visitor is null) return Of(stall, tick);
+            StallClient plain = Of(stall, visitor.Seed);
+            if (visitor.Regular is StallRegular known)
+                return new StallClient("client/habitue/" + known.Id, TradeOf(known.Look), plain.Lane, plain.Side, "habitant" + known.Look.Replace("_", string.Empty));
+            return visitor.Temper == StallTemper.Child ? new StallClient(plain.Id, VillagerTrade.Child, plain.Lane, plain.Side) : plain;
+        }
+
+        private static VillagerTrade TradeOf(string look) => look switch
+        {
+            "garcon" => VillagerTrade.Child,
+            "fillette" => VillagerTrade.Child,
+            "vieil_homme" => VillagerTrade.Elder,
+            "vieille_femme" => VillagerTrade.Elder,
+            "fermier" => VillagerTrade.Farmer,
+            "marchande" => VillagerTrade.Merchant,
+            "paysanne" => VillagerTrade.Washer,
+            _ => VillagerTrade.Laborer,
+        };
+
+        /// <summary>
         /// Le même client, à une place libre devant la table : la sienne, sinon la suivante qui n'est pas dans <paramref name="taken"/> (deux
         /// ventes rapprochées ne mettent pas deux clients l'un dans l'autre) ; la sienne si toutes sont prises.
         /// </summary>
@@ -197,7 +270,7 @@ namespace EdS.Runtime
             for (int i = 0; i < 3; i++)
             {
                 int lane = (client.Lane + 1 + i) % 3 - 1;
-                if (!taken.Contains(lane)) return new StallClient(client.Id, client.Trade, lane, client.Side);
+                if (!taken.Contains(lane)) return client.At(lane);
             }
             return client;
         }
@@ -212,25 +285,76 @@ namespace EdS.Runtime
             return (Distance(ix, iz, x, StandZ) / speed, Distance(x, StandZ, ox, oz) / speed);
         }
 
-        /// <summary>Durée (s) de toute la visite.</summary>
-        public static double Duration(StallClient client, StallPaths paths)
+        /// <summary>Durée (s) de toute la visite ; V3.30.0 : infinie tant qu'il marchande.</summary>
+        public static double Duration(StallClient client, StallPaths paths) => Duration(client, paths, StallStay.Plain);
+
+        public static double Duration(StallClient client, StallPaths paths, StallStay stay)
         {
-            (double walkIn, double walkOut) = Walks(client, paths);
-            return walkIn + StaySeconds + walkOut;
+            double end = End(client, paths, stay);
+            if (double.IsPositiveInfinity(end)) return end;
+            (double x, double z, _, _, _) = AtTable(client, paths, stay, end - Walks(client, paths).In);
+            (double ox, double oz) = paths.Of(-client.Side);
+            return end + Distance(x, z, ox, oz) / (Speed * client.Pace);
+        }
+
+        /// <summary>V3.30.0 : quand il quitte la table (s depuis le début de la visite).</summary>
+        private static double End(StallClient client, StallPaths paths, StallStay stay) =>
+            Math.Max(Walks(client, paths).In + stay.Least, stay.Leaves > 0 ? stay.Leaves + FarewellSeconds : 0);
+
+        /// <summary>V3.30.0 : devant la table depuis <paramref name="t"/> secondes : là, ou, s'il hésite, quelques pas plus loin sur le chemin du retour.</summary>
+        private static (double X, double Z, double Yaw, bool Moving, bool Back) AtTable(StallClient client, StallPaths paths, StallStay stay, double t)
+        {
+            double x = client.Lane * LaneWidth;
+            if (!stay.Hesitates) return (x, StandZ, 180, false, false);   // tourné vers la table
+            (double ox, double oz) = paths.Of(-client.Side);
+            double length = Distance(x, StandZ, ox, oz), step = Math.Min(BackMetres, length), walk = step / (Speed * client.Pace);
+            double ux = length > 0 ? (ox - x) / length : 0, uz = length > 0 ? (oz - StandZ) / length : 0;
+            t %= PonderSeconds + BackSeconds + 2 * walk;
+            if (t < PonderSeconds || step <= 0) return (x, StandZ, 180, false, false);
+            t -= PonderSeconds;
+            double away = t < walk ? t / walk : t < walk + BackSeconds ? 1 : 1 - (t - walk - BackSeconds) / walk;
+            double ax = x + ux * step * away, az = StandZ + uz * step * away;
+            if (t < walk) return (ax, az, StyleRules.FaceYaw(x, StandZ, ox, oz), true, false);
+            return t < walk + BackSeconds ? (ax, az, StyleRules.FaceYaw(ax, az, 0, 0), false, true) : (ax, az, StyleRules.FaceYaw(ox, oz, x, StandZ), true, false);
         }
 
         /// <summary>Où est <paramref name="client"/> <paramref name="seconds"/> secondes après la vente ; pas montré avant ni après sa visite.</summary>
-        public static StallClientPose At(StallClient client, StallPaths paths, double seconds)
+        public static StallClientPose At(StallClient client, StallPaths paths, double seconds) => At(client, paths, seconds, StallStay.Plain);
+
+        /// <summary>V3.30.0 : de même, pour un séjour <paramref name="stay"/> devant la table.</summary>
+        public static StallClientPose At(StallClient client, StallPaths paths, double seconds, StallStay stay)
         {
-            (double walkIn, double walkOut) = Walks(client, paths);
-            double x = client.Lane * LaneWidth;
+            double walkIn = Walks(client, paths).In, end = End(client, paths, stay), x = client.Lane * LaneWidth;
             (double ix, double iz) = paths.Of(client.Side);
-            (double ox, double oz) = paths.Of(-client.Side);
-            if (!(seconds >= 0) || seconds >= walkIn + StaySeconds + walkOut) return new StallClientPose(ix, iz, 180, false, false);
+            if (!(seconds >= 0)) return new StallClientPose(ix, iz, 180, false, false);
             if (seconds < walkIn) return Walk(ix, iz, x, StandZ, seconds / walkIn);
-            if (seconds < walkIn + StaySeconds) return new StallClientPose(x, StandZ, 180, false, true);   // tourné vers la table
-            return Walk(x, StandZ, ox, oz, (seconds - walkIn - StaySeconds) / walkOut);
+            if (seconds < end)
+            {
+                (double tx, double tz, double yaw, bool moving, bool back) = AtTable(client, paths, stay, seconds - walkIn);
+                return new StallClientPose(tx, tz, yaw, moving, true, back);
+            }
+            (double ox, double oz) = paths.Of(-client.Side);
+            (double fx, double fz, _, _, _) = AtTable(client, paths, stay, end - walkIn);
+            double walkOut = Distance(fx, fz, ox, oz) / (Speed * client.Pace);
+            if (seconds >= end + walkOut) return new StallClientPose(ix, iz, 180, false, false);
+            return Walk(fx, fz, ox, oz, (seconds - end) / walkOut);
         }
+
+        /// <summary>
+        /// V3.30.0 : sa bulle se voit-elle ? Arrivé à la table, le temps d'une phrase ; tant qu'il marchande, chaque fois qu'il est à la table ; son dernier mot,
+        /// dès que l'affaire est faite, même en repartant.
+        /// </summary>
+        public static bool Speaks(StallClient client, StallPaths paths, double seconds, StallStay stay, StallClientPose pose)
+        {
+            double walkIn = Walks(client, paths).In;
+            if (!pose.Shown || seconds < walkIn) return false;
+            if (double.IsPositiveInfinity(stay.Leaves)) return !pose.Moving && !pose.Back;
+            return seconds < Math.Max(walkIn, stay.Leaves) + WordsSeconds;
+        }
+
+        /// <summary>V3.30.0 : son geste : il marche, parle, regarde de loin, ou attend.</summary>
+        public static VillagerActivity Gesture(StallClientPose pose, bool speaks) =>
+            pose.Moving ? VillagerActivity.Walk : speaks ? VillagerActivity.Talk : pose.Back ? VillagerActivity.Look : VillagerActivity.Idle;
 
         private static StallClientPose Walk(double x0, double z0, double x1, double z1, double t) =>
             new StallClientPose(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, StyleRules.FaceYaw(x0, z0, x1, z1), true, true);
@@ -242,6 +366,22 @@ namespace EdS.Runtime
         /// des habitants (<see cref="VillageLife.Cap"/>) : pas plus de corps à l'écran qu'avant, à la seconde près où ce plafond se relit.
         /// </summary>
         public static int Cap(DeviceTier tier) => tier == DeviceTier.Phone ? 1 : tier == DeviceTier.Modest ? 2 : 3;
+
+        /// <summary>
+        /// V3.30.0 : le rang du corps de la visite <paramref name="visit"/> parmi ceux qui sont montrés (<paramref name="shown"/>, un par corps) : le sien si elle
+        /// en a un (repérée par elle-même, jamais par son tick) ; sinon une place libre (le rang suivant) ; sinon, si elle marchande, celui du plus ancien
+        /// client qui ne marchande pas, qui lui laisse la place ; −1 : pas de corps.
+        /// </summary>
+        public static int BodyFor(IReadOnlyList<StallVisit> shown, StallVisit visit, int cap)
+        {
+            if (shown is null) throw new ArgumentNullException(nameof(shown));
+            if (visit is null) throw new ArgumentNullException(nameof(visit));
+            for (int i = 0; i < shown.Count; i++) if (ReferenceEquals(shown[i], visit)) return i;
+            if (shown.Count < cap) return shown.Count;
+            if (visit.Haggling)
+                for (int i = 0; i < shown.Count; i++) if (!shown[i].Haggling) return i;
+            return -1;
+        }
 
         /// <summary>Habitants permis quand <paramref name="clients"/> clients ont un corps.</summary>
         public static int ResidentsLeft(DeviceTier tier, bool light, int clients) => Math.Max(0, VillageLife.Cap(tier, light) - Math.Max(0, clients));

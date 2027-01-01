@@ -38,8 +38,8 @@ public class V3246dPoissonnerieComptoirTests
     [Fact]
     public void Echoppes_version_4_au_chemin_precis()
     {
-        Assert.Equal((5, 4), (StallsValidator.CurrentSchemaVersion, StallsValidator.CrossSince));
-        Assert.Equal((5, "0.5.0-provisoire", 25), (Book.Value.SchemaVersion, Book.Value.ContentVersion, Book.Value.CrossPercent));
+        Assert.Equal((6, 4), (StallsValidator.CurrentSchemaVersion, StallsValidator.CrossSince));
+        Assert.Equal((6, "0.6.0-provisoire", 25), (Book.Value.SchemaVersion, Book.Value.ContentVersion, Book.Value.CrossPercent));
         // La version 3 est encore lue, sans fraîcheur ni commandes croisées, et ne connaît pas ces champs.
         StallsLoadResult v3 = Read(r => { r["schemaVersion"] = 3; V3246EchoppesTests.WithoutCross(r); });
         Assert.True(v3.IsValid, v3.Report.ToString());
@@ -94,7 +94,7 @@ public class V3246dPoissonnerieComptoirTests
     [Fact]
     public void Sauvegarde_v48_aller_retour_versions_d_avant_et_refus()
     {
-        Assert.Equal((48, 48, 47, 46), (SaveValidator.CurrentSchemaVersion, SaveValidator.CrossOrdersSince, SaveValidator.EchoesSince, SaveValidator.StallsSince));
+        Assert.Equal((49, 48, 47, 46), (SaveValidator.CurrentSchemaVersion, SaveValidator.CrossOrdersSince, SaveValidator.EchoesSince, SaveValidator.StallsSince));
         static string Text(SavedCharacter hero) => SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero));
         var stalls = new SavedStalls(new[] { new SavedMade(Trout, ItemQuality.Normal, 5, 3, 12), new SavedMade(Perch, ItemQuality.Normal, 2) },
             new[] { Rented(Fish, 12, 40, new[] { new SavedStallSlot(Trout, ItemQuality.Normal, false, 4, 12), new SavedStallSlot(Trout, ItemQuality.Normal, false, 1) }) },

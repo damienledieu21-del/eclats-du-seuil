@@ -495,7 +495,7 @@ namespace EdS.Data.Json
                 ["stalls"] = (v, p) =>   // V3.24.6 : échoppes (version 46), facultatives
                 {
                     c.Present.Add("stalls");
-                    c.Stalls = ReadStalls(input, v, p, c.StallFreshPaths);
+                    c.Stalls = ReadStalls(input, v, p, c.StallFreshPaths, c.StallRegularPaths);
                 },
                 ["home"] = (v, p) =>   // maison du joueur (version 29), facultative
                 {
@@ -894,8 +894,9 @@ namespace EdS.Data.Json
         /// ou absente) et <c>rented</c> (échoppes louées, par identifiant), chacun facultatif mais jamais vide. Une forme invalide est signalée au
         /// chemin, rien n'est gardé. V3.24.6d (version 48) : pièces fraîches (<c>fresh</c> et <c>day</c> d'une pièce de ta main, <c>day</c>
         /// d'une case) et <c>cross</c> (commandes croisées) ; leurs chemins vont dans <paramref name="version48"/> (refusés avant la version 48).
+        /// V3.30.0 (version 49) : <c>regulars</c> d'une échoppe (habitués), dont les chemins vont dans <paramref name="version49"/>.
         /// </summary>
-        private static SavedStalls? ReadStalls(JsonInput input, JsonElement v, string p, List<string> version48)
+        private static SavedStalls? ReadStalls(JsonInput input, JsonElement v, string p, List<string> version48, List<string> version49)
         {
             SavedCrossOrders? cross = null;
             var made = new List<SavedMade>();
@@ -946,7 +947,7 @@ namespace EdS.Data.Json
                     foreach (JsonProperty stall in input.UniqueProperties(e, ep))
                     {
                         if (++count > SavedStalls.MaxStalls) { input.Report.Add(ep, ValidationCode.LimitExceeded, $"au plus {SavedStalls.MaxStalls} échoppes."); return; }
-                        if (ReadStall(input, stall.Name, stall.Value, ep + "." + stall.Name, version48) is SavedStall s) rented.Add(s);
+                        if (ReadStall(input, stall.Name, stall.Value, ep + "." + stall.Name, version48, version49) is SavedStall s) rented.Add(s);
                     }
                     if (count == 0) input.Report.Add(ep, ValidationCode.InvalidValue, "aucune échoppe : le champ est absent quand il n'y en a pas.");
                 },
@@ -977,7 +978,7 @@ namespace EdS.Data.Json
             catch (ArgumentException x) { input.Report.Add(p, ValidationCode.InvalidValue, x.Message); return null; }
         }
 
-        private static SavedStall? ReadStall(JsonInput input, string id, JsonElement v, string p, List<string> version48)
+        private static SavedStall? ReadStall(JsonInput input, string id, JsonElement v, string p, List<string> version48, List<string> version49)
         {
             int? reputation = null, served = null, sold = null, clerk = null, orders = null;
             long? day = null, earned = null, taken = null;
@@ -986,9 +987,22 @@ namespace EdS.Data.Json
             var slots = new List<SavedStallSlot>();
             bool hasSlots = false;
             var feasts = new List<KeyValuePair<string, long>>();
+            var regulars = new List<SavedRegular>();
             int errors = input.Report.Errors.Count;
             bool read = input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
             {
+                ["regulars"] = (x, xp) =>   // V3.30.0 (version 49)
+                {
+                    version49.Add(xp);
+                    if (!input.RequireKind(x, JsonValueKind.Object, xp, "objet « habitué : dernier passage »")) return;
+                    int count = 0;
+                    foreach (JsonProperty r in input.UniqueProperties(x, xp))
+                    {
+                        if (++count > SavedStalls.MaxRegulars) { input.Report.Add(xp, ValidationCode.LimitExceeded, $"au plus {SavedStalls.MaxRegulars} habitués."); return; }
+                        if (ReadRegular(input, r.Name, r.Value, xp + "." + r.Name) is SavedRegular known) regulars.Add(known);
+                    }
+                    if (count == 0) input.Report.Add(xp, ValidationCode.InvalidValue, "aucun habitué : le champ est absent quand il n'y en a pas.");
+                },
                 ["reputation"] = (x, xp) => reputation = input.Int32(x, xp),
                 ["day"] = (x, xp) => day = input.Int64(x, xp),
                 ["served"] = (x, xp) => served = input.Int32(x, xp),
@@ -1055,9 +1069,32 @@ namespace EdS.Data.Json
             try
             {
                 return new SavedStall(id, reputation!.Value, slots, day!.Value, served!.Value, sold!.Value, clerk!.Value, earned!.Value, held == true, order,
-                    taken ?? -1, orders ?? 0, feasts);
+                    taken ?? -1, orders ?? 0, feasts, regulars);
             }
             catch (ArgumentException ex) { input.Report.Add(p, ValidationCode.InvalidValue, ex.Message); return null; }
+        }
+
+        /// <summary>V3.30.0 (version 49) : dernier passage d'un habitué (<c>{ "day", "item", "deal"? }</c>, prix affiché : absent), ou null (refusé au chemin).</summary>
+        private static SavedRegular? ReadRegular(JsonInput input, string id, JsonElement x, string xp)
+        {
+            long? day = null;
+            string? item = null, deal = null;
+            if (!input.ReadFields(x, xp, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["day"] = (y, yp) => day = input.Int64(y, yp),
+                ["item"] = (y, yp) => item = input.Text(y, yp),
+                ["deal"] = (y, yp) => deal = input.Text(y, yp),
+            })) return null;
+            if (day is null) { StallMissing(input, xp + ".day", "jour du passage"); return null; }
+            if (item is null) { StallMissing(input, xp + ".item", "pièce"); return null; }
+            int kind = deal is null ? 0 : SavedRegular.DealNames.ToList().IndexOf(deal);
+            if (kind < 0 || deal == SavedRegular.DealNames[0])
+            {
+                input.Report.Add(xp + ".deal", ValidationCode.InvalidValue, $"passage « {deal} » : « less », « more » ou « refused » (prix affiché : absent).");
+                return null;
+            }
+            try { return new SavedRegular(id, day.Value, item, (StallDeal)kind); }
+            catch (ArgumentException ex) { input.Report.Add(xp, ValidationCode.InvalidValue, ex.Message); return null; }
         }
 
         /// <summary>V3.24.6 : commande acceptée (<c>{ "id", "due" }</c>), ou null (refusée au chemin) ; V3.24.6d : aussi d'une commande croisée.</summary>
@@ -1368,6 +1405,9 @@ namespace EdS.Data.Json
                     if (s.Feasts.Count > 0)
                         f.Add("\"feasts\": {" + string.Join(", ", s.Feasts.OrderBy(e => e.Key, StringComparer.Ordinal)
                             .Select(e => "\"" + e.Key + "\": " + e.Value.ToString(CultureInfo.InvariantCulture))) + "}");
+                    if (s.Regulars.Count > 0)   // V3.30.0 (version 49)
+                        f.Add("\"regulars\": {" + string.Join(", ", s.Regulars.Select(r => "\"" + r.Id + "\": {\"day\": " + r.Day.ToString(CultureInfo.InvariantCulture)
+                            + ", \"item\": \"" + r.Item + "\"" + (r.Deal == StallDeal.Posted ? "" : ", \"deal\": \"" + SavedRegular.DealNames[(int)r.Deal] + "\"") + "}")) + "}");
                     return "\"" + s.Id + "\": {" + string.Join(", ", f) + "}";
                 })) + "}");
             if (!stalls.Cross.IsEmpty)   // V3.24.6d (version 48)
