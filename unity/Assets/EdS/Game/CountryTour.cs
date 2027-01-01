@@ -102,8 +102,7 @@ namespace EdS.Game
                 Camera camera = Camera.main;
                 if (camera == null) continue;
                 LightView first = stop.Shots[0];
-                Vector3 here = camera.transform.position;
-                IEnumerator measure = _probe.Measure(_game.TourCamera, TourProbe.YawTo(here, (float)first.TargetX, (float)first.TargetZ), stop.SafePoint);
+                IEnumerator measure = _probe.Measure(_game.TourCamera, TourProbe.YawFrom(_game.TourAdventure, first.TargetX, first.TargetZ), stop.SafePoint);
                 while (measure.MoveNext()) yield return measure.Current;
                 foreach (LightView view in stop.Shots)
                 {

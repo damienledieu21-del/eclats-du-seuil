@@ -278,6 +278,18 @@ public sealed class V3282RetouchesTests
         }
     }
 
+    /// <summary>Remarque de Codex : le côté mesuré part du héros, jamais de la caméra ni du côté laissé par le joueur ; sinon deux tournées ne se comparent pas.</summary>
+    [Fact]
+    public void Une_tournee_mesure_toujours_la_meme_vue()
+    {
+        Assert.Contains("adventure.TryPlayerPosition(out double heroX, out double heroZ)", Game("TourProbe.cs"));
+        string country = Game("CountryTour.cs"), dungeon = Game("DungeonTour.cs");
+        Assert.Contains("TourProbe.YawFrom(_game.TourAdventure, first.TargetX, first.TargetZ)", country);
+        Assert.Contains("around != null ? TourProbe.YawFrom(_adventure, around.X, around.Z) : 0f;", dungeon);
+        Assert.DoesNotContain("rig.Yaw", dungeon);
+        Assert.DoesNotContain("YawTo(", country + dungeon);
+    }
+
     [Fact]
     public void La_vitesse_d_un_lieu_se_lit_sur_une_ligne()
     {

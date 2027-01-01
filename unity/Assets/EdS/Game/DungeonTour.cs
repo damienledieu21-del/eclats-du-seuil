@@ -104,9 +104,8 @@ namespace EdS.Game
                 string zone = _adventure.CurrentZone;
                 // V3.28.2 : la vue du jeu, tournée vers le milieu du lieu, et non là où la souris l'avait laissée ; la vitesse se mesure dans cette vue.
                 CameraRig rig = _game.TourCamera;
-                Vector3 hero = StyleWorld.CaveHero ?? camera.transform.position;
                 DungeonPlan around = _adventure.DungeonDecor;
-                float look = around != null ? TourProbe.YawTo(hero, (float)around.X, (float)around.Z) : rig != null ? rig.Yaw : 0f;
+                float look = around != null ? TourProbe.YawFrom(_adventure, around.X, around.Z) : 0f;   // sans plan (la chapelle) : toujours le même côté
                 IEnumerator measure = _probe.Measure(rig, look, DungeonTourPlan.GameShot(step, zone));
                 while (measure.MoveNext()) yield return measure.Current;
                 yield return new WaitForEndOfFrame();

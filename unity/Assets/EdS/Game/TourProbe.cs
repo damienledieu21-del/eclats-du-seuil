@@ -122,7 +122,11 @@ namespace EdS.Game
             }
         }
 
-        /// <summary>Lacet (degrés) de <paramref name="from"/> vers (<paramref name="x"/>, <paramref name="z"/>).</summary>
-        internal static float YawTo(Vector3 from, float x, float z) => Mathf.Atan2(x - from.x, z - from.z) * Mathf.Rad2Deg;
+        /// <summary>
+        /// Lacet (degrés) depuis le héros vers (<paramref name="x"/>, <paramref name="z"/>) ; jamais depuis la caméra, dont la place dépend du zoom et du côté laissés par
+        /// le joueur : deux tournées mesurent la même vue.
+        /// </summary>
+        internal static float YawFrom(AdventureSession adventure, double x, double z) =>
+            adventure.TryPlayerPosition(out double heroX, out double heroZ) ? Mathf.Atan2((float)(x - heroX), (float)(z - heroZ)) * Mathf.Rad2Deg : 0f;
     }
 }
