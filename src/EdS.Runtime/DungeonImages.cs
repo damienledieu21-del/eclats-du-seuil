@@ -230,7 +230,7 @@ namespace EdS.Runtime
                     double scoop = (1 - (2 * f - 1) * (2 * f - 1)) * deep * Step(0, 0.10, g) * (1 - 0.8 * Step(0.7, 1, g));
                     // Minerai : des filets qui se croisent, et des grains autour ; jamais des taches.
                     double thread = Step(0.80, 0.98, 1 - Math.Abs(Cloud(wu, wv, 9, 9, 4, 27)) * 3.0) * Step(-0.15, 0.35, Cloud(u, v, 11, 11, 3, 47)), speck = Step(0.52, 0.72, Cloud(u, v, 70, 70, 2, 48)) * Step(0.0, 0.5, Cloud(u, v, 8, 8, 3, 49));
-                    return (h - 0.008 * scoop, tone + 0.08 * (0.3 - scoop) * deep, Math.Max(0.85 * thread, 0.7 * speck));
+                    return (h - 0.008 * scoop, tone + 0.08 * (0.3 - scoop) * deep, Math.Max(0.95 * thread, 0.75 * speck));
                 }
                 case DungeonPicture.Earth:
                 {
@@ -276,7 +276,7 @@ namespace EdS.Runtime
                     var c = courses!.At(u + 0.0022 * Cloud(u, v, 30, 30, 4, 71), v + 0.0022 * Cloud(u, v, 30, 30, 4, 72), meters, 0.022);
                     double n = Cloud(u, v, 9, 9, 5, 73), grain = Cloud(u, v, 58, 58, 4, 77), grit = Per(u, v, 300, 300, 79), worn = 0.013 * Math.Max(0, Cloud(u, v, 24, 24, 4, 74) - 0.05), e = c.Edge - worn;
                     double body = Step(0.0015, 0.020, e), empty = Step(-0.25, 0.45, Cloud(u, v, 8, 8, 4, 78)), joint = 1 - Step(0.002, 0.0085, e);
-                    double first = Hash(c.Id, 3, 0, 75), block = (first < 0.12 ? -0.13 : 0) + 0.11 * (Hash(c.Id, 6, 0, 75) - 0.5);
+                    double first = Hash(c.Id, 3, 0, 75), block = (first < 0.12 ? -0.13 : 0) + 0.15 * (Hash(c.Id, 6, 0, 75) - 0.5);
                     // Lits de la pierre, à peine de travers, et petits trous de coquilles.
                     double layers = Per(u + 0.37 * first, v + 0.02 * n, 3, 74, 80) * Step(0.35, 0.8, Hash(c.Id, 7, 0, 75));
                     var hole = Cell(u, v, 64, 86);
@@ -284,7 +284,7 @@ namespace EdS.Runtime
                     double way = Hash(c.Id, 5, 0, 75) < 0.5 ? 1 : -1, tool = Math.Sin((u + way * v + 0.004 * Per(u, v, 20, 20, 88)) * 2 * Math.PI * 150) * Step(0.1, 0.6, Per(u, v, 9, 9, 76));
                     double h = (0.006 + 0.009 * empty) * body + 0.007 * (Hash(c.Id, 0, 0, 75) - 0.5) * body + 0.005 * (Hash(c.Id, 1, 0, 75) - 0.5) * c.Px + 0.005 * (Hash(c.Id, 2, 0, 75) - 0.5) * c.Py
                         + 0.006 * n + 0.0024 * grain + 0.0004 * grit + 0.0002 * tool - 0.004 * pit;
-                    double tone = 0.50 + block + 0.12 * n + 0.14 * grain + 0.06 * grit + 0.05 * layers + 0.012 * tool - 0.22 * pit - 0.10 * (1 - body) * empty;
+                    double tone = 0.50 + block + 0.11 * n + 0.11 * grain + 0.06 * grit + 0.06 * layers + 0.012 * tool - 0.22 * pit - 0.10 * (1 - body) * empty;
                     return (h, tone, joint * (0.35 + 0.65 * empty));
                 }
                 case DungeonPicture.Slabs:
@@ -303,7 +303,7 @@ namespace EdS.Runtime
                     double scratch = Step(0.90, 1.0, 1 - Math.Abs(Cloud(u, v, 5, 31, 3, 92)) * 2.6) * Step(0.1, 0.5, Cloud(u, v, 9, 9, 2, 93));
                     double h = (0.006 + 0.010 * (1 - dust)) * body + 0.008 * (Hash(c.Id, 0, 0, 84) - 0.5) * body + 0.008 * (Hash(c.Id, 1, 0, 84) - 0.5) * c.Px + 0.008 * (Hash(c.Id, 2, 0, 84) - 0.5) * c.Py
                         + 0.006 * n + 0.0020 * grain + 0.0004 * grit - 0.006 * crack - 0.0008 * scratch;
-                    double tone = 0.49 + (first < 0.10 ? -0.11 : 0) + 0.12 * (Hash(c.Id, 7, 0, 84) - 0.5) + 0.15 * n + 0.16 * grain + 0.05 * grit + 0.05 * (body - 0.5) - 0.14 * crack + 0.05 * scratch;
+                    double tone = 0.49 + (first < 0.10 ? -0.11 : 0) + 0.16 * (Hash(c.Id, 7, 0, 84) - 0.5) + 0.14 * n + 0.13 * grain + 0.06 * grit + 0.05 * (body - 0.5) - 0.14 * crack + 0.05 * scratch;
                     return (h, tone, Math.Max(0.45 * crack, joint * (1 - 0.6 * dust)));
                 }
                 case DungeonPicture.Brick:

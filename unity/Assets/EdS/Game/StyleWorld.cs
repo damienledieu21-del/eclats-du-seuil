@@ -617,12 +617,12 @@ namespace EdS.Game
             _sun.intensity *= (float)DungeonGlow.FillAimed;
             float dark = HeroicDark ? (float)HeroicLooks.DarkFill : 1f;
             (double r, double g, double b) = DungeonGlow.Around(fill.x, fill.y, fill.z);
-            RenderSettings.ambientSkyColor = Screen(r * dark, g * dark, b * dark);
-            RenderSettings.ambientEquatorColor = Screen(r * dark * 0.8, g * dark * 0.8, b * dark * 0.8);
-            RenderSettings.ambientGroundColor = Screen(r * dark * 0.5, g * dark * 0.5, b * dark * 0.5);
+            RenderSettings.ambientSkyColor = OnScreen(r * dark, g * dark, b * dark);
+            RenderSettings.ambientEquatorColor = OnScreen(r * dark * 0.8, g * dark * 0.8, b * dark * 0.8);
+            RenderSettings.ambientGroundColor = OnScreen(r * dark * 0.5, g * dark * 0.5, b * dark * 0.5);
         }
 
-        private static Color Screen(double r, double g, double b) => new Color((float)LinearColor.ToScreen(r), (float)LinearColor.ToScreen(g), (float)LinearColor.ToScreen(b));
+        private static Color OnScreen(double r, double g, double b) => new Color((float)LinearColor.ToScreen(r), (float)LinearColor.ToScreen(g), (float)LinearColor.ToScreen(b));
 
         /// <summary>Portée et force de la lanterne du héros : plus courte et un peu plus vive dans le « Noir complet ».</summary>
         private static void LampLight()

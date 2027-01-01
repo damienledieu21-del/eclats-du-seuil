@@ -73,7 +73,7 @@ namespace EdS.Runtime
         private static readonly Dictionary<DungeonTheme, DungeonStyle> All = new Dictionary<DungeonTheme, DungeonStyle>
         {
             [DungeonTheme.Mine] = new DungeonStyle(DungeonTheme.Mine,
-                new DungeonMatter(DungeonPicture.PickedRock, 3.0, (0.20, 0.17, 0.15), (0.56, 0.49, 0.42), (0.62, 0.45, 0.30), 1.0, 0.18),
+                new DungeonMatter(DungeonPicture.PickedRock, 3.0, (0.20, 0.17, 0.15), (0.56, 0.49, 0.42), (0.66, 0.46, 0.29), 1.0, 0.18),
                 new DungeonMatter(DungeonPicture.Earth, 3.0, (0.12, 0.10, 0.09), (0.40, 0.33, 0.27), (0.07, 0.07, 0.075), 1.0, 0.15),
                 (0.09, 0.08, 0.075), (1.0, 0.55, 0.22), 0.05, (0.034, 0.031, 0.034), 0.80, (0.092, 0.080, 0.072), 12, 58),
             [DungeonTheme.Cave] = new DungeonStyle(DungeonTheme.Cave,

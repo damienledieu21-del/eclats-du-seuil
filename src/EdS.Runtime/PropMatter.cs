@@ -132,6 +132,7 @@ namespace EdS.Runtime
             ["C_RE_MI_D08"] = new KitMatter(0.8, 1, 0.3, 0, (0.60, 0.56, 0.60), Seuil),
             ["C_RE_MI_C14"] = new KitMatter(0.5, 0, 0.3, 0.3, (0.9, 0.86, 0.8), Dark),
             ["C_RE_MI_C16"] = new KitMatter(0.6, 0, 0.62, 0.1, (0.78, 0.76, 0.76), Dark),
+            ["C_RE_O11"] = new KitMatter(0.4, 0, 0.34, 0.5, (0.80, 0.88, 0.76), Dark),
             ["C_RE_O12_A"] = new KitMatter(0.6, 1, 0.3, 0, (0.8, 0.76, 0.84), Seuil),
             // Les éboulis de la mine, blanchâtres sous la lanterne.
             ["etai_mine"] = new KitMatter(0.8, 0, 0.16, 0, (0.42, 0.60, 0.92), Dark),   // bois gris : sa lanterne le rendait orange

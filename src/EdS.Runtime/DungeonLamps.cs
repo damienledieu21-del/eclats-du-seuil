@@ -170,9 +170,14 @@ namespace EdS.Runtime
             else if (d.Door.Water != null)
                 lamps.Add(new DungeonLamp(d.Door.Id, DungeonLampKind.Glow, d.X, 0.4, d.Z, (0.35, 0.80, 0.75), 11, 5, tide: d.Door.Water.Tide));
             else
+            {
                 // Un puits, un escalier, un passage : une lanterne le signale, pendue à côté.
-                lamps.Add(new DungeonLamp(d.Door.Id, plan.Theme == DungeonTheme.Crypt ? DungeonLampKind.Torch : DungeonLampKind.Lantern, Side(plan, d).X, 2.5, Side(plan, d).Z,
-                    plan.Theme == DungeonTheme.Crypt ? Fire : Oil, 11, 7, true, -d.OutX, -d.OutZ));
+                (double x, double z) = Side(plan, d);
+                bool torch = plan.Theme == DungeonTheme.Crypt, flush = (torch || plan.Theme == DungeonTheme.Sewer) && plan.Outside(x, z) <= 0 && plan.Rock(x, z) > 0;
+                double off = flush ? 0.26 : 0;   // V3.28.2 : un passage secret dans une paroi sans retrait : devant elle, comme WallLamp
+                lamps.Add(new DungeonLamp(d.Door.Id, torch ? DungeonLampKind.Torch : DungeonLampKind.Lantern, x - d.OutX * off, flush && torch ? 2.75 : 2.5, z - d.OutZ * off,
+                    torch ? Fire : Oil, 11, 7, true, -d.OutX, -d.OutZ));
+            }
         }
 
         /// <summary>La place de la lampe d'une porte : contre le bord, à 2,2 m de son axe, du côté où il y a le plus de place.</summary>
