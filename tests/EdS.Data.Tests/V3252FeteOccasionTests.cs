@@ -248,14 +248,14 @@ public sealed class V3252FeteOccasionTests
         // Annoncée à son jour : le jour seul de la recherche, sans fête avant elle (la veille au soir).
         (Festival next0, long at) = Open(day - 1, 23 * 60 + 59, w.Save().Character!, Calm).NextFestival()!.Value;
         Assert.Equal((Noce, day), (next0.Id, at));
-        // Redire la demande plus tard ne change rien ; la sauvegarde (format 48) garde les deux jours.
+        // Redire la demande plus tard ne change rien ; la sauvegarde garde les deux jours.
         WorldSession later = Reopen(w, Calm);
         Assert.Equal((6L, 6L, day), (later.Narrative!.ContestDay(Accord), later.Narrative.ContestDay(Noce), later.OccasionDay(Noce)));
         WorldSession next = Open(7, 12 * 60, later.Save().Character!, Calm);
         Talk(next);
         Choose(next, 1);
         Assert.Equal((6L, 6L), (next.Narrative!.ContestDay(Accord), next.Narrative.ContestDay(Noce)));
-        Assert.Equal(EdS.Data.Saves.SaveValidator.CurrentSchemaVersion, 48);
+        Assert.Equal(EdS.Data.Saves.SaveValidator.CurrentSchemaVersion, 49);
     }
 
     [Fact]

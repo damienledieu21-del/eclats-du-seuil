@@ -34,8 +34,8 @@ public class V3246cMenuiserieLapidaireTests
     [Fact]
     public void Formats_version_3_faits_d_une_commande_au_chemin_precis()
     {
-        Assert.Equal((5, 3, 2, 1), (StallsValidator.CurrentSchemaVersion, StallsValidator.OrderFactsSince, StallsValidator.ProvostSince, StallsValidator.FirstSchemaVersion));
-        Assert.Equal((5, "0.5.0-provisoire"), (Book.Value.SchemaVersion, Book.Value.ContentVersion));
+        Assert.Equal((6, 3, 2, 1), (StallsValidator.CurrentSchemaVersion, StallsValidator.OrderFactsSince, StallsValidator.ProvostSince, StallsValidator.FirstSchemaVersion));
+        Assert.Equal((6, "0.6.0-provisoire"), (Book.Value.SchemaVersion, Book.Value.ContentVersion));
         // Les versions d'avant sont encore lues (sans les faits, et sans prévôt en version 1), et ne connaissent pas le champ nouveau.
         foreach (int version in new[] { 1, 2 })
         {

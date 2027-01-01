@@ -3707,3 +3707,86 @@ cours, à 14 h 10) et `noces-lendemain` (12 h 40, devant les mariés à table). 
 
 **Limites** : rien n'a été vu dans Unity. On traverse le banc, on ne s'y assied pas, et sa plaque ne se lit pas. Dans la maison, le « Banc des noces » a le modèle du
 banc ordinaire. L'avertissement est dit par la fenêtre de dialogue du jeu solo (`EdS.Runtime`), pas par une condition de l'histoire.
+
+## Les clients de l'étal qui négocient (V3.30.0)
+
+**Décision de Damien du 1er janvier 2027, 20 h 08** : un client peut proposer jusqu'à **15 % de moins** ; le joueur accepte, refuse ou fait une contre-offre ; un
+client content ou fidèle peut payer jusqu'à **10 % de plus** ; le **plafond de gains par jour et par échoppe ne change pas**. Les autres valeurs (marquées
+*provisoire*) et tous les textes ([à relire ici](TEXTES_V330_CLIENTS.md)) sont des propositions de Claude.
+
+### Ce que vit le joueur
+
+Il tient son étal. Un client vient de la place, s'arrête, regarde la pièce, parle selon son caractère. Environ **un client sur quatre** (*provisoire*) marchande :
+il dit son prix, s'éloigne de quelques pas, regarde de loin, revient. L'invite de la touche d'action devient « F : répondre à ton client (Ligier) ». F ouvre l'écran
+de l'étal sur la scène (le jeu se fige comme avant) ; héler les passants y mène aussi. Trois réponses, au clavier, à la souris ou au doigt :
+
+1. **Marché conclu** : son prix.
+2. **Le prix est le prix** : le prix affiché. Il soupire et paie, toujours.
+3. **Proposer** un autre prix (− et +, ou ← et →), une fois par client : il accepte, coupe la poire en deux (son dernier mot), ou s'en va si c'est trop.
+
+Une ligne dit ce que montre sa tête (« le prix affiché fait mal », « passerait », « l'envie est la plus forte ») : c'est l'indice pour oser un peu plus. **On ne perd
+une vente qu'en demandant trop.** Sans réponse pendant **30 secondes de jeu** (*provisoire*), si l'on s'éloigne ou si l'on combat, le client
+paie le prix affiché : exactement la vente d'avant. En l'absence du joueur, le commis vend comme avant, sans marchander.
+
+### Les caractères
+
+| Caractère | Première offre | Son dernier prix, au départ | Si on demande plus |
+|---|---|---|---|
+| Pressé | −5 à −8 % | +1 % | il part |
+| Radin | −12 à −15 % | −6 % | il coupe la poire en deux ; bien plus, il part |
+| Bavard | −7 à −10 % | −1 % | il coupe la poire en deux, ne part jamais |
+| Fidèle (habitués seulement) | +2 à +5 % | +6 % | il coupe la poire en deux, ne part jamais |
+| Difficile | −9 à −12 % | −3 % ; la qualité compte double | il coupe la poire en deux ; bien plus, il part |
+| Généreux | +4 à +7 % | +8 % | il redit son dernier prix, ne part jamais |
+| Enfant | −12 à −15 % | le sien, à 2 points près | il retrouve une pièce, ne part jamais |
+| Connaisseur | −7 à −10 % ; **+4 à +8 %** devant une pièce supérieure, signée ou un chef-d'œuvre | −2 % ; +10 % | il coupe la poire en deux ; bien plus, il part |
+
+Ces nombres sont *provisoires*. Ce dernier prix bouge de quelques points : pièce supérieure +2, chef-d'œuvre +4, signée de ta main +2 (le double pour un difficile ou un connaisseur,
+−2 s'il n'y a rien à admirer) ; la pièce qu'il voulait +1, une autre −2 ; plus de monde que d'ordinaire +2, moins −2 ; fête ou grand marché +2 ; pluie −1, orage −2 ; un point
+par palier de métier ; son humeur, de −2 à +2. Toujours entre −15 % et +10 %.
+
+**Arrondis** : toujours **vers le prix affiché** (un rabais vers le haut, un supplément vers le bas), pour toutes les pièces demandées ensemble. 15 % de moins n'en fait donc
+jamais perdre plus, et rien ne descend sous 1 cuivre. Si l'arrondi ramène l'offre au prix affiché, il n'y a pas de scène. Un supplément s'arrête au plafond du jour.
+
+### Les habitués
+
+Dix-huit habitants nommés (Pernelle la lavandière, Ligier le puisatier, Barnabé huit ans et demi…) ont **toujours le même caractère et la même allure**. Ce ne sont pas des
+PNJ de l'histoire (on les verrait deux fois). Chacun a, à chaque étal, **sa pièce préférée, toujours la même** : le client qui la veut est l'un d'eux six fois sur
+dix (*provisoire*), une fois par jour au plus. Les autres sont des passants au caractère tiré.
+
+Un habitué **se souvient de son dernier passage** : la pièce, et comment il l'a eue. Il en parle. Et cela compte :
+
+- **un bon prix** (5 % de moins au moins) : la fois d'après, il est **content**, quel que soit son caractère : il s'arrête à coup sûr et propose 3 à 6 % de plus ;
+- **parti sans rien** : il revient sans rancune, et demande un peu moins de rabais (3 points) ;
+- prix affiché, ou plus : il le dit, rien d'autre.
+
+### Les règles du moteur
+
+- `StallHaggleRules` (pures, entiers) et `WorldSession.StallClients`. La demande du jour (`StallRules.Customers`) ne change pas : qui vient, son caractère et ses tirages
+  ont leur propre `Pcg32`, sur la clé `<zone>/stall/<échoppe>/<jour>/clients`.
+- **Une commande du monde** : `WorldSession.AnswerStall(échoppe, numéro de l'offre, réponse, contre-offre)`. Le moteur recalcule la pièce, le prix et le plafond ;
+  l'affichage ne donne jamais le prix de vente. Refus atomiques : `NoHaggle` (offre déjà réglée ou remplacée, pièce qui n'y est plus) et `BadPrice` (hors des bornes, ou
+  seconde contre-offre). Une offre ne sert qu'une fois : jamais de double vente. À deux joueurs, chacun a sa session du monde, son étal et son client.
+- **Une scène à la fois**, jamais sauvegardée. Une sauvegarde pendant la scène écrit la vente au prix affiché, sans rien changer à la partie en cours. Si c'est la
+  première vente en personne du jour, le « jour tenu » (+1 pour les villageois) est compté au premier tick de la partie rouverte, une seule fois (des pièces vendues en personne sans
+  jour tenu ne viennent que de là : aucun champ de plus). Après un voyage, la vente s'annonce à l'arrivée. Pour le moteur seul, héler pendant une scène (`CallCustomer`) sert ce client
+  au prix affiché ; à l'écran, le bouton n'est pas là tant qu'on n'a pas répondu.
+- **À l'affichage**, un corps par visite, jamais par tick (l'écran de l'étal fige le monde : des clients hélés coup sur coup arrivent au même tick) ; celui qui marchande a toujours
+  son corps, au besoin à la place d'un client déjà servi (`StallClients.BodyFor`).
+- **Sauvegarde v49** : `regulars` d'une échoppe louée. Rien d'enregistré jusque-là ne disait ce qu'un client avait acheté, à quel prix, ni s'il était parti : ce souvenir ne
+  pouvait pas se recalculer ([DONNEES.md](DONNEES.md#échoppes-dartisan-v3246)).
+
+### Équilibre (test `Ignorer_comme_avant_et_marchander_sous_le_plafond`)
+
+Sept échoppes, 24 jours, tous les clients hélés. **Ignorer** : bourse, étal et réputation exactement comme avant. **Marchander parfaitement** (la meilleure réponse connue
+d'avance) : jamais au-dessus du plafond ; étal plein, −0,3 à +0,2 % (le plafond arrête déjà les ventes) ; étal modeste, −0,2 à +0,5 %. **Tout accepter** : −2 % au pire.
+Environ une scène par jour et par étal. Marchander est donc une scène à jouer, pas une source de cuivre.
+
+### Point d'entrée des rumeurs (V3.30.1)
+
+`AdventureSession.StallGossip` (`IStallGossip`, null par défaut) : `Line(StallGossipContext)` est appelé une fois par client qui achète au prix affiché sans marchander. Une
+phrase rendue (déjà traduite, sans guillemets) remplace la sienne dans sa bulle ; null : il parle comme d'habitude. Le contexte donne l'échoppe, l'habitué ou null, le caractère,
+la pièce, le jour, le tick et une graine stable. Rien n'en dépend dans le jeu.
+
+**Limites** : rien n'a été vu dans Unity. Les PNJ de l'histoire ne viennent pas eux-mêmes à l'étal. Dans l'écran de l'étal, l'heure est arrêtée : on a tout son temps pour répondre.
+Il n'y a pas de manette dans le jeu aujourd'hui ; les touches 1 à 4 et les flèches sont prêtes à lui être données. Tests : `V330ClientsTests`.

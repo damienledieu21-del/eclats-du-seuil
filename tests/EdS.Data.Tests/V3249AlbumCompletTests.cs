@@ -60,7 +60,7 @@ public class V3249AlbumCompletTests
         Assert.DoesNotContain(Catalog.Trophies, t => t.Piece == Piece);
         Assert.Equal(3, Catalog.Exploits.Count(x => x.Reward?.Piece != null));   // avec l'enseigne du maître artisan (V3.24.6d) et le banc des noces (V3.25.6), les seuls hauts faits qui remettent un meuble
         // Aucun format de sauvegarde ne change.
-        Assert.Equal(48, SaveValidator.CurrentSchemaVersion);
+        Assert.Equal(49, SaveValidator.CurrentSchemaVersion);
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public class V3249AlbumCompletTests
                      "text.v3249.exploit.album_complet.text", "text.v3249.titre.album_complet" })
             Assert.True(Texts.Has(key), key);
         Assert.Contains("{0}", Texts.Get("text.ui.v3249.collections.piece"), StringComparison.Ordinal);
-        Assert.Equal("0.90.0-provisoire", Texts.ContentVersion);
+        Assert.Equal("0.91.0-provisoire", Texts.ContentVersion);
         Assert.Equal("0.16.0-provisoire", Catalog.ContentVersion);   // V3.24.7 : 0.14.0 (Nuit Rouge) ; V3.24.8 : 0.13.0 (Échos qui racontent)
         // Le texte du haut fait dit le vrai nombre de cartes.
         Assert.Contains(Postcards.All.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Texts.Get("text.v3249.exploit.album_complet.text"), StringComparison.Ordinal);

@@ -44,6 +44,9 @@ namespace EdS.Data.Stalls
 
         /// <summary>V3.25.3 (version 5) : grandes commandes, ouvertes par des faits et livrées pièce par pièce.</summary>
         public List<StallGrandOrderData?>? Grand { get; set; }
+
+        /// <summary>V3.30.0 (version 6) : clients qui négocient et habitués (absent : chacun paie le prix affiché, comme avant).</summary>
+        public StallClientsData? Clients { get; set; }
     }
 
     /// <summary>V3.25.3 (version 5) : une grande commande telle que lue.</summary>
@@ -595,6 +598,9 @@ namespace EdS.Data.Stalls
             return null;
         }
 
+        /// <summary>V3.30.0 : clients qui négocient et habitués ; null (version 5 et avant) : chacun paie le prix affiché, comme avant.</summary>
+        public StallClientBook? Clients { get; }
+
         /// <summary>V3.25.3 : grandes commandes, dans l'ordre du fichier.</summary>
         public IReadOnlyList<StallGrandOrder> GrandOrders { get; }
 
@@ -606,8 +612,9 @@ namespace EdS.Data.Stalls
         }
 
         internal StallsBook(int schemaVersion, string contentVersion, int superior, int masterwork, IEnumerable<ArtisanStall> stalls, string? provost = null,
-            int crossPercent = 0, IEnumerable<StallCrossOrder>? crossOrders = null, IEnumerable<StallGrandOrder>? grandOrders = null)
+            int crossPercent = 0, IEnumerable<StallCrossOrder>? crossOrders = null, IEnumerable<StallGrandOrder>? grandOrders = null, StallClientBook? clients = null)
         {
+            Clients = clients;
             GrandOrders = Frozen.List(grandOrders ?? Array.Empty<StallGrandOrder>(), nameof(grandOrders));
             CrossPercent = crossPercent;
             CrossOrders = Frozen.List(crossOrders ?? Array.Empty<StallCrossOrder>(), nameof(crossOrders));
@@ -683,11 +690,12 @@ namespace EdS.Data.Stalls
     /// V3.25.3 (version 5 ; les versions 1 à 4 sont encore lues) : <c>grand</c> (grandes commandes, avec un prévôt : une part par échoppe, au
     /// moins une nécessaire, chacune payée plus que son prix d'étal, le jour retenu dont part le délai du village) et <c>pausedBy</c> sur une
     /// commande ou une commande croisée.
+    /// V3.30.0 (version 6 ; les versions 1 à 5 sont encore lues) : <c>clients</c> (clients qui négocient, habitués : <see cref="StallClientsValidator"/>).
     /// </summary>
     public static class StallsValidator
     {
         public const string Kind = "stalls";
-        public const int CurrentSchemaVersion = 5;
+        public const int CurrentSchemaVersion = 6;
 
         /// <summary>V3.24.6b : version du prévôt du marché ; V3.24.6c : version des faits d'une commande.</summary>
         public const int ProvostSince = 2, OrderFactsSince = 3;
@@ -697,6 +705,9 @@ namespace EdS.Data.Stalls
 
         /// <summary>V3.25.3 : version des grandes commandes et de <c>pausedBy</c>.</summary>
         public const int GrandSince = 5;
+
+        /// <summary>V3.30.0 : version des clients qui négocient (<c>clients</c>).</summary>
+        public const int ClientsSince = 6;
 
         public const int MaxGrandOrders = 4, MaxVillageDays = 28;
 
@@ -797,8 +808,15 @@ namespace EdS.Data.Stalls
                 else grandOrders = GrandOrders(r, d.Grand, p, version, stalls, d.Stalls, refs, Pausing(d));
             }
 
+            StallClientBook? clients = null;   // V3.30.0 (version 6)
+            if (d.Clients != null)
+            {
+                if (version < ClientsSince) r.Add("$.data.clients", ValidationCode.UnknownField, $"champ inconnu en version {version} (clients qui négocient : version {ClientsSince}).");
+                else clients = StallClientsValidator.Validate(r, d.Clients, "$.data.clients", refs.Texts);
+            }
+
             if (!r.IsValid) return new StallsLoadResult(r, null);
-            return new StallsLoadResult(r, new StallsBook(version, document.ContentVersion!, superior, masterwork, stalls, d.Provost, crossPercent, crossOrders, grandOrders));
+            return new StallsLoadResult(r, new StallsBook(version, document.ContentVersion!, superior, masterwork, stalls, d.Provost, crossPercent, crossOrders, grandOrders, clients));
         }
 
         /// <summary>
