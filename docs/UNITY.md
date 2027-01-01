@@ -2955,7 +2955,9 @@ Règles et valeurs : [MONDE.md](MONDE.md#les-villageois-se-souviennent--les-rume
 - **S'approcher au milieu d'une phrase** : ils se taisent, se tournent, puis l'un demande « C'est bien toi, pour… ? ». Traverser la place : les têtes suivent.
 - **« Quoi de neuf ? »** chez Odile ou Aldric, deuxième conversation (la première fois, ils se présentent) : rétablir la vérité, rouvrir le dialogue ; en rajouter ; aller jusqu'à la piste, la suivre, revenir.
 - **La salle de l'auberge**, le soir : deux PNJ attablés échangent une bribe ; la bulle est au-dessus de la bonne tête.
-- **L'exemple de Damien** : tuer un loup près de la ferme l'après-midi ; à 19 h 30 à l'auberge ; le lendemain vers 11 h au hameau.
+- **L'exemple de Damien** : tuer un loup près de la ferme l'après-midi ; à 19 h 30 à l'auberge ; le lendemain vers 11 h au hameau. Sauvegarder, quitter, revenir : on en parle encore.
+- **À l'étal** (`etal`, ou son propre étal le lendemain d'un exploit) : certains clients bavards ou habitués disent une vraie nouvelle en payant ; la bulle a deux lignes au plus et se lit avant qu'ils partent.
+- **La Dame grise** (`rare-dame_grise`, ou l'abbaye un matin de brume entre 5 h et 7 h) : elle est encore là après la nuit, dans la brume du cloître.
 - **Silence** pendant un combat, un dialogue, la cérémonie des noces et la Nuit Rouge.
 
 **Coût** : quatre fois par seconde, un test de silence et une recherche du lieu de chaque habitant montré ; les nouvelles d'un lieu sont refaites une fois par minute du monde (7,5 s). Rien n'est alloué entre deux bribes
