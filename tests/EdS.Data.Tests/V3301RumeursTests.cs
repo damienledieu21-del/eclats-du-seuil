@@ -183,6 +183,28 @@ public sealed class V3301RumeursTests
             && Math.Sqrt(Math.Pow(s.Position.X.Raw / 1e4 - r.X, 2) + Math.Pow(s.Position.Z.Raw / 1e4 - r.Z, 2)) <= r.Radius + 32);
     }
 
+    /// <summary>La caravane d'Ambre porte les nouvelles à ses vraies heures : à dix minutes près, elle est aux deux lieux quand le lien le dit.</summary>
+    [Fact]
+    public void La_caravane_porte_les_nouvelles_a_son_horaire()
+    {
+        JsonNode c = JsonNode.Parse(File.ReadAllText(Path.Combine(DataDirectory, "world", "caravans.json")))!["data"]!["caravans"]![0]!;
+        List<(double X, double Z)> route = c["route"]!.AsArray().Select(p => ((double)p![0]!, (double)p[1]!)).ToList();
+        double pace = (double)c["metersPerMinute"]!;
+        int start = (int)TimeSpan.ParseExact((string)c["start"]!, @"hh\:mm", CultureInfo.InvariantCulture).TotalMinutes;
+        bool There(RumorRelay r, int minute)
+        {
+            var (x, z, _) = VillageRoads.Along(route, (minute - start) * pace);
+            return ReferenceEquals(Ici(x, z), r);
+        }
+        List<RumorLink> links = Book.Links.Where(l => l.Carrier == "cart.caravane").ToList();
+        Assert.Equal(3, links.Count);
+        foreach (RumorLink l in links)
+        {
+            Assert.Contains(Enumerable.Range(l.Leave - 10, 21), m => There(Relay(l.From), m));
+            Assert.Contains(Enumerable.Range(l.Leave + l.Minutes - 10, 21), m => There(Relay(l.To), m));
+        }
+    }
+
     // --- Lieux-dits et pistes ----------------------------------------------------------------------------------------------------------
 
     [Fact]
