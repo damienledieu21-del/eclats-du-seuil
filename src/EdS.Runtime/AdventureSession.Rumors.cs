@@ -353,20 +353,26 @@ namespace EdS.Runtime
             : _exploration?.Of(key) is Discovery d ? Text(d is Treasure t ? t.Name : d is Puzzle p ? p.Name : d is Hunt h ? h.Name : d is EngravedStone s ? s.Name : key) : key;
 
         /// <summary>
-        /// Le mot d'une piste suivie jusqu'au bout, une fois : de la personne même qui l'avait donnée, ou (pour une bribe surprise dehors) de quelqu'un
-        /// du même lieu ; null sinon.
+        /// La piste suivie jusqu'au bout dont cette personne a encore un mot à dire : celle même qui l'avait donnée, ou (pour une bribe surprise
+        /// dehors) quelqu'un du même lieu ; null sinon.
         /// </summary>
-        private string? LeadThanks(string speaker, string relay, int turn)
+        private string? LeadOwed(string speaker, string relay)
         {
             if (_leadsHeard.Count == 0) return null;
             foreach (KeyValuePair<string, (string Teller, string Relay)> h in _leadsHeard)
             {
                 bool person = h.Value.Teller.StartsWith("npc.", StringComparison.Ordinal);
-                if ((person ? h.Value.Teller != speaker : h.Value.Relay != relay) || _leadsThanked.Contains(h.Key) || !LeadFollowed(h.Key)) continue;
-                _leadsThanked.Add(h.Key);
-                return Teller.Thanks(LeadName(h.Key), speaker, turn);
+                if ((person ? h.Value.Teller == speaker : h.Value.Relay == relay) && !_leadsThanked.Contains(h.Key) && LeadFollowed(h.Key)) return h.Key;
             }
             return null;
+        }
+
+        /// <summary>Ce mot, une seule fois.</summary>
+        private string? LeadThanks(string speaker, string relay, int turn)
+        {
+            if (!(LeadOwed(speaker, relay) is string key)) return null;
+            _leadsThanked.Add(key);
+            return Teller.Thanks(LeadName(key), speaker, turn);
         }
 
         /// <summary>
@@ -433,12 +439,16 @@ namespace EdS.Runtime
         /// <summary>Le dialogue et le nœud où « Quoi de neuf ? » est proposé, ce qu'il y a à dire, et où l'on en est.</summary>
         private sealed class RumorTopic
         {
+            public EdS.World.Narrative? Story;   // les dialogues se comptent depuis le chargement de chaque zone
             public long Dialogue = -1;
             public string Node = string.Empty;
             public RumorRelay? Relay;
             public IReadOnlyList<RumorTelling> Told = Array.Empty<RumorTelling>();
             public RumorLead? Lead;
             public RumorWhen When;
+
+            /// <summary>Il a un mot à dire d'une piste qu'il avait donnée.</summary>
+            public bool Owed;
 
             /// <summary>Pas ouvert ; un mot de la piste suivie ; puis la nouvelle de ce rang (la piste en dernier).</summary>
             public const int Shut = -1, Thanks = -2;
@@ -460,16 +470,17 @@ namespace EdS.Runtime
         private bool TopicReady()
         {
             if (_rumorsBook is null || !(World.Narrative is EdS.World.Narrative story) || !(story.Open is DialogueView d)) return false;
-            if (_topic.Dialogue != story.Opened)
+            if (_topic.Dialogue != story.Opened || !ReferenceEquals(_topic.Story, story))
             {
                 // Une étape de quête, un concours, une première rencontre : le PNJ a mieux à dire (OpenedAtLeisure) ; la Nuit Rouge, derrière sa porte, aussi.
                 RumorRelay? relay = InScene || RedNight || !story.OpenedAtLeisure || story.CurrentStep(StoryConversions.Opening) != null || !(Me is GroundVector me)
                     ? null : RumorRelayAt(Meters(me.X), Meters(me.Z));
                 IReadOnlyList<RumorTelling> told = relay is null ? Array.Empty<RumorTelling>() : (IReadOnlyList<RumorTelling>)RumorsAt(relay).Take(MaxRumorTopics).ToList();
                 (RumorLead? lead, RumorWhen when) = relay != null && LeadAt(relay) is (RumorLead l, RumorWhen w) ? (l, w) : ((RumorLead?)null, RumorWhen.Closed);
-                _topic = new RumorTopic { Dialogue = story.Opened, Node = d.Node, Relay = relay, Told = told, Lead = lead, When = when };
+                _topic = new RumorTopic { Story = story, Dialogue = story.Opened, Node = d.Node, Relay = relay, Told = told, Lead = lead, When = when,
+                    Owed = relay != null && LeadOwed(d.Npc, relay.Id) != null };
             }
-            return d.Node == _topic.Node && _topic.Relay != null && _topic.Told.Count + (_topic.Lead is null ? 0 : 1) > 0;
+            return d.Node == _topic.Node && _topic.Relay != null && (TopicPages > 0 || _topic.Owed || _topic.Page == RumorTopic.Thanks);
         }
 
         /// <summary>« Quoi de neuf ? » s'ajoute après <paramref name="others"/> réponses : jamais au-delà de ce que les touches et la fenêtre prennent.</summary>
@@ -492,6 +503,7 @@ namespace EdS.Runtime
             {
                 _topic.Page = RumorTopic.Thanks;   // puis les nouvelles
                 _topic.Said = thanks;
+                _topic.Owed = false;
                 return;
             }
             if (page < _topic.Told.Count)

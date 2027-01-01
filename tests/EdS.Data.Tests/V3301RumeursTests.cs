@@ -609,6 +609,24 @@ public sealed class V3301RumeursTests
             Assert.Contains("Coffre de la lavandière", said);
             Assert.DoesNotContain("Coffre de la lavandière", a.RumorGreeting("habitant/maison3/0", -25, -8, 1) ?? "");
         });
+        Avec(1.9, -3.9, (a, _) =>   // donnée par Aldric : c'est lui qui en parle, à « Quoi de neuf ? »
+        {
+            a.World.Talk("npc.archer_garde", out DialogueView? _);
+            a.CloseDialogue();
+            a.HearLead("stone.pierre_des_sept_couronnes", "npc.archer_garde");   // hors catalogue : jamais reconnue
+            a.HearLead(key, "npc.archer_garde");
+            System.Reflection.FieldInfo hero = typeof(WorldSession).GetField("_character", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            var found = (SavedCharacter)hero.GetValue(a.World)!;
+            hero.SetValue(a.World, found.WithExploration(found.Exploration.WithDone(key)));   // ouvert, loin d'ici
+            Assert.Null(a.RumorGreeting("habitant/maison3/0", 600, 600, 0));
+            a.World.Talk("npc.archer_garde", out DialogueView? _);
+            a.Choose(a.DialogueAnswers.Count - 1);
+            Assert.Contains("Coffre de la lavandière", a.DialogueText);
+            Assert.Equal(new[] { "Et à part ça ?", "Revenons à nos affaires." }, a.DialogueAnswers);
+            a.Choose(1);
+            a.Choose(a.DialogueAnswers.Count - 1);
+            Assert.DoesNotContain("Coffre de la lavandière", a.DialogueText);
+        });
     }
 
     [Fact]
