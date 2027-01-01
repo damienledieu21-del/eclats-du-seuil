@@ -260,6 +260,24 @@ public sealed class V3282RetouchesTests
         foreach (string term in new[] { "StyleWeather.Forced = _weatherBefore;", "LightTuning.ShowMinute(_minuteBefore ?? -1);", "SeasonView.SetTrialUtc(_dateBefore);", "Steady(null);", "_probe?.Dispose();" }) Assert.Contains(term, end);
     }
 
+    /// <summary>Remarque de Codex : les trois distances (dehors, pièce, dessous) sont gardées, fixées et rendues ; sinon la chapelle se mesure au zoom du joueur.</summary>
+    [Fact]
+    public void La_vue_d_une_tournee_fixe_et_rend_les_trois_distances()
+    {
+        string rig = Game("CameraRig.cs");
+        string steady = rig.Substring(rig.IndexOf("internal void Steady(float? yaw)", StringComparison.Ordinal));
+        steady = steady.Substring(0, steady.IndexOf("private bool _steady;", StringComparison.Ordinal));
+        foreach ((string field, string kept, string start) in new[]
+        {
+            ("_distance", "_steadyDistance", "DefaultDistance"), ("_roomDistance", "_steadyRoom", "DungeonDistance"), ("_indoorDistance", "_steadyIndoor", "IndoorMaxDistance"),
+        })
+        {
+            Assert.Contains(kept + " = " + field + ";", steady);
+            Assert.Contains(field + " = " + kept + ";", steady);
+            Assert.Contains(field + " = (float)CameraRules." + start + ";", steady);
+        }
+    }
+
     [Fact]
     public void La_vitesse_d_un_lieu_se_lit_sur_une_ligne()
     {

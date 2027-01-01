@@ -316,6 +316,7 @@ namespace EdS.Game
                 _steadyPitch = _pitch;
                 _steadyDistance = _distance;
                 _steadyRoom = _roomDistance;
+                _steadyIndoor = _indoorDistance;
             }
             else if (_steady && !yaw.HasValue)
             {
@@ -323,6 +324,7 @@ namespace EdS.Game
                 _pitch = _steadyPitch;
                 _distance = _steadyDistance;
                 _roomDistance = _steadyRoom;
+                _indoorDistance = _steadyIndoor;
             }
             _steady = yaw.HasValue;
             if (!yaw.HasValue) return;
@@ -330,11 +332,12 @@ namespace EdS.Game
             _pitch = (float)CameraRules.DefaultPitch;
             _distance = (float)CameraRules.DefaultDistance;
             _roomDistance = (float)CameraRules.DungeonDistance;
+            _indoorDistance = (float)CameraRules.IndoorMaxDistance;   // la chapelle n'a pas de pièce de donjon : elle prend celle-ci
             _placed = false;
         }
 
         private bool _steady;
-        private float _steadyYaw, _steadyPitch, _steadyDistance, _steadyRoom;
+        private float _steadyYaw, _steadyPitch, _steadyDistance, _steadyRoom, _steadyIndoor;
 
         /// <summary>
         /// V3.10 (chantier des performances) : la vue est reposée tout de suite sur le personnage au prochain <see cref="Follow"/> (point visé
