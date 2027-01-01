@@ -177,8 +177,21 @@ namespace EdS.World
         }
 
         /// <summary>
+        /// Relecture indépendante de la PR #452 : le jour tenu dû par une sauvegarde faite pendant un marchandage. Une vente en personne tient toujours le jour
+        /// (<see cref="Sold"/>) : des pièces vendues en personne sans jour tenu ne viennent que de là. Compté une seule fois, au premier tick, avant que la
+        /// journée ne tourne.
+        /// </summary>
+        private void HoldDaysDue(StallsBook book)
+        {
+            IReadOnlyList<SavedStall> rented = _character.Stalls.Rented;
+            for (int i = 0; i < rented.Count; i++)
+                if (rented[i].Sold > 0 && !rented[i].Held && book.Stall(rented[i].Id) is ArtisanStall def) SetStall(HoldDay(def, rented[i]));
+        }
+
+        /// <summary>
         /// La sauvegarde d'un marchandage en cours : <paramref name="character"/> tel que le client vient de payer le prix affiché, sans rien changer à la
-        /// partie (la scène continue). Le jour tenu reste à compter : la prochaine vente en personne du jour le fera.
+        /// partie (la scène continue). Si c'est la première vente en personne du jour, le jour tenu reste dû : la partie rouverte le compte
+        /// (<see cref="HoldDaysDue"/>).
         /// </summary>
         private SavedCharacter WithStallSceneSettled(SavedCharacter character)
         {

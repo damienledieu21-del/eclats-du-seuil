@@ -622,13 +622,7 @@ namespace EdS.World
             SavedStallSlot slot = state.Slots[index];
             if (present && !state.Held)
             {
-                next = next.WithDay(next.Day, next.Served, next.Sold, next.Clerk, next.Earned, true);
-                // Les villageois : +1 par jour de marché tenu (proposition du plan). V3.24.6b : une fois par jour, quelle que soit l'échoppe
-                // tenue (plusieurs échoppes tenues le même jour ne le comptent pas plusieurs fois).
-                bool another = false;
-                foreach (SavedStall other in _character.Stalls.Rented)
-                    if (other.Id != def.Id && other.Held && other.Day == state.Day) another = true;
-                if (!another) Narrative?.StallDayHeld(def.VillagersReputation);
+                next = HoldDay(def, next);
             }
             _character = _character.WithMoney(money);
             StallNotice sale = Notice(present ? StallNoticeKind.Sale : StallNoticeKind.ClerkSale, def, slot.Item, slot.Quality, count, copper, next.Reputation - state.Reputation);
@@ -639,6 +633,19 @@ namespace EdS.World
             sale.Signed = slot.Signed;
             TierNotice(def, state.Reputation, next.Reputation);
             return next;
+        }
+
+        /// <summary>
+        /// Le jour de marché est tenu. Les villageois : +1 par jour de marché tenu (proposition du plan). V3.24.6b : une fois par jour, quelle que soit
+        /// l'échoppe tenue (plusieurs échoppes tenues le même jour ne le comptent pas plusieurs fois).
+        /// </summary>
+        private SavedStall HoldDay(ArtisanStall def, SavedStall state)
+        {
+            bool another = false;
+            foreach (SavedStall other in _character.Stalls.Rented)
+                if (other.Id != def.Id && other.Held && other.Day == state.Day) another = true;
+            if (!another) Narrative?.StallDayHeld(def.VillagersReputation);
+            return state.WithDay(state.Day, state.Served, state.Sold, state.Clerk, state.Earned, true);
         }
 
         private StallNotice Notice(StallNoticeKind kind, ArtisanStall def, string? item, ItemQuality quality, int count, long copper, int reputation, string? order = null)
@@ -665,6 +672,7 @@ namespace EdS.World
             if (!(_stallsBook is StallsBook book) || _character.Stalls.Rented.Count == 0) return;
             long today = WorldDay;
             int minute = Zone.Time.Minute;
+            HoldDaysDue(book);   // V3.30.0
             foreach (SavedStall saved in _character.Stalls.Rented)
             {
                 if (!(book.Stall(saved.Id) is ArtisanStall def)) continue;   // échoppe que le catalogue n'a plus : gardée telle quelle

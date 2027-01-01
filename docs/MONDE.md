@@ -3725,7 +3725,7 @@ de l'étal sur la scène (le jeu se fige comme avant) ; héler les passants y m�
 3. **Proposer** un autre prix (− et +, ou ← et →), une fois par client : il accepte, coupe la poire en deux (son dernier mot), ou s'en va si c'est trop.
 
 Une ligne dit ce que montre sa tête (« le prix affiché fait mal », « passerait », « l'envie est la plus forte ») : c'est l'indice pour oser un peu plus. **On ne perd
-une vente qu'en demandant trop.** Sans réponse pendant **30 secondes de jeu** (*provisoire*), si l'on s'éloigne, si l'on combat ou si l'on hèle le suivant, le client
+une vente qu'en demandant trop.** Sans réponse pendant **30 secondes de jeu** (*provisoire*), si l'on s'éloigne ou si l'on combat, le client
 paie le prix affiché : exactement la vente d'avant. En l'absence du joueur, le commis vend comme avant, sans marchander.
 
 ### Les caractères
@@ -3767,8 +3767,12 @@ Un habitué **se souvient de son dernier passage** : la pièce, et comment il l'
 - **Une commande du monde** : `WorldSession.AnswerStall(échoppe, numéro de l'offre, réponse, contre-offre)`. Le moteur recalcule la pièce, le prix et le plafond ;
   l'affichage ne donne jamais le prix de vente. Refus atomiques : `NoHaggle` (offre déjà réglée ou remplacée, pièce qui n'y est plus) et `BadPrice` (hors des bornes, ou
   seconde contre-offre). Une offre ne sert qu'une fois : jamais de double vente. À deux joueurs, chacun a sa session du monde, son étal et son client.
-- **Une scène à la fois**, jamais sauvegardée. Une sauvegarde pendant la scène écrit la vente au prix affiché, sans rien changer à la partie en cours ; le « jour tenu » (+1 pour
-  les villageois) est alors compté à la vente en personne suivante.
+- **Une scène à la fois**, jamais sauvegardée. Une sauvegarde pendant la scène écrit la vente au prix affiché, sans rien changer à la partie en cours. Si c'est la
+  première vente en personne du jour, le « jour tenu » (+1 pour les villageois) est compté au premier tick de la partie rouverte, une seule fois (des pièces vendues en personne sans
+  jour tenu ne viennent que de là : aucun champ de plus). Après un voyage, la vente s'annonce à l'arrivée. Pour le moteur seul, héler pendant une scène (`CallCustomer`) sert ce client
+  au prix affiché ; à l'écran, le bouton n'est pas là tant qu'on n'a pas répondu.
+- **À l'affichage**, un corps par visite, jamais par tick (l'écran de l'étal fige le monde : des clients hélés coup sur coup arrivent au même tick) ; celui qui marchande a toujours
+  son corps, au besoin à la place d'un client déjà servi (`StallClients.BodyFor`).
 - **Sauvegarde v49** : `regulars` d'une échoppe louée. Rien d'enregistré jusque-là ne disait ce qu'un client avait acheté, à quel prix, ni s'il était parti : ce souvenir ne
   pouvait pas se recalculer ([DONNEES.md](DONNEES.md#échoppes-dartisan-v3246)).
 

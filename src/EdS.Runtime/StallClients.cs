@@ -235,12 +235,13 @@ namespace EdS.Runtime
 
         /// <summary>
         /// V3.30.0 : le client <paramref name="visitor"/> venu à l'échoppe <paramref name="stall"/> au tick <paramref name="tick"/> : un habitué a toujours la même
-        /// allure, un enfant est un enfant ; un passant est tiré comme avant. Null : comme avant.
+        /// allure, un enfant est un enfant ; un passant est tiré comme avant, mais sur sa graine : deux clients du même tick (l'écran de l'étal fige le monde)
+        /// ne sont pas des jumeaux. Null : comme avant.
         /// </summary>
         public static StallClient Of(string stall, long tick, StallVisitor? visitor)
         {
-            StallClient plain = Of(stall, tick);
-            if (visitor is null) return plain;
+            if (visitor is null) return Of(stall, tick);
+            StallClient plain = Of(stall, visitor.Seed);
             if (visitor.Regular is StallRegular known)
                 return new StallClient("client/habitue/" + known.Id, TradeOf(known.Look), plain.Lane, plain.Side, "habitant" + known.Look.Replace("_", string.Empty));
             return visitor.Temper == StallTemper.Child ? new StallClient(plain.Id, VillagerTrade.Child, plain.Lane, plain.Side) : plain;
@@ -365,6 +366,22 @@ namespace EdS.Runtime
         /// des habitants (<see cref="VillageLife.Cap"/>) : pas plus de corps à l'écran qu'avant, à la seconde près où ce plafond se relit.
         /// </summary>
         public static int Cap(DeviceTier tier) => tier == DeviceTier.Phone ? 1 : tier == DeviceTier.Modest ? 2 : 3;
+
+        /// <summary>
+        /// V3.30.0 : le rang du corps de la visite <paramref name="visit"/> parmi ceux qui sont montrés (<paramref name="shown"/>, un par corps) : le sien si elle
+        /// en a un (repérée par elle-même, jamais par son tick) ; sinon une place libre (le rang suivant) ; sinon, si elle marchande, celui du plus ancien
+        /// client qui ne marchande pas, qui lui laisse la place ; −1 : pas de corps.
+        /// </summary>
+        public static int BodyFor(IReadOnlyList<StallVisit> shown, StallVisit visit, int cap)
+        {
+            if (shown is null) throw new ArgumentNullException(nameof(shown));
+            if (visit is null) throw new ArgumentNullException(nameof(visit));
+            for (int i = 0; i < shown.Count; i++) if (ReferenceEquals(shown[i], visit)) return i;
+            if (shown.Count < cap) return shown.Count;
+            if (visit.Haggling)
+                for (int i = 0; i < shown.Count; i++) if (!shown[i].Haggling) return i;
+            return -1;
+        }
 
         /// <summary>Habitants permis quand <paramref name="clients"/> clients ont un corps.</summary>
         public static int ResidentsLeft(DeviceTier tier, bool light, int clients) => Math.Max(0, VillageLife.Cap(tier, light) - Math.Max(0, clients));

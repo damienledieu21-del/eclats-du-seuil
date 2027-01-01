@@ -90,6 +90,7 @@ namespace EdS.Runtime
         private StallTalk? _stallTalk;
         private StallHaggleView? _stallHaggle;
         private StallVisit? _stallHaggler;
+        private (StallScene Scene, SavedStall Stall)? _stallHaggled;   // sa scène, et l'étal à son arrivée
         private StallAnswer? _stallAnswering;
         private string? _stallHint;
         private string? _stallMemory;
@@ -210,6 +211,7 @@ namespace EdS.Runtime
                     bool content = scene.Memory?.Deal == StallDeal.Less;   // il te rend ton bon prix
                     string asks = Talk.Say(content ? scene.Last ? "loyal.split" : "content" : temper + (scene.Last ? ".split" : scene.Gift ? ".gift" : ".ask"), seed, scene.Offer, piece);
                     if (scene.Last && met) { _stallHaggler!.Say(asks); return true; }
+                    _stallHaggled = world.StallsState.Of(n.Stall) is SavedStall now ? (scene, now) : ((StallScene, SavedStall)?)null;
                     _stallMemory = content ? null : MemoryWords(scene.Memory, seed);   // content : ses mots disent déjà le souvenir
                     _stallHint = string.Format(CultureInfo.InvariantCulture, Text("text.v330.clients.hint"), name);
                     AddVisit(_stallHaggler = new StallVisit(n.Stall, scene.Tick, StallClients.Of(n.Stall, scene.Tick, visitor), StallStay.Haggling(double.PositiveInfinity), asks));
@@ -249,11 +251,16 @@ namespace EdS.Runtime
             visit.Stay = StallStay.Haggling(Math.Max(0.05, (tick - visit.Tick) / 20.0));   // tick logique de 50 ms
         }
 
-        /// <summary>La scène a disparu sans nouvelle (partie rouverte ailleurs) : son client s'en va.</summary>
+        /// <summary>
+        /// La scène a disparu sans nouvelle (partie rouverte ailleurs, en voyage) : la sauvegarde l'a finie au prix affiché ; la vente s'annonce, son client s'en va.
+        /// </summary>
         private void DropStallHaggler(WorldSession world)
         {
             if (_stallHaggler is null || !_stallHaggler.Haggling || world.StallHaggle != null) return;
             Finish(_stallHaggler, Math.Max(_stallHaggler.Tick, world.Zone.WorldTick), null);
+            if (_stallHaggled is (StallScene scene, SavedStall before) && world.StallsState.Of(scene.Stall) is SavedStall after && after.Day == before.Day
+                && after.Sold == before.Sold + scene.Count)
+                Say("text.v330.clients.sale", VisitorName(scene.Visitor, true), scene.Count, PieceName(scene.Item, scene.Quality, false), scene.Posted, after.Reputation - before.Reputation);
         }
 
         private string? MemoryWords(SavedRegular? memory, uint seed) => memory is null ? null

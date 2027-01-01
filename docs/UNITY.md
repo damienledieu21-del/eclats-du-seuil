@@ -2938,7 +2938,8 @@ Décision de Damien du 1er janvier 2027 ; règles et valeurs : [MONDE.md](MONDE.
 2. Réponds avec **1**, **2** ou **3** (← et → changent ta contre-offre), ou à la souris. Ferme avec F ou Échap avant de répondre : elle attend devant la table, fait quelques pas en
    arrière, regarde de loin, revient ; l'invite dit « F : répondre à ton client (Toinon) ». Sans réponse, elle paie le prix affiché au bout de 30 secondes.
 3. L'écran fermé, reste derrière l'étal : bulle lisible au-dessus du client, tête tournée vers les pièces, geste de parole, départ de là où il est, sans saut.
-4. Un **enfant** est petit et trotte ; un **habitué** a toujours la même allure.
+4. Hèle les cinq clients **sans fermer l'écran**, puis « Laisser réfléchir » : Toinon est bien devant la table, avec sa bulle, même si trois clients servis sont déjà là.
+5. Un **enfant** est petit et trotte ; un **habitué** a toujours la même allure.
 
 **À juger** : la taille de l'écran de la scène (1 100 sur 460), la longueur des bulles, le rythme de l'hésitation (4,5 s à la table, 2 s de loin), et si un client sur quatre qui
 marchande est trop ou pas assez.

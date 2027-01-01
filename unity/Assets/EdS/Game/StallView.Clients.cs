@@ -15,10 +15,7 @@ namespace EdS.Game
     {
         private sealed class ClientBody
         {
-            public string Stall;
-            public long Tick;
             public StallClient Data;
-            public StallVisit Visit;   // V3.30.0 : ce qu'il dit, et s'il marchande encore
             public bool Speaks;
             public ArtisanStall At;
             public StallPaths Paths;
@@ -31,6 +28,7 @@ namespace EdS.Game
         }
 
         private readonly List<ClientBody> _clients = new List<ClientBody>();
+        private readonly List<StallVisit> _shown = new List<StallVisit>();   // V3.30.0 : la visite de chaque corps, au même rang que _clients
         private readonly List<int> _lanes = new List<int>();
         private bool _dressed;
         private Material _bare;   // la capsule, quand le jeu n'a aucun personnage
@@ -43,7 +41,7 @@ namespace EdS.Game
             IReadOnlyList<StallVisit> visits = a.StallVisits;
             _dressed = false;
             if (visits.Count == 0 && _clients.Count == 0) return;
-            foreach (ClientBody c in _clients) c.Seen = false;
+            for (int i = 0; i < _clients.Count; i++) _clients[i].Seen = false;
             double now = a.World.Zone.WorldTick + (a.Combat != null ? a.Combat.TickProgress : 0.0);
             int cap = StallClients.Cap(Application.isMobilePlatform ? DeviceTier.Phone : DeviceQuality.Tier);
             bool built = false;
@@ -51,46 +49,46 @@ namespace EdS.Game
             // Les plus récents d'abord : ce sont eux que l'on attend.
             for (int i = visits.Count - 1; i >= 0; i--)
             {
-                string stall = visits[i].Stall;
-                long tick = visits[i].Tick;
-                ClientBody c = Known(stall, tick);
+                // V3.30.0 (relecture indépendante) : un corps par visite, jamais par tick : l'écran de l'étal fige le monde, et deux clients hélés coup sur
+                // coup arrivent au même tick. Celui qui marchande prend au besoin la place d'un client déjà servi.
+                StallVisit visit = visits[i];
+                string stall = visit.Stall;
+                long tick = visit.Tick;
+                int rank = StallClients.BodyFor(_shown, visit, cap);
+                if (rank < 0) continue;
+                ClientBody c = rank < _shown.Count && ReferenceEquals(_shown[rank], visit) ? _clients[rank] : null;
                 if (c == null)
                 {
-                    if (built || _clients.Count >= cap || now < tick) continue;
-                    StallClient data = visits[i].Client;
+                    if (built || now < tick) continue;
+                    StallClient data = visit.Client;
                     if (!(Near(stall) is Stand stand)) continue;
                     // Les chemins de l'étal, calculés une fois, au premier client.
                     if (!(stand.Paths is StallPaths paths)) stand.Paths = paths = StallClients.Paths(stand.Def, a.Map.Obstacles, a.StallsBook.Stalls);
-                    if (now >= tick + StallClients.Duration(data, paths, visits[i].Stay) * TicksPerSecond) continue;
+                    if (now >= tick + StallClients.Duration(data, paths, visit.Stay) * TicksPerSecond) continue;
+                    if (rank < _clients.Count) Remove(rank);
                     _lanes.Clear();
-                    foreach (ClientBody other in _clients)
-                        if (other.Stall == stall) _lanes.Add(other.Data.Lane);
+                    for (int k = 0; k < _clients.Count; k++)
+                        if (_shown[k].Stall == stall) _lanes.Add(_clients[k].Data.Lane);
                     c = Dress(StallClients.Seat(data, _lanes), stand.Def);
-                    c.Visit = visits[i];
-                    c.Stall = stall;
-                    c.Tick = tick;
                     c.Paths = paths;
                     _clients.Add(c);
+                    _shown.Add(visit);
                     built = _dressed = true;   // un corps habillé au plus par image
                 }
-                c.Seen = Place(c, (now - tick) / TicksPerSecond, deltaTime, a, camera);
+                c.Seen = Place(c, visit, (now - tick) / TicksPerSecond, deltaTime, a, camera);
             }
             for (int i = _clients.Count - 1; i >= 0; i--)
-                if (!_clients[i].Seen)
-                {
-                    Object.Destroy(_clients[i].Body.gameObject);
-                    _clients.RemoveAt(i);
-                }
+                if (!_clients[i].Seen) Remove(i);
             ClientsShown = _clients.Count;
         }
 
         private const double TicksPerSecond = 20.0;   // tick logique de 50 ms
 
-        private ClientBody Known(string stall, long tick)
+        private void Remove(int rank)
         {
-            foreach (ClientBody c in _clients)
-                if (c.Tick == tick && c.Stall == stall) return c;
-            return null;
+            if (_clients[rank].Body != null) Object.Destroy(_clients[rank].Body.gameObject);
+            _clients.RemoveAt(rank);
+            _shown.RemoveAt(rank);
         }
 
         private Stand Near(string stall)
@@ -126,11 +124,11 @@ namespace EdS.Game
         }
 
         /// <summary>Pose le client à sa place du moment ; faux quand sa visite est finie.</summary>
-        private bool Place(ClientBody c, double seconds, float deltaTime, AdventureSession a, Camera camera)
+        private bool Place(ClientBody c, StallVisit visit, double seconds, float deltaTime, AdventureSession a, Camera camera)
         {
-            StallStay stay = c.Visit.Stay;
+            StallStay stay = visit.Stay;
             StallClientPose pose = StallClients.At(c.Data, c.Paths, seconds, stay);
-            c.Speaks = c.Visit.Bubble != null && StallClients.Speaks(c.Data, c.Paths, seconds, stay, pose);
+            c.Speaks = visit.Bubble != null && StallClients.Speaks(c.Data, c.Paths, seconds, stay, pose);
             if (!pose.Shown || a.StallsBook == null || c.At.Zone != _zone) return false;
             float fx = c.At.Facing.X.Raw / 10000f, fz = c.At.Facing.Z.Raw / 10000f, x0 = c.At.At.X.Raw / 10000f, z0 = c.At.At.Z.Raw / 10000f;
             (double wx, double wz) = StallClients.World(c.At, pose.X, pose.Z);
@@ -181,7 +179,7 @@ namespace EdS.Game
                 Vector3 at = c.Body.position;
                 float dx = at.x - player.x, dz = at.z - player.z;
                 if (dx * dx + dz * dz > 18f * 18f) continue;
-                hud.Label(camera.WorldToScreenPoint(at + Vector3.up * (1.3f * c.Height)), c.Visit.Bubble, new Color(1f, 0.95f, 0.82f), NameRole.Speech, distance: Mathf.Sqrt(dx * dx + dz * dz));
+                hud.Label(camera.WorldToScreenPoint(at + Vector3.up * (1.3f * c.Height)), _shown[i].Bubble, new Color(1f, 0.95f, 0.82f), NameRole.Speech, distance: Mathf.Sqrt(dx * dx + dz * dz));
             }
         }
 
@@ -198,6 +196,7 @@ namespace EdS.Game
             foreach (ClientBody c in _clients)
                 if (c.Body != null) Object.Destroy(c.Body.gameObject);
             _clients.Clear();
+            _shown.Clear();
             ClientsShown = 0;
             if (_bare != null) Object.Destroy(_bare);
             _bare = null;

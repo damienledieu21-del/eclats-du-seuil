@@ -499,6 +499,93 @@ public class V330ClientsTests
         Assert.StartsWith("F : tenir ton échoppe", Closed(a), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Relecture indépendante de la PR #452 : l'écran de l'étal fige le monde ; des clients hélés coup sur coup arrivent au même tick. Chaque visite a son
+    /// corps, et celui qui marchande l'a toujours, même quand le plafond est atteint.
+    /// </summary>
+    [Fact]
+    public void Clients_heles_au_meme_tick_chacun_son_corps()
+    {
+        AdventureSession a = OpenEssai();
+        Assert.True(a.Interact());
+        Assert.True(a.PlaceOnStall(a.StallBag().Single(l => l.Item == "item.brioche_doree").Place, 4));
+        while (a.StallHaggle is null) Assert.True(a.CallCustomer());
+        IReadOnlyList<StallVisit> visits = a.StallVisits;
+        Assert.True(visits.Count >= 3 && visits.Select(v => v.Tick).Distinct().Count() == 1, "même tick : le monde est figé");
+        Assert.Equal(visits.Count, visits.Select(v => v.Client.Id).Distinct().Count());   // pas de jumeaux
+        StallVisit haggler = visits[^1];
+        Assert.True(haggler.Haggling && visits.Count(v => v.Haggling) == 1);
+        foreach (int cap in new[] { 1, 2, 3 })
+        {
+            // Les corps déjà là quand il arrive : ceux des premiers clients, jusqu'au plafond.
+            var shown = new List<StallVisit>();
+            foreach (StallVisit v in visits.Take(visits.Count - 1))
+            {
+                int rank = StallClients.BodyFor(shown, v, cap);
+                Assert.Equal(shown.Count < cap ? shown.Count : -1, rank);
+                if (rank >= 0) shown.Add(v);
+            }
+            int his = StallClients.BodyFor(shown, haggler, cap);
+            Assert.InRange(his, 0, cap - 1);
+            if (his < shown.Count) shown.RemoveAt(his);   // comme StallView : le corps remplacé s'en va, le nouveau se range à la fin
+            shown.Add(haggler);
+            Assert.True(shown.Count <= cap);
+            for (int i = 0; i < shown.Count; i++) Assert.Equal(i, StallClients.BodyFor(shown, shown[i], cap));
+        }
+        Assert.Equal(-1, StallClients.BodyFor(new[] { haggler }, visits[0], 1));   // un client servi ne prend pas la place de celui qui marchande
+        string view = File.ReadAllText(Path.Combine(Lot93UnityPackageTests.Root, "unity", "Assets", "EdS", "Game", "StallView.Clients.cs"));
+        Assert.Contains("StallClients.BodyFor(_shown, visit, cap)", view, StringComparison.Ordinal);
+        Assert.Contains("ReferenceEquals(_shown[rank], visit)", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("Tick == tick", view, StringComparison.Ordinal);
+
+        // Un voyage pendant la scène : vendu au prix affiché, annoncé une fois à l'arrivée, et plus personne ne marchande.
+        StallScene scene = a.World.StallHaggle!;
+        a.CloseStall();
+        a.DrainMessages();
+        long money = a.World.Money;
+        string to = Vallons.Value.SafePoints.Select(p => p.Id).First(p => a.CanTravel("zone.vallons", p) == TravelRefusal.None);
+        Assert.Equal(TravelRefusal.None, a.Travel("zone.vallons", to));
+        for (int i = 0; i < 5; i++) a.Advance(0.05);
+        Assert.Equal(money + scene.Posted, a.World.Money);
+        Assert.Contains("+" + scene.Posted + " cuivre", Assert.Single(a.DrainMessages(), m => m.StartsWith("Toinon t'achète ", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.DoesNotContain(a.StallVisits, v => v.Haggling);
+    }
+
+    /// <summary>Relecture indépendante de la PR #452 : la première vente du jour finie par une sauvegarde tient le jour, une seule fois.</summary>
+    [Fact]
+    public void Le_jour_tenu_du_par_une_sauvegarde_compte_une_fois()
+    {
+        (WorldSession w, StallScene s) = Scene(x => x.Posted >= 40);
+        ArtisanStall def = Def(s.Stall);
+        // La même scène, première vente en personne du jour, avec l'histoire en jeu.
+        int served = State(w, def.Id).Served;
+        SavedCharacter hero = WithStalls(Hero(0), Array.Empty<(string, int)>(), new SavedStall(def.Id, 0, Full(def), s.Day, served, 0, 0, 0, false));
+        WorldSession first = AtStall(def.Id, s.Day, def.Open, hero, story: true);
+        if (first.StallHaggle is null) Assert.Equal(StallRefusal.None, first.CallCustomer(def.Id, out _));
+        Assert.NotNull(first.StallHaggle);
+        int Villagers(WorldSession x) => x.Narrative!.FactionReputations.TryGetValue("villagers", out int v) ? v : 0;
+        int before = Villagers(first);
+        SavedCharacter written = SaveJsonReader.Read(Snapshot(first)).Save!.Character!;
+        SavedStall due = written.Stalls.Of(def.Id)!;
+        Assert.True(due.Sold > 0 && !due.Held);
+        Assert.False(State(first, def.Id).Held);
+        Assert.Equal(before, Villagers(first));
+        // Rouverte ailleurs, le même jour, après la fermeture : plus rien ne s'y vend en personne, le jour est tenu quand même.
+        WorldSession again = At(-1090, -40, s.Day, def.Close, written, story: true);
+        Assert.True(State(again, def.Id).Held);
+        Assert.Equal(before + def.VillagersReputation, Villagers(again));
+        for (int i = 0; i < 5; i++) again.Step();
+        SavedCharacter twice = SaveJsonReader.Read(Snapshot(again)).Save!.Character!;
+        Assert.Equal(before + def.VillagersReputation, Villagers(At(-1090, -40, s.Day, def.Close + 1, twice, story: true)));
+        // Rouverte le lendemain : compté avant que la journée ne tourne.
+        WorldSession next = At(-1090, -40, s.Day + 1, 60, written, story: true);
+        Assert.Equal((s.Day + 1, false, before + def.VillagersReputation), (State(next, def.Id).Day, State(next, def.Id).Held, Villagers(next)));
+        // Une autre échoppe déjà tenue ce jour-là : le jour a déjà compté.
+        string second = Book.Value.Stalls.First(x => x.Id != def.Id).Id;
+        SavedCharacter both = written.WithStalls(written.Stalls.With(new SavedStall(second, 0, Array.Empty<SavedStallSlot>(), s.Day, 60, 1, 0, 10, true)));
+        foreach (long day in new[] { s.Day, s.Day + 1 }) Assert.Equal(before, Villagers(At(-1090, -40, day, def.Close, both, story: true)));
+    }
+
     private static string Closed(AdventureSession a)
     {
         a.CloseStall();
