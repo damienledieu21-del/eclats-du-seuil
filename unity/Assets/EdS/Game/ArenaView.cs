@@ -1275,6 +1275,9 @@ namespace EdS.Game
         public void Residents(double minute, WardrobeSeason season, bool festive, bool marketDay, double metersPerMinute, bool redNight = false,
             WeddingScene wedding = null) => _space?.Residents(minute, season, festive, marketDay, metersPerMinute, redNight, wedding);
 
+        /// <summary>V3.30.1 : l'aventure dont parlent les habitants.</summary>
+        public void Rumors(AdventureSession adventure) => _space?.Rumors(adventure);
+
         /// <summary>V2.58 : saluts et répliques des habitants proches.</summary>
         public void ResidentBubbles(Camera camera, Vector3 player, HudView hud) => _space?.ResidentBubbles(camera, player, hud);
 

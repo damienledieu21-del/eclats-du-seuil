@@ -28,6 +28,8 @@ namespace EdS.Game
             public string Bubble;
             public float BubbleUntil;
             public bool Seen;
+            /// <summary>V3.30.1 : on parle du héros là où il se tient (<see cref="RumorsStep"/>).</summary>
+            public bool Known;
             /// <summary>V2.99 (défaut 14) : effacé tant qu'il cache le héros à la caméra.</summary>
             public readonly NearCameraHide Cut = new NearCameraHide();
             /// <summary>Relecture de la PR #268 : trajet de rattrapage par les routes (sa place a changé sous ses pieds), et où il en est.</summary>
@@ -264,15 +266,15 @@ namespace EdS.Game
             float px = player.x - gx, pz = player.z - gz;
             float toPlayer = Mathf.Sqrt(px * px + pz * pz);
             var still = new LifePose(gx, gz, aim, pose.Activity, pose.Place, moving, false);
-            if (VillageLife.LooksAtPlayer(still, toPlayer)) aim = (float)StyleRules.FaceYaw(0, 0, px, pz);
+            if (TurnsToHero(b, still, toPlayer)) aim = (float)StyleRules.FaceYaw(0, 0, px, pz);
             if (deltaTime > 0f) b.Yaw = (float)Locomotion.TurnStep(b.Yaw, aim, moving ? 200.0 : 120.0, 0.15, deltaTime);
             b.Body.rotation = Quaternion.Euler(0f, b.Yaw, 0f);
             VillagerActivity play = moving ? VillagerActivity.Walk : pose.Activity;
             // Salut : une fois par passage (il faut s'éloigner pour qu'il salue de nouveau), d'un geste de la main s'il est libre.
-            if (VillageLife.Greets(still, toPlayer, (int)_lifeMinute) && !b.Greeted)
+            if (VillageLife.Greets(still, toPlayer, (int)_lifeMinute) && !b.Greeted && !Whispering(b))   // V3.30.1 : il finit (ou coupe) sa bribe d'abord
             {
                 b.Greeted = true;
-                Say(b, VillageLife.Greeting(b.Data, (int)_lifeMinute, _lifeContext, b.Greetings++));
+                Greet(b, gx, gz);
             }
             else if (toPlayer > VillageLife.AttentionRange + 2f) b.Greeted = false;
             if (!moving && b.Greeted && Time.time < b.BubbleUntil && pose.Activity != VillagerActivity.Gather) play = VillagerActivity.Wave;
@@ -287,6 +289,7 @@ namespace EdS.Game
         /// <summary>Deux habitants arrêtés côte à côte à une place où l'on bavarde se parlent à tour de rôle (une réplique toutes les 6,5 s).</summary>
         private void Chats()
         {
+            if (_whispers != null && _whispers.Active) return;   // V3.30.1 : une bribe à la fois
             for (int i = 0; i < _lifeShown.Count; i++)
                 for (int j = i + 1; j < _lifeShown.Count; j++)
                 {
@@ -323,6 +326,7 @@ namespace EdS.Game
         public void ResidentBubbles(Camera camera, Vector3 player, HudView hud)
         {
             if (camera == null || hud == null || hud.Speaker != null || hud.Presence.Staged) return;   // V3.25.7 : personne ne parle par-dessus un dialogue
+            RoomBubble(camera, player, hud);   // V3.30.1
             for (int i = 0; i < _lifeShown.Count; i++)
             {
                 ResidentBody b = _lifeShown[i];

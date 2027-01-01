@@ -991,6 +991,10 @@ autres échoppes (V3.24.6b, c et d) n'ajoutent que des données et des textes.
   (`taille_de_pierre`). Histoire 0.53.0 (3 PNJ et dialogues, schéma 20 inchangé), métiers 0.23.0 (9 recettes), objets 0.42.0 (9 objets),
   marchands 0.34.0 (leurs valeurs), textes 0.80.0. Sauvegarde inchangée (v47).
 
+- **Rumeurs, version 1** (V3.30.1, décisions de Damien du 1er janvier 2027) : catalogue nouveau `data/v0/world/rumors.json` (`kind: "rumors"`, contenu 0.1.0) et ses textes
+  `data/v0/world/texts/rumeurs_fr.json` (`kind: "texts"`, 0.1.0, clés `text.v3301.…` au nom de chaque lieu, fait ou piste). Refus au chemin précis : lieu isolé, porteur inconnu, fait sans source
+  ou à deux sources, revers qui se déformerait, piste vers une cible absente ou au-dessous du niveau de son lieu. Fichier absent (données réduites) : aucune rumeur. Sauvegarde inchangée
+  ([MONDE.md](MONDE.md#les-villageois-se-souviennent--les-rumeurs-v3301)).
 - **Chronique, version 2** (« Maître artisan des Vallons », décision de Damien du 23 décembre 2026) : une entrée de `chronicle.json` peut
   être réglée par un haut fait (`exploit`), à la place de `fact` ou `quest`, un seul des trois ; le haut fait doit exister dans les
   collections ; la version 1 reste lue et refuse `exploit`. Catalogue 0.3.0, textes 0.86.0. Sauvegarde inchangée (l'entrée garde son

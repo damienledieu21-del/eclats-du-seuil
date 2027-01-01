@@ -5,6 +5,7 @@ using System.Linq;
 using EdS.Data.Fishing;
 using EdS.Data.Saves;
 using EdS.Domain.Space;
+using EdS.Data.Rumors;
 using EdS.World;
 
 namespace EdS.Runtime
@@ -150,6 +151,7 @@ namespace EdS.Runtime
             {
                 case ContestRefusal.None:
                     _dirty = true;
+                    Happened(view!.Prize is null ? RumorMoment.LakeLost : RumorMoment.LakeWon, null);   // V3.30.1 : on en parlera
                     Say("text.ui.fishing.contest.rank", view!.Rank.ToString(CultureInfo.InvariantCulture), view.Standings.Count.ToString(CultureInfo.InvariantCulture),
                         view.BestCm.ToString(CultureInfo.InvariantCulture));
                     if (view.Prize is FishingPrize prize)

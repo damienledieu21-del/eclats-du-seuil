@@ -22,6 +22,7 @@ using EdS.Data.Merchants;
 using EdS.Data.Saves;
 using EdS.Data.Feasts;
 using EdS.Data.Chronicle;
+using EdS.Data.Rumors;
 using EdS.Data.Stalls;
 using EdS.Data.Collections;
 using EdS.Data.Homes;
@@ -592,6 +593,18 @@ namespace EdS.Runtime
                     session.UseStallsBook(Need(stalls.Book, "échoppes", () => stalls.Report));
                 }
                 if (moonBook != null) session.UseMoonBook(moonBook);   // V3.24.7 : nuits de lune fendue
+                // V3.30.1 : rumeurs (fichier absent, données d'essai réduites : aucune ; présent, il doit être valide), et leurs textes à part.
+                string rumorsPath = RumorsJsonReader.PathIn(dataDirectory);
+                if (File.Exists(rumorsPath))
+                {
+                    TextsLoadResult rumorTexts = StoryJsonReader.ReadTextsFile(RumorsJsonReader.TextsPathIn(dataDirectory));
+                    RumorsLoadResult rumors = RumorsJsonReader.ReadFile(rumorsPath, new RumorsReferences
+                    {
+                        Zone = played.FirstOrDefault(z => z.Places.Any(p => p.Id == "ville_du_bourg")), Zones = played, Texts = rumorTexts.Texts, Story = storyBook,
+                        Chronicle = session.ChronicleBook, Exploration = exploration?.Book, Rares = rares?.Book,
+                    });
+                    session.UseRumorsBook(Need(rumors.Book, "rumeurs", () => rumors.Report), Need(rumorTexts.Texts, "textes des rumeurs", () => rumorTexts.Report));
+                }
                 return session;
             }
 
@@ -1000,6 +1013,7 @@ namespace EdS.Runtime
             foreach (CorruptionNotice n in world.CorruptionNotices) CorruptionNoticeSaid(n);   // sous-lot V2.42.1 (même sans autre nouvelle)
             CollectionMessages(world);   // V3.17 : bestiaire, hauts faits, trophées (même sans autre nouvelle)
             ChronicleMessages(world);   // V3.24.2 : chronique du Bourg (même sans autre nouvelle)
+            RumorsObserve(world, step.Defeated);   // V3.30.1 : ce dont on parlera (bêtes battues, revers, faits datés du jour)
             MeteoMessages(world);   // V3.24.5 : la crue qui monte ou baisse, un gué en crue tout près, la foudre sur les pierres levées
             StallMessages(world);   // V3.24.6 : ventes à l'étal, ventes du commis, commandes (même sans autre nouvelle)
             MoonMessages(world);   // V3.24.7 : la veille, la Nuit Rouge qui commence et qui finit (même sans autre nouvelle)
@@ -2064,6 +2078,7 @@ namespace EdS.Runtime
         /// Une réplique du moment ne cache jamais une quête à prendre ou à rendre : elle est au-dessus du texte (<see cref="DialogueView.Below"/>).
         /// </summary>
         public string? DialogueText => !(Dialogue is DialogueView d) ? null
+            : TopicText is string news ? news   // V3.30.1 : « Quoi de neuf ? »
             : CeremonyDuringRun ? Text(d.Text) + "\n" + Text(CeremonyRunText)   // V3.25.6 : prévenu, jamais empêché
             : !(World.DoorWords is DoorWords door) ? (d.Below is string below ? Text(d.Text) + "\n" + Text(below) : Text(d.Text))
             : door.InsteadOfGreeting ? Text(door.Text) : Text(door.Text) + "\n" + Text(d.Below ?? d.Text);   // derrière la porte : deux paragraphes au plus
@@ -2077,9 +2092,10 @@ namespace EdS.Runtime
         /// </summary>
         public IReadOnlyList<string> DialogueAnswers => ProvostMenu is IReadOnlyList<(string Label, Func<DialogueRefusal> Do)> menu
             ? menu.Select(m => m.Label).ToList()   // V3.24.6d : le prévôt du marché, six réponses au plus, « Au revoir » en dernier
+            : TopicMenu is IReadOnlyList<(string Label, Func<DialogueRefusal> Do)> news ? news.Select(m => m.Label).ToList()   // V3.30.1
             : Dialogue is DialogueView d
-            ? d.Options.Select(o => o.Item is string item ? string.Format(CultureInfo.InvariantCulture, Text(o.Text), o.Count, ItemName(item)) : Text(o.Text))
-                .Concat(CardAnswers).Concat(FeastAnswers).Concat(HomeAnswers).ToList()   // V2.32 : les mises des Trois Feux ; F4 : l'étal et les activités de fête
+            ? WithTopic(d.Options.Select(o => o.Item is string item ? string.Format(CultureInfo.InvariantCulture, Text(o.Text), o.Count, ItemName(item)) : Text(o.Text))
+                .Concat(CardAnswers).Concat(FeastAnswers).Concat(HomeAnswers).ToList())   // V2.32 : les mises des Trois Feux ; F4 : l'étal et les activités de fête
             : (IReadOnlyList<string>)Array.Empty<string>();
 
         /// <summary>
@@ -2091,13 +2107,16 @@ namespace EdS.Runtime
             if (!(Dialogue is DialogueView open) || index < 0) return DialogueRefusal.NoSuchChoice;
             if (ProvostMenu is IReadOnlyList<(string Label, Func<DialogueRefusal> Do)> menu)   // V3.24.6d : ses menus (louer, registre, commande croisée)
                 return index < menu.Count ? menu[index].Do() : DialogueRefusal.NoSuchChoice;
+            if (TopicMenu is IReadOnlyList<(string Label, Func<DialogueRefusal> Do)> news)   // V3.30.1 : les nouvelles en cours
+                return index < news.Count ? news[index].Do() : DialogueRefusal.NoSuchChoice;
             if (index >= open.Options.Count)
             {
                 // Sous-lot V2.32 : une réponse de cartes ; sous-lot F4 : puis une réponse de fête (étal du forain, activité d'un invité).
                 int cards = CardAnswers.Count, feasts = FeastAnswers.Count, home = HomeAnswers.Count, extra = index - open.Options.Count;
                 // V2.53.2 : puis une réponse de la maison (maître d'œuvre : acheter, agrandir).
                 return extra < cards ? ChooseCards(extra) : extra < cards + feasts ? ChooseFeast(extra - cards)
-                    : extra < cards + feasts + home ? ChooseHome(extra - cards - feasts) : DialogueRefusal.NoSuchChoice;
+                    : extra < cards + feasts + home ? ChooseHome(extra - cards - feasts)
+                    : extra == cards + feasts + home && TopicOffered(index) ? Did(() => OpenTopic(0)) : DialogueRefusal.NoSuchChoice;   // V3.30.1 : « Quoi de neuf ? »
             }
             return ChooseOption(open.Options[index]);
         }

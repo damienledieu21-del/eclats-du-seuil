@@ -2926,3 +2926,22 @@ la même matière ; trois bouches construites avec leur zone ; la teinte de la c
 date d'avant `EdS/Ciel`, `EdS/Sol` et `EdS/Facade`).
 
 **Limites** : rien n'a été vu dans Unity ; le gain des premières secondes n'est pas mesuré. Le voyage rapide vers la fête n'est pas concerné.
+
+## Les rumeurs (V3.30.1)
+
+Règles et valeurs : [MONDE.md](MONDE.md#les-villageois-se-souviennent--les-rumeurs-v3301). Rien à préparer ni à réimporter. Vue : `SpaceView.Rumors.cs` ; une bulle peut prendre deux lignes (`HudView.Label`).
+
+**À regarder**, lieu d'essai `rumeurs` (place du Bourg, 19 h 20) :
+
+- **La terrasse de l'auberge**, à une dizaine de mètres, sans bouger : deux clients parlent de Croc-Gris ou de Mâchefer, une seule conversation à la fois, puis une demi-minute de silence. Les bulles de deux lignes
+  se lisent et ne couvrent pas les noms.
+- **S'approcher au milieu d'une phrase** : ils se taisent, se tournent, puis l'un demande « C'est bien toi, pour… ? ». Traverser la place : les têtes suivent.
+- **« Quoi de neuf ? »** chez Odile ou Aldric, deuxième conversation (la première fois, ils se présentent) : rétablir la vérité, rouvrir le dialogue ; en rajouter ; aller jusqu'à la piste, la suivre, revenir.
+- **La salle de l'auberge**, le soir : deux PNJ attablés échangent une bribe ; la bulle est au-dessus de la bonne tête.
+- **L'exemple de Damien** : tuer un loup près de la ferme l'après-midi ; à 19 h 30 à l'auberge ; le lendemain vers 11 h au hameau.
+- **Silence** pendant un combat, un dialogue, la cérémonie des noces et la Nuit Rouge.
+
+**Coût** : quatre fois par seconde, un test de silence et une recherche du lieu de chaque habitant montré ; les nouvelles d'un lieu sont refaites une fois par minute du monde (7,5 s). Rien n'est alloué entre deux bribes
+par la mise en scène.
+
+**Limites** : rien n'a été vu dans Unity (compilé contre `EdS.Unity.CompileCheck`).
