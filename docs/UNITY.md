@@ -2926,3 +2926,19 @@ la même matière ; trois bouches construites avec leur zone ; la teinte de la c
 date d'avant `EdS/Ciel`, `EdS/Sol` et `EdS/Facade`).
 
 **Limites** : rien n'a été vu dans Unity ; le gain des premières secondes n'est pas mesuré. Le voyage rapide vers la fête n'est pas concerné.
+
+## Les clients de l'étal qui négocient (V3.30.0)
+
+Décision de Damien du 1er janvier 2027 ; règles et valeurs : [MONDE.md](MONDE.md#les-clients-de-létal-qui-négocient-v3300). Rien à préparer, aucun paquet, aucun achat.
+
+**Quoi regarder** (`eds essai-sauvegarde <sortie.json> --lieu etal`, derrière l'étal de la boulangerie, à 9 h 10) :
+
+1. **F**, pose les quatre brioches de ta main, puis « Héler les passants » : les clients ont un nom ou un caractère dans les annonces. Le cinquième marchande : Toinon, la doyenne du
+   lavoir, offre 87 cuivre pour deux brioches affichées 84. L'écran de l'étal passe sur la scène.
+2. Réponds avec **1**, **2** ou **3** (← et → changent ta contre-offre), ou à la souris. Ferme avec F ou Échap avant de répondre : elle attend devant la table, fait quelques pas en
+   arrière, regarde de loin, revient ; l'invite dit « F : répondre à ton client (Toinon) ». Sans réponse, elle paie le prix affiché au bout de 30 secondes.
+3. L'écran fermé, reste derrière l'étal : bulle lisible au-dessus du client, tête tournée vers les pièces, geste de parole, départ de là où il est, sans saut.
+4. Un **enfant** est petit et trotte ; un **habitué** a toujours la même allure.
+
+**À juger** : la taille de l'écran de la scène (1 100 sur 460), la longueur des bulles, le rythme de l'hésitation (4,5 s à la table, 2 s de loin), et si un client sur quatre qui
+marchande est trop ou pas assez.

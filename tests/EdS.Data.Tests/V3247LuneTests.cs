@@ -644,7 +644,7 @@ public sealed class V3247LuneTests : IDisposable
         // Hors sauvegarde (inchangée : v47 de la V3.24.8) : la partie reprise juge sa nuit avec la date fournie à la reprise, comme à l'ouverture.
         string path = Path.Combine(_folder, "reprise.json");
         SaveStore.Write(path, w.Save());
-        Assert.Equal(48, SaveValidator.CurrentSchemaVersion);
+        Assert.Equal(49, SaveValidator.CurrentSchemaVersion);
         AdventureSession back = AdventureSession.LoadAt(DataDirectory, Scenarios, path, Ordinary);
         back.Advance(0.05);
         WorldClock clock = back.World.Zone.Clock;

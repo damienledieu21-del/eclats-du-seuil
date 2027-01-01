@@ -77,9 +77,13 @@ public class V3246EchoppesTests
         return r.Book!;
     });
 
+    /// <summary>V3.30.0 : sans le bloc de la version 6 (les clients qui négocient) : chacun paie le prix affiché, comme avant.</summary>
+    internal static void WithoutClients(JsonObject root) => root["data"]!.AsObject().Remove("clients");
+
     /// <summary>V3.25.4 : sans les champs de la version 5 (la grande commande des noces et les commandes qu'elle met en pause).</summary>
     internal static void WithoutGrand(JsonObject root)
     {
+        WithoutClients(root);
         root["data"]!.AsObject().Remove("grand");
         foreach (JsonNode? o in root["data"]!["stalls"]!.AsArray().SelectMany(s => s!["orders"]!.AsArray()).Concat(root["data"]!["cross"]?["orders"]!.AsArray() ?? new JsonArray()))
             o!.AsObject().Remove("pausedBy");
@@ -166,12 +170,12 @@ public class V3246EchoppesTests
     [Fact]
     public void Versions_et_catalogue_livre()
     {
-        Assert.Equal((48, 46, 45), (SaveValidator.CurrentSchemaVersion, SaveValidator.StallsSince, SaveValidator.HeroicSince));   // chaînée après la 45 de l'Héroïque (PR #407)
-        Assert.Equal((5, 16, 16, 999, 9_999, 1000), (StallsValidator.CurrentSchemaVersion, SavedStalls.MaxStalls, SavedStalls.MaxSlots, SavedStalls.MaxSlotCount,
+        Assert.Equal((49, 46, 45), (SaveValidator.CurrentSchemaVersion, SaveValidator.StallsSince, SaveValidator.HeroicSince));   // chaînée après la 45 de l'Héroïque (PR #407)
+        Assert.Equal((6, 16, 16, 999, 9_999, 1000), (StallsValidator.CurrentSchemaVersion, SavedStalls.MaxStalls, SavedStalls.MaxSlots, SavedStalls.MaxSlotCount,
             SavedStalls.MaxMade, SavedStalls.MaxReputation));
-        Assert.Equal("0.90.0-provisoire", Texts.ContentVersion);   // 0.83.0 : correctifs de la Nuit Rouge (failles de la lune) ; 0.79.0 : nuits de lune fendue (V3.24.7, après la V3.24.8) ; 0.78.0 : Échos qui racontent (V3.24.8, PR #414) ; 0.77.0 : forge-armurerie, officine, prévôt (V3.24.6b ; 0.76.0 : album complet, PR #413 ; 0.75.0 : onglet Chronique, PR #412 ; 0.74.0 : météo, PR #409) ; 0.72.0 : donjons héroïques (PR #407)
+        Assert.Equal("0.91.0-provisoire", Texts.ContentVersion);   // 0.83.0 : correctifs de la Nuit Rouge (failles de la lune) ; 0.79.0 : nuits de lune fendue (V3.24.7, après la V3.24.8) ; 0.78.0 : Échos qui racontent (V3.24.8, PR #414) ; 0.77.0 : forge-armurerie, officine, prévôt (V3.24.6b ; 0.76.0 : album complet, PR #413 ; 0.75.0 : onglet Chronique, PR #412 ; 0.74.0 : météo, PR #409) ; 0.72.0 : donjons héroïques (PR #407)
         StallsBook book = Book.Value;
-        Assert.Equal("0.5.0-provisoire", book.ContentVersion);   // V3.24.6b : forge-armurerie, officine, prévôt du marché (version 2)
+        Assert.Equal("0.6.0-provisoire", book.ContentVersion);   // V3.24.6b : forge-armurerie, officine, prévôt du marché (version 2)
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "stalls.schema.json"))
             .IsValid(JsonDocument.Parse(File.ReadAllText(StallsJsonReader.PathIn(DataDirectory))).RootElement));
         Assert.Equal((125, 150), (book.SuperiorPercent, book.MasterworkPercent));
@@ -826,9 +830,15 @@ public class V3246EchoppesTests
         Assert.False(a.PlaceOnStall(a.StallBag().Single(l => l.Item == Brioche).Place, 1));
         Assert.Contains(a.DrainMessages(), m => m.StartsWith("Échoppe : seules se vendent les pièces de ta main", StringComparison.Ordinal));
         int calls = 0;
-        while (a.StallVisits.Count == 0 && a.StallCanCall && calls++ < 20) a.CallCustomer();
+        var news = new List<string>();
+        // V3.30.0 : c'est un habitué ou un passant qui a un caractère ; s'il marchande, le héler encore le sert au prix affiché.
+        while (!news.Any(m => m.Contains(" t'achète ", StringComparison.Ordinal)) && a.StallCanCall && calls++ < 20)
+        {
+            a.CallCustomer();
+            news.AddRange(a.DrainMessages());
+        }
         Assert.NotEmpty(a.StallVisits);
-        Assert.Contains(a.DrainMessages(), m => m.StartsWith("Un client t'achète ", StringComparison.Ordinal));
+        Assert.Contains(news, m => m.Contains(" t'achète ", StringComparison.Ordinal));
         a.CloseStall();
         Assert.Null(a.StallOpen);
         // Sauvegardée puis rechargée : l'échoppe telle quelle.
