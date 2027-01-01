@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using EdS.Data.Exploration;
 using EdS.Data.Rares;
 using EdS.Data.Rumors;
+using EdS.Data.Saves;
 using EdS.Data.Zones;
 
 namespace EdS.World
@@ -28,10 +30,17 @@ namespace EdS.World
 
     /// <summary>
     /// V3.30.1 (décision de Damien du 1er janvier 2027 : « certaines rumeurs mènent à quelque chose de vrai que le joueur n'a pas encore
-    /// trouvé ») : ce que la partie sait d'une piste. Lecture seule : rien n'est gardé ni changé.
+    /// trouvé ») : ce que la partie sait d'une piste (lecture seule), et la mémoire des rumeurs du personnage (sauvegarde v50), que le moteur
+    /// garde sans la lire : elle n'est qu'à l'affichage.
     /// </summary>
     public sealed partial class WorldSession
     {
+        /// <summary>V3.30.1 (sauvegarde v50) : ce que les rumeurs retiennent du personnage.</summary>
+        public SavedRumors RumorsState => _character.Rumors;
+
+        /// <summary>V3.30.1 : garde la mémoire des rumeurs <paramref name="rumors"/> ; rien d'autre ne change dans la partie.</summary>
+        public void KeepRumors(SavedRumors rumors) => _character = _character.WithRumors(rumors);
+
         /// <summary>Pas (minutes du monde) du regard vers la fin de l'occasion en cours ; deux pas de suite au moins : le temps d'y aller.</summary>
         private const int LeadStep = 10;
 
@@ -62,11 +71,23 @@ namespace EdS.World
                 case "rare":
                 {
                     if (!(_rares?.ById(lead.Target) is NamedRare rare) || rare.Zone != _storyZone || RareSlain(rare) || !RareUnlocked(rare)) return RumorWhen.Closed;
-                    long occasion = RareRules.Occasion(now);
-                    if (!RareRules.InSeason(rare.When, SeasonIndex) || !RareRules.Rolls(rare.Zone, occasion, rare) || Registered(RareRules.Key(rare.Zone, occasion, rare.Creature)))
-                        return RumorWhen.Closed;
+                    if (!RareRules.InSeason(rare.When, SeasonIndex)) return RumorWhen.Closed;
                     bool timed = rare.When.Phases.Count > 0 || rare.When.Weather.Count > 0;
-                    return Ahead(now, timed, t => RareRules.Moment(rare.When, t.Phase, WorldWeather.At(rare.Zone, t).Kind, SeasonIndex, sheltered: false));
+                    // Qui vient aussi à l'aube (la Dame grise, décision de Damien du 1er janvier 2027) : on regarde jusqu'au bout de la prochaine ; à
+                    // 5 h commence une autre occasion, qui a son propre tirage.
+                    int dawn = timed && (rare.When.Phases.Count == 0 || rare.When.Phases.Contains(Discoveries.PhaseId(DayPhase.Dawn))) ? DawnMinutes : 0;
+                    long asked = -1;
+                    bool comes = false;
+                    return Ahead(now, timed, t =>
+                    {
+                        long occasion = RareRules.Occasion(t);
+                        if (occasion != asked)
+                        {
+                            asked = occasion;
+                            comes = RareRules.Rolls(rare.Zone, occasion, rare) && !Registered(RareRules.Key(rare.Zone, occasion, rare.Creature));
+                        }
+                        return comes && RareRules.Moment(rare.When, t.Phase, WorldWeather.At(rare.Zone, t).Kind, SeasonIndex, sheltered: false);
+                    }, dawn);
                 }
                 default:
                 {
@@ -92,12 +113,18 @@ namespace EdS.World
             return RumorWhen.Closed;
         }
 
-        /// <summary>Le premier moment, d'ici la fin de l'occasion, où <paramref name="holds"/> tient deux pas de suite.</summary>
-        private static RumorWhen Ahead(WorldTime now, bool timed, Func<WorldTime, bool> holds)
+        /// <summary>Durée de l'aube (minutes du monde, de 5 h à 7 h).</summary>
+        private const int DawnMinutes = 2 * 60;
+
+        /// <summary>
+        /// Le premier moment, d'ici la fin de l'occasion (et <paramref name="beyond"/> minutes de plus), où <paramref name="holds"/> tient deux pas de
+        /// suite.
+        /// </summary>
+        private static RumorWhen Ahead(WorldTime now, bool timed, Func<WorldTime, bool> holds, int beyond = 0)
         {
             if (!timed) return holds(now) ? RumorWhen.Always : RumorWhen.Closed;
             long from = checked(now.Day * WorldClock.MinutesPerDay + now.Minute);
-            long end = checked((RareRules.Occasion(now) + 1) * WorldClock.MinutesPerDay + RareRules.OccasionStartMinute);
+            long end = checked((RareRules.Occasion(now) + 1) * WorldClock.MinutesPerDay + RareRules.OccasionStartMinute + beyond);
             bool before = false;
             for (long m = from; m < end; m += LeadStep)
             {

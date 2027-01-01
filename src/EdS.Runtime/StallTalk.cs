@@ -108,7 +108,7 @@ namespace EdS.Runtime
     /// <summary>
     /// V3.30.0, point d'entrée pour les rumeurs (V3.30.1) : une phrase déjà écrite, dite par un client qui vient d'acheter au prix affiché, à la place de la
     /// sienne ; null : il parle comme d'habitude. Appelé une fois par client, jamais pendant un marchandage. Branché par
-    /// <see cref="AdventureSession.StallGossip"/> ; vide par défaut. Affichage seulement : la phrase ne change ni prix ni vente.
+    /// <see cref="AdventureSession.StallGossip"/> ; par défaut, les rumeurs du joueur (V3.30.1). Affichage seulement : la phrase ne change ni prix ni vente.
     /// </summary>
     public interface IStallGossip
     {

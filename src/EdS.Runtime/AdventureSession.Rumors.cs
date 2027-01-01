@@ -17,19 +17,20 @@ namespace EdS.Runtime
 {
     /// <summary>
     /// V3.30.1 (« les villageois se souviennent », décisions de Damien du 1er janvier 2027) : ce qu'on raconte du joueur, pour l'affichage. Comme
-    /// les habitants (<see cref="VillageLife"/>), les rumeurs ne changent rien à la partie : ni sauvegarde, ni réputation, ni récompense ; le
-    /// moteur et le serveur ne les connaissent pas, chaque joueur a les siennes.
+    /// les habitants (<see cref="VillageLife"/>), les rumeurs ne changent rien au jeu : ni réputation, ni récompense ; le moteur et le serveur
+    /// gardent leur mémoire sans la lire, chaque joueur a les siennes.
     /// <list type="bullet">
-    /// <item><b>Datés par la sauvegarde</b>, donc retrouvés au chargement : les entrées de la chronique, l'issue des événements, les concours de
-    /// pâtisserie ; d'un étal, seulement la journée en cours (les précédentes : de la session). Sans leur minute (la sauvegarde n'a que le jour) : au chargement, ils se savent au matin suivant.</item>
-    /// <item><b>De la session seulement</b> : les bêtes battues, les revers, les créatures rares, le concours du lac, les mots du joueur, les
-    /// pistes entendues.</item>
+    /// <item><b>Datés par la partie</b> : les entrées de la chronique, l'issue des événements, les concours de pâtisserie. Elle n'en a que le jour :
+    /// leur minute est gardée à part (<see cref="SavedRumors.Minutes"/>) ; inconnue (partie d'avant la v50), ils se savent au matin suivant.</item>
+    /// <item><b>Petits faits</b> (<see cref="SavedRumors"/>, sauvegarde v50, accord de Damien du 1er janvier 2027) : les bêtes battues, les revers, les
+    /// créatures rares, le concours du lac, les journées d'étal, les mots du joueur, les pistes entendues. La mémoire est celle du personnage
+    /// (<see cref="WorldSession.RumorsState"/>) : rien n'en est gardé ici ; ce qui ne se raconte plus s'en efface.</item>
     /// </list>
     /// </summary>
     public sealed partial class AdventureSession
     {
-        /// <summary>Faits de la session gardés au plus ; mots du joueur au plus ; une chasse reprise avant cela (minutes du monde) est la même.</summary>
-        public const int MaxRumorDeeds = 24, MaxRumorWords = 32, SameHuntMinutes = 90;
+        /// <summary>Petits faits gardés au plus ; mots du joueur au plus ; une chasse reprise avant cela (minutes du monde) est la même.</summary>
+        public const int MaxRumorDeeds = SavedRumors.MaxMoments, MaxRumorWords = SavedRumors.MaxWords, SameHuntMinutes = 90;
 
         /// <summary>Nouvelles proposées au plus par un PNJ ; réponses d'un dialogue au plus avec « Quoi de neuf ? » (touches 1 à 8).</summary>
         public const int MaxRumorTopics = 3, MaxAnswersWithRumors = 8;
@@ -43,12 +44,16 @@ namespace EdS.Runtime
         private RumorsBook? _rumorsBook;
         private RumorTeller? _rumorTeller;
         private RumorRoads? _rumorRoads;
-        private readonly List<RumorDeed> _rumorMoments = new List<RumorDeed>();
-        private readonly List<RumorWord> _rumorWords = new List<RumorWord>();
-        private readonly Dictionary<string, (string Teller, string Relay)> _leadsHeard = new Dictionary<string, (string Teller, string Relay)>(StringComparer.Ordinal);
-        private readonly HashSet<string> _leadsThanked = new HashSet<string>(StringComparer.Ordinal);
-        private readonly Dictionary<string, int> _deedMinutes = new Dictionary<string, int>(StringComparer.Ordinal);
-        private long _lastHuntAt = -1;
+        private long _lastHuntAt = -1;   // sa dernière bête ; après un chargement, le début de la chasse gardée
+
+        /// <summary>La mémoire du personnage a changé : à sauvegarder ; les nouvelles se refont.</summary>
+        private void KeepRumors(SavedRumors next)
+        {
+            if (ReferenceEquals(next, World.RumorsState)) return;
+            World.KeepRumors(next);
+            _dirty = true;
+            _rumorVersion++;
+        }
 
         public RumorsBook? RumorsBook => _rumorsBook;
 
@@ -58,60 +63,120 @@ namespace EdS.Runtime
             _rumorsBook = texts is null ? null : book;
             _rumorTeller = _rumorsBook is null ? null : new RumorTeller(_rumorsBook, texts!, Text) { NpcName = id => _story.HasNpc(id) ? _story.Npc(id).Name : id };
             _rumorRoads = _rumorsBook is null ? null : new RumorRoads(_rumorsBook);
-            _rumorDeeds = (null, null, null, null, -1, -1, Array.Empty<RumorDeed>());
+            if (_rumorsBook is null) { if (StallGossip is StallRumors) StallGossip = null; }
+            else StallGossip ??= new StallRumors(this);   // V3.30.0 : les clients de l'étal
+            _rumorDeeds = (null, null, null, null, null, -1, -1, Array.Empty<RumorDeed>());
+            _rumorsLive = false;
         }
 
         private long RumorNow => WorldEventSchedule.Absolute(World.Zone.Time);
 
         // --- Les faits --------------------------------------------------------------------------------------------------------------
 
-        private (WorldSession? World, SavedChronicle? Chronicle, IReadOnlyList<SavedEvent>? Events, SavedStalls? Stalls, long Day, long Story, IReadOnlyList<RumorDeed> Deeds) _rumorDeeds =
-            (null, null, null, null, -1, -1, Array.Empty<RumorDeed>());
+        private (WorldSession? World, SavedRumors? Kept, SavedChronicle? Chronicle, IReadOnlyList<SavedEvent>? Events, SavedStalls? Stalls, long Day, long Story, IReadOnlyList<RumorDeed> Deeds) _rumorDeeds =
+            (null, null, null, null, null, -1, -1, Array.Empty<RumorDeed>());
+
+        /// <summary>Un premier tick a relevé les faits de la partie : un fait daté d'aujourd'hui qui apparaît ensuite vient d'arriver.</summary>
+        private bool _rumorsLive;
+
+        private int _rumorVersion;
 
         /// <summary>
-        /// Les faits dont on parle encore (ou dont on va parler), les plus récents d'abord. Refaits seulement quand la chronique, les événements, les
-        /// étals, l'histoire ou le jour changent.
+        /// Les faits dont on parle encore (ou dont on va parler), les plus récents d'abord. Lecture seule ; refaits seulement quand la mémoire des
+        /// rumeurs, la chronique, les événements, les étals, l'histoire ou le jour changent.
         /// </summary>
         public IReadOnlyList<RumorDeed> RumorDeeds()
         {
             if (!(_rumorsBook is RumorsBook book) || World is null) return Array.Empty<RumorDeed>();
             long day = World.Zone.Time.Day, story = World.Narrative?.Revision ?? 0;
+            SavedRumors kept = World.RumorsState;
             var seen = _rumorDeeds;
-            if (ReferenceEquals(seen.World, World) && ReferenceEquals(seen.Chronicle, World.ChronicleState) && ReferenceEquals(seen.Events, World.EventRegistry)
-                && ReferenceEquals(seen.Stalls, World.StallsState) && seen.Day == day && seen.Story == story) return seen.Deeds;
-            bool live = seen.World != null;   // au premier relevé d'une partie chargée, la minute d'un fait du jour n'est pas connue
+            if (ReferenceEquals(seen.World, World) && ReferenceEquals(seen.Kept, kept) && ReferenceEquals(seen.Chronicle, World.ChronicleState)
+                && ReferenceEquals(seen.Events, World.EventRegistry) && ReferenceEquals(seen.Stalls, World.StallsState) && seen.Day == day && seen.Story == story) return seen.Deeds;
             var deeds = new List<RumorDeed>();
-            foreach (SavedStall s in World.StallsState.Rented) if (s.Sold > 0) _stallDays.Add(s.Day);   // la sauvegarde l'oublie dès le lendemain
-            _stallDays.RemoveWhere(d => d > day || d + StallMemoryDays < day);
-            foreach ((RumorDeedEntry e, long on) in book.Deeds.SelectMany(DatesOf))
-            {
-                if (on < 0 || on > day || day >= on + e.Days) continue;
-                string key = e.Id + "@" + on.ToString(CultureInfo.InvariantCulture);
-                if (!_deedMinutes.TryGetValue(key, out int minute))
-                    _deedMinutes[key] = minute = live && on == day ? World.Zone.Time.Minute : WorldClock.MinutesPerDay - 1;
-                deeds.Add(new RumorDeed(key, e.Text, e.Form, e.Truth, on, minute, e.X, e.Z, e.Days, 1, PlaceOf(e.X, e.Z)));
-            }
-            deeds.AddRange(_rumorMoments.Where(m => day < m.Day + m.Days));
+            SortedSet<long> stalls = StallDays(day);
+            foreach (RumorDeedEntry e in book.Deeds)
+                foreach (long on in e.Moment == RumorMoment.Stall ? stalls : (IEnumerable<long>)new[] { DayOf(e) })
+                {
+                    if (on < 0 || on > day || day >= on + e.Days) continue;
+                    string key = e.Id + "@" + on.ToString(CultureInfo.InvariantCulture);
+                    int minute = kept.MinuteOf(key) ?? (_rumorsLive && on == day ? World.Zone.Time.Minute : SavedRumors.LastMinute);
+                    deeds.Add(new RumorDeed(key, e.Text, e.Form, e.Truth, on, minute, e.X, e.Z, e.Days, 1, PlaceOf(e.X, e.Z)));
+                }
+            long now = RumorNow;
+            foreach (SavedRumorMoment m in kept.Moments) if (MomentDeed(m) is RumorDeed d && d.At <= now && day < d.Day + d.Days) deeds.Add(d);
             IReadOnlyList<RumorDeed> sorted = deeds.OrderByDescending(d => d.At).ThenBy(d => d.Key, StringComparer.Ordinal).ToList();
-            _rumorDeeds = (World, World.ChronicleState, World.EventRegistry, World.StallsState, day, story, sorted);
+            _rumorDeeds = (World, kept, World.ChronicleState, World.EventRegistry, World.StallsState, day, story, sorted);
             _rumorVersion++;
             return sorted;
         }
 
-        private int _rumorVersion;
-
         /// <summary>
-        /// Jours du monde où le héros a vendu en personne à un étal, vus pendant la session : la sauvegarde ne garde que la journée en cours
+        /// Jours du monde où le héros a vendu en personne à un étal : ceux gardés, et la journée en cours de chaque étal
         /// (<c>SavedStall.Sold</c> repart de zéro chaque jour). Bornés à une semaine, au-delà de ce qu'on en parle.
         /// </summary>
-        private readonly SortedSet<long> _stallDays = new SortedSet<long>();
-        private const int StallMemoryDays = 7;
-
-        /// <summary>Le fait et chacun de ses jours connus : un seul, sauf l'étal (une nouvelle par journée tenue).</summary>
-        private IEnumerable<(RumorDeedEntry Entry, long Day)> DatesOf(RumorDeedEntry e)
+        private SortedSet<long> StallDays(long day)
         {
-            if (e.Moment != RumorMoment.Stall) return new[] { (e, DayOf(e)) };
-            return _stallDays.Select(d => (e, d));
+            var days = new SortedSet<long>(World.RumorsState.StallDays);
+            foreach (SavedStall s in World.StallsState.Rented) if (s.Sold > 0) days.Add(s.Day);
+            days.RemoveWhere(d => d > day || d + StallMemoryDays <= day);
+            return days;
+        }
+
+        private const int StallMemoryDays = SavedRumors.MaxStallDays - 1;
+
+        /// <summary>Le petit fait gardé, avec ses mots et sa durée d'aujourd'hui ; null : le catalogue ne le connaît plus.</summary>
+        private RumorDeed? MomentDeed(SavedRumorMoment m)
+        {
+            foreach (RumorBeast b in _rumorsBook!.Beasts)
+                if (b.Id == m.Id)
+                    return m.Rare != null ? null : new RumorDeed(m.Key, b.Text, RumorForm.Beast, RumorTruth.Tale, m.Day, m.Minute, m.X, m.Z, b.Days, m.Count, PlaceOf(m.X, m.Z));
+            foreach (RumorDeedEntry e in _rumorsBook.Deeds)
+            {
+                if (e.Id != m.Id || e.Moment == RumorMoment.None || e.Moment == RumorMoment.Stall) continue;
+                NamedRare? rare = m.Rare is null ? null : _rares?.ById(m.Rare);
+                return (e.Moment == RumorMoment.Rare) != (rare != null) ? null
+                    : new RumorDeed(m.Key, e.Text, e.Form, e.Truth, m.Day, m.Minute, m.X, m.Z, e.Days, 1, PlaceOf(m.X, m.Z), rare?.Name);
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Range la mémoire quand les faits ont changé : la minute de chaque fait daté du jour, les journées d'étal ; ce qui ne se raconte plus
+        /// (trop vieux, ou inconnu du catalogue) s'efface, avec les mots du joueur sur lui.
+        /// </summary>
+        private void SettleRumors()
+        {
+            IReadOnlyList<RumorDeed> deeds = RumorDeeds();
+            if (_rumorsLive && ReferenceEquals(deeds, _rumorsSettled)) return;
+            SavedRumors kept = World.RumorsState;
+            var told = new HashSet<string>(StringComparer.Ordinal);
+            foreach (RumorDeed d in deeds) told.Add(d.Key);
+            long now = RumorNow;
+            List<SavedRumorMoment> moments = kept.Moments.Where(m => told.Contains(m.Key)).ToList();
+            List<SavedRumorWord> words = kept.Words.Where(w => told.Contains(w.Deed) && _rumorsBook!.Relay(w.Relay) != null && WordAt(w) <= now).ToList();
+            List<SavedRumorLead> leads = kept.Leads.Where(l => _rumorsBook!.Leads.Any(b => b.Key == l.Lead) && _rumorsBook.Relay(l.Relay) != null).ToList();
+            List<KeyValuePair<string, int>> minutes = deeds.Where(d => SavedRumors.IsDatedDeed(d.Key)).Take(SavedRumors.MaxMinutes)   // les plus récents d'abord
+                .Select(d => new KeyValuePair<string, int>(d.Key, d.Minute)).OrderBy(m => m.Key, StringComparer.Ordinal).ToList();
+            SortedSet<long> stalls = StallDays(World.Zone.Time.Day);
+            if (moments.Count != kept.Moments.Count || words.Count != kept.Words.Count || leads.Count != kept.Leads.Count || !minutes.SequenceEqual(kept.Minutes) || !stalls.SequenceEqual(kept.StallDays))
+                KeepRumors(new SavedRumors(moments, words, leads, minutes, stalls));
+            _rumorsLive = true;
+            _rumorsSettled = RumorDeeds();
+        }
+
+        private IReadOnlyList<RumorDeed>? _rumorsSettled;
+
+        private static long WordAt(SavedRumorWord w) => checked(w.Day * WorldClock.MinutesPerDay + w.Minute);
+
+        private (SavedRumors? Kept, IReadOnlyList<RumorWord> Words) _rumorWords = (null, Array.Empty<RumorWord>());
+
+        /// <summary>Les mots du joueur, du plus ancien au dernier.</summary>
+        private IReadOnlyList<RumorWord> RumorWords()
+        {
+            SavedRumors kept = World.RumorsState;
+            if (!ReferenceEquals(_rumorWords.Kept, kept)) _rumorWords = (kept, kept.Words.Select(w => new RumorWord(w.Deed, w.Relay, WordAt(w), w.Boast)).ToList());
+            return _rumorWords.Words;
         }
 
         /// <summary>Le jour du monde du fait, d'après la sauvegarde ; −1 : pas fait, ou sans date.</summary>
@@ -130,7 +195,7 @@ namespace EdS.Runtime
                 return -1;
             }
             if (e.Contest != null) return World.Narrative?.ContestDay(e.Contest) ?? -1;
-            return -1;   // un moment : de la session
+            return -1;   // un moment : gardé à part (SavedRumors)
         }
 
         private string StoryZoneId => _rumorZone ??= _zones.FirstOrDefault(z => !z.Indoor && z.Places.Any(p => p.Id == "ville_du_bourg"))?.Id ?? _zones[0].Id;
@@ -159,13 +224,6 @@ namespace EdS.Runtime
             return best ?? near;
         }
 
-        private void AddMoment(RumorDeed deed)
-        {
-            _rumorMoments.Add(deed);
-            if (_rumorMoments.Count > MaxRumorDeeds) _rumorMoments.RemoveAt(0);
-            _rumorDeeds = (_rumorDeeds.World, null, null, null, -1, -1, _rumorDeeds.Deeds);
-        }
-
         private SavedCollections? _huntSeen;
         private WorldSession? _huntWorld;
 
@@ -176,7 +234,7 @@ namespace EdS.Runtime
         private void RumorsObserve(WorldSession world, bool defeated)
         {
             if (!(_rumorsBook is RumorsBook book)) return;
-            RumorDeeds();   // relève la minute des faits datés du jour
+            SettleRumors();   // relève la minute des faits datés du jour
             bool outside = world.InStoryZone && !_zone.Indoor;
             SavedCollections now = world.CollectionsState;
             if (!ReferenceEquals(world, _huntWorld))
@@ -197,7 +255,7 @@ namespace EdS.Runtime
                     }
             }
             foreach (RareNotice n in world.RareNotices)
-                if (outside && _rares?.ById(n.Rare) is NamedRare rare) Happened(RumorMoment.Rare, rare.Name);
+                if (outside && _rares?.ById(n.Rare) is NamedRare rare) Happened(RumorMoment.Rare, rare.Id);
             if (defeated && outside) Happened(RumorMoment.Defeat, null);
         }
 
@@ -211,31 +269,29 @@ namespace EdS.Runtime
         {
             long now = RumorNow;
             (int x, int z) = RumorHere();
-            string? place = PlaceOf(x, z);
-            int last = _rumorMoments.Count - 1;
-            if (last >= 0 && _rumorMoments[last] is RumorDeed hunt && hunt.Text == beast.Text && hunt.Place == place && now - _lastHuntAt <= SameHuntMinutes)
-            {
-                _rumorMoments.RemoveAt(last);
-                AddMoment(hunt.WithCount(Math.Min(100, hunt.Count + count)));
-            }
-            else
-            {
-                WorldTime t = World.Zone.Time;
-                AddMoment(new RumorDeed(MomentKey(beast.Id, t), beast.Text, RumorForm.Beast, RumorTruth.Tale, t.Day, t.Minute, x, z, beast.Days, count, place));
-            }
+            SavedRumors kept = World.RumorsState;
+            SavedRumorMoment? last = kept.Moments.Count == 0 ? null : kept.Moments[kept.Moments.Count - 1];
+            bool same = last != null && last.Id == beast.Id && PlaceOf(last.X, last.Z) == PlaceOf(x, z)
+                && now - Math.Max(_lastHuntAt, last.Day * WorldClock.MinutesPerDay + last.Minute) <= SameHuntMinutes;
             _lastHuntAt = now;
+            if (same) KeepRumors(kept.With(last!.WithCount(last.Count + count)));
+            else AddMoment(beast.Id, x, z, count, null);
         }
 
-        private static string MomentKey(string id, WorldTime t) =>
-            id + "@" + t.Day.ToString(CultureInfo.InvariantCulture) + "/" + t.Minute.ToString(CultureInfo.InvariantCulture);
-
-        private void Happened(RumorMoment moment, string? name)
+        private void Happened(RumorMoment moment, string? rare)
         {
             if (!(_rumorsBook?.Deeds.FirstOrDefault(d => d.Moment == moment) is RumorDeedEntry e)) return;
-            WorldTime t = World.Zone.Time;
             bool lake = moment == RumorMoment.LakeWon || moment == RumorMoment.LakeLost;
             (int x, int z) = lake ? (e.X, e.Z) : RumorHere();
-            AddMoment(new RumorDeed(MomentKey(e.Id, t), e.Text, e.Form, e.Truth, t.Day, t.Minute, x, z, e.Days, 1, PlaceOf(x, z), name));
+            AddMoment(e.Id, x, z, 1, rare);
+        }
+
+        /// <summary>Un petit fait d'à présent ; le même à la même minute (deux rares d'un coup) : le premier suffit.</summary>
+        private void AddMoment(string id, int x, int z, int count, string? rare)
+        {
+            WorldTime t = World.Zone.Time;
+            var moment = new SavedRumorMoment(id, t.Day, t.Minute, x, z, count, rare);
+            if (World.RumorsState.Moments.All(m => m.Key != moment.Key)) KeepRumors(World.RumorsState.With(moment));
         }
 
         // --- Où l'on est, ce qu'on y dit ----------------------------------------------------------------------------------------------
@@ -260,7 +316,7 @@ namespace EdS.Runtime
             {
                 // Le même fait de deux jours (l'étal tenu hier et avant-hier) : on ne raconte ici que le plus récent arrivé.
                 if (d.Form != RumorForm.Beast && told.Any(o => o.Deed.Text == d.Text && o.Deed.Name == d.Name && o.Deed.Place == d.Place)) continue;
-                if (_rumorRoads.At(d, relay, now, _rumorWords) is RumorTelling t) told.Add(t);
+                if (_rumorRoads.At(d, relay, now, RumorWords()) is RumorTelling t) told.Add(t);
             }
             IReadOnlyList<RumorTelling> sorted = told.Count == 0 ? (IReadOnlyList<RumorTelling>)Array.Empty<RumorTelling>() : told.OrderBy(t => t.Fading ? 1 : 0).ToList();
             _rumorTold[relay.Id] = (now, _rumorVersion, sorted);
@@ -363,11 +419,15 @@ namespace EdS.Runtime
         /// <summary>Comment ils se taisent quand le héros approche.</summary>
         public RumorSnippet RumorHush(string speaker, int turn) => Teller.Hush(speaker, turn);
 
-        /// <summary>Le héros a entendu la piste <paramref name="lead"/> de <paramref name="teller"/> : s'il la suit jusqu'au bout, on lui en dira un mot (session).</summary>
+        /// <summary>
+        /// Le héros a entendu la piste <paramref name="lead"/> de <paramref name="teller"/> : s'il la suit jusqu'au bout, on lui en dira un mot, même
+        /// un autre jour. Un danger ou un concours ne se retient pas : il n'a pas de bout.
+        /// </summary>
         public void HearLead(string lead, string teller)
         {
-            if (_rumorsBook is null || lead is null || _leadsHeard.ContainsKey(lead) || !(Me is GroundVector me) || !(RumorRelayAt(Meters(me.X), Meters(me.Z)) is RumorRelay relay)) return;
-            _leadsHeard[lead] = (teller ?? string.Empty, relay.Id);
+            if (!(_rumorsBook?.Leads.FirstOrDefault(l => l.Key == lead) is RumorLead known) || known.Kind == "event" || known.Kind == "contest" || World.RumorsState.Lead(lead) != null
+                || !(Me is GroundVector me) || !(RumorRelayAt(Meters(me.X), Meters(me.Z)) is RumorRelay relay)) return;
+            KeepRumors(World.RumorsState.With(new SavedRumorLead(lead, relay.Id, SavedRumors.IsNpcId(teller) ? teller : null)));
         }
 
         private bool LeadFollowed(string key)
@@ -385,20 +445,16 @@ namespace EdS.Runtime
         /// </summary>
         private string? LeadOwed(string speaker, string relay)
         {
-            if (_leadsHeard.Count == 0) return null;
-            foreach (KeyValuePair<string, (string Teller, string Relay)> h in _leadsHeard)
-            {
-                bool person = h.Value.Teller.StartsWith("npc.", StringComparison.Ordinal);
-                if ((person ? h.Value.Teller == speaker : h.Value.Relay == relay) && !_leadsThanked.Contains(h.Key) && LeadFollowed(h.Key)) return h.Key;
-            }
+            foreach (SavedRumorLead h in World.RumorsState.Leads)
+                if (!h.Thanked && (h.Npc is null ? h.Relay == relay : h.Npc == speaker) && LeadFollowed(h.Lead)) return h.Lead;
             return null;
         }
 
         /// <summary>Ce mot, une seule fois.</summary>
         private string? LeadThanks(string speaker, string relay, int turn)
         {
-            if (!(LeadOwed(speaker, relay) is string key)) return null;
-            _leadsThanked.Add(key);
+            if (!(LeadOwed(speaker, relay) is string key) || !(World.RumorsState.Lead(key) is SavedRumorLead h)) return null;
+            KeepRumors(World.RumorsState.With(new SavedRumorLead(h.Lead, h.Relay, h.Npc, thanked: true)));
             return Teller.Thanks(LeadName(key), speaker, turn);
         }
 
@@ -422,10 +478,10 @@ namespace EdS.Runtime
         /// Point d'entrée pour qui veut faire parler quelqu'un (les clients d'un étal, V3.30.0) : <b>une réplique de rumeur pour cet habitant,
         /// ici, maintenant, ou rien</b>. <paramref name="speaker"/> : un identifiant stable (« client/boulangerie/1234 ») ; (<paramref name="x"/>,
         /// <paramref name="z"/>) : sa place, en mètres, dans la zone en cours. La même personne redit la même chose pendant la même heure du
-        /// monde ; une ou deux phrases courtes, sans guillemets, au plus <see cref="RumorTeller.MaxLine"/> signes. Rien ne change dans la partie : à appeler
-        /// aussi souvent qu'on veut, mais de préférence une fois par personne.
+        /// monde ; une ou deux phrases courtes, sans guillemets, au plus <paramref name="most"/> signes (rien, si même la plus courte n'y tient pas).
+        /// Rien ne change dans la partie : à appeler aussi souvent qu'on veut, mais de préférence une fois par personne.
         /// </summary>
-        public string? RumorLine(string speaker, double x, double z)
+        public string? RumorLine(string speaker, double x, double z, int most = RumorTeller.MaxLine)
         {
             if (string.IsNullOrEmpty(speaker) || !(RumorRelayAt(x, z) is RumorRelay relay)) return null;
             IReadOnlyList<RumorTelling> told = RumorsAt(relay);
@@ -434,8 +490,31 @@ namespace EdS.Runtime
             RumorTelling t = told[StyleRules.Variant(speaker + "/nouvelle/" + hour.ToString(CultureInfo.InvariantCulture), told.Count)];
             string claim = Teller.Claim(t.Deed, t.Shape, speaker, hour);
             string? ornament = Teller.Ornament(t.Deed, t.Shape, speaker, hour);
-            return ornament is null || claim.Length + 1 + ornament.Length > RumorTeller.MaxLine ? claim : claim + " " + ornament;
+            if (claim.Length > most) return null;
+            return ornament is null || claim.Length + 1 + ornament.Length > most ? claim : claim + " " + ornament;
         }
+
+        /// <summary>
+        /// V3.30.1 : les clients bavards et les habitués de l'étal (V3.30.0) glissent une vraie nouvelle du héros en payant : celle qu'on raconte à leur
+        /// étal, telle qu'on l'y raconte, avec les mots du jour. Un bavard deux fois sur trois, un habitué une fois sur deux (provisoire) : le reste
+        /// du temps, ils parlent comme avant. Lecture seule.
+        /// </summary>
+        private sealed class StallRumors : IStallGossip
+        {
+            private readonly AdventureSession _game;
+            public StallRumors(AdventureSession game) => _game = game;
+
+            public string? Line(StallGossipContext client)
+            {
+                bool tells = client.Temper == "talkative" ? client.Seed % 3 != 0 : client.Regular != null && client.Seed % 2 == 0;
+                if (!tells || !(_game._stallsBook?.Stall(client.Stall) is EdS.Data.Stalls.ArtisanStall stall)) return null;
+                string speaker = "client/" + client.Stall + "/" + (client.Regular ?? client.Seed.ToString(CultureInfo.InvariantCulture));
+                return _game.RumorLine(speaker, Meters(stall.At.X), Meters(stall.At.Z), StallLine);
+            }
+        }
+
+        /// <summary>Signes au plus d'une rumeur dite à l'étal : deux lignes de bulle, lues pendant que le client parle (4,5 s).</summary>
+        public const int StallLine = 84;
 
         private (long Minute, WorldSession? World, IReadOnlyList<(string Id, double X, double Z)> People) _rumorPeople = (-1, null, Array.Empty<(string, double, double)>());
 
@@ -577,15 +656,14 @@ namespace EdS.Runtime
 
         /// <summary>
         /// Le mot du joueur sur une nouvelle, là où il la dit : la vérité, ou un peu plus. Il part avec les prochains porteurs et s'oublie en quelques
-        /// jours (<see cref="RumorRules.WordDays"/>). Session seulement ; faux pour un danger : il ne se déforme pas.
+        /// jours (<see cref="RumorRules.WordDays"/>). Gardé par la sauvegarde ; faux pour un danger : il ne se déforme pas.
         /// </summary>
         public bool SayOfRumor(RumorTelling told, bool boast)
         {
             if (told is null) throw new ArgumentNullException(nameof(told));
             if (told.Deed.Truth != RumorTruth.Tale) return false;
-            _rumorWords.Add(new RumorWord(told.Deed.Key, told.Relay.Id, RumorNow, boast));
-            if (_rumorWords.Count > MaxRumorWords) _rumorWords.RemoveAt(0);
-            _rumorVersion++;
+            WorldTime t = World.Zone.Time;
+            KeepRumors(World.RumorsState.With(new SavedRumorWord(told.Deed.Key, told.Relay.Id, t.Day, t.Minute, boast)));
             if (_topic.Page >= 0)
             {
                 _topic.Said = Teller.Pick(boast ? "reply.boast" : "reply.truth", DialogueNpc ?? string.Empty, _topicTurn++);

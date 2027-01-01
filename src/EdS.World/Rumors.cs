@@ -119,7 +119,7 @@ namespace EdS.World
 
     /// <summary>
     /// V3.30.1 : le mot du joueur sur une rumeur, à un endroit et à une minute du monde : la vérité rétablie, ou une exagération de plus. Il court
-    /// comme la rumeur, et s'oublie après <see cref="RumorRules.WordDays"/> jours. Gardé pour la session seulement (la sauvegarde ne change pas).
+    /// comme la rumeur, avec les prochains départs, et s'oublie <see cref="RumorRules.WordDays"/> jours après son arrivée. Gardé par la sauvegarde (version 50).
     /// </summary>
     public readonly struct RumorWord
     {
@@ -373,7 +373,7 @@ namespace EdS.World
 
         /// <summary>
         /// La nouvelle telle qu'on la dit au lieu <paramref name="relay"/> à la minute du monde <paramref name="now"/>, ou null : pas encore arrivée,
-        /// ou oubliée (<see cref="RumorDeed.Days"/> jours après le fait). <paramref name="words"/> : les mots du joueur de la session.
+        /// ou oubliée (<see cref="RumorDeed.Days"/> jours après le fait). <paramref name="words"/> : les mots du joueur, du plus ancien au dernier.
         /// </summary>
         public static RumorTelling? At(RumorsBook book, RumorDeed deed, RumorRelay relay, long now, IReadOnlyList<RumorWord>? words = null)
         {
@@ -403,6 +403,7 @@ namespace EdS.World
             if (now < arrived) return null;
 
             RumorShape shape = default, before = default;
+            long since = arrived;   // depuis quand on dit ici cette version : un mot arrivé d'ailleurs remet les redites à zéro
             if (deed.Truth == RumorTruth.Tale)   // jamais un danger ni un trésor
                 for (int i = 0; i <= path.Count; i++)
                 {
@@ -412,22 +413,36 @@ namespace EdS.World
                         before = shape;
                         shape = Hop(deed, shape, path[i - 1].Temper, path[i - 1].Minutes >= LongRoad, path[i - 1].From + ">" + at);
                     }
-                    long here = now - (arrived - arrivals[i]);   // la minute où l'on tenait ici les mots qu'on entend là-bas maintenant
-                    RumorWord? word = Word(words, deed.Key, at, here);
-                    if (word is RumorWord w) shape = w.Boast ? Bigger(shape, deed.Form) : default;
-                    else if (i == path.Count)
-                        for (int k = 1; k <= Math.Min(MaxRetells, (now - arrived) / (RetellDays * (long)WorldClock.MinutesPerDay)); k++)
+                    if (Word(words, deed.Key, at, path, i, now) is (RumorWord w, long heard))
+                    {
+                        shape = w.Boast ? Bigger(shape, deed.Form) : default;
+                        since = Math.Max(arrived, heard);
+                        if (i == path.Count) break;   // dit ici même : il tient ses trois jours, sans redite
+                    }
+                    if (i == path.Count)
+                        for (int k = 1; k <= Math.Min(MaxRetells, (now - since) / (RetellDays * (long)WorldClock.MinutesPerDay)); k++)
                             shape = Hop(deed, shape, relay.Temper, false, at + "/redite" + k.ToString(CultureInfo.InvariantCulture));
                 }
             return new RumorTelling(deed, relay, shape, path.Count == 0 ? null : path[path.Count - 1], before, arrived, (now - deed.At) * 10 >= life * 7);
         }
 
-        /// <summary>Le dernier mot du joueur sur ce fait, à ce lieu, encore en tête à la minute <paramref name="here"/>.</summary>
-        private static RumorWord? Word(IReadOnlyList<RumorWord>? words, string deed, string relay, long here)
+        /// <summary>
+        /// Le dernier mot du joueur sur ce fait, dit au lieu <paramref name="relay"/> (le <paramref name="step"/>-ième du chemin) et arrivé au bout du
+        /// chemin à la minute <paramref name="now"/>, avec son arrivée ; null : aucun, pas encore arrivé, ou oublié (<see cref="WordDays"/> jours après
+        /// son arrivée). Revue Codex de la PR #453 : il part de sa propre minute avec les prochains départs, comme une nouvelle toute fraîche, et
+        /// n'attend jamais aussi longtemps que la nouvelle d'origine a pu attendre son porteur.
+        /// </summary>
+        private static (RumorWord Word, long Heard)? Word(IReadOnlyList<RumorWord>? words, string deed, string relay, List<RumorLink> path, int step, long now)
         {
             if (words is null) return null;
             for (int i = words.Count - 1; i >= 0; i--)
-                if (words[i].Deed == deed && words[i].Relay == relay && words[i].At <= here && here < words[i].At + WordDays * (long)WorldClock.MinutesPerDay) return words[i];
+            {
+                if (words[i].Deed != deed || words[i].Relay != relay || words[i].At > now) continue;
+                long at = words[i].At;
+                for (int k = step; k < path.Count; k++) at = Carried(path[k], at);
+                if (at > now) continue;   // encore en route : on en est au mot d'avant
+                return now < checked(at + WordDays * (long)WorldClock.MinutesPerDay) ? (words[i], at) : ((RumorWord, long)?)null;
+            }
             return null;
         }
 

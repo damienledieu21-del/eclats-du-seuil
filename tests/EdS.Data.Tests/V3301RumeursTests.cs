@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using EdS.Data.Chronicle;
@@ -24,7 +25,7 @@ namespace EdS.Data.Tests;
 /// <summary>
 /// V3.30.1 (« les villageois se souviennent », décisions de Damien du 1er janvier 2027) : une rumeur part d'un vrai fait du joueur, voyage avec
 /// ceux qui font la route, se déforme sans devenir méconnaissable, s'éteint ; elle ne ment jamais sur un danger ou un trésor ; certaines sont
-/// des pistes vraies. Rien de sauvegardé, tout se recalcule.
+/// des pistes vraies. La sauvegarde (v50) ne garde que de petits faits, les mots du joueur et les pistes entendues ; le reste se recalcule.
 /// </summary>
 [Trait("Category", "World")]
 [Collection("V258 villageois")]   // le même monde d'habitants partagé (ses mémoires ne sont pas faites pour plusieurs fils)
@@ -389,6 +390,49 @@ public sealed class V3301RumeursTests
         Assert.NotNull(village);
     }
 
+    /// <summary>
+    /// Revue Codex de la PR #453 : le loup est battu le jour 4 à 14 h, le village l'apprend à 19 h 45, trop tard pour la caravane du jour ; le hameau le
+    /// sait le lendemain à 10 h 40. Une vérité dite au village ce matin-là part avec la même caravane, et n'attend pas une nuit de plus.
+    /// </summary>
+    [Fact]
+    public void Un_mot_part_avec_la_prochaine_caravane()
+    {
+        RumorDeed loup = Loup();
+        RumorRelay village = Relay("village"), hamlet = Relay("hameau");
+        long arrived = RumorRules.At(Book, loup, hamlet, 6 * J)!.Arrived, caravan = 5 * J + 10 * H + 40;
+        Assert.Equal(caravan, arrived);
+        Assert.Equal("village", RumorRules.At(Book, loup, hamlet, 6 * J)!.Link!.From);
+        RumorWord[] Dit(long at, bool boast = false) => new[] { new RumorWord(loup.Key, village.Id, at, boast) };
+        RumorTelling Hameau(long now, RumorWord[]? words = null) => RumorRules.At(Book, loup, hamlet, now, words)!;
+        RumorWord[] early = Dit(5 * J + 9 * H), told = Dit(5 * J + 10 * H + 15), late = Dit(5 * J + 10 * H + 16);
+        RumorShape fromTruth = Hameau(caravan, early).Shape;
+        foreach (RumorWord[] words in new[] { early, told })   // dit avant 10 h 20 (et cinq minutes pour l'apprendre) : la caravane l'emporte
+            foreach (long now in new[] { caravan, 5 * J + 23 * H + 55, caravan + 2 * J - 1 })
+            {
+                Assert.True(Hameau(now, words).Before.IsTrue, now.ToString());
+                Assert.Equal(fromTruth, Hameau(now, words).Shape);
+            }
+        // Dit une minute trop tard : le hameau n'en sait rien avant la caravane du lendemain.
+        Assert.Equal(Hameau(caravan).Shape, Hameau(caravan, late).Shape);
+        Assert.Equal(Hameau(caravan + J - 1).Shape, Hameau(caravan + J - 1, late).Shape);
+        Assert.Equal(fromTruth, Hameau(caravan + J, late).Shape);
+        // Il tient trois jours là où il arrive, puis s'oublie ; le dernier mot arrivé l'emporte sur le précédent, jamais avant d'arriver.
+        long last = caravan + RumorRules.WordDays * J;
+        Assert.True(Hameau(last - 1, early).Before.IsTrue);
+        Assert.Equal(Hameau(last).Shape, Hameau(last, early).Shape);
+        RumorWord[] both = early.Concat(Dit(5 * J + 20 * H, boast: true)).ToArray();
+        Assert.True(Hameau(caravan + J - 1, both).Before.IsTrue);
+        Assert.True(Hameau(caravan + J, both).Before.Degree > 0);
+        // Partout : un mot n'arrive jamais avant la nouvelle, ni plus tard que si elle partait à cet instant.
+        foreach (RumorRelay r in Book.Relays)
+        {
+            RumorTelling t = RumorRules.At(Book, loup, r, loup.At + 7 * J - 1)!;
+            if (t.Link is null) continue;
+            long said = RumorRules.At(Book, loup, Relay(t.Link.From), loup.At + 7 * J - 1)!.Arrived;   // dit à l'instant où on l'apprend
+            Assert.True(RumorRules.At(Book, loup, r, t.Arrived, new[] { new RumorWord(loup.Key, t.Link.From, said, false) })!.Before.IsTrue, r.Id);
+        }
+    }
+
     [Fact]
     public void Nombres_racontes_et_en_lettres()
     {
@@ -527,7 +571,7 @@ public sealed class V3301RumeursTests
     }
 
     [Fact]
-    public void Quoi_de_neuf_apres_les_reponses_de_l_histoire_et_rien_dans_la_sauvegarde()
+    public void Quoi_de_neuf_apres_les_reponses_de_l_histoire_et_le_mot_seul_dans_la_sauvegarde()
     {
         Avec(1.9, -3.9, (a, path) =>   // à côté d'Aldric, au gué
         {
@@ -556,7 +600,10 @@ public sealed class V3301RumeursTests
             a.Save();
             JsonNode was = JsonNode.Parse(before)!, now = JsonNode.Parse(File.ReadAllText(path))!;
             Assert.Equal(was["schemaVersion"]!.ToJsonString(), now["schemaVersion"]!.ToJsonString());
-            Assert.Equal(was["data"]!.ToJsonString(), now["data"]!.ToJsonString());   // aucun format nouveau, rien de gardé
+            JsonArray words = now["data"]!["character"]!["rumors"]!["words"]!.AsArray();
+            Assert.Equal((told.Deed.Key, "village", null), ((string?)words.Single()!["deed"], (string?)words[0]!["relay"], words[0]!["boast"]));
+            foreach (JsonNode n in new[] { was, now }) n["data"]!["character"]!.AsObject().Remove("rumors");
+            Assert.Equal(was["data"]!.ToJsonString(), now["data"]!.ToJsonString());   // rien d'autre n'a changé
             a.Choose(1);   // et ses réponses mènent toujours où elles menaient
             Assert.NotEqual(view.Node, a.Dialogue?.Node);
         });
@@ -686,9 +733,10 @@ public sealed class V3301RumeursTests
             foreach (RumorLead l in Book.Leads.Where(l => l.Kind == "rare"))
             {
                 NamedRare r = b.Rares!.ById(l.Target)!;
-                bool comes = RareRules.Rolls(r.Zone, RareRules.Occasion(now), r) && b.World.RareUnlocked(r) && !b.World.RareSlain(r) && Enumerable.Range(0, (int)((RareRules.Occasion(now) + 1) * J + 5 * H - now.Day * J - now.Minute) / 10)
+                bool dawn = r.When.Phases.Count == 0 && r.When.Weather.Count > 0 || r.When.Phases.Contains("dawn");   // jusqu'au bout de la prochaine aube
+                bool comes = b.World.RareUnlocked(r) && !b.World.RareSlain(r) && Enumerable.Range(0, (int)((RareRules.Occasion(now) + 1) * J + (dawn ? 7 : 5) * H - now.Day * J - now.Minute) / 10)
                     .Select(k => now.Day * J + now.Minute + k * 10L).Select(m => new WorldTime(m / J, (int)(m % J)))
-                    .Any(t => RareRules.Moment(r.When, t.Phase, WorldWeather.At(r.Zone, t).Kind, b.World.SeasonIndex, false));
+                    .Any(t => RareRules.Rolls(r.Zone, RareRules.Occasion(t), r) && RareRules.Moment(r.When, t.Phase, WorldWeather.At(r.Zone, t).Kind, b.World.SeasonIndex, false));
                 RumorWhen when = b.World.LeadOpens(l);
                 if (!comes) Assert.Equal(RumorWhen.Closed, when);
                 if (when is RumorWhen.Dusk) Assert.Contains("dusk", r.When.Phases);
@@ -891,5 +939,313 @@ public sealed class V3301RumeursTests
                 Assert.False(a.RumorsSilent, window);
             }
         });
+    }
+
+    // --- La sauvegarde (version 50) -----------------------------------------------------------------------------------------------------
+
+    private static SavedRumors Memoire() => new(
+        new[] { new SavedRumorMoment("loup", 12, 870, -60, -50, 3), new SavedRumorMoment("defaite", 12, 900, 40, -7), new SavedRumorMoment("rare", 13, 0, -1170, 1052, 1, "croc_d_argent") },
+        new[] { new SavedRumorWord("loup@12/870", "village", 13, 540, false), new SavedRumorWord("noces@11", "place", 13, 600, true) },
+        new[] { new SavedRumorLead("treasure.coffre_de_la_lavandiere", "village", "npc.archer_garde", true), new SavedRumorLead("rare.dame_grise", "abbaye") },
+        new Dictionary<string, int> { ["noces@11"] = 1439, ["etal@12"] = 610 }, new long[] { 11, 12 });
+
+    private static string Ecrit(SavedRumors rumors) =>
+        SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, V11TestData.Hero().WithRumors(rumors)));
+
+    [Fact]
+    public void Sauvegarde_v50_aller_retour_et_v49_lue()
+    {
+        Assert.Equal((50, 50, 49), (SaveValidator.CurrentSchemaVersion, SaveValidator.RumorsSince, SaveValidator.RegularsSince));
+        string text = Ecrit(Memoire());
+        Assert.Contains("\"rumors\": {\"moments\": [{\"id\": \"loup\", \"day\": 12, \"minute\": 870, \"x\": -60, \"z\": -50, \"count\": 3}, ", text);
+        Assert.Contains("\"leads\": {\"treasure.coffre_de_la_lavandiere\": {\"relay\": \"village\", \"npc\": \"npc.archer_garde\", \"thanked\": true}, \"rare.dame_grise\": {\"relay\": \"abbaye\"}}", text);
+        Assert.Contains("\"minutes\": {\"etal@12\": 610, \"noces@11\": 1439}, \"stallDays\": [11, 12]}", text);
+        SaveLoadResult again = SaveJsonReader.Read(text);
+        Assert.True(again.IsValid, again.Report.ToString());
+        Assert.Equal(text, SaveJsonReader.Write(again.Save!));
+        SavedRumors read = again.Save!.Character!.Rumors;
+        Assert.Equal((3, "croc_d_argent", 610, null), (read.Moments[0].Count, read.Moments[2].Rare, read.MinuteOf("etal@12"), read.MinuteOf("etal@11")));
+        MiniJsonSchema schema = MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json"));
+        Assert.True(schema.IsValid(JsonDocument.Parse(text).RootElement));
+        // Tout le reste du personnage la garde.
+        SavedCharacter hero = again.Save.Character;
+        Assert.Same(read, hero.WithXp(5).WithStalls(hero.Stalls).WithChronicle(hero.Chronicle).WithLook(null).WithMoney(3).WithExploration(hero.Exploration).WithStory(hero.Story).Rumors);
+        // Rien à garder : aucun champ. Une version 49 sans rumeurs se lit et se met à jour ; avec elles, elle est refusée au chemin.
+        string bare = Ecrit(SavedRumors.Empty);
+        Assert.DoesNotContain("rumors", bare);
+        foreach (int version in new[] { 46, 49 })
+        {
+            string Old(string t) => t.Replace("\"schemaVersion\": 50", "\"schemaVersion\": " + version);
+            SaveLoadResult old = SaveJsonReader.Read(Old(bare));
+            Assert.True(old.IsValid, old.Report.ToString());
+            Assert.True(old.Save!.Character!.Rumors.IsEmpty);
+            Assert.Equal(bare, SaveJsonReader.Write(old.Save));
+            Assert.Contains(SaveJsonReader.Read(Old(text)).Report.Errors, e => e.Path == "$.data.character.rumors" && e.Code == ValidationCode.UnknownField);
+        }
+    }
+
+    [Fact]
+    public void Sauvegarde_v50_fichiers_alteres_refuses_au_chemin()
+    {
+        const string root = "$.data.character.rumors";
+        string text = Ecrit(Memoire());
+        JsonArray Many(int n, Func<int, JsonNode> item) => new(Enumerable.Range(0, n).Select(i => (JsonNode?)item(i)).ToArray());
+        JsonObject Moment(int i) => new() { ["id"] = "loup", ["day"] = i, ["minute"] = 0, ["x"] = 0, ["z"] = 0 };
+        JsonObject Word(int i) => new() { ["deed"] = "noces@" + i, ["relay"] = "place", ["day"] = i, ["minute"] = 0 };
+        var cases = new (string Path, Action<JsonNode> Change)[]
+        {
+            (".moments[0]", m => m["moments"]![0]!["id"] = "Loup !"), (".moments[0]", m => m["moments"]![0]!["day"] = -1), (".moments[0]", m => m["moments"]![0]!["minute"] = 1440),
+            (".moments[0]", m => m["moments"]![0]!["x"] = 4097), (".moments[0]", m => m["moments"]![0]!["z"] = -4097), (".moments[0]", m => m["moments"]![0]!["count"] = 101),
+            (".moments[0]", m => m["moments"]![0]!["count"] = 0), (".moments[2]", m => m["moments"]![2]!["rare"] = "../secret"), (".moments[0].minute", m => m["moments"]![0]!.AsObject().Remove("minute")),
+            (".moments[0].day", m => m["moments"]![0]!["day"] = "hier"), (".moments[0].nom", m => m["moments"]![0]!["nom"] = "x"),
+            (".moments[1]", m => m["moments"]![1] = m["moments"]![0]!.DeepClone()),   // deux fois le même fait
+            (".moments", m => m["moments"] = new JsonArray()), (".moments", m => m["moments"] = Many(SavedRumors.MaxMoments + 1, Moment)),
+            (".words[0]", m => m["words"]![0]!["deed"] = "loup"), (".words[0]", m => m["words"]![0]!["deed"] = "loup@012/870"), (".words[0]", m => m["words"]![0]!["deed"] = "loup@12/1440"),
+            (".words[0]", m => m["words"]![0]!["deed"] = "loup@99999999999999999999"), (".words[0]", m => m["words"]![0]!["relay"] = "chez nous"), (".words[0].relay", m => m["words"]![0]!.AsObject().Remove("relay")),
+            (".words[0]", m => m["words"]![0]!["day"] = 100_000_001), (".words[1].boast", m => m["words"]![1]!["boast"] = false), (".words", m => m["words"] = Many(SavedRumors.MaxWords + 1, Word)),
+            (".leads.pas_une_piste", m => m["leads"]!["pas_une_piste"] = new JsonObject { ["relay"] = "village" }), (".leads.rare.dame_grise.relay", m => m["leads"]!["rare.dame_grise"] = new JsonObject()),
+            (".leads.rare.dame_grise", m => m["leads"]!["rare.dame_grise"]!["npc"] = "habitant/1"), (".leads.rare.dame_grise.thanked", m => m["leads"]!["rare.dame_grise"]!["thanked"] = 1),
+            (".leads", m => m["leads"] = new JsonObject()),
+            (".leads", m => m["leads"] = new JsonObject(Enumerable.Range(0, SavedRumors.MaxLeads + 1).Select(i => new KeyValuePair<string, JsonNode?>("stone.p" + i, new JsonObject { ["relay"] = "village" })))),
+            (".minutes.noces@11", m => m["minutes"]!["noces@11"] = 1440), (".minutes.loup@12/870", m => m["minutes"]!["loup@12/870"] = 3), (".minutes", m => m["minutes"] = new JsonObject()),
+            (".stallDays[1]", m => m["stallDays"] = new JsonArray(12, 12)), (".stallDays[1]", m => m["stallDays"] = new JsonArray(12, 11)), (".stallDays[0]", m => m["stallDays"] = new JsonArray(-1)),
+            (".stallDays", m => m["stallDays"] = Many(SavedRumors.MaxStallDays + 1, i => JsonValue.Create(i))), ("", m => { foreach (string k in new[] { "moments", "words", "leads", "minutes", "stallDays" }) m.AsObject().Remove(k); }),
+        };
+        foreach ((string path, Action<JsonNode> change) in cases)
+        {
+            JsonNode file = JsonNode.Parse(text)!;
+            change(file["data"]!["character"]!["rumors"]!);
+            SaveLoadResult bad = SaveJsonReader.Read(file.ToJsonString());
+            Assert.False(bad.IsValid, path);
+            Assert.True(bad.Report.Errors.Any(e => e.Path == root + path), path + " : " + bad.Report);
+            Assert.All(bad.Report.Errors, e => Assert.StartsWith(root, e.Path));
+        }
+        // Une clé écrite deux fois dans le fichier.
+        Assert.Contains(SaveJsonReader.Read(text.Replace("\"etal@12\": 610", "\"noces@11\": 610")).Report.Errors, e => e.Path.StartsWith(root + ".minutes", StringComparison.Ordinal));
+        // Le modèle refuse de même ce que le jeu ne doit jamais écrire.
+        Assert.Throws<ArgumentException>(() => new SavedRumors(Memoire().Moments.Concat(Memoire().Moments), null, null, null, null));
+        Assert.Throws<ArgumentException>(() => new SavedRumors(null, null, Memoire().Leads.Concat(Memoire().Leads), null, null));
+        // Pleine, elle oublie le plus ancien, et garde la suite dans l'ordre.
+        SavedRumors full = SavedRumors.Empty;
+        for (int i = 0; i < 40; i++) full = full.With(new SavedRumorMoment("loup", i, 0, 0, 0)).With(new SavedRumorWord("noces@" + i, "place", i, 0, false));
+        Assert.Equal((SavedRumors.MaxMoments, 39L, 16L, SavedRumors.MaxWords, 8L), (full.Moments.Count, full.Moments[^1].Day, full.Moments[0].Day, full.Words.Count, full.Words[0].Day));
+        Assert.True(SaveJsonReader.Read(Ecrit(full)).IsValid);
+    }
+
+    [Fact]
+    public void Les_petits_faits_se_gardent_d_une_partie_a_l_autre()
+    {
+        const string key = "treasure.coffre_de_la_lavandiere";
+        Avec(-9, -22.2, (a, path) =>
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                Prive(a.World, "CountVictory", null, "loup");
+                a.Advance(0.05);
+            }
+            Prive(a, "Happened", RumorMoment.Defeat, null);
+            Prive(a, "Happened", RumorMoment.Rare, "croc_d_argent");
+            Prive(a, "Happened", RumorMoment.LakeWon, null);
+            a.HearLead(key, "habitant/maison1/0");
+            a.HearLead("event.attaque_hameau", "npc.archer_garde");   // un danger ne se retient pas
+            a.HearLead("treasure.nulle_part", "npc.archer_garde");
+            RumorTelling told = a.RumorsAt(Relay("village")).First(t => !t.Shape.IsTrue);
+            Assert.True(a.SayOfRumor(told, false));
+            a.Advance(0.05);
+            SavedRumors kept = a.World.RumorsState;
+            Assert.Equal((4, 1, 1), (kept.Moments.Count, kept.Words.Count, kept.Leads.Count));
+            Assert.Null(kept.Leads[0].Npc);   // un passant : quelqu'un du lieu
+            List<string> Dit(AdventureSession s) => s.RumorDeeds().Select(d => d.Key + " " + d.At + " " + d.Count + " " + d.Place + " " + d.Name).Concat(
+                Book.Relays.SelectMany(r => s.RumorsAt(r).Select(t => r.Id + " " + t.Deed.Key + " " + t.Shape + " " + t.Arrived))).ToList();
+            a.Save();
+            AdventureSession b = AdventureSession.Load(DataDirectory, Scenarios, path);
+            b.Advance(0.05);
+            Assert.Equal(Dit(a), Dit(b));
+            Assert.Equal(3, b.RumorDeeds().Single(d => d.Form == RumorForm.Beast).Count);
+            Assert.True(b.RumorsAt(told.Relay).Single(t => t.Deed.Key == told.Deed.Key).Shape.IsTrue);   // le mot tient toujours
+            string first = File.ReadAllText(path);
+            b.Save();
+            Assert.Equal(JsonNode.Parse(first)!["data"]!["character"]!["rumors"]!.ToJsonString(), JsonNode.Parse(File.ReadAllText(path))!["data"]!["character"]!["rumors"]!.ToJsonString());
+            // La piste entendue l'autre jour, suivie aujourd'hui, est reconnue ; une seule fois, même après un autre chargement.
+            Assert.Equal(DiscoveryRefusal.None, b.World.OpenTreasure("coffre_de_la_lavandiere", out DiscoveryNotice? _));
+            Assert.Contains("Coffre de la lavandière", b.RumorGreeting("habitant/maison3/0", -25, -8, 0));
+            b.Save();
+            AdventureSession c = AdventureSession.Load(DataDirectory, Scenarios, path);
+            c.Advance(0.05);
+            Assert.True(c.World.RumorsState.Lead(key)!.Thanked);
+            Assert.DoesNotContain("Coffre de la lavandière", c.RumorGreeting("habitant/maison3/0", -25, -8, 0) ?? "");
+        });
+    }
+
+    [Fact]
+    public void Ce_que_le_catalogue_ne_connait_plus_s_oublie_sans_perdre_la_partie()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3301_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string path = Partie(1.9, -3.9, folder);
+            JsonNode root = JsonNode.Parse(File.ReadAllText(path))!;
+            long day = Jour(Essai.Value);
+            root["data"]!["character"]!["rumors"] = JsonNode.Parse(JsonNode.Parse(Ecrit(new SavedRumors(
+                new[] { new SavedRumorMoment("dahu", day, 1, 0, 0), new SavedRumorMoment("loup", day - 8, 1, -60, -50), new SavedRumorMoment("loup", day + 5, 1, -60, -50),
+                    new SavedRumorMoment("rare", day, 2, 0, 0, 1, "licorne"), new SavedRumorMoment("loup", day - 1, 840, -60, -50, 2) },
+                new[] { new SavedRumorWord("dahu@" + day + "/1", "village", day, 2, false), new SavedRumorWord("loup@" + (day - 1) + "/840", "atlantide", day, 2, false),
+                    new SavedRumorWord("loup@" + (day - 1) + "/840", "village", day, 3, true) },
+                new[] { new SavedRumorLead("treasure.coffre_imaginaire", "village"), new SavedRumorLead("treasure.coffre_de_la_lavandiere", "atlantide"), new SavedRumorLead("rare.dame_grise", "abbaye") },
+                new Dictionary<string, int> { ["jamais_fait@" + day] = 3 }, new[] { day - 9 })))!["data"]!["character"]!["rumors"]!.ToJsonString());
+            File.WriteAllText(path, root.ToJsonString());
+            AdventureSession a = AdventureSession.Load(DataDirectory, Scenarios, path);
+            a.Advance(0.05);
+            SavedRumors kept = a.World.RumorsState;
+            Assert.Equal(new[] { "loup@" + (day - 1) + "/840" }, kept.Moments.Select(m => m.Key));
+            Assert.Equal(new[] { ("village", true) }, kept.Words.Select(w => (w.Relay, w.Boast)));
+            Assert.Equal(new[] { "rare.dame_grise" }, kept.Leads.Select(l => l.Lead));
+            Assert.DoesNotContain(kept.Minutes, m => m.Key.StartsWith("jamais_fait", StringComparison.Ordinal));
+            Assert.Empty(kept.StallDays);
+            Assert.Contains(a.RumorDeeds(), d => d.Count == 2 && d.Place == "champs");
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    // --- La Dame grise, la nuit ou à l'aube (décision de Damien du 1er janvier 2027, 23 h 40) ----------------------------------------------
+
+    [Fact]
+    public void La_Dame_grise_vient_la_nuit_ou_a_l_aube_toujours_dans_la_brume()
+    {
+        NamedRare dame = Jeu.Value.A.Rares!.ById("dame_grise")!;
+        Assert.Equal(new[] { "night", "dawn" }, dame.When.Phases);
+        Assert.Equal(new[] { "mist" }, dame.When.Weather);
+        Assert.Equal(35, dame.ChancePercent);
+        Assert.Contains("la nuit ou à l'aube", Jeu.Value.A.Text(dame.Clue));
+        Assert.Contains("la nuit ou à l'aube", Jeu.Value.A.Text("text.v322.contract.dame_grise.text"));
+        Assert.Contains("la nuit ou à l'aube", Jeu.Value.A.Text("text.v322.espece.dame_grise.habitat"));
+        // Combien de temps, en vrai : minutes du monde par matin de brume, avant 5 h puis jusqu'à 7 h (7,5 s de jeu chacune).
+        var night = new List<int>();
+        var all = new List<int>();
+        for (long d = 1; d <= 1500; d++)
+        {
+            int Count(int from, int to) => Enumerable.Range(from, to - from).Count(m => RareRules.Moment(dame.When, new WorldTime(d, m).Phase, WorldWeather.At(dame.Zone, d, m).Kind, 0, false));
+            (int before, int dawn) = (Count(0, 5 * H), Count(5 * H, 7 * H));
+            Assert.Equal(0, Count(7 * H, J));
+            if (before > 0) night.Add(before);
+            if (before + dawn > 0) all.Add(before + dawn);
+        }
+        _out.WriteLine($"brume la nuit : {night.Count} matins, {night.Average():0.0} min ; nuit ou aube : {all.Count} matins, {all.Average():0.0} min, de {all.Min()} à {all.Max()}");
+        Assert.True(night.Max() <= 24 && night.Average() < 20);        // la règle d'avant : moins de trois minutes de jeu
+        Assert.InRange(all.Average(), 110, 140);                       // environ un quart d'heure de jeu
+        Assert.True(all.Max() <= 144);
+    }
+
+    [Fact]
+    public void La_Dame_grise_est_la_a_l_aube_et_sa_piste_le_dit_la_veille()
+    {
+        NamedRare dame = Jeu.Value.A.Rares!.ById("dame_grise")!;
+        RumorLead lead = Book.Leads.Single(l => l.Key == "rare.dame_grise");
+        bool Mist(long d, int m) => WorldWeather.At(dame.Zone, d, m).Kind == WeatherKind.Mist;
+        bool Draws(long d) => RareRules.Rolls(dame.Zone, d, dame);
+        // Un matin où seule l'occasion de l'aube la tire : la veille au soir, la piste annonce l'aube, et elle tient parole.
+        long day = Enumerable.Range(3, 4000).First(d => !Draws(d - 1) && Draws(d) && Mist(d, 5 * H) && Mist(d, 6 * H + 40));
+        Assert.Equal(RumorWhen.Dawn, Vallons((day - 1) * J + 20 * H).LeadOpens(lead));
+        Assert.Equal(RumorWhen.Dawn, Vallons(day * J + 5 * H + 30).LeadOpens(lead));
+        long none = Enumerable.Range(3, 4000).First(d => !Draws(d - 1) && !Draws(d) && Mist(d, 5 * H));
+        Assert.Equal(RumorWhen.Closed, Vallons((none - 1) * J + 20 * H).LeadOpens(lead));
+        // En jeu, devant le cloître : là à 6 h, absente à 7 h 30, encore dans la brume.
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3301_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            string essai = EssaiSave.Build(DataDirectory, Scenarios, EssaiSave.RarePrefix + "dame_grise", EssaiSave.WinterProbe).Text;   // vérifie déjà qu'elle vient
+            bool Comes(int minute)
+            {
+                JsonNode root = JsonNode.Parse(essai)!;
+                root["data"]!["worldTick"] = WorldEventSchedule.TickAt(Horloge, day * J + minute);
+                string path = Path.Combine(folder, "partie.json");
+                File.WriteAllText(path, root.ToJsonString());
+                AdventureSession a = AdventureSession.LoadAt(DataDirectory, Scenarios, path, EssaiSave.WinterProbe);
+                for (int i = 0; i < 400; i++)
+                {
+                    a.Advance(0.05);
+                    if (a.World.Zone.Engine.CombatantIds.Any(c => c.StartsWith(dame.Creature, StringComparison.Ordinal) && a.World.Zone.Engine.PresenceOf(c) is { IsPresent: true, IsDead: false })) return true;
+                }
+                return false;
+            }
+            Assert.True(Comes(6 * H));
+            Assert.True(Mist(day, 7 * H + 30));
+            Assert.False(Comes(7 * H + 30));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    // --- Les clients de l'étal (V3.30.0) -------------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Les_clients_bavards_et_les_habitues_disent_de_vraies_rumeurs()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3301_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            // L'étal d'essai, deux exploits de la veille : la place du Bourg les connaît.
+            JsonNode root = JsonNode.Parse(EssaiSave.Build(DataDirectory, Scenarios, "etal").Text)!;
+            JsonNode hero = root["data"]!["character"]!;
+            long day = Jour(root.ToJsonString());
+            hero["chronicle"] = new JsonObject { ["since"] = day - 2, ["entries"] = new JsonArray(new JsonObject { ["id"] = "croc_gris", ["day"] = day - 2 }, new JsonObject { ["id"] = "machefer_livre", ["day"] = day - 2 }) };
+            string path = Path.Combine(folder, "partie.json");
+            File.WriteAllText(path, root.ToJsonString());
+            AdventureSession a = AdventureSession.Load(DataDirectory, Scenarios, path);
+            a.Advance(0.05);
+            Assert.NotEmpty(a.RumorsAt(Relay("place")));
+            SavedRumors kept = a.World.RumorsState;
+            StallGossipContext Client(string temper, string? regular, uint seed, string stall = "boulangerie") => new(stall, regular, temper, "item.brioche_doree", day, 0, seed);
+            List<string> deeds = a.RumorsAt(Relay("place")).Select(t => t.Deed.Key).ToList();
+            int talkative = 0, regulars = 0;
+            for (uint seed = 0; seed < 300; seed++)
+            {
+                string? line = a.StallGossip!.Line(Client("talkative", null, seed)), known = a.StallGossip.Line(Client("stingy", "toinon", seed));
+                Assert.Null(a.StallGossip.Line(Client("hurried", null, seed)));   // ni bavard ni habitué : il parle comme avant
+                Assert.Equal(line, a.StallGossip.Line(Client("talkative", null, seed)));
+                foreach (string said in new[] { line, known }.OfType<string>())
+                {
+                    Assert.InRange(said.Length, 10, AdventureSession.StallLine);
+                    Assert.All(StallTalk.Fold("« " + said + " »").Split('\n'), l => Assert.InRange(l.Length, 1, 56));
+                    Assert.DoesNotMatch(@"[{}«»]|text\.", said);
+                }
+                if (line != null) talkative++;
+                if (known != null) regulars++;
+            }
+            _out.WriteLine($"{talkative} bavards et {regulars} passages d'une habituée sur 300 ; {string.Join(", ", deeds)} ; « {a.StallGossip!.Line(Client("talkative", null, 1))} »");
+            Assert.InRange(talkative, 120, 200);
+            Assert.InRange(regulars, 90, 150);
+            Assert.Null(a.StallGossip.Line(Client("talkative", null, 1, "nulle_part")));
+            Assert.Same(kept, a.World.RumorsState);   // rien ne change
+            // À l'étal : hélés, des clients le disent dans leur bulle ; la vente, le prix et le reste ne bougent pas d'un cuivre.
+            (List<string> Words, long Money, string State) Sell(bool gossip)
+            {
+                File.WriteAllText(path, root.ToJsonString());
+                AdventureSession b = AdventureSession.Load(DataDirectory, Scenarios, path);
+                b.Advance(0.05);
+                if (!gossip) b.StallGossip = null;
+                Assert.True(b.Interact());
+                Assert.True(b.PlaceOnStall(b.StallBag().Single(l => l.Item == "item.brioche_doree").Place, 4));
+                for (int i = 0; i < 20 && b.StallCanCall && b.StallHaggle is null; i++) Assert.True(b.CallCustomer());
+                b.CloseStall();
+                b.Save();
+                return (b.StallVisits.Select(v => v.Words ?? "").ToList(), b.World.Money, JsonNode.Parse(File.ReadAllText(path))!["data"]!.ToJsonString());
+            }
+            (List<string> with, long gain, string state) = Sell(true);
+            (List<string> without, long same, string state2) = Sell(false);
+            Assert.Equal((same, state2, without.Count), (gain, state, with.Count));
+            _out.WriteLine(string.Join("\n", with.Zip(without, (x, y) => x == y ? x : x + "   (sinon : " + y + ")")));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 }
