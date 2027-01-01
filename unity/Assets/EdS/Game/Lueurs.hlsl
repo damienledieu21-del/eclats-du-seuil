@@ -139,7 +139,7 @@ float3 LueurForme(float2 coin, float genre, float graine, float3 couleur, float 
         float y = coin.y * 0.5 + 0.5, x = coin.x + 0.03 * sin(y * 5.0 + temps * 0.7 + graine * 9.0);
         float filets = LueurBruit(float2(x * 26.0 + graine * 50.0, y * 2.6 + temps * 2.3)) * 0.6 + LueurBruit(float2(x * 61.0 - graine * 31.0, y * 5.0 + temps * 3.4)) * 0.4;
         float nappes = LueurBruit(float2(x * 6.0 + graine * 17.0, y * 0.8 + temps * 0.9)), pied = saturate(1.0 - y * 6.0) * LueurBruit(float2(coin.x * 14.0, y * 9.0 - temps * 1.2));
-        float bords = (1.0 - smoothstep(0.72, 1.0, abs(coin.x))) * (1.0 - smoothstep(0.80, 1.0, y));
+        float bords = (1.0 - smoothstep(0.72, 1.0, abs(coin.x))) * (1.0 - smoothstep(0.80, 1.0, y)) * smoothstep(0.02, 0.13, y);   // et le sol ne le coupe pas net
         return couleur * (saturate(0.10 + filets * filets * 1.15 * (0.35 + nappes) + 0.5 * pied) * bords);
     }
     float f = saturate(1.0 - r2), m = LueurBruit(coin * 1.7 + float2(graine * 23.0, -temps * 0.4));
