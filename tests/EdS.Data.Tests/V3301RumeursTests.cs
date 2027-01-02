@@ -1110,6 +1110,38 @@ public sealed class V3301RumeursTests
         }
     }
 
+    /// <summary>Remarque de Codex : un fait dure jusqu'à sa minute, le dernier jour compris ; la partie ne l'efface pas dès minuit.</summary>
+    [Fact]
+    public void Un_fait_se_raconte_jusqu_a_sa_derniere_minute()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "eds_v3301_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string path = Partie(1.9, -3.9, folder);
+            JsonNode root = JsonNode.Parse(File.ReadAllText(path))!;
+            WorldTime time = Horloge.At(SaveJsonReader.Read(Essai.Value).Save!.WorldTick);
+            long last = time.Day - Book.Beasts.Single(b => b.Id == "loup").Days;
+            Assert.InRange(time.Minute, 20, WorldClock.MinutesPerDay - 20);
+            string encore = "loup@" + last + "/" + (time.Minute + 10), eteint = "loup@" + last + "/" + (time.Minute - 10);
+            root["data"]!["character"]!["rumors"] = JsonNode.Parse(JsonNode.Parse(Ecrit(new SavedRumors(
+                new[] { new SavedRumorMoment("loup", last - 1, time.Minute, -60, -50), new SavedRumorMoment("loup", last, time.Minute - 10, -60, -50, 3), new SavedRumorMoment("loup", last, time.Minute + 10, -60, -50, 2) },
+                new[] { new SavedRumorWord(encore, "champs", time.Day, 1, true) }, null, null, null)))!["data"]!["character"]!["rumors"]!.ToJsonString());
+            File.WriteAllText(path, root.ToJsonString());
+            AdventureSession a = AdventureSession.Load(DataDirectory, Scenarios, path);
+            a.Advance(0.05);
+            Assert.Contains(encore, a.World.RumorsState.Moments.Select(m => m.Key));
+            Assert.Single(a.World.RumorsState.Words);
+            Assert.DoesNotContain(a.World.RumorsState.Moments, m => m.Day < last);
+            List<string> told = a.RumorsAt(Relay("champs")).Select(t => t.Deed.Key).ToList();
+            Assert.Contains(encore, told);
+            Assert.DoesNotContain(eteint, told);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
     // --- La Dame grise, la nuit ou à l'aube (décision de Damien du 1er janvier 2027, 23 h 40) ----------------------------------------------
 
     [Fact]

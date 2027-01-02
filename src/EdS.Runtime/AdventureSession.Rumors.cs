@@ -98,13 +98,13 @@ namespace EdS.Runtime
             foreach (RumorDeedEntry e in book.Deeds)
                 foreach (long on in e.Moment == RumorMoment.Stall ? stalls : (IEnumerable<long>)new[] { DayOf(e) })
                 {
-                    if (on < 0 || on > day || day >= on + e.Days) continue;
+                    if (on < 0 || on > day || day > on + e.Days) continue;   // le dernier jour compris : RumorRules.At l'éteint à sa minute
                     string key = e.Id + "@" + on.ToString(CultureInfo.InvariantCulture);
                     int minute = kept.MinuteOf(key) ?? (_rumorsLive && on == day ? World.Zone.Time.Minute : SavedRumors.LastMinute);
                     deeds.Add(new RumorDeed(key, e.Text, e.Form, e.Truth, on, minute, e.X, e.Z, e.Days, 1, PlaceOf(e.X, e.Z)));
                 }
             long now = RumorNow;
-            foreach (SavedRumorMoment m in kept.Moments) if (MomentDeed(m) is RumorDeed d && d.At <= now && day < d.Day + d.Days) deeds.Add(d);
+            foreach (SavedRumorMoment m in kept.Moments) if (MomentDeed(m) is RumorDeed d && d.At <= now && day <= d.Day + d.Days) deeds.Add(d);
             IReadOnlyList<RumorDeed> sorted = deeds.OrderByDescending(d => d.At).ThenBy(d => d.Key, StringComparer.Ordinal).ToList();
             _rumorDeeds = (World, kept, World.ChronicleState, World.EventRegistry, World.StallsState, day, story, sorted);
             _rumorVersion++;
