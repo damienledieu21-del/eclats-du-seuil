@@ -60,5 +60,8 @@ namespace EdS.Runtime
             new CountryStop("bergerie",
                 Shot("ber_est", -124, 1078, 2.4, -40, 1100, 4), Shot("ber_nord", -130, 1084, 2.4, -120, 1180, 6), Shot("ber_ouest", -138, 1074, 2.4, -230, 1060, 4), Shot("ber_haut", -90, 1040, 26, -160, 1140, 4)),
         };
+
+        /// <summary>Un autre arrêt que <paramref name="safePoint"/>, d'où y revenir quand le héros s'y trouve déjà.</summary>
+        public static string Detour(string safePoint) => Stops[0].SafePoint == safePoint ? Stops[1].SafePoint : Stops[0].SafePoint;
     }
 }

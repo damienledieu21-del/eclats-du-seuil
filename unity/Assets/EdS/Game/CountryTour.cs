@@ -92,8 +92,14 @@ namespace EdS.Game
             foreach (CountryStop stop in CountryTourPlan.Stops)
             {
                 _posed = false;   // la caméra du jeu, pendant le voyage et la mesure
-                var refusal = (TravelRefusal)_travel.Invoke(_game.TourAdventure, new object[] { CountryTourPlan.Zone, stop.SafePoint });
-                if (refusal != TravelRefusal.None && refusal != TravelRefusal.AlreadyHere)
+                TravelRefusal refusal = Go(stop.SafePoint);
+                if (refusal == TravelRefusal.AlreadyHere)   // à quelques mètres du point sûr, le voyage ne replace pas le héros : un détour, pour mesurer toujours de la même place
+                {
+                    Go(CountryTourPlan.Detour(stop.SafePoint));
+                    foreach (object wait in Settle(CountryTourPlan.ShotLeast, CountryTourPlan.ArriveMost)) yield return wait;
+                    refusal = Go(stop.SafePoint);
+                }
+                if (refusal != TravelRefusal.None)
                 {
                     _probe.Note(stop.SafePoint + " : voyage refusé (" + refusal + ") ; ses photos manquent");
                     continue;
@@ -117,6 +123,8 @@ namespace EdS.Game
             Debug.Log("Photos de la campagne : " + _shots + " images dans " + folder);
             Destroy(gameObject);
         }
+
+        private TravelRefusal Go(string safePoint) => (TravelRefusal)_travel.Invoke(_game.TourAdventure, new object[] { CountryTourPlan.Zone, safePoint });
 
         /// <summary>Attend que le monde soit posé autour de la caméra : rien en attente pendant une demi-seconde, entre <paramref name="least"/> et <paramref name="most"/> s.</summary>
         private IEnumerable Settle(double least, double most)

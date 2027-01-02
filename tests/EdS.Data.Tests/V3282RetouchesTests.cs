@@ -288,6 +288,11 @@ public sealed class V3282RetouchesTests
         Assert.Contains("around != null ? TourProbe.YawFrom(_adventure, around.X, around.Z) : 0f;", dungeon);
         Assert.DoesNotContain("rig.Yaw", dungeon);
         Assert.DoesNotContain("YawTo(", country + dungeon);
+        // Déjà au point sûr, le voyage ne replace pas le héros : un détour par un autre arrêt, puis retour ; jamais une mesure depuis la place du joueur.
+        Assert.Contains("if (refusal == TravelRefusal.AlreadyHere)", country);
+        Assert.Contains("Go(CountryTourPlan.Detour(stop.SafePoint));", country);
+        Assert.Contains("if (refusal != TravelRefusal.None)", country);
+        Assert.All(CountryTourPlan.Stops, s => Assert.Contains(CountryTourPlan.Stops, o => o.SafePoint == CountryTourPlan.Detour(s.SafePoint) && o.SafePoint != s.SafePoint));
     }
 
     [Fact]
