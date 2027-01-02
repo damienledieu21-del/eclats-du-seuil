@@ -96,6 +96,7 @@ namespace EdS.Game
             _gallery = GalleryLooks.IsGallery(space.Obstacles);   // V2.50b : les galeries sous les pierres du Seuil
             _drowned = DrownedLooks.IsDrowned(space.Obstacles);   // V2.50.1b : les grottes noyées du lac
             if (!Concealed) StyleWorld.SetCave(true);   // V3.05 (8e partie) : caché, à la place du décor montré (Reassert)
+            foreach (bool step in Shell(space, map)) yield return step;   // V3.28.0 : murs, voûte et sol ; sans eux, la boîte qui suit
             float minX = Raw(space.Min.X.Raw), minZ = Raw(space.Min.Z.Raw), maxX = Raw(space.Max.X.Raw), maxZ = Raw(space.Max.Z.Raw);
             Material rock = Built(StyleSurface.Stone, new Color(0.3f, 0.29f, 0.28f), out float rockTile);
             Material dark = Tinted(rock, new Color(0.55f, 0.55f, 0.6f), "roche sombre");
@@ -104,7 +105,8 @@ namespace EdS.Game
 
             // Sol de roche, un peu plus grand que l'aire ; tout autour, la roche monte (on ne voit jamais le vide).
             // V2.50b (relecture indépendante des PR #256 et #258) : dans les galeries, le sol est découpé autour du gouffre, qui reste un creux.
-            if (_gallery)
+            if (_shell != null) { }   // V3.28.0 : l'enveloppe est posée
+            else if (_gallery)
             {
                 int piece = 0;
                 foreach (var f in GalleryLooks.FloorPieces(minX - 2f, minZ - 2f, maxX + 2f, maxZ + 2f, GalleryLooks.ChasmHoles(space.Obstacles)))
@@ -114,10 +116,13 @@ namespace EdS.Game
             else
                 Box("Sol de la grotte", new Vector3((minX + maxX) / 2f, -0.05f, (minZ + maxZ) / 2f), new Vector3(maxX - minX + 4f, 0.1f, maxZ - minZ + 4f), dark, rockTile);
             float h = (float)CaveLooks.WallHeight;
+            if (_shell == null)
+            {
             RockWall("Roche ouest", new Vector3(minX - 1f, h / 2f, (minZ + maxZ) / 2f), new Vector3(2f, h, maxZ - minZ + 4f), rock, rockTile);
             RockWall("Roche est", new Vector3(maxX + 1f, h / 2f, (minZ + maxZ) / 2f), new Vector3(2f, h, maxZ - minZ + 4f), rock, rockTile);
             RockWall("Roche nord", new Vector3((minX + maxX) / 2f, h / 2f, maxZ + 1f), new Vector3(maxX - minX + 4f, h, 2f), rock, rockTile);
             RockWall("Roche sud", new Vector3((minX + maxX) / 2f, h / 2f, minZ - 1f), new Vector3(maxX - minX + 4f, h, 2f), rock, rockTile);
+            }
             FrameProbe.Lap("zone : grotte, sol et parois");
             yield return true;
 
@@ -130,6 +135,11 @@ namespace EdS.Game
                     yield return true;
                     caveSlice.Restart();
                 }
+                if (_shell != null && _shell.Draws(o.Id))   // V3.28.0 : paroi, pilier ou gouffre, déjà dans l'enveloppe ; la lueur du gouffre reste pour les objets
+                {
+                    if (GalleryLooks.PieceFor(o.Id) == GalleryPiece.Chasm) ChasmGlow(o);
+                    continue;
+                }
                 CavePiece piece = CaveLooks.PieceFor(o.Id);
                 if (piece == CavePiece.None && GalleryObstacle(o, rock, rockTile)) continue;   // V2.50b : pièces des galeries cristallines
                 if (piece == CavePiece.None && DrownedObstacle(o, rock, rockTile, wood, woodTile)) continue;   // V2.50.1b : pièces des grottes noyées
@@ -139,7 +149,8 @@ namespace EdS.Game
                 var points = o.Points.Select(p => new Vector3(Raw(p.X.Raw), 0f, Raw(p.Z.Raw))).ToList();
                 float x0 = points.Min(p => p.x), x1 = points.Max(p => p.x), z0 = points.Min(p => p.z), z1 = points.Max(p => p.z);
                 // Le bassin garde son eau, avec ou sans le modèle de sa margelle.
-                if (piece == CavePiece.Pool) _waters.Add(Prism(o.Id + " eau", points.Select(p => new Vector3(p.x, 0.05f, p.z)).ToList(), 0.04f, _water, false));
+                if (piece == CavePiece.Pool) _waters.Add(DungeonWater(o.Id, CaveLooks.ModelFor(piece), points, false));   // V3.28.1
+                if (Bedded(o.Id)) continue;   // V3.28.1 : dans le creux de l'enveloppe, sans margelle
                 if (CaveProp(piece, o.Id, x0, z0, x1, z1)) continue;
                 // Formes de remplacement (repli sans le modèle du kit).
                 switch (piece)
@@ -163,10 +174,11 @@ namespace EdS.Game
             }
 
             if (_mine) MineBridges(space, wood, woodTile);   // V2.47.2 : passerelles sur la rivière souterraine
-            if (_crypt) CryptArches(space, rock, rockTile);   // V2.48.2 : voûtes des passages entre deux grilles
+            if (_crypt && _shell == null) CryptArches(space, rock, rockTile);   // V2.48.2 : voûtes des passages entre deux grilles
             if (_sewer) SewerBridgesAndArches(space, rock, rockTile, wood, woodTile);   // V2.49.2 : passerelles du canal, voûtes
             if (_gallery) GalleryBridges(space, rock, rockTile);   // V2.50b : ponts de pierre sur le gouffre
-            if (_drowned) DrownedStalactites(space, rock, rockTile);   // V2.50.1b : stalactites au plafond des grottes noyées
+            if (_shell == null)
+                if (_drowned) DrownedStalactites(space, rock, rockTile);   // V2.50.1b : stalactites au plafond des grottes noyées
             FrameProbe.Lap("zone : grotte, pièces");
             yield return true;
 
@@ -208,8 +220,11 @@ namespace EdS.Game
                 Vector3 at = new Vector3((float)door.X, 0f, (float)door.Z);
                 Vector3 outward = new Vector3((float)facing.OutX, 0f, (float)facing.OutZ);
                 Quaternion turn = Quaternion.Euler(0f, (float)facing.Yaw, 0f);
-                GameObject model = CaveModel(CaveLooks.CurtainModel);
-                if (model != null)
+                // V3.28.2 : avec l'enveloppe, un voile d'eau au travers duquel on voit sa bouche ; le modèle, éclairé de tout près par le jour, était un mur blanc.
+                GameObject veil = _shell != null ? DungeonMood.Curtain(_root.transform, at + outward * 0.8f, -outward, "Rideau d'eau (" + door.Id + ")") : null;
+                GameObject model = veil == null ? CaveModel(CaveLooks.CurtainModel) : null;
+                if (veil != null) _curtainWater.Add(veil);
+                else if (model != null)
                 {
                     GameObject copy = Object.Instantiate(model, _root.transform, false);
                     copy.name = "Rideau d'eau (" + door.Id + ")";
@@ -277,6 +292,7 @@ namespace EdS.Game
                 StyleLook.VisibleBounds(look, out b);
                 look.transform.position += new Vector3((x0 + x1) / 2f - b.center.x, -b.min.y, (z0 + z1) / 2f - b.center.z);
             }
+            KitLook(look, model.name);   // V3.28.1
             if (piece == CavePiece.Wall || piece == CavePiece.Pillar) AddModelOccluders(look);
             if (piece == CavePiece.Crystals) CaveGlow(id, (x0 + x1) / 2f, (z0 + z1) / 2f, new Color(0.5f, 0.8f, 1f), 1.2f, 5f);
             return true;
@@ -300,6 +316,13 @@ namespace EdS.Game
             }
         }
 
+        /// <summary>V3.28.0 : la lueur d'un gouffre dont l'enveloppe fait le creux.</summary>
+        private void ChasmGlow(SpaceObstacle o)
+        {
+            var glow = GalleryLooks.GlowOf(GalleryPiece.Chasm);
+            CaveGlow(o.Id, (float)(o.Points.Average(p => (double)Raw(p.X.Raw))), (float)(o.Points.Average(p => (double)Raw(p.Z.Raw))), GalleryGlowColor, (float)glow.Intensity, (float)glow.Range);
+        }
+
         /// <summary>Lumière ponctuelle de la grotte (cristaux, jour du rideau d'eau).</summary>
         private Light CaveGlow(string name, float x, float z, Color color, float intensity, float range)
         {
@@ -312,6 +335,7 @@ namespace EdS.Game
             light.color = color;
             light.intensity = intensity;
             light.shadows = LightShadows.None;
+            if (_shell != null) light.cullingMask = ~(1 << DungeonSkin.Layer);   // V3.28.0 : cette lumière est déjà cuite dans l'enveloppe
             return light;
         }
 
@@ -322,6 +346,7 @@ namespace EdS.Game
         private void CaveDaylight(float daylight)
         {
             if (!_cave) return;
+            if (_shell != null) DungeonSkin.Show(daylight);   // V3.28.0
             foreach (Light light in _curtains)
                 if (light != null) light.intensity = 2.2f * (float)CaveLooks.CurtainLight(0, daylight);
             // V3.23.15 : le rideau d'eau de la grotte de la cascade gèle avec la chute du dehors (même à l'abri : SeasonView.OutsideIce).

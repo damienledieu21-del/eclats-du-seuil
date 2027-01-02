@@ -47,7 +47,8 @@ public sealed class V32319MenuTests
             Assert.True(group.Count() <= 20, group.Key + " : " + group.Count());
         List<string> essais = ours.Select(e => e.Path).Where(p => p.StartsWith(Racine + "Essais/", StringComparison.Ordinal))
             .Select(p => p.Substring((Racine + "Essais/").Length).Split('/')[0]).Distinct().ToList();
-        Assert.True(essais.Count is >= 10 and <= 20, "sous-menus des essais : " + essais.Count);
+        // V3.28.1 : « Dessous » est le vingt et unième (462 px sur les 819 de l'écran) ; au-delà de 24, regrouper.
+        Assert.True(essais.Count is >= 10 and <= 24, "sous-menus des essais : " + essais.Count);
     }
 
     [Fact]

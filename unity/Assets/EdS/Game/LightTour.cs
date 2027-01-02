@@ -39,7 +39,7 @@ namespace EdS.Game
         public static string Take(string label)
         {
             if (!Application.isEditor || !Application.isPlaying) return "Photos refusées : seulement en mode Jeu dans l'éditeur.";
-            if (_running != null) return "Photos refusées : une série est en cours.";
+            if (_running != null || DungeonTour.Running || CountryTour.Running) return "Photos refusées : une série est en cours.";
             Camera camera = StyleWorld.OutdoorCamera;
             if (camera == null || StyleWorld.Indoors || StyleWorld.Memory || StyleWorld.Envers) return "Photos refusées : le héros doit être dehors, dans les Vallons.";
             Vector3 at = camera.transform.position;

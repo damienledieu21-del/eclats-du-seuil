@@ -97,7 +97,24 @@ namespace EdS.Game
         private float _indoorDistance = (float)CameraRules.IndoorMaxDistance;
 
         /// <summary>Distance demandée là où l'on est (dehors ou dans une pièce).</summary>
-        private float Wanted => _portrait ? PortraitDistance : _indoors ? _indoorDistance : _distance;
+        private float Wanted => _portrait ? PortraitDistance : _room != null ? _roomDistance : _indoors ? _indoorDistance : _distance;
+
+        /// <summary>
+        /// V3.28.0 : le vide du dessous affiché (<see cref="DungeonRoom"/>), null ailleurs. La caméra n'en sort jamais : bras raccourci par les murs et la
+        /// voûte, sans à-coup. Elle y a sa distance propre, courte ; celles du dehors et des pièces ne changent pas.
+        /// </summary>
+        public DungeonRoom Room
+        {
+            get => _room;
+            set
+            {
+                if (value != null && _room == null) _roomDistance = (float)CameraRules.DungeonDistance;
+                _room = value;
+            }
+        }
+
+        private DungeonRoom _room;
+        private float _roomDistance = (float)CameraRules.DungeonDistance;
 
         /// <summary>
         /// V2.90 (essai joué du 1er décembre 2026, défaut 5 : dans le créateur, le personnage n'était pas visible, caméra derrière lui) :
@@ -147,7 +164,9 @@ namespace EdS.Game
         private double ClearAlong(double yaw, double pitch)
         {
             (double x, double y, double z) = CameraRules.Offset(yaw, pitch, 1.0);
-            return CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+            double clear = CameraRules.ClearDistance((_target.x, _target.y, _target.z), (x, y, z), Blockers);
+            // V3.28.0 : le vide de la salle, cherché un peu plus loin que la distance voulue (au-delà, rien ne change à l'écran).
+            return _room == null || clear <= 0 ? clear : System.Math.Min(clear, _room.Clear((_target.x, _target.y, _target.z), (x, y, z), System.Math.Min(clear, Mathf.Max(Wanted, _shownDistance) + 1f)));
         }
 
         /// <summary>
@@ -286,6 +305,41 @@ namespace EdS.Game
         }
 
         /// <summary>
+        /// V3.28.2 (tournées de photos et de mesures) : la vue du jeu telle qu'une partie commence, tournée vers <paramref name="yaw"/> (degrés) : inclinaison et distance
+        /// de départ, sans lire la souris ni les touches ; null : rend la vue du joueur. Les réglages gardés ne changent pas.
+        /// </summary>
+        internal void Steady(float? yaw)
+        {
+            if (!_steady && yaw.HasValue)
+            {
+                _steadyYaw = _yaw;
+                _steadyPitch = _pitch;
+                _steadyDistance = _distance;
+                _steadyRoom = _roomDistance;
+                _steadyIndoor = _indoorDistance;
+            }
+            else if (_steady && !yaw.HasValue)
+            {
+                _yaw = _steadyYaw;
+                _pitch = _steadyPitch;
+                _distance = _steadyDistance;
+                _roomDistance = _steadyRoom;
+                _indoorDistance = _steadyIndoor;
+            }
+            _steady = yaw.HasValue;
+            if (!yaw.HasValue) return;
+            _yaw = (float)CameraRules.Wrap(yaw.Value);
+            _pitch = (float)CameraRules.DefaultPitch;
+            _distance = (float)CameraRules.DefaultDistance;
+            _roomDistance = (float)CameraRules.DungeonDistance;
+            _indoorDistance = (float)CameraRules.IndoorMaxDistance;   // la chapelle n'a pas de pièce de donjon : elle prend celle-ci
+            _placed = false;
+        }
+
+        private bool _steady;
+        private float _steadyYaw, _steadyPitch, _steadyDistance, _steadyRoom, _steadyIndoor;
+
+        /// <summary>
         /// V3.10 (chantier des performances) : la vue est reposée tout de suite sur le personnage au prochain <see cref="Follow"/> (point visé
         /// et distance pris tels quels, sans glisser depuis l'ancienne place) : la répétition des premières images d'une zone, sous l'écran
         /// titre ou l'écran de chargement, dessine le monde depuis la vue d'arrivée.
@@ -296,6 +350,11 @@ namespace EdS.Game
         {
             PlayerPrefs.SetFloat(DistanceKey, _distance);
             PlayerPrefs.SetFloat(PitchKey, _portrait ? _savedPitch : _pitch);   // V2.90 : jamais l'angle du portrait
+            if (_steady)   // V3.28.2 : ni la vue d'une tournée
+            {
+                PlayerPrefs.SetFloat(DistanceKey, _steadyDistance);
+                PlayerPrefs.SetFloat(PitchKey, _steadyPitch);
+            }
             PlayerPrefs.SetInt(ClickKey, ClickLook ? 1 : 0);
             PlayerPrefs.SetInt(InvertKey, InvertY ? 1 : 0);
             PlayerPrefs.SetFloat(SensitivityKey, Sensitivity);
@@ -358,7 +417,8 @@ namespace EdS.Game
         /// <summary>Nouvelle distance, là où l'on est : celle de dehors est gardée d'une partie à l'autre.</summary>
         private void Zoom(double distance)
         {
-            if (_indoors) _indoorDistance = (float)distance;
+            if (_room != null) _roomDistance = Mathf.Min((float)distance, (float)CameraRules.IndoorMaxDistance);   // V3.28.0 : bornée comme dans une pièce
+            else if (_indoors) _indoorDistance = (float)distance;
             else _distance = (float)distance;
             _unsaved = true;
         }
@@ -445,6 +505,7 @@ namespace EdS.Game
         /// <summary>V3.10 : ce que <see cref="Follow"/> lit du joueur (molette, touches de rotation, glisser, souris), à part.</summary>
         private void ReadInput(bool freeLook, float deltaTime)
         {
+            if (_steady) return;   // V3.28.2 : vue tenue par une tournée
             // V2.90 : la molette ne touche pas la distance pendant le portrait. V2.99 (relecture indépendante de la PR #316) : ni quand un écran
             // est ouvert (la molette y fait autre chose : le zoom de la grande carte, une liste).
             float scroll = _portrait || _blocked ? 0f : Input.mouseScrollDelta.y;

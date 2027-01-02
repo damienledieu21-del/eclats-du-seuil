@@ -453,6 +453,20 @@ namespace EdS.Game
             else Refresh();
         }
 
+        /// <summary>V3.28.1 : où est le personnage dans un dessous (sa lanterne le suit), ou null ailleurs : les lampes proches de lui (<see cref="DungeonMood"/>).</summary>
+        public static Vector3? CaveHero { get; private set; }
+
+        /// <summary>V3.28.0 : le thème du dessous montré : sa brume a sa couleur et sa portée ; null : celles de <see cref="CaveLooks"/>.</summary>
+        public static DungeonStyle CaveTone { get; private set; }
+
+        /// <summary>Pose le thème du dessous montré (rien ne se refait sans changement).</summary>
+        public static void SetCaveTone(DungeonStyle style)
+        {
+            if (ReferenceEquals(CaveTone, style)) return;
+            CaveTone = style;
+            if (Cave) Refresh();
+        }
+
         /// <summary>V2.60 : lanterne qui suit le personnage dans un dessous (créée au premier dessous, éteinte dehors).</summary>
         private static Light _caveLamp;
 
@@ -560,6 +574,7 @@ namespace EdS.Game
         public static void FollowCaveLamp(Transform hero)
         {
             bool on = Cave && !Memory && hero != null;
+            CaveHero = on ? hero.position : (Vector3?)null;
             if (!on)
             {
                 if (_caveLamp != null) _caveLamp.enabled = false;
@@ -577,6 +592,37 @@ namespace EdS.Game
             _caveLamp.enabled = true;
             _caveLamp.transform.position = hero.position + Vector3.up * (float)CaveLooks.LampHeight;
         }
+
+        /// <summary>
+        /// V3.28.1 : la lumière sans source d'un dessous à l'endroit où l'on est (<see cref="DungeonGlow.Ambience"/>, linéaire) : elle porte sur les personnages et les
+        /// objets, presque pas sur l'enveloppe, qui a la sienne. Rien ailleurs ; <see cref="Refresh"/> rend celle de <see cref="CaveLooks"/>.
+        /// </summary>
+        public static void SetCaveFill(float r, float g, float b)
+        {
+            if (!Cave || Memory || _sun == null) return;
+            float most = Mathf.Max(1e-4f, Mathf.Max(r, Mathf.Max(g, b)));
+            _sun.intensity = most * (HeroicDark ? (float)HeroicLooks.DarkFill : 1f);
+            _sun.color = new Color((float)LinearColor.ToScreen(r / most), (float)LinearColor.ToScreen(g / most), (float)LinearColor.ToScreen(b / most));
+        }
+
+        /// <summary>
+        /// V3.28.2 : d'où vient cette lumière (<see cref="DungeonGlow.Side"/>, longueur 1 ou un peu moins) : du côté des lampes proches, les personnages ont du
+        /// volume et une ombre qui s'en éloigne, sans lumière de plus. Une part du remplissage (<paramref name="fill"/>, linéaire) les éclaire de tous côtés :
+        /// à contre-jour, ils restent lisibles. L'enveloppe n'en prend presque rien et ne porte pas d'ombre.
+        /// </summary>
+        public static void SetCaveSide(Vector3 toLight, Vector3 fill)
+        {
+            if (!Cave || Memory || _sun == null || toLight.y < 0.05f) return;
+            _sun.transform.rotation = Quaternion.LookRotation(-toLight);
+            _sun.intensity *= (float)DungeonGlow.FillAimed;
+            float dark = HeroicDark ? (float)HeroicLooks.DarkFill : 1f;
+            (double r, double g, double b) = DungeonGlow.Around(fill.x, fill.y, fill.z);
+            RenderSettings.ambientSkyColor = OnScreen(r * dark, g * dark, b * dark);
+            RenderSettings.ambientEquatorColor = OnScreen(r * dark * 0.8, g * dark * 0.8, b * dark * 0.8);
+            RenderSettings.ambientGroundColor = OnScreen(r * dark * 0.5, g * dark * 0.5, b * dark * 0.5);
+        }
+
+        private static Color OnScreen(double r, double g, double b) => new Color((float)LinearColor.ToScreen(r), (float)LinearColor.ToScreen(g), (float)LinearColor.ToScreen(b));
 
         /// <summary>Portée et force de la lanterne du héros : plus courte et un peu plus vive dans le « Noir complet ».</summary>
         private static void LampLight()
@@ -838,7 +884,7 @@ namespace EdS.Game
         private static void CaveLight(StyleCatalog catalog)
         {
             Color ambient = new Color((float)CaveLooks.Ambient.R, (float)CaveLooks.Ambient.G, (float)CaveLooks.Ambient.B);
-            Color fog = new Color((float)CaveLooks.Fog.R, (float)CaveLooks.Fog.G, (float)CaveLooks.Fog.B);
+            Color fog = CaveTone != null ? Rgb(CaveTone.Fog) : new Color((float)CaveLooks.Fog.R, (float)CaveLooks.Fog.G, (float)CaveLooks.Fog.B);   // V3.28.0 : la brume du thème
             float fill = HeroicDark ? (float)HeroicLooks.DarkFill : 1f;   // essai du 21 décembre 2026 : « Noir complet » presque sans lumière sans source
             if (HeroicDark)
             {
@@ -855,6 +901,11 @@ namespace EdS.Game
             RenderSettings.fogColor = fog;
             RenderSettings.fogStartDistance = (float)CaveLooks.FogStart;
             RenderSettings.fogEndDistance = (float)CaveLooks.FogEnd;
+            if (CaveTone != null)
+            {
+                RenderSettings.fogStartDistance = (float)CaveTone.FogStart;
+                RenderSettings.fogEndDistance = (float)CaveTone.FogEnd;
+            }
             if (HeroicDark)   // V3.24.4 : « Noir complet » : la brume plus proche
             {
                 RenderSettings.fogStartDistance *= (float)HeroicLooks.DarkFog;
@@ -875,7 +926,7 @@ namespace EdS.Game
                 // soient les lumières d'appoint de la machine) : le sol et les murs proches se lisent ; la brume garde le fond dans l'ombre.
                 _sun.intensity = (float)CaveLooks.FillIntensity * fill;
                 _sun.color = new Color((float)CaveLooks.FillColor.R, (float)CaveLooks.FillColor.G, (float)CaveLooks.FillColor.B);
-                _sun.transform.rotation = Quaternion.Euler((float)CaveLooks.FillPitch, 35f, 0f);
+                _sun.transform.rotation = Quaternion.Euler((float)CaveLooks.FillPitch, (float)CaveLooks.FillYaw, 0f);
             }
             Camera camera = _camera != null ? _camera : Camera.main;
             if (camera != null)

@@ -49,7 +49,8 @@ namespace EdS.Game
                 var lantern = DrownedLooks.LanternColor;
                 CaveGlow(o.Id, cx, cz, new Color((float)lantern.R, (float)lantern.G, (float)lantern.B), (float)DrownedLooks.LanternIntensity, (float)DrownedLooks.LanternRange);
             }
-            if (DrownedLooks.IsWater(piece)) _waters.Add(Prism(o.Id + " eau", points.Select(p => new Vector3(p.x, 0.04f, p.z)).ToList(), 0.04f, _water, false));
+            if (DrownedLooks.IsWater(piece)) _waters.Add(DungeonWater(o.Id, DrownedLooks.ModelFor(piece), points, false));   // V3.28.1
+            if (Bedded(o.Id)) return true;   // V3.28.1 : dans le creux de l'enveloppe, sans margelle
             GameObject model = CryptModel(DrownedLooks.Folder, DrownedLooks.ModelFor(piece));
             if (model != null && DrownedLooks.Tiled(piece) && Footprint(model, out float modelLong, out float modelShort))
             {
@@ -133,7 +134,7 @@ namespace EdS.Game
             if (!pool.HasValue) return;
             float px0 = (float)pool.Value.MinX, pz0 = (float)pool.Value.MinZ, px1 = (float)pool.Value.MaxX, pz1 = (float)pool.Value.MaxZ;
             var surface = new List<Vector3> { new Vector3(px0, 0.05f, pz0), new Vector3(px1, 0.05f, pz0), new Vector3(px1, 0.05f, pz1), new Vector3(px0, 0.05f, pz1) };
-            GameObject water = Prism("Passage noyé, eau (" + door.Id + ")", surface, 0.04f, _water, false);
+            GameObject water = DungeonWater("Passage noyé, eau (" + door.Id + ")", null, surface, false);   // V3.28.1
             _waters.Add(water);
             var c = DrownedLooks.PoolGlowColor;
             Light light = CaveGlow("Lueur du passage noyé (" + door.Id + ")", (px0 + px1) / 2f, (pz0 + pz1) / 2f, new Color((float)c.R, (float)c.G, (float)c.B),
@@ -141,7 +142,11 @@ namespace EdS.Game
             if (door.Water.Tide)
             {
                 _tidePools.Add(water);
-                if (light != null) _tidePools.Add(light.gameObject);
+                if (light != null)
+                {
+                    light.cullingMask = ~0;   // V3.28.0 : elle va et vient avec la marée : jamais cuite dans l'enveloppe, elle l'éclaire
+                    _tidePools.Add(light.gameObject);
+                }
             }
             if (FitSewerModel(CryptModel(DrownedLooks.Folder, DrownedLooks.PassageModel), "Passage noyé (" + door.Id + ")", px0, pz0, px1, pz1,
                     (float)DrownedLooks.PassageHeight, occludes: true))

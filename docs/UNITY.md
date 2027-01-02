@@ -2074,7 +2074,7 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
   - Construire le jeu pour ce PC ; Régler le projet pour ce PC ; Préparer l'essai de style ; Préparer et lancer l'essai ; Lancer l'essai (déjà préparé) ; Vérifier l'essai ; Sauvegarder le dossier des ressources ;
   - Créer la scène de démarrage ; Configurer le rendu URP ; Préparer l'interface (TextMeshPro) ; Appliquer l'icône de l'application ; Importer les personnages MakeHuman ; Textures intégrées des modèles (Sketchfab) ; Textures des bâtiments (netteté en qualité Basse) ; Textures : chargement progressif (lancement plus court) ; Shaders : relever en jouant (lancement plus court) ; Poses calmes des villageois (sans tout préparer) ;
   - **Mesures** → Construire le jeu de mesure (Profiler), Analyser le relevé du lancement (Profiler), Rapport du catalogue (tailles par famille) ;
-  - **Essais** → vingt sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière » ; V3.26.3 : « Façades » ; V3.26.5 : « Sol » ; V3.27.0 : « Impacts ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
+  - **Essais** → vingt-deux sous-menus (V3.24.7 : « Lune fendue » ; V3.26.2 : « Lumière » ; V3.26.3 : « Façades » ; V3.26.5 : « Sol » ; V3.27.0 : « Impacts » ; V3.28.1 : « Dessous » ; V3.28.2 : « Campagne ») (l'ancien « Essai de la météo : averse » devient « Essais → Météo → Averse ») :
 
 | Sous-menu de « Essais » | Ancien début du nom | Entrées |
 |---|---|---|
@@ -2091,6 +2091,8 @@ Essai en jeu du 18 décembre 2026, 14 h 40 (PC de Damien, écran de 1456 × 819)
 | Façades | (nouveau, V3.26.3) | affichage seul, mode Jeu : Sans le détail de près ; Détail renforcé ; Toutes les fenêtres allumées (la nuit) ; Réglages du jeu |
 | Sol | (nouveau, V3.26.5) | affichage seul, mode Jeu : Sol trempé, sans pluie ; Relief renforcé ; Sans usure ni bords irréguliers ; Réglages du jeu |
 | Impacts | (nouveau, V3.27.0) | affichage seul, mode Jeu, une bête à moins de 30 m : Toutes les sortes, une par seconde ; Les sept matières, une par seconde ; Coup léger ; Coup lourd ; Coup critique ; Coup de grâce ; Reçu de la droite ; Reçu dans le dos ; Gardé ; Garde brisée ; Parade parfaite ; Réglages du jeu |
+| Dessous | (nouveau, V3.28.1) | mode Jeu dans l'éditeur, héros dans les Vallons, **sauvegarde d'essai** : Photos |
+| Campagne | (nouveau, V3.28.2) | mode Jeu dans l'éditeur, héros dans les Vallons, **sauvegarde d'essai** : Photos ; Photos d'été |
 | Saisons | Essai des saisons : | Printemps ; Été ; Automne ; Hiver ; Saison du monde (ne plus forcer) |
 | Animaux | Essai des animaux : | L'aube des cerfs ; Le crépuscule des lièvres ; La brume (loups gris et échos) |
 | Bêtes qui se promènent | Essai des bêtes qui se promènent : | Le matin (harde, meute, sangliers) ; Le crépuscule (lièvres) |
@@ -2839,6 +2841,28 @@ toutes pareilles sur la neige. Sous la neige, sept touffes sur dix sont maintena
 **Limites** : les sons n'ont pas été écoutés, et le réseau, la garde et la traînée n'ont pas été regardés de près. Le contact du geste est une estimation, la même que l'avance des adversaires, pas une mesure de chaque animation. Une forme simple sans modèle (mannequin) ne se penche
 pas ; le modèle du Grand Solitaire se penche mais ne se fige pas. Un coup donné au tick même d'un changement de secteur n'est pas montré ; son nombre, si.
 
+## L'enveloppe des dessous (V3.28.0)
+
+« Go » de Damien du 29 décembre 2026. Affichage seulement. Règles, thèmes, coûts comptés et liste de ce qu'il faut regarder : [DESSOUS.md](DESSOUS.md). Rien à préparer,
+rien à importer, aucun achat ; aucun réglage d'import n'est touché.
+
+- **Où** : `SpaceView.Shell.cs` (appelé par `Cave`) calcule `DungeonShell` et les images du thème sur un fil de calcul, puis pose les morceaux par tranches (`SliceMs`).
+  Il remplace le sol, les quatre murs, les parois, les piliers et le gouffre des kits, et les voûtes des passages maçonnés. Les objets, les portes et l'eau restent ceux
+  des kits. Sans le shader, ou si le calcul échoue, l'ancienne boîte est construite.
+- **Matière** : « EdS/Dessous », une par dessous, emportée par la construction (`EdsBuildShaders.DessousName`). Trois images de 1 024 ou 512 points, calculées au
+  chargement (`DungeonImages`), jamais réduites par le réglage des textures ; celles des deux derniers dessous sont gardées.
+- **Préchauffage** : le relevé des variantes (`ShaderWarmup`, menu « Shaders ») se fait en jouant sur le PC ; il ne contient « EdS/Dessous » qu'une fois refait en
+  passant par un dessous. D'ici là, la première entrée peut marquer un temps.
+- **Lumière** : cuite dans les couleurs de sommets, avec le sens d'où elle vient. L'enveloppe est sur la couche 30 ; les lumières fixes (`CaveGlow`) l'excluent
+  (`cullingMask`) et n'éclairent que les objets et les personnages. La lanterne du héros, elle, l'éclaire. L'enveloppe ne porte pas d'ombre, elle en reçoit.
+- **Le jour** des portes suit l'heure (`DungeonSkin.Show`, appelé par `CaveDaylight`). Le « Noir complet » garde 12 % de la lumière cuite.
+- **Caméra** : `CameraRig.Room` (`DungeonRoom`) raccourcit le bras devant la roche, la voûte et ce qui y pend ; 5,5 m au départ, 8 m au plus. Un pilier mince qui
+  cache le héros s'efface ; un mur, jamais : la caméra ne passe pas derrière lui.
+- **Réglage en direct** (éditeur) : `DessousTuning.Names()`, `Set("lumiere", 1.3)`, `Reset("lumiere")`, `ResetAll()`. Noms : lumiere, relief, humidite, jour, lueurs, ambiance,
+  fond, ombre, vacillement.
+- **Aperçu hors de Unity** : `dotnet run --project src/EdS.Cli -c Release -- apercu-dessous <scène>` (écrit aussi les coûts), puis
+  `python3 -I scripts/atelier/dessous/apercu.py <scène> <sortie>`. Les objets du kit y sont si `scripts/atelier/dessous/maillages.py` (Blender) a été lancé avant.
+
 ## Le sol de la place et l'herbe (V3.26.5)
 
 Accord de Damien du 29 décembre 2026 (« place vitrine ») : prés d'un vert uni, touffes d'une autre couleur que leur sol, bord des pavés tiré à la règle, flaques
@@ -2927,6 +2951,27 @@ date d'avant `EdS/Ciel`, `EdS/Sol` et `EdS/Facade`).
 
 **Limites** : rien n'a été vu dans Unity ; le gain des premières secondes n'est pas mesuré. Le voyage rapide vers la fête n'est pas concerné.
 
+## Les objets et l'ambiance des dessous (V3.28.1)
+
+Pourquoi, quoi, coûts et limites : [DESSOUS_OBJETS.md](DESSOUS_OBJETS.md). Affichage et son seulement ; rien à préparer, aucun modèle ni image à réimporter : Unity ne
+compile que trois shaders (`EdS/Objet`, `EdS/EauDessous`, `EdS/Lueurs`), et les matériaux se font en jouant.
+
+- **Photos avant et après** : mode Jeu, une **sauvegarde d'essai**, le héros dehors dans les Vallons, puis « Essais → Dessous → Photos » (ou
+  `EdS.Game.DungeonTour.Take("apres")`). Le héros passe vraiment les portes et la partie s'enregistre comme d'habitude. Environ 8 minutes ; images dans
+  `Logs/Vitrine/<étiquette>/`, mêmes places, mêmes réglages et mêmes noms que la tournée du 29 décembre 2026 ; deux photos de plus (`…_place.jpg`) pour les lieux dont
+  le centre est dans une paroi. V3.28.2 : la vue « a_jeu » est celle du jeu (22° d'inclinaison), et non celle que la souris avait laissée.
+- **Vitesse** (V3.28.2) : dans chaque lieu, deux secondes depuis la place du héros, écrites dans `vitesse.txt` du même dossier : images par seconde en moyenne, pire
+  image, dessins et triangles quand Unity les donne. L'attente de l'écran est coupée pendant la mesure, puis rendue.
+- **Photos de la campagne** (V3.28.2) : menus « Essais → Campagne → Photos » et « Essais → Campagne → Photos d'été » (ou `EdS.Game.CountryTour.Take("apres", true)`), mêmes
+  précautions. Le héros voyage aux sept points sûrs (carrière, village, ferme, vallée, lac, mineurs, bergerie), qu'il doit connaître : un voyage refusé est écrit dans
+  `vitesse.txt` et ses photos manquent. Vingt-huit images aux places et aux noms de la série du 30 décembre 2026, temps clair, 11 h 30, vitesse à chaque point sûr. Heure,
+  temps, date et vue sont rendus à la fin, même si la tournée s'arrête. « Photos d'été » donne au jeu la date du 15 juillet, comme « Essais → Météo → Été ».
+- **Régler en direct** : `EdS.Game.DungeonTuning.Set("fond", 0.8)`, `"dessous"`, `"dessus"`, `"lueurs"` ; `Reset()`.
+- **Sans un shader** (compilation refusée) : le kit garde son ancienne matière, l'eau celle de la rivière, les anneaux leur disque ; ni flamme ni brume. Jamais de rose.
+
+**À regarder d'abord** : un personnage loin de toute lampe, puis près d'une torche (ni blême ni noir : `StyleWorld.SetCaveFill`) ; un mur près d'une lanterne (pas éclairé deux
+fois : couche 30) ; le bassin de la grotte et celui de la citerne (l'eau remplit le creux, aucun trou, rien ne dépasse) ; les outils contre les murs de la mine ; un
+wagonnet et une tombe à 2 m (grain, dessus pas blanc) ; un levier que l'on tire ; une dalle à pointes remarquée au moment du coup ; une torche de la crypte à 3 m ; les anneaux d'une porte sur la neige et sous terre.
 ## Les clients de l'étal qui négocient (V3.30.0)
 
 Décision de Damien du 1er janvier 2027 ; règles et valeurs : [MONDE.md](MONDE.md#les-clients-de-létal-qui-négocient-v3300). Rien à préparer, aucun paquet, aucun achat.

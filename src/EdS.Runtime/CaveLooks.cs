@@ -153,7 +153,8 @@ namespace EdS.Runtime
         /// V2.60 : lanterne du personnage dans un dessous, une lumière chaude qui le suit à <see cref="LampHeight"/> m au-dessus de lui :
         /// le sol, les murs et les ennemis proches restent lisibles sans éclairer tout le dessous (affichage seulement).
         /// </summary>
-        public static readonly (double R, double G, double B) LampColor = (1.0, 0.82, 0.6);
+        /// <remarks>V3.28.1 : moins orange (1 ; 0,82 ; 0,6 avant) : en espace Linéaire, l'ancienne couleur perdait les deux tiers de son bleu et teintait tout.</remarks>
+        public static readonly (double R, double G, double B) LampColor = (1.0, 0.88, 0.72);
 
         /// <summary>
         /// Force (Unity) et portée (m) de la lanterne, hauteur au-dessus du personnage (m). V2.94 (essai joué du 2 décembre 2026, défaut 24 :
@@ -168,7 +169,7 @@ namespace EdS.Runtime
         /// sur toutes les machines) : force (Unity), couleur froide, inclinaison (degrés sous l'horizon). Faible : la pénombre reste.
         /// V2.98 (essai automatique du 3 décembre 2026 : égouts, galeries et grottes encore à 28 sur 255 autour du héros) : deux fois plus forte.
         /// </summary>
-        public const double FillIntensity = 0.9, FillPitch = 70.0;
+        public const double FillIntensity = 0.9, FillPitch = 70.0, FillYaw = 35.0;
 
         /// <summary>
         /// V2.98 : exposition ajoutée dans un dessous (en diaphragmes, en plus de celle des pièces) : avec la lumière de remplissage doublée,

@@ -50,12 +50,16 @@ switch (args[0])
         return EdS.Tools.Map.RegionMap.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "etals":   // essai du 22 décembre 2026 : maillages des étals d'artisan, pour leur planche de contrôle hors Unity
         return EdS.Tools.Stalls.StallSheet.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
+    case "dessous-objets":   // V3.28.1 : maillages des objets des dessous, pour leur planche de contrôle hors de Unity (scripts/atelier/dessous_objets/apercu.py)
+        return EdS.Tools.Dungeons.DungeonSheet.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "apercu-crue":   // essai du 22 décembre 2026 : la vallée en crue, pour la voir hors de Unity (scripts/apercu_rendu.py)
         return EdS.Tools.Map.FloodPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "apercu-neige":   // essai du 23 décembre 2026 : la neige de la place du Bourg, pour la voir hors de Unity (scripts/apercu_rendu.py)
         return EdS.Tools.Map.SnowPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "apercu-sol":   // V3.26.5 : le sol de la place du Bourg, pour le voir hors de Unity (scripts/atelier/sol/apercu.py)
         return EdS.Tools.Map.GroundPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
+    case "apercu-dessous":   // V3.28.0 : l'enveloppe des dessous, pour la voir hors de Unity et compter ce qu'elle coûte (scripts/atelier/dessous/apercu.py)
+        return EdS.Tools.Map.DungeonPreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "apercu-rives":   // V3.29.1 : les rives et les chemins de la campagne, pour les voir hors de Unity (scripts/atelier/rives/apercu.py)
         return EdS.Tools.Map.ShorePreview.Run(args.Skip(1).ToArray(), Console.Out, Console.Error);
     case "apercu-campagne":   // V3.29.2 : la rase campagne, pour la voir hors de Unity (scripts/atelier/campagne/apercu.py)
@@ -577,10 +581,12 @@ static void PrintHelp()
     Console.WriteLine("                                                 guilde, chenil, machefer, glace, concours, ponton, forge, runes, piege, enigme, photo, etal, lettre, noces-voeux, noces-lendemain, rumeurs ; donjons : cascade, mine, abbaye,");
     Console.WriteLine("                                                 galeries, noyees (devant l'entrée), egouts (levier du piège) (liste détaillée : eds essai-sauvegarde sans argument) ;");
     Console.WriteLine("                                                 --solitaire [--depuis AAAA-MM-JJTHH:MM] : prochaines apparitions du Grand Solitaire");
+    Console.WriteLine("  eds dessous-objets sortie.json [zone.crypte_tombeau]");
     Console.WriteLine("  eds etals sortie.json [--data D] [--classe complet|modeste|telephone]");
     Console.WriteLine("  eds apercu-crue <dossier> [--data D] [--scenarios S]");
     Console.WriteLine("  eds apercu-neige <dossier> [--data D] [--scenarios S]");
     Console.WriteLine("  eds apercu-sol <dossier> [--data D] [--scenarios S]");
+    Console.WriteLine("  eds apercu-dessous <dossier> [zone…] [--data D] [--scenarios S]");
     Console.WriteLine("  eds apercu-rives <dossier> <x> <z> [--loin] [--data D] [--scenarios S]");
     Console.WriteLine("  eds apercu-campagne <dossier> [--lieu <nom> <x> <z>]… [--sans-teinte] [--data D] [--scenarios S]");
     Console.WriteLine("                                                 La vallée en crue, à dessiner hors de Unity par scripts/apercu_rendu.py");

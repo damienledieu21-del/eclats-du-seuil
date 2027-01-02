@@ -244,6 +244,7 @@ namespace EdS.Game
                 _rivers = new List<List<Vector3>>();
                 foreach (bool step in Cave(space, map)) yield return step;
                 SmallCasters();   // revue Codex de la PR #265 : bougies et lanternes aussi
+                DungeonDress(space);   // V3.28.1 : eaux au contour de leur margelle, lampes du lieu à la place des lumières des pièces
                 yield break;
             }
             // Intérieurs : une pièce (plancher, murs, meubles, lumières), sans terrain, herbe ni ciel.
@@ -397,6 +398,7 @@ namespace EdS.Game
         {
             StyleWorld.Deck(_deck.X0, _deck.Z0, _deck.X1, _deck.Z1, _deck.Rise);
             if (_envers) StyleWorld.SetEnvers(true);
+            if (_shellStyle != null) StyleWorld.SetCaveTone(_shellStyle);   // V3.28.0 : la brume de son thème
             if (_cave) StyleWorld.SetCave(true);   // V3.05 (8e partie) : un dessous construit caché pendant l'approche de sa porte
             if (_reflections != null) StyleWorld.UseProbe(_reflections);   // V3.05 (8e partie) : un décor gardé de côté reprend sa sonde
             // Relecture indépendante de la PR #328 : la sonde des reflets (partagée) est prise maintenant, le décor montré.
@@ -3277,6 +3279,7 @@ namespace EdS.Game
                 StyleWorld.SetRelief(null);   // V2.24 : plus de relief sous les pieds
                 if (_indoor) StyleWorld.SetIndoors(false);   // intérieurs : le ciel, le soleil et la brume reviennent
                 if (_cave) StyleWorld.SetCave(false);   // V2.46 : sortie de la grotte
+                if (_cave) StyleWorld.SetCaveTone(null);   // V3.28.0
             }
             else _envers = false;   // V3.05 (7e partie) : ReleaseEnvers ne quitte pas l'Envers du décor montré
             if (_caveCrystal != null) Object.Destroy(_caveCrystal);

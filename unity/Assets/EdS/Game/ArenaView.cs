@@ -575,8 +575,8 @@ namespace EdS.Game
             if (_space != null) Place(combat, true);
             FrameProbe.Lap("zone : corps et créatures");   // V2.90 : relevé des chargements de zone
 
-            _targetRing = Ring("Cible", 0.85f, new Color(1f, 0.85f, 0.42f), new Color(1f, 0.6f, 0.75f));
-            _allyRing = Ring("Allié visé", 0.75f, new Color(0.56f, 0.96f, 0.91f), new Color(0.75f, 1f, 0.95f));
+            _targetRing = GroundRing.Make("Cible", _root.transform, 0.85f, RingKind.Target) ?? Ring("Cible", 0.85f, new Color(1f, 0.85f, 0.42f), new Color(1f, 0.6f, 0.75f));   // V3.28.1 : un anneau fin
+            _allyRing = GroundRing.Make("Allié visé", _root.transform, 0.75f, RingKind.Ally) ?? Ring("Allié visé", 0.75f, new Color(0.56f, 0.96f, 0.91f), new Color(0.75f, 1f, 0.95f));
             _allyRing.SetActive(false);
         }
 
@@ -1289,6 +1289,9 @@ namespace EdS.Game
 
         /// <summary>Sous-lot V2.12.6 : boîtes des bâtiments de l'espace affiché, contre lesquelles la caméra s'arrête (null : aucun espace).</summary>
         public System.Collections.Generic.IReadOnlyList<CameraBox> CameraBlockers => _space?.CameraBlockers;
+
+        /// <summary>V3.28.0 : le vide du dessous affiché, que la caméra ne quitte pas ; null ailleurs.</summary>
+        public DungeonRoom CameraRoom => _space?.CameraRoom;
 
         /// <summary>V2.98 : trajets des passants et des bêtes paisibles de l'espace montré (null sans espace), pour en préparer la grille d'avance.</summary>
         public WalkPaths WalkPaths => _space?.WalkPaths;

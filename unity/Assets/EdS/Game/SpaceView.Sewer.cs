@@ -30,6 +30,7 @@ namespace EdS.Game
         {
             GameObject look = PoseModel(_root.transform, model, id, x0, z0, x1, z1, height, ground, yaw, tile);
             if (look == null) return false;
+            KitLook(look, model.name);   // V3.28.1
             if (occludes) AddModelOccluders(look);
             return true;
         }
@@ -98,7 +99,8 @@ namespace EdS.Game
                     (float)(beast ? SewerLooks.MireRange : SewerLooks.LanternRange));
             }
             // L'eau du canal et du bassin, au ras du sol, avec ou sans le modèle de sa margelle.
-            if (SewerLooks.IsWater(piece)) _waters.Add(Prism(o.Id + " eau", points.Select(p => new Vector3(p.x, 0.04f, p.z)).ToList(), 0.04f, _water, false));
+            if (SewerLooks.IsWater(piece)) _waters.Add(DungeonWater(o.Id, SewerLooks.ModelFor(piece), points, piece == SewerPiece.Canal));   // V3.28.1
+            if (Bedded(o.Id)) return true;   // V3.28.1 : dans le creux de l'enveloppe, qui a sa margelle
             GameObject model = CryptModel(SewerLooks.Folder, SewerLooks.ModelFor(piece));
             if (model != null && SewerLooks.TileOf(piece).HasValue && Footprint(model, out float modelLong, out float modelShort))
             {
@@ -164,6 +166,7 @@ namespace EdS.Game
                 Box("Passerelle (garde-corps ouest)", new Vector3(x0 + 0.08f, 0.6f, cz), new Vector3(0.12f, 0.08f, length), wood, woodTile);
                 Box("Passerelle (garde-corps est)", new Vector3(x1 - 0.08f, 0.6f, cz), new Vector3(0.12f, 0.08f, length), wood, woodTile);
             }
+            if (_shell != null) return;   // V3.28.0 : les voûtes des passages sont dans l'enveloppe
             foreach (var span in SewerLooks.Arches(space.Obstacles))
             {
                 float x0 = (float)span.MinX, x1 = (float)span.MaxX, z0 = (float)span.MinZ, z1 = (float)span.MaxZ;
