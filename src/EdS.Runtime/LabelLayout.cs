@@ -131,8 +131,13 @@ namespace EdS.Runtime
             return false;
         }
 
-        /// <summary>Largeur approchée d'un texte (gras) : 0,56 fois la taille de police par caractère, plus une marge.</summary>
-        public static double TextWidth(string? text, double fontSize) => ((text?.Length ?? 0) * 0.56 + 1) * Math.Max(0, fontSize);
+        /// <summary>Largeur approchée d'un texte (gras) : 0,56 fois la taille de police par caractère, plus une marge ; sur deux lignes (V3.30.1, une bulle de rumeur), la plus longue.</summary>
+        public static double TextWidth(string? text, double fontSize)
+        {
+            int length = text?.Length ?? 0, cut = text is null ? -1 : text.IndexOf('\n');
+            if (cut >= 0) length = Math.Max(cut, length - cut - 1);
+            return (length * 0.56 + 1) * Math.Max(0, fontSize);
+        }
 
         /// <summary>V3.07 : facteur de la largeur estimée d'une étiquette pour la garder dans l'écran (capitales grasses un peu plus larges).</summary>
         public const double EdgeWidthFactor = 1.1;

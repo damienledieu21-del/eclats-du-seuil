@@ -1209,8 +1209,14 @@ namespace EdS.Runtime
         public const double GreetRange = 4.5;
 
         /// <summary>Il regarde le joueur : arrêté, pas en train de travailler aux champs, assez près.</summary>
-        public static bool LooksAtPlayer(LifePose pose, double distance) =>
-            !pose.Hidden && !pose.Moving && distance <= AttentionRange && pose.Activity != VillagerActivity.Gather;
+        public static bool LooksAtPlayer(LifePose pose, double distance) => LooksAtPlayer(pose, distance, AttentionRange);
+
+        /// <summary>V3.30.1 : le même, jusqu'à <paramref name="range"/> m (on parle de lui ici : <see cref="KnownRange"/>) ; jamais en plein ouvrage.</summary>
+        public static bool LooksAtPlayer(LifePose pose, double distance, double range) =>
+            !pose.Hidden && !pose.Moving && distance <= range && pose.Activity != VillagerActivity.Gather;
+
+        /// <summary>V3.30.1 : distance (m) où l'on se tourne vers le joueur là où l'on parle de lui.</summary>
+        public const double KnownRange = 11;
 
         /// <summary>Il salue : comme <see cref="LooksAtPlayer"/>, plus près, et seulement de 6 h à 22 h (la nuit, on ne parle pas fort).</summary>
         public static bool Greets(LifePose pose, double distance, int minute) =>

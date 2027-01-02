@@ -58,7 +58,7 @@ public sealed class V3248EchosTests
     [Fact]
     public void Treize_Echos_un_par_grand_lieu_dans_l_ordre_du_recit()
     {
-        Assert.Equal((2, 49, 47), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.EchoesSince));
+        Assert.Equal((2, 50, 47), (ExplorationValidator.CurrentSchemaVersion, SaveValidator.CurrentSchemaVersion, SaveValidator.EchoesSince));
         Assert.Equal("0.6.0-provisoire", Book.ContentVersion);
         Assert.Equal(13, Book.Echoes.Count);
         Assert.Equal(Enumerable.Range(1, 13), Book.Echoes.Select(e => e.Order));   // le livre suit l'ordre du récit

@@ -83,6 +83,7 @@ internal static class V257TestData
         JsonObject chronicle = JsonNode.Parse(System.IO.File.ReadAllText(path))!.AsObject();
         ChronicleWithoutNoces(chronicle);
         System.IO.File.WriteAllText(path, chronicle.ToJsonString());
+        System.IO.File.Delete(EdS.Data.Json.RumorsJsonReader.PathIn(dataDirectory));   // V3.30.1 : les rumeurs citent toute la chronique ; une histoire réduite n'en a pas
     }
 
     public static void WithoutQuetes(JsonNode root) => WithoutQuetesIn(root["data"]!);

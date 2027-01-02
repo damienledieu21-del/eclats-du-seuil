@@ -762,6 +762,13 @@ namespace EdS.World
         /// </summary>
         public bool OpenedOnGreeting { get; private set; }
 
+        /// <summary>
+        /// V3.30.1 : le dernier dialogue laisse le temps de bavarder (« Quoi de neuf ? ») : pas une première rencontre, ni une étape de quête à
+        /// franchir ou à rendre, ni un concours ouvert. Une quête proposée n'empêche rien : la question vient après toutes les réponses. Jamais
+        /// sauvegardé.
+        /// </summary>
+        public bool OpenedAtLeisure { get; private set; }
+
         private static bool Matters(StoryCondition c) => c.Kind == ConditionKind.QuestNotStarted || c.Kind == ConditionKind.QuestActive
             || c.Kind == ConditionKind.QuestAt || c.Kind == ConditionKind.QuestReward || c.Kind == ConditionKind.ContestOpen || c.Kind == ConditionKind.NotFact;
 
@@ -818,6 +825,8 @@ namespace EdS.World
             OpenedOnGreeting = _firstMet is null && entry != null && !entry.Conditions.Any(Matters)
                 && !d.Node(entry.Node).Choices.Any(c => c.Effects.Any(e => e.Kind == EffectKind.StartQuest || e.Kind == EffectKind.Contest)
                     && All(c.Conditions) && !StartsLocked(c.Effects) && !Withheld(npc, c));
+            OpenedAtLeisure = _firstMet is null && entry != null
+                && !entry.Conditions.Any(c => c.Kind is ConditionKind.QuestAt or ConditionKind.QuestReward or ConditionKind.ContestOpen);
             _openHoldsBusiness = HoldsBusiness(npc, _open.Value.Node);
             view = View(npc, _open.Value.Node);
             return DialogueRefusal.None;

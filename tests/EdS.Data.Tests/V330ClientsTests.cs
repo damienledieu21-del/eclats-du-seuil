@@ -101,7 +101,7 @@ public class V330ClientsTests
     [Fact]
     public void Sauvegarde_v49_aller_retour_et_v48_lue()
     {
-        Assert.Equal((49, 49, 48), (SaveValidator.CurrentSchemaVersion, SaveValidator.RegularsSince, SaveValidator.CrossOrdersSince));
+        Assert.Equal((50, 49, 48), (SaveValidator.CurrentSchemaVersion, SaveValidator.RegularsSince, SaveValidator.CrossOrdersSince));
         var regulars = new[] { new SavedRegular("toinon", 12, "item.pain_de_campagne", StallDeal.Posted), new SavedRegular("ligier", 11, "item.miche_de_seigle", StallDeal.Less),
             new SavedRegular("landry", 9, "item.brioche_doree", StallDeal.Refused), new SavedRegular("quentin", 9, "item.brioche_doree", StallDeal.More) };
         SavedCharacter hero = WithStalls(Hero(5), Array.Empty<(string, int)>(), new SavedStall("boulangerie", 40, Array.Empty<SavedStallSlot>(), 12, 3, 2, 0, 30, true, regulars: regulars));
@@ -114,7 +114,7 @@ public class V330ClientsTests
         Assert.Equal(StallDeal.Less, again.Save!.Character!.Stalls.Of("boulangerie")!.Regular("ligier")!.Deal);
         Assert.True(MiniJsonSchema.Load(Path.Combine(AppContext.BaseDirectory, "data", "schemas", "save.schema.json")).IsValid(JsonDocument.Parse(text).RootElement));
         // Une version 48 sans souvenir est lue et mise à jour ; avec eux, elle est refusée au chemin.
-        string Old(string t) => t.Replace("\"schemaVersion\": 49", "\"schemaVersion\": 48");
+        string Old(string t) => t.Replace("\"schemaVersion\": 50", "\"schemaVersion\": 48");
         Assert.Contains(SaveJsonReader.Read(Old(text)).Report.Errors, e => e.Path == "$.data.character.stalls.rented.boulangerie.regulars" && e.Code == ValidationCode.UnknownField);
         string bare = SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey },
             WithStalls(Hero(5), Array.Empty<(string, int)>(), new SavedStall("boulangerie", 40, Array.Empty<SavedStallSlot>(), 12, 3, 2, 0, 30, true))));

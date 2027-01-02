@@ -362,6 +362,7 @@ public class SaisonsContenuTests
                 if (moved.TryGetValue((string)door!["id"]!, out double[]? at)) door["position"] = new JsonArray(at[0], at[1]);
             return root.ToJsonString();
         });
+        if (underground) File.Delete(RumorsJsonReader.PathIn(data));   // V3.30.1 : ni les rumeurs, qui citent la chronique entière
         string folder = Path.Combine(Path.GetTempPath(), "eds_abri_" + Guid.NewGuid().ToString("N"));
         try
         {

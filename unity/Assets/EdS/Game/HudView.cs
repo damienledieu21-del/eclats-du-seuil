@@ -1521,8 +1521,14 @@ namespace EdS.Game
             if (double.IsNaN(kept)) return;
             lx = (float)kept;
             WorldLabelRole kind = role == NameRole.Speech ? WorldLabelRole.Speech : WorldLabelRole.Name;
+            float lh = LabelHeight;
+            if (role == NameRole.Speech && text != null && text.IndexOf('\n') >= 0)   // V3.30.1 : une bulle de deux lignes monte d'une ligne
+            {
+                lh *= 2f;
+                ly -= LabelHeight / 2f;
+            }
             if (LabelCovered(lx, ly, lw, kind)) return;
-            _names.Add(key, text, lx, ly, LabelLayout.TextWidth(text, LabelFont) + NameGapX, LabelHeight + NameGapY, distance, role, OffCentre(screen),
+            _names.Add(key, text, lx, ly, LabelLayout.TextWidth(text, LabelFont) + NameGapX, lh + NameGapY, distance, role, OffCentre(screen),
                 place.HasValue ? place.Value.x : double.NaN, place.HasValue ? place.Value.z : double.NaN);
             _tags.Add(new NameTag { X = lx, Y = ly, Text = text, Color = color, Role = kind });
         }

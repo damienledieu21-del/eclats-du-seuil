@@ -2943,3 +2943,24 @@ Décision de Damien du 1er janvier 2027 ; règles et valeurs : [MONDE.md](MONDE.
 
 **À juger** : la taille de l'écran de la scène (1 100 sur 460), la longueur des bulles, le rythme de l'hésitation (4,5 s à la table, 2 s de loin), et si un client sur quatre qui
 marchande est trop ou pas assez.
+
+## Les rumeurs (V3.30.1)
+
+Règles et valeurs : [MONDE.md](MONDE.md#les-villageois-se-souviennent--les-rumeurs-v3301). Rien à préparer ni à réimporter. Vue : `SpaceView.Rumors.cs` ; une bulle peut prendre deux lignes (`HudView.Label`).
+
+**À regarder**, lieu d'essai `rumeurs` (place du Bourg, 19 h 20) :
+
+- **La terrasse de l'auberge**, à une dizaine de mètres, sans bouger : deux clients parlent de Croc-Gris ou de Mâchefer, une seule conversation à la fois, puis une demi-minute de silence. Les bulles de deux lignes
+  se lisent et ne couvrent pas les noms.
+- **S'approcher au milieu d'une phrase** : ils se taisent, se tournent, puis l'un demande « C'est bien toi, pour… ? ». Traverser la place : les têtes suivent.
+- **« Quoi de neuf ? »** chez Odile ou Aldric, deuxième conversation (la première fois, ils se présentent) : rétablir la vérité, rouvrir le dialogue ; en rajouter ; aller jusqu'à la piste, la suivre, revenir.
+- **La salle de l'auberge**, le soir : deux PNJ attablés échangent une bribe ; la bulle est au-dessus de la bonne tête.
+- **L'exemple de Damien** : tuer un loup près de la ferme l'après-midi ; à 19 h 30 à l'auberge ; le lendemain vers 11 h au hameau. Sauvegarder, quitter, revenir : on en parle encore.
+- **À l'étal** (`etal`, ou son propre étal le lendemain d'un exploit) : certains clients bavards ou habitués disent une vraie nouvelle en payant ; la bulle a deux lignes au plus et se lit avant qu'ils partent.
+- **La Dame grise** (`rare-dame_grise`, ou l'abbaye un matin de brume entre 5 h et 7 h) : elle est encore là après la nuit, dans la brume du cloître.
+- **Silence** pendant un combat, un dialogue, la cérémonie des noces et la Nuit Rouge.
+
+**Coût** : quatre fois par seconde, un test de silence et une recherche du lieu de chaque habitant montré ; les nouvelles d'un lieu sont refaites une fois par minute du monde (7,5 s). Rien n'est alloué entre deux bribes
+par la mise en scène.
+
+**Limites** : rien n'a été vu dans Unity (compilé contre `EdS.Unity.CompileCheck`).

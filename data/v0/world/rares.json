@@ -2,7 +2,7 @@
   "$schema": "../../schemas/rares.schema.json",
   "schemaVersion": 1,
   "kind": "rares",
-  "contentVersion": "0.3.0-provisoire",
+  "contentVersion": "0.4.0-provisoire",
   "data": {
     "rares": [
       {
@@ -144,7 +144,8 @@
         "clue": "text.v322.rare.dame_grise.clue",
         "when": {
           "phases": [
-            "night"
+            "night",
+            "dawn"
           ],
           "weather": [
             "mist"

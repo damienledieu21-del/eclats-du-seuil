@@ -2476,7 +2476,7 @@ Moteur, règles et journaux inchangés.
   - Vallons (dix) : **Croc-d'Argent** (forêt profonde, la nuit ou à l'aube, brume ou nuages), **Grand-Groin** (champs du sud, aube ou
     crépuscule, à l'automne), **Mère-Ronce** (forêt profonde, en plein jour, printemps et été), **Givre-Crin** (col des crêtes de fer, la nuit,
     en hiver), **La Couleuvre** (route du fort, crépuscule ou nuit, temps clair ou couvert, Mâchefer tombé), **Tranche-Vigne** (vignes du
-    château, la nuit, sous la pluie), **la Dame grise** (cloître de l'abbaye, la nuit, dans la brume), **Brise-Roc** (gradins de la grande
+    château, la nuit, sous la pluie), **la Dame grise** (cloître de l'abbaye, la nuit ou, depuis la V3.30.1, à l'aube, dans la brume), **Brise-Roc** (gradins de la grande
     carrière, sous l'averse ou l'orage), **L'Affamé** (rives du lac, au crépuscule), **le Chat-Huant** (hautes collines, les nuits claires,
     niveau 17) ;
   - l'Envers (deux) : **Gueule-de-Cendre** (Envers du bourg, crépuscule et nuit) et **le Héraut sans visage** (fêlure renversée, crépuscule et
@@ -3784,9 +3784,107 @@ Environ une scène par jour et par étal. Marchander est donc une scène à joue
 
 ### Point d'entrée des rumeurs (V3.30.1)
 
-`AdventureSession.StallGossip` (`IStallGossip`, null par défaut) : `Line(StallGossipContext)` est appelé une fois par client qui achète au prix affiché sans marchander. Une
+`AdventureSession.StallGossip` (`IStallGossip` ; depuis la V3.30.1, les rumeurs du joueur) : `Line(StallGossipContext)` est appelé une fois par client qui achète au prix affiché sans marchander. Une
 phrase rendue (déjà traduite, sans guillemets) remplace la sienne dans sa bulle ; null : il parle comme d'habitude. Le contexte donne l'échoppe, l'habitué ou null, le caractère,
 la pièce, le jour, le tick et une graine stable. Rien n'en dépend dans le jeu.
 
 **Limites** : rien n'a été vu dans Unity. Les PNJ de l'histoire ne viennent pas eux-mêmes à l'étal. Dans l'écran de l'étal, l'heure est arrêtée : on a tout son temps pour répondre.
 Il n'y a pas de manette dans le jeu aujourd'hui ; les touches 1 à 4 et les flèches sont prêtes à lui être données. Tests : `V330ClientsTests`.
+
+## Les villageois se souviennent : les rumeurs (V3.30.1)
+
+**Décisions de Damien du 1er janvier 2027, 20 h 08** : les rumeurs partent **toujours de ce que le joueur a vraiment fait**, puis se déforment de bouche en bouche (un
+loup devient dix) ; elles ne **mentent jamais sur un danger ou un trésor** ; certaines mènent à **quelque chose de vrai** qu'il n'a pas encore trouvé. Valeurs et textes
+**proposés par Claude, à relire par Damien** ([TEXTES_V330_RUMEURS.md](TEXTES_V330_RUMEURS.md)). **Décisions du même jour, 23 h 40** : les petits faits **se gardent d'une partie à
+l'autre** ; le secret de **Colin n'est jamais raconté** ; la **Dame grise vient aussi à l'aube**, toujours dans la brume ; les clients de l'étal racontent de vraies rumeurs.
+
+**Rien ne change dans le jeu** : ni réputation, ni récompense, ni moteur. Comme les habitants (V2.58), les rumeurs sont de l'affichage, chaque joueur a les siennes ; la **sauvegarde (v50)** n'en garde
+qu'une petite mémoire ([plus bas](#ce-que-la-sauvegarde-garde-version-50)). Catalogue nouveau `data/v0/world/rumors.json` (`kind: "rumors"`, version 1, `RumorsValidator`, schéma
+`rumors.schema.json`) ; textes à part, `texts/rumeurs_fr.json` (clés `text.v3301.…`).
+
+### La source
+
+| Fait | D'où vient sa date | Gardé |
+|---|---|---|
+| 37 entrées de la chronique (chefs, procès de Mâchefer et son verdict, lieux reconstruits, terres purifiées, noces, maître artisan) | jour de la chronique | oui, par la sauvegarde |
+| Attaque du hameau, revanche de la bande, faille, feu aux champs, caravane : réussis ou manqués | registre des événements | oui |
+| Pâtisserie présentée à un concours | jour du concours | oui |
+| Journée tenue à un étal (vente en personne) | jour de l'étal | oui (v50) : l'étal remet ses ventes à zéro chaque jour, la mémoire des rumeurs garde les jours d'une semaine |
+| Bêtes et brigands battus dehors (8 familles), créature rare vaincue, concours du lac, défaite du joueur | minute du monde | oui (v50) |
+
+Un fait vécu en jeu se sait à sa vraie minute, gardée elle aussi (v50) ; daté du jour seulement (partie d'avant), au matin suivant. **Jamais racontés** : Colin (un secret d'Aubine), le
+nom gratté, les Échos qui racontent, l'Envers, l'Érance : personne n'a vu, ou l'histoire le garde pour elle. Un donjon n'a pas de témoin : on parle de son chef, pas de ses rats.
+
+### Le trajet (`EdS.World/Rumors.cs`, `RumorRules`)
+
+- **17 lieux** (auberge, place du Bourg, marché, église, rues du Bourg, champs, village, hameau, mineurs, pontons du lac, château, cabane du bûcheron, vallée, bergerie,
+  tour de signal, abbaye, relais du pont) et **37 liens**, chacun porté par quelqu'un qui fait vraiment la route, à son heure : Achille va à l'auberge à 19 h, Aldric à
+  16 h 30, Maëlle rentre à 22 h, la caravane d'Ambre passe au village à 10 h 20 puis au hameau, le porteur de fromages remonte aux hautes collines… Un test compare
+  les 5 trajets de PNJ à leurs emplois du temps (à une trentaine de mètres près) et les 10 trajets d'habitants à leur journée ; les 3 trajets de la caravane à son
+  horaire ; les 19 autres (charrettes, berger, pèlerin) n'ont pas de corps dans le jeu : seule leur allure est vérifiée.
+- Les **premiers témoins** sont au lieu le plus proche ; un fait de la nuit s'apprend à 5 h 30. Le premier porteur arrivé donne la version du lieu. Le soir même à l'auberge, le
+  lendemain au hameau, deux jours plus tard dans les hautes collines.
+- Elle **vieillit** (« On n'en parle presque plus, mais… » au dernier tiers) et **s'éteint** : 2 à 7 jours pour une chasse, 4 à 6 pour un événement, 6 à 14 pour un exploit.
+- **Recalculée**, jamais simulée : du fait, du lieu et de la minute, `RumorRules.At` rend la même version (tirages `Pcg32` sur la clé du fait et du lien).
+
+### La déformation
+
+Chaque porteur change **une seule chose**, selon son caractère : le **vantard** multiplie (1, 3, 10, 30), le **conteur** agrandit (un veau, une vache, une charrette), l'**étourdi** se trompe
+d'endroit ou de gens, l'**envieux** rend le héros maladroit, l'**admiratif** le grandit ; un **fidèle** répète presque toujours. Trois fois sur quatre il suit son penchant. Une route de plus de deux
+heures et demie ajoute un degré. Chaque lieu redit ensuite la nouvelle à sa façon tous les deux jours (deux fois au plus). Le **sujet ne change jamais** ; l'endroit d'un chef ou d'un donjon non plus.
+
+**Dangers et trésors** : sorte `danger` (hameau ou caravane pillés, champ brûlé, défaite) et toutes les pistes : `RumorRules.At` rend la vérité quoi qu'il arrive, même si le joueur en rajoute
+(testé sur tous les lieux, soixante jours, tous les caractères).
+
+### Où on l'entend
+
+- **À l'oreille** (`RumorWhispers`) : deux habitants arrêtés côte à côte (ou deux PNJ dans la salle de l'auberge) échangent deux ou trois répliques quand le héros passe entre 3,6 et 13 m. Une
+  seule bribe à la fois, **30 s** de silence entre deux. S'il s'approche, ils se taisent (« Chut ! Justement. » · « Hein ? Ah. Oui. Le sel. »), puis le saluent. Rien pendant un combat, un
+  dialogue, une fenêtre ouverte (boutique, guilde, étal, cartes, arène, livre, carte, pause…), une scène, une cérémonie, une épreuve, ni la Nuit Rouge. La réponse cite souvent la version d'avant : « À l'auberge, on m'a dit une meute de dix loups. »
+- **Le salut** : là où l'on parle de lui, trois habitants sur quatre le reconnaissent et le questionnent (« C'est toi qui as eu une meute de dix loups ? ») ; les têtes se tournent à 11 m au lieu de 7, jamais en plein ouvrage.
+- **« Quoi de neuf ? »** : dernière réponse des PNJ déjà rencontrés, après toutes celles de l'histoire, jamais au-delà de huit réponses, ni à côté d'une étape de quête (`Narrative.OpenedAtLeisure`), ni
+  chez le prévôt (six réponses). Trois nouvelles au plus, puis la piste du jour. En un mot, le joueur **rétablit la vérité** ou **en rajoute** : ce mot part avec les **prochains porteurs**, à sa propre heure (dit au village
+  à 9 h, il est au hameau à 10 h 40 avec la caravane), et s'oublie **trois jours** du monde après son arrivée.
+
+### Les pistes vraies
+
+38 pistes (trésors, énigmes, chasses, pierres gravées, neuf créatures rares, concours du lac, trois dangers en cours). `WorldSession.LeadOpens` n'en dit une que si ce joueur **ne l'a pas encore trouvée**, a le
+**niveau** du lieu et de la bête, les **faits** voulus, et si ce qui demande une heure, un temps, une saison ou un tirage **aura lieu avant la fin de la nuit** (ou à l'aube suivante, pour qui vient à l'aube). Elle donne un lieu-dit, une direction (« C'est au
+nord-est d'ici ») et un moment, jamais un point sur la carte. Une par lieu et par jour ; une bribe sur trois ; un danger en cours passe d'abord. La direction vise la vraie place (pour une créature rare, celle où elle vient). Un test prouve que chacune des 38 s'ouvre au moins
+une fois. Suivie jusqu'au bout, on lui en dit un mot, une fois (le même PNJ, ou
+quelqu'un du même lieu), même des jours plus tard.
+
+### Ce que la sauvegarde garde (version 50)
+
+`character.rumors` (`SavedRumors`), absent quand il est vide ; ce qui ne se raconte plus s'efface. Une version 49 ou antérieure se lit telle quelle.
+
+| Champ | Contenu | Au plus |
+|---|---|---|
+| `moments` | un petit fait : chasse (et son nombre de bêtes), défaite, rare vaincue, concours du lac ; jour, minute, place | 24 |
+| `words` | un mot du joueur : le fait, le lieu, le jour, la minute, et `boast` s'il en a rajouté | 32 |
+| `leads` | une piste entendue : où, de quel PNJ, et `thanked` si on l'en a déjà remercié (jamais un danger ni un concours) | 128 |
+| `minutes` | la minute d'un fait que la partie ne date que du jour (1439 : inconnue) | 128 |
+| `stallDays` | les jours d'étal de la semaine, croissants | 8 |
+
+Une borne dépassée, un doublon, une clé mal formée sont refusés au chemin précis. Un identifiant bien formé que le catalogue n'a plus (une bête, un lieu, une piste retirés) se lit et
+s'oublie : une partie n'est jamais perdue pour une rumeur. Les nouvelles elles-mêmes ne sont pas écrites : elles se recalculent, mot pour mot.
+
+### Pour faire parler quelqu'un d'autre
+
+`AdventureSession.RumorLine(identifiant, x, z)` : une réplique de rumeur pour cette personne, ici, maintenant, ou `null`. Une ou deux phrases courtes, sans guillemets, la même pendant une heure du monde, sans aucun effet.
+`RumorTeller.Bubble` la coupe en deux lignes pour une bulle.
+
+**Les clients de l'étal** (V3.30.0) s'en servent (`StallRumors`, branché à `AdventureSession.StallGossip`) : en payant le prix affiché, un **bavard** deux fois sur trois et un **habitué** une fois sur
+deux (provisoire) disent ce qu'on raconte du joueur à leur étal, en 84 signes au plus (deux lignes de bulle). S'il n'y a rien à raconter, ils parlent comme avant. Ni la vente, ni le prix, ni la réputation
+n'en dépendent (testé : même partie, avec et sans).
+
+**Lieu d'essai** : `rumeurs` (19 h 20, place du Bourg). Tests : `V3301RumeursTests` (le voyage d'un loup sur une semaine, lieu par lieu, s'y affiche).
+
+### La Dame grise, la nuit ou à l'aube
+
+La brume monte à 4 h et tient jusque vers 8 h 30 au mieux ; la nuit finit à 5 h : avec la nuit seule, elle n'avait que **17 minutes du monde** en moyenne (24 au plus), deux minutes de jeu. Avec l'aube
+(`rares.json`, `phases` : `night` et `dawn`), de 4 h 36 au plus tôt à 7 h : **130 minutes** en moyenne (144 au plus), **un quart d'heure de jeu**, un matin sur trois (les matins de brume). Son tirage (35 %) ne
+change pas : sans avis de chasse, elle vient environ un matin sur cinq. L'indice du carnet, l'avis de chasse et la fiche du bestiaire disent « la nuit ou à l'aube » ; la piste des rumeurs, dite à l'abbaye, l'annonce dès la veille.
+
+**Limites** : rien n'a été vu dans Unity. Une chasse gardée puis reprise plus d'une heure et demie après son début compte pour une autre. Un danger en cours ne se crie que dehors, pas dans les maisons. À 5 h commence une
+autre occasion des rares (règle de la V3.22, comme pour Croc-d'Argent et Dent-de-Fer) : la Dame grise venue avant 5 h peut s'en aller à 5 h, ou, vaincue avant 5 h, revenir à l'aube si le nouveau jour la tire aussi. Les convois passent même là où un éboulement arrête encore le joueur. On ne bavarde pas au travail (champs, forge) : les bribes sont du midi, du soir et des places. Le Grand Solitaire, les contrats de guilde et les petites quêtes n'ont pas encore de rumeur.
