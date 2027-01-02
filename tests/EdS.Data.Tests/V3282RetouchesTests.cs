@@ -288,6 +288,11 @@ public sealed class V3282RetouchesTests
         Assert.Contains("around != null ? TourProbe.YawFrom(_adventure, around.X, around.Z) : 0f;", dungeon);
         Assert.DoesNotContain("rig.Yaw", dungeon);
         Assert.DoesNotContain("YawTo(", country + dungeon);
+        // Une seule tournée à la fois : chacune refuse de partir pendant les deux autres (elles tiennent la même caméra, l'heure et le temps).
+        string light = Game("LightTour.cs");
+        Assert.Contains("_running != null || CountryTour.Running || LightTour.Running", dungeon);
+        Assert.Contains("_running != null || DungeonTour.Running || LightTour.Running", country);
+        Assert.Contains("_running != null || DungeonTour.Running || CountryTour.Running", light);
         // Déjà au point sûr, le voyage ne replace pas le héros : un détour par un autre arrêt, puis retour ; jamais une mesure depuis la place du joueur.
         Assert.Contains("if (refusal == TravelRefusal.AlreadyHere)", country);
         Assert.Contains("Go(CountryTourPlan.Detour(stop.SafePoint));", country);

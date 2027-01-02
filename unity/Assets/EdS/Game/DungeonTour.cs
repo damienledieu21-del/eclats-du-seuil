@@ -35,7 +35,7 @@ namespace EdS.Game
         public static string Take(string label)
         {
             if (!Application.isEditor || !Application.isPlaying) return "Photos refusées : seulement en mode Jeu dans l'éditeur.";
-            if (_running != null || CountryTour.Running) return "Photos refusées : une tournée est en cours.";
+            if (_running != null || CountryTour.Running || LightTour.Running) return "Photos refusées : une tournée est en cours.";
             EdsGame game = FindFirstObjectByType<EdsGame>();
             const BindingFlags inside = BindingFlags.Instance | BindingFlags.NonPublic;
             var adventure = game != null ? typeof(EdsGame).GetField("_adventure", inside)?.GetValue(game) as AdventureSession : null;
