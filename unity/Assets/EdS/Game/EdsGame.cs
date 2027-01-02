@@ -2060,6 +2060,7 @@ namespace EdS.Game
             _arena.Village(a.World.Zone.Time.Minute, a.RedNight);   // sous-lot V2.3 : les villageois du décor font leurs courses (avant SyncSpace, qui les fait marcher)
             // V2.58 : les habitants suivent leur journée (minute avec la fraction du tick : marche sans à-coups, relecture de la PR #268) ; 1,1 m/s, en mètres par minute du monde (une journée du monde dure DayLengthMs).
             _arena.Residents(a.WorldMinute(a.Combat.TickProgress), a.WardrobeSeason, a.Festive, a.MarketCrowdShown, 1.1 * a.World.Zone.Clock.DayLengthMs / 1440.0 / 1000.0, a.RedNight, a.WeddingNow);
+            _arena.Rumors(a, AdventureCovered || _paused || _menuOpen || _loading.Active || _creator != null && _creator.Open);   // V3.30.1 : ce qu'on raconte du héros
             FrameProbe.Lap("village et habitants");
             // Sous-lot V2.14 : la foule du grand jour de marché ; ses places ne sont calculées qu'une fois montrée (le premier jour de marché vu).
             bool crowd = a.MarketCrowdShown;

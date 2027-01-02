@@ -497,6 +497,11 @@ namespace EdS.Data.Json
                     c.Present.Add("stalls");
                     c.Stalls = ReadStalls(input, v, p, c.StallFreshPaths, c.StallRegularPaths);
                 },
+                ["rumors"] = (v, p) =>   // V3.30.1 : mémoire des rumeurs (version 50), facultative
+                {
+                    c.Present.Add("rumors");
+                    c.Rumors = ReadRumors(input, v, p);
+                },
                 ["home"] = (v, p) =>   // maison du joueur (version 29), facultative
                 {
                     c.Present.Add("home");
@@ -1162,6 +1167,168 @@ namespace EdS.Data.Json
         }
 
         /// <summary>
+        /// V3.30.1 (version 50) : <c>rumors</c> : <c>moments</c>, <c>words</c>, <c>leads</c>, <c>minutes</c> et <c>stallDays</c>, chacun facultatif mais
+        /// jamais vide (<see cref="SavedRumors"/>). Une forme invalide est signalée au chemin, rien n'est gardé.
+        /// </summary>
+        private static SavedRumors? ReadRumors(JsonInput input, JsonElement v, string p)
+        {
+            var moments = new List<SavedRumorMoment>();
+            var words = new List<SavedRumorWord>();
+            var leads = new List<SavedRumorLead>();
+            var minutes = new List<KeyValuePair<string, int>>();
+            var stallDays = new List<long>();
+            int errors = input.Report.Errors.Count;
+            void Missing(string at, string what) => input.Report.Add(at, ValidationCode.MissingField, $"champ obligatoire absent ({what}).");
+            void Empty(string at) => input.Report.Add(at, ValidationCode.InvalidValue, "vide : le champ est absent quand il n'y a rien.");
+            bool? Flag(JsonElement x, string xp)
+            {
+                if (x.ValueKind == JsonValueKind.True) return true;
+                input.Report.Add(xp, ValidationCode.InvalidValue, "« true », ou champ absent.");
+                return null;
+            }
+            bool read = input.ReadFields(v, p, new Dictionary<string, Action<JsonElement, string>>
+            {
+                ["moments"] = (e, ep) =>
+                {
+                    List<string?>? list = input.ReadLimitedList(e, ep, SavedRumors.MaxMoments, n => $"{n} petits faits, au plus {SavedRumors.MaxMoments}.", (o, op) =>
+                    {
+                        string? id = null, rare = null;
+                        long? day = null;
+                        int? minute = null, x = null, z = null, count = null;
+                        int before = input.Report.Errors.Count;
+                        if (!input.ReadFields(o, op, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["id"] = (y, yp) => id = input.Text(y, yp),
+                            ["day"] = (y, yp) => day = input.Int64(y, yp),
+                            ["minute"] = (y, yp) => minute = input.Int32(y, yp),
+                            ["x"] = (y, yp) => x = input.Int32(y, yp),
+                            ["z"] = (y, yp) => z = input.Int32(y, yp),
+                            ["count"] = (y, yp) => count = input.Int32(y, yp),
+                            ["rare"] = (y, yp) => rare = input.Text(y, yp),
+                        }) || input.Report.Errors.Count != before) return "";
+                        if (id is null) Missing(op + ".id", "fait");
+                        if (day is null) Missing(op + ".day", "jour");
+                        if (minute is null) Missing(op + ".minute", "minute");
+                        if (x is null) Missing(op + ".x", "place");
+                        if (z is null) Missing(op + ".z", "place");
+                        if (input.Report.Errors.Count != before) return "";
+                        try
+                        {
+                            var moment = new SavedRumorMoment(id!, day!.Value, minute!.Value, x!.Value, z!.Value, count ?? 1, rare);
+                            if (moments.Any(m => m.Key == moment.Key)) input.Report.Add(op, ValidationCode.DuplicateId, $"fait « {moment.Key} » en double.");
+                            else moments.Add(moment);
+                        }
+                        catch (ArgumentException a) { input.Report.Add(op, ValidationCode.InvalidValue, a.Message); }
+                        return "";
+                    });
+                    if (list != null && list.Count == 0) Empty(ep);
+                },
+                ["words"] = (e, ep) =>
+                {
+                    List<string?>? list = input.ReadLimitedList(e, ep, SavedRumors.MaxWords, n => $"{n} mots du joueur, au plus {SavedRumors.MaxWords}.", (o, op) =>
+                    {
+                        string? deed = null, relay = null;
+                        long? day = null;
+                        int? minute = null;
+                        bool? boast = null;
+                        int before = input.Report.Errors.Count;
+                        if (!input.ReadFields(o, op, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["deed"] = (y, yp) => deed = input.Text(y, yp),
+                            ["relay"] = (y, yp) => relay = input.Text(y, yp),
+                            ["day"] = (y, yp) => day = input.Int64(y, yp),
+                            ["minute"] = (y, yp) => minute = input.Int32(y, yp),
+                            ["boast"] = (y, yp) => boast = Flag(y, yp),
+                        }) || input.Report.Errors.Count != before) return "";
+                        if (deed is null) Missing(op + ".deed", "fait");
+                        if (relay is null) Missing(op + ".relay", "lieu");
+                        if (day is null) Missing(op + ".day", "jour");
+                        if (minute is null) Missing(op + ".minute", "minute");
+                        if (input.Report.Errors.Count != before) return "";
+                        try { words.Add(new SavedRumorWord(deed!, relay!, day!.Value, minute!.Value, boast == true)); }
+                        catch (ArgumentException a) { input.Report.Add(op, ValidationCode.InvalidValue, a.Message); }
+                        return "";
+                    });
+                    if (list != null && list.Count == 0) Empty(ep);
+                },
+                ["leads"] = (e, ep) =>
+                {
+                    if (!input.RequireKind(e, JsonValueKind.Object, ep, "objet « piste : où et de qui »")) return;
+                    int count = 0;
+                    foreach (JsonProperty lead in input.UniqueProperties(e, ep))
+                    {
+                        if (++count > SavedRumors.MaxLeads) { input.Report.Add(ep, ValidationCode.LimitExceeded, $"au plus {SavedRumors.MaxLeads} pistes."); return; }
+                        string op = ep + "." + lead.Name;
+                        string? relay = null, npc = null;
+                        bool? thanked = null;
+                        int before = input.Report.Errors.Count;
+                        if (!input.ReadFields(lead.Value, op, new Dictionary<string, Action<JsonElement, string>>
+                        {
+                            ["relay"] = (y, yp) => relay = input.Text(y, yp),
+                            ["npc"] = (y, yp) => npc = input.Text(y, yp),
+                            ["thanked"] = (y, yp) => thanked = Flag(y, yp),
+                        }) || input.Report.Errors.Count != before) continue;
+                        if (relay is null) { Missing(op + ".relay", "lieu"); continue; }
+                        try { leads.Add(new SavedRumorLead(lead.Name, relay, npc, thanked == true)); }
+                        catch (ArgumentException a) { input.Report.Add(op, ValidationCode.InvalidValue, a.Message); }
+                    }
+                    if (count == 0) Empty(ep);
+                },
+                ["minutes"] = (e, ep) =>
+                {
+                    if (!input.RequireKind(e, JsonValueKind.Object, ep, "objet « fait daté : minute »")) return;
+                    int count = 0;
+                    foreach (JsonProperty deed in input.UniqueProperties(e, ep))
+                    {
+                        if (++count > SavedRumors.MaxMinutes) { input.Report.Add(ep, ValidationCode.LimitExceeded, $"au plus {SavedRumors.MaxMinutes} faits datés."); return; }
+                        string dp = ep + "." + deed.Name;
+                        if (!SavedRumors.IsDatedDeed(deed.Name)) input.Report.Add(dp, ValidationCode.InvalidValue, "fait daté mal formé (« fait@jour »).");
+                        else if (input.Int32(deed.Value, dp) is int minute)
+                        {
+                            if (minute < 0 || minute > SavedRumors.LastMinute) input.Report.Add(dp, ValidationCode.OutOfRange, $"{minute} hors de [0, {SavedRumors.LastMinute}].");
+                            else minutes.Add(new KeyValuePair<string, int>(deed.Name, minute));
+                        }
+                    }
+                    if (count == 0) Empty(ep);
+                },
+                ["stallDays"] = (e, ep) =>
+                {
+                    List<string?>? list = input.ReadLimitedList(e, ep, SavedRumors.MaxStallDays, n => $"{n} jours d'étal, au plus {SavedRumors.MaxStallDays}.", (o, op) =>
+                    {
+                        if (!(input.Int64(o, op) is long day)) return "";
+                        if (day < 0 || day > SavedEvent.MaxDay) input.Report.Add(op, ValidationCode.OutOfRange, $"{day} hors de [0, {SavedEvent.MaxDay}].");
+                        else if (stallDays.Count > 0 && day <= stallDays[stallDays.Count - 1]) input.Report.Add(op, ValidationCode.InvalidValue, "jours croissants, sans doublon.");
+                        else stallDays.Add(day);
+                        return "";
+                    });
+                    if (list != null && list.Count == 0) Empty(ep);
+                },
+            });
+            if (!read || input.Report.Errors.Count != errors) return null;
+            try { return new SavedRumors(moments, words, leads, minutes, stallDays); }
+            catch (ArgumentException x) { input.Report.Add(p, ValidationCode.InvalidValue, x.Message); return null; }
+        }
+
+        /// <summary>V3.30.1 (version 50) : <c>rumors</c> sur une ligne ; les champs vides et les valeurs par défaut ne s'écrivent pas.</summary>
+        private static void WriteRumors(StringBuilder b, SavedRumors rumors)
+        {
+            string N(long n) => n.ToString(CultureInfo.InvariantCulture);
+            var parts = new List<string>();
+            if (rumors.Moments.Count > 0)
+                parts.Add("\"moments\": [" + string.Join(", ", rumors.Moments.Select(m => "{\"id\": \"" + m.Id + "\", \"day\": " + N(m.Day) + ", \"minute\": " + N(m.Minute)
+                    + ", \"x\": " + N(m.X) + ", \"z\": " + N(m.Z) + (m.Count == 1 ? "" : ", \"count\": " + N(m.Count)) + (m.Rare is null ? "" : ", \"rare\": \"" + m.Rare + "\"") + "}")) + "]");
+            if (rumors.Words.Count > 0)
+                parts.Add("\"words\": [" + string.Join(", ", rumors.Words.Select(w => "{\"deed\": \"" + w.Deed + "\", \"relay\": \"" + w.Relay + "\", \"day\": " + N(w.Day)
+                    + ", \"minute\": " + N(w.Minute) + (w.Boast ? ", \"boast\": true" : "") + "}")) + "]");
+            if (rumors.Leads.Count > 0)
+                parts.Add("\"leads\": {" + string.Join(", ", rumors.Leads.Select(l => "\"" + l.Lead + "\": {\"relay\": \"" + l.Relay + "\"" + (l.Npc is null ? "" : ", \"npc\": \"" + l.Npc + "\"")
+                    + (l.Thanked ? ", \"thanked\": true" : "") + "}")) + "}");
+            if (rumors.Minutes.Count > 0) parts.Add("\"minutes\": {" + string.Join(", ", rumors.Minutes.Select(m => "\"" + m.Key + "\": " + N(m.Value))) + "}");
+            if (rumors.StallDays.Count > 0) parts.Add("\"stallDays\": [" + string.Join(", ", rumors.StallDays.Select(N)) + "]");
+            b.Append("      \"rumors\": {").Append(string.Join(", ", parts)).Append("},\n");
+        }
+
+        /// <summary>
         /// V3.24.4 (version 45) : <c>heroic</c> : <c>records</c> (<c>{ "&lt;donjon&gt;": { "best": ticks, "wins": n } }</c>), <c>run</c>
         /// (<c>{ "dungeon": …, "rule": …, "ticks": t }</c>) et <c>worn</c> (apparences portées), tous facultatifs. Une forme invalide est
         /// signalée au chemin, rien n'est gardé.
@@ -1722,6 +1889,7 @@ namespace EdS.Data.Json
                 b.Append("      \"heroic\": {").Append(string.Join(", ", parts)).Append("},\n");
             }
             if (!c.Stalls.IsEmpty) WriteStalls(b, c.Stalls);   // V3.24.6 (version 46) : déjà validées à la construction
+            if (!c.Rumors.IsEmpty) WriteRumors(b, c.Rumors);   // V3.30.1 (version 50) : de même
             // Sous-lot V1.4 (version 11) : fabrications tentées, un seul nombre.
             if (c.Crafts < 0 || c.Crafts > SavedCharacter.MaxCrafts) throw new ArgumentException($"Fabrications hors de [0, {SavedCharacter.MaxCrafts}].", nameof(c));
             b.Append("      \"crafts\": ").Append(c.Crafts.ToString(CultureInfo.InvariantCulture)).Append(",\n");

@@ -94,7 +94,7 @@ public class V3246dPoissonnerieComptoirTests
     [Fact]
     public void Sauvegarde_v48_aller_retour_versions_d_avant_et_refus()
     {
-        Assert.Equal((49, 48, 47, 46), (SaveValidator.CurrentSchemaVersion, SaveValidator.CrossOrdersSince, SaveValidator.EchoesSince, SaveValidator.StallsSince));
+        Assert.Equal((50, 48, 47, 46), (SaveValidator.CurrentSchemaVersion, SaveValidator.CrossOrdersSince, SaveValidator.EchoesSince, SaveValidator.StallsSince));
         static string Text(SavedCharacter hero) => SaveJsonReader.Write(new WorldSave("zone.vallons", 0, 0, new[] { PlayerCharacters.PlacesKey }, hero));
         var stalls = new SavedStalls(new[] { new SavedMade(Trout, ItemQuality.Normal, 5, 3, 12), new SavedMade(Perch, ItemQuality.Normal, 2) },
             new[] { Rented(Fish, 12, 40, new[] { new SavedStallSlot(Trout, ItemQuality.Normal, false, 4, 12), new SavedStallSlot(Trout, ItemQuality.Normal, false, 1) }) },

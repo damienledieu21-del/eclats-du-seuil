@@ -97,7 +97,7 @@ namespace EdS.Runtime
 
         private StallTalk Talk => _stallTalk ??= new StallTalk(Texts);
 
-        /// <summary>V3.30.1 : d'où viennent les rumeurs que les clients glissent parfois (<see cref="IStallGossip"/>) ; null : aucune.</summary>
+        /// <summary>V3.30.1 : d'où viennent les rumeurs que les clients glissent parfois (<see cref="IStallGossip"/>) : celles du joueur, si le catalogue en a ; null : aucune.</summary>
         public IStallGossip? StallGossip { get; set; }
 
         /// <summary>Le dernier mot du client et le compte (« Vendu : … »), montrés après la scène dans l'écran de l'étal ; null : rien à montrer.</summary>

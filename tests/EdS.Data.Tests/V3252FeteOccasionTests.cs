@@ -255,7 +255,7 @@ public sealed class V3252FeteOccasionTests
         Talk(next);
         Choose(next, 1);
         Assert.Equal((6L, 6L), (next.Narrative!.ContestDay(Accord), next.Narrative.ContestDay(Noce)));
-        Assert.Equal(EdS.Data.Saves.SaveValidator.CurrentSchemaVersion, 49);
+        Assert.Equal(EdS.Data.Saves.SaveValidator.CurrentSchemaVersion, 50);
     }
 
     [Fact]

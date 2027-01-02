@@ -2896,6 +2896,7 @@ namespace EdS.Game
             FrameProbe.Lap("décor : herbe en brins");
             Walk(deltaTime);   // essai réaliste 8 : les passants du bourg
             ResidentsStep(camera, player, deltaTime);   // V2.58 : les habitants qui suivent leur journée
+            RumorsStep(player);   // V3.30.1 : ce qu'on raconte du héros
             FrameProbe.Lap("décor : passants et habitants");
             if (_indoor) Flicker();
             if (_cave) CaveDaylight(1f - StyleWorld.NightShare);   // V2.46 : le jour du rideau d'eau suit l'heure   // intérieurs : le feu, les bougies et les lanternes vacillent
